@@ -1,0 +1,1193 @@
+\documentclass[acmsmall,screen,review,anonymous]{acmart}
+
+\citestyle{acmauthoryear}
+
+\usepackage{stmaryrd}
+\usepackage{fontawesome5}
+
+\title{Erasure and Irrelevance via Open and Closed Modalities}
+
+\author{Leo White}
+\affiliation{
+  \institution{Jane Street}
+  \city{London}
+  \country{UK}
+}
+\email{lwhite@janestreet.com}
+
+\newcommand{\contract}{{\text{\tiny \faAngleDown}}}
+\newcommand{\erase}{{\text{\tiny \faAngleDoubleDown}}}
+\newcommand{\normal}{\cdot}
+\newcommand{\pred}{\mathcal{P}}
+
+\newcommand{\PP}[1]{\text{\small{$\P$}}_{#1}}
+
+\newcommand{\prop}{\mathbb{P}}
+\newcommand{\ghost}{\mathbb{G}}
+\newcommand{\ghostl}[1]{\ghost_{#1}}
+\newcommand{\type}{\mathbb{T}}
+\newcommand{\typel}[1]{\type_{#1}}
+\newcommand{\kind}{K}
+\newcommand{\kindb}{L}
+\newcommand{\kindl}[1]{\kind_{#1}}
+\newcommand{\kindbl}[1]{\kindb_{#1}}
+
+\newcommand{\turn}{\vdash}
+\newcommand{\nturn}{\nvdash}
+\newcommand{\isctx}{\;\textrm{ctx}}
+\newcommand{\isty}[1]{\;\textrm{type}_{#1}}
+\newcommand{\isprop}{\isty{\prop}}
+\newcommand{\isghost}{\isty{\ghost}}
+\newcommand{\istype}{\isty{\type}}
+\newcommand{\predkind}[1]{\mathbb{K}(#1)}
+\newcommand{\predkindl}[2]{\mathbb{K}(#1)_{#2}}
+\newcommand{\ispred}[1]{\isty{\predkind{#1}}}
+\newcommand{\types}{:}
+\newcommand{\tyeq}{\cong}
+\newcommand{\termeq}{\equiv}
+
+\newcommand{\cempty}{\cdot}
+\newcommand{\ccons}[2]{#1;\,#2}
+\newcommand{\cbind}[3]{\ccons{#1}{#2 \types #3}}
+\newcommand{\crestrict}[2]{\ccons{#1}{\PP{#2}}}
+\newcommand{\sempty}{\cdot}
+\newcommand{\scons}[2]{#1, #2}
+\newcommand{\exchg}[2]{#1\backslash #2}
+\newcommand{\sub}[1]{[#1]}
+\newcommand{\subs}[2]{#1 \sub{#2}}
+\newcommand{\subst}[3]{\subs{#1}{\exchg{#2}{#3}}}
+
+\newcommand{\typiname}{\Pi}
+\newcommand{\typi}[3]{\typiname (#1 \types #2).\,#3}
+\newcommand{\typik}[4]{\typiname^{#1} (#2 \types #3).\,#4}
+\newcommand{\lam}[3]{\lambda (#1 \types #2).\,#3}
+\newcommand{\lamk}[4]{\lambda^{#1} (#2 \types #3).\,#4}
+\newcommand{\app}[2]{#1\;#2}
+\newcommand{\appk}[3]{#2^{#1}\;#3}
+\newcommand{\tyempty}{\mathbf{0}}
+\newcommand{\exfalsoname}{\textrm{exfalso}}
+\newcommand{\exfalso}[2]{\exfalsoname_{#2}(#2)}
+\newcommand{\exfalsok}[3]{\exfalsoname^{#1}_{#2}(#2)}
+\newcommand{\tyunit}{\mathbf{1}}
+\newcommand{\unit}{\star}
+\newcommand{\tyidname}{\textrm{Id}}
+\newcommand{\tyid}[3]{\tyidname_{#1}(#2, #3)}
+\newcommand{\tyidk}[4]{\tyidname^{#1}_{#2}(#3, #4)}
+\newcommand{\reflname}{\textrm{refl}}
+\newcommand{\refl}[1]{\reflname_{#1}}
+\newcommand{\reflk}[2]{\reflname^{#1}_{#2}}
+\newcommand{\JJname}{\textrm{J}}
+\newcommand{\JJ}[5]{\JJname_{#1}(#2, #3, #4, #5)}
+\newcommand{\JJk}[7]{\JJname^{#1,#2}_{#3}(#4, #5, #6, #7)}
+\newcommand{\HHname}{\textrm{H}}
+\newcommand{\HH}[2]{\HHname_{{}_#1}(#2)}
+\newcommand{\vect}[2]{\textrm{Vec}\;{#1}\;{#2}}
+\newcommand{\truncated}[1]{\Vert #1 \Vert}
+\newcommand{\squashname}{\mathrm{sq}}
+\newcommand{\squash}[1]{\squashname(#1)}
+\newcommand{\letname}{\textrm{let}}
+\newcommand{\inname}{\textrm{in}}
+\newcommand{\letsquash}[4]{\letname_{#1}\, (\squash{#2}) = #3 \,\inname\, #4}
+
+\newcommand{\openname}{\medcirc}
+\newcommand{\openm}[1]{\openname_{#1}}
+\newcommand{\closedname}{\medbullet}
+\newcommand{\closedm}[1]{\closedname_{#1}}
+\newcommand{\boxname}{\textrm{box}}
+\newcommand{\boxo}[2]{\boxname_{\openm{#1}}(#2)}
+\newcommand{\boxc}[2]{\boxname_{\closedm{#1}}(#2)}
+\newcommand{\unboxname}{\textrm{unbox}}
+\newcommand{\unboxo}[2]{\unboxname_{\openm{#1}}(#2)}
+\newcommand{\letboxc}[6]{\letname_{#1.\,#2}\, (\boxc{#3}{#4}) = #5 \,\inname\, #6}
+\newcommand{\ext}[3]{\{#1\,|\,\PP{#2} \hookrightarrow #3\}}
+\newcommand{\inextname}{\textrm{inS}}
+\newcommand{\inext}[2]{\inextname_{{}_#1}(#2)}
+\newcommand{\outextname}{\textrm{outS}}
+\newcommand{\outext}[2]{\outextname_{{}_#1}(#2)}
+\newcommand{\dummyname}{\textrm{dummy}}
+\newcommand{\dummy}[1]{\dummyname_{#1}}
+\newcommand{\tyfallname}{\forall}
+\newcommand{\tyfall}[3]{\tyfallname [#1 \types #2].\,#3}
+\newcommand{\fall}[3]{\Lambda [#1 \types #2].\, #3}
+\newcommand{\inst}[2]{#1\;[#2]}
+
+\newcommand{\univ}[2]{U^{#1}_{#2}}
+\newcommand{\tyvalname}{\mathsf{tyval}}
+\newcommand{\tyval}[2]{\tyvalname\;{#1}\;{#2}}
+\newcommand{\tyname}{\mathsf{tyval}}
+\newcommand{\ty}[3]{\tyname\;{#1}\;{#2}\;{#3}}
+\newcommand{\typrop}{\mathsf{typrop}}
+\newcommand{\tyerr}{\mathsf{tyerr}}
+\newcommand{\elname}{\mathsf{El}}
+\newcommand{\el}[1]{\elname({#1})}
+\newcommand{\errname}{\mathsf{Err}}
+\newcommand{\err}[1]{\errname({#1})}
+
+\newcommand{\eidname}[1]{I_{#1}}
+\newcommand{\eid}[4]{\eidname{#1}\;{#2}\;{#3}\;{#4}}
+\newcommand{\eidvalname}{\mathsf{idval}}
+\newcommand{\eidval}[4]{\eidvalname\;{#1}\;{#2}\;{#3}\;{#4}}
+\newcommand{\eiderrname}{\mathsf{iderr}}
+\newcommand{\eiderr}[3]{\eiderrname\;{#1}\;{#2}\;{#3}}
+\newcommand{\eidjname}{\mathsf{Je}}
+\newcommand{\eidj}[5]{\eidjname(#1, #2, #3, #4, #5)}
+
+\newcommand{\btypes}{:}
+\newcommand{\Cont}{\mathrm{Cont}}
+\newcommand{\Subname}{\mathrm{Sub}}
+\newcommand{\Sub}[2]{\Subname\;#1\;#2}
+\newcommand{\Tyname}{\mathrm{Ty}}
+\newcommand{\Ty}[1]{\Tyname\;#1}
+\newcommand{\Trmname}{\mathrm{Trm}}
+\newcommand{\Trm}[2]{\Trmname\;#1\;#2}
+\newcommand{\quot}[2]{#1_{/#2}}
+
+\newcommand{\model}{\mathcal{M}}
+\newcommand{\nodel}{\mathcal{N}}
+\newcommand{\initial}{1}
+\newcommand{\morphname}{\mathcal{F}}
+\newcommand{\morph}[1]{\morphname(#1)}
+\newcommand{\glue}[2]{{#1 \downarrow #2}}
+\newcommand{\gmod}{\glue{\model}{\nodel}}
+\newcommand{\gerase}{\glue{\erase}{\initial}}
+\newcommand{\gcontract}{\glue{\contract}{\initial}}
+\newcommand{\mCont}{\Cont_{\model}}
+\newcommand{\mSub}[2]{\Subname_{\model}\;#1\;#2}
+\newcommand{\mTy}[1]{\Tyname_{\model}\;#1}
+\newcommand{\mTrm}[2]{\Trmname_{\model}\;#1\;#2}
+\newcommand{\nCont}{\Cont_{\nodel}}
+\newcommand{\nSub}[2]{\Subname_{\nodel}\;#1\;#2}
+\newcommand{\nTy}[1]{\Tyname_{\nodel}\;#1}
+\newcommand{\nTrm}[2]{\Trmname_{\nodel}\;#1\;#2}
+
+\newcommand{\Set}{\mathrm{Set}}
+\newcommand{\defn}{\triangleq}
+\newcommand{\proj}[2]{{#1}.{#2}}
+\newcommand{\gcont}{\mathrm{Cn}}
+\newcommand{\gcontcname}{\mathrm{C}}
+\newcommand{\gcontc}[1]{\proj{#1}{\gcontcname}}
+\newcommand{\gcontdname}{\mathrm{D}}
+\newcommand{\gcontd}[1]{\proj{#1}{\gcontdname}}
+\newcommand{\gcontalphaname}{\mathrm{\alpha}}
+\newcommand{\gcontalpha}[1]{\proj{#1}{\gcontalphaname}}
+\newcommand{\gcontmk}[3]{\{ \gcontcname = #1; \gcontdname = #2; \gcontalphaname = #3 \}}
+\newcommand{\gtyname}{\mathrm{Tp}}
+\newcommand{\gty}[1]{\gtyname\;{#1}}
+\newcommand{\gtycname}{\mathrm{C}}
+\newcommand{\gtyc}[1]{\proj{#1}{\gtycname}}
+\newcommand{\gtydname}{\mathrm{D}}
+\newcommand{\gtyd}[1]{\proj{#1}{\gtydname}}
+\newcommand{\gtyalphaname}{\mathrm{\alpha}}
+\newcommand{\gtyalpha}[1]{\proj{#1}{\gtyalphaname}}
+\newcommand{\gtymk}[3]{\{ \gtycname = #1; \gtydname = #2; \gtyalphaname = #3 \}}
+\newcommand{\gtermname}{\mathrm{Tm}}
+\newcommand{\gterm}[2]{\gtermname\;{#1}\;{#2}}
+\newcommand{\gtermgname}{\mathrm{g}}
+\newcommand{\gtermg}[1]{\proj{#1}{\gtermgname}}
+\newcommand{\gtermfname}{\mathrm{f}}
+\newcommand{\gtermf}[1]{\proj{#1}{\gtermfname}}
+\newcommand{\gtermmk}[2]{\{ \gtermgname = #1; \gtermfname = #2 \}}
+
+\newcommand{\era}[1]{[#1]_{\erase}}
+\newcommand{\erat}[1]{\llbracket #1 \rrbracket_{\erase}}
+\newcommand{\md}[1]{[#1]_{\model}}
+\newcommand{\mdt}[1]{\llbracket #1 \rrbracket_{\model}}
+\newcommand{\nd}[1]{[#1]_{\nodel}}
+\newcommand{\ndt}[1]{\llbracket #1 \rrbracket_{\nodel}}
+\newcommand{\gmd}[1]{[#1]_{\gmod}}
+\newcommand{\gmdt}[1]{\llbracket #1 \rrbracket_{\gmod}}
+\newcommand{\con}[1]{[#1]_{\contract}}
+\newcommand{\cont}[1]{\llbracket #1 \rrbracket_{\contract}}
+\newcommand{\exc}[1]{\bot_{#1}}
+
+\newcommand{\todo}[1]{{\color{red}TODO: #1}}
+
+\usepackage{mathpartir}
+\newcommand{\ruleheader}[1]{\par\bigskip\framebox{\textsc{#1}}}
+
+\begin{document}
+
+\begin{abstract}
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+\subsection{Model}
+
+Take Martin-Löf type theory with a universe of definitional
+proof-irrelevant propositions $\prop$. Define two transformations on it:
+
+\begin{description}
+\item[Contraction] first applies the exceptional transformation from
+  \cite{pedrot2018failure} so that all non-$\prop$ types have an
+  additional point, then it maps all types in $\prop$ to $\tyunit$, and
+  $\exfalsoname$ to the additional point. Note that it does not map $\prop$
+  itself to unit: the types of the propositions have all been made equal
+  but their codes in $\prop$ have not.
+
+\item[Erasure] first applies contraction and then additionally maps $\prop$
+  to unit.
+\end{description}
+
+Both of these transformations map our target type theory onto itself.
+Note that contraction is faithfull: if two terms are equal after they
+have been contracted then they were already equal. However, it is not
+full: contracted types have terms that cannot be lifted back to their
+uncontracted versions.
+
+We can glue along these transformations to build a model for our
+language. Our language is a conservative extension of the target
+language.
+
+\subsection{Language}
+
+The language looks like other languages built from gluing with open and
+closed modalities (e.g. Calf\cite{niu2022cost}). We have two semantic
+predicates $\PP{\contract}$ and $\PP{\erase}$, with the second implying the
+first. The $\PP{\contract}$ predicate indicates that the contraction
+transformation has been applied, so all propositional types are
+equivalent to the unit proposition. The $\PP{\erase}$ predicate indicates
+that erasure has been applied, so additionally $\prop$ is a singleton
+type.
+
+We have three families of sorts: strict propositions ($\prop$), ghost
+types ($\ghost$) and types ($\type$). $\type$ forms a cumulative
+predicative hierarchy, $\ghost$ is predicative with
+$\ghostl{i} \types \typel{(i+1)}$, and $\prop$ is impredicative with
+$\prop \types \ghostl{0}$. We distinguish equality on types ($\tyeq$) from
+equality on terms ($\termeq$) between codes in the universes, and we
+rely on this distiction: when $\PP{\contract}$ holds but $\PP{\erase}$ doesn't
+$A \tyeq B$ does not imply that $A \termeq B$ although the converse
+always holds.
+
+Types in $\prop$ are strict propositions whose elements are known to be
+equal definitionally. With $\PP{\contract}$ they are also all definitionally
+equal to $\tyunit$:
+\begin{gather*}
+\PP{\contract} \turn \tyunit \tyeq \tyempty \qquad
+\PP{\contract} \turn \vect{A}{4} \tyeq \vect{A}{7}
+\end{gather*}
+However their codes are not equal to the code for unit:
+\begin{gather*}
+\PP{\contract} \nturn \tyunit \termeq \tyempty : \prop \quad
+\PP{\contract} \nturn \vect{A}{4} \termeq \vect{A}{7} : \type
+\end{gather*}
+With $\PP{\erase}$, the codes are also equal, so that $\prop$ is a
+singleton:
+\begin{gather*}
+\PP{\erase} \turn \tyunit \termeq \tyempty : \prop \qquad
+\PP{\erase} \turn \vect{A}{4} \termeq \vect{A}{7} : \type
+\end{gather*}
+
+We have open and closed modalities associated with both $\PP{\contract}$ and
+$\PP{\erase}$. The open modalities $\openm{\contract} A$ and $\openm{\erase} A$ are
+semantically equivalent to $\PP{\contract} \rightarrow A$ and
+$\PP{\erase} \rightarrow A$ respectively. The closed modalities
+$\closedm{\contract} A$ and $\closedm{\erase} A$ is a little harder to describe: they are
+essentially Quotient Inductive Types that collapse to the unit type if
+the associated predicate is available. This means that $\closedm{\contract} A$
+is the propositional truncation of $A$ and $\closedm{\erase} A$ is the ghost form
+of $A$ from \cite{winterhalter2024dependent} which can only be
+destructed into $\prop$ or other ghost data.
+
+\subsection{Equality and Irrelevance}
+
+There are two key observations about our proposed model:
+
+\begin{enumerate}
+\item The contraction transformation is faithful, which means that given
+  $\Gamma \turn x \types A$ and $\Gamma \turn y \types A$ such that
+  $\crestrict{\Gamma}{\contract} \turn x \termeq y \types A$ we have
+  $\Gamma \turn x \termeq y \types A$. This allows us to always add
+  $\PP{\contract}$ to the context when we need a term equality.
+\item Terms in the universes that are equal at terms under the erasure
+  transformation and equal as types under the contraction
+  transformation. This means that when treating terms in the universes
+  as types we can always upgrade $\PP{\contract}$ in the context to
+  $\PP{\erase}$.
+\end{enumerate}
+
+This allows us to always work with term equality under
+$\PP{\contract}$. This behaves somewhat like a heterogeneous equality: it
+can describe equalities between terms of types that are not themselves
+equal.
+
+On it's own this relaxed equality doesn't really give additional
+expressive power, but it allows us to add a notion of irrelevant
+function to the language. However, it does allow us to describe what it
+means for a function parameter to be irrelevant, even when that parameter
+is used relevantly in the type of the function:
+\begin{definition}[Irrelevant parameter]
+  A function $\Gamma \turn f \types \typi{x}{A}{B}$, where
+  $\Gamma \turn A \types \ghostl{i}$, has an irrelevant parameter when,
+  for all $\Gamma \turn c \types A$ and $\Gamma \turn d \types A$:
+  \begin{equation*}
+    \crestrict{\Gamma}{\contract} \turn \app{f}{c} \termeq \app{f}{d}
+  \end{equation*}
+\end{definition}
+
+The prerequisite that $A$ be a ghost type ensures that the condition is
+well-formed. When $A$ is ghost we have:
+\begin{gather*}
+\crestrict{\Gamma}{\erase} \turn c \termeq d
+\end{gather*}
+then by congruence we have:
+\begin{gather*}
+\crestrict{\Gamma}{\erase} \turn \subst{B}{x}{c} \termeq \subst{B}{x}{d}
+\end{gather*}
+and, via observation 2 above, we get:
+\begin{gather*}
+\crestrict{\Gamma}{\contract} \turn \subst{B}{x}{c} \tyeq \subst{B}{x}{d}
+\end{gather*}
+
+We add types $\tyfall{x}{A}{B}$ to our langauge to represent functions
+with irrelevant parameters.
+
+\subsection{Extension types}
+
+We include identity types, with the usual introduction and elimination
+forms. Note that we do not use the K eliminator or otherwise assume
+Uniqueness of Identity Proofs. We also apply the observations about term
+equality to identity types via two extra operations: $\HH{\contract}{}$
+which creates an identity between elements of type $A$ based on an
+identity between the corresponding elements of $\openm{\contract}{A}$,
+and $\HH{\erase}{}$ which creates an identity between elements of type
+$A$ based on an identity between the corresponding elements of
+$\openm{\erase}{A}$ when under $\PP{\contract}$.
+
+We also add extension types for $\PP{\contract}$ and $\PP{\erase}$, written
+$\ext{A}{\contract}{a}$ and $\ext{A}{\erase}{a}$ respectively. These types
+represent values of type $A$ that are definitionally equal to $a$ under
+the associated predicate. We especially use these in combination with
+identity types like so:
+\begin{gather*}
+\ext{\tyid{A}{a}{b}}{\contract}{\refl{A}}
+\end{gather*}
+This type is equivalent to the equality type in
+\cite{winterhalter2024dependent}. Eliminating such an equality computes
+away under $\PP{\contract}$, meaning that these casts are essentially
+irrelevant when checking equality.
+
+\subsection{Problems}
+
+\todo{When writing out the model for this type theory I realized that it
+  is actually more intensional than intended. In particular, it is
+  inconsistent with function extensionality. Essentially, rather than
+  merely asserting that terms with the same structure are equal, it also
+  asserts that terms with different structures are unequal. This runs
+  into problems for types like $\tyempty \rightarrow 2$ where
+  $\lam{x}{\tyempty}{\mathrm{true}}$ and
+  $\lam{x}{\tyempty}{\mathrm{false}}$ have different structures but
+  function extensionality says they are equal. This leads us to a proof
+  via extension types that $\mathrm{true} = \mathrm{false}$.
+
+  The important point here is that whilst definitional equality must
+  line up with equality of structure, propositional equality doesn't
+  have to and ideally shouldn't. In particular, bits of structure which
+  cannot be observed should be considered equal.
+
+  It looks like it should be possible to get the nice parts of this type
+  theory without such a strong form of intensionality. The parts which
+  lead to contradictions are those type and term formers -- i.e. general
+  extension types and open modalities -- which contain subterms
+  considered only up to structural equivalence. These interact badly
+  with $\JJname$ on non-structural propositional equalities. Irrelevant
+  functions, which rely on structural equivalence but do not expose such
+  subterms, seem like they should still work.
+
+  However, allowing extensionality will require more subtle arguments to
+  demonstrate soundness and in particular subject reduction and
+  termination of type checking. Which I don't have time to work on at
+  the moment.}
+
+\section{Irrelevant Ghost Type Theory}
+
+Syntax in Fig.~\ref{fig:syntax}. Typing rules for the MLTT core
+(contexts, dependent products, unit, empty, and identity types) in
+Fig.~\ref{fig:mltt-core}. Rules for the extended universe hierarchy and
+irrelevance in Fig.~\ref{fig:universes}. Rules for open modalities in
+Fig.~\ref{fig:open}, closed modalities in Fig.~\ref{fig:closed},
+extension types in Fig.~\ref{fig:extension}, and irrelevant functions in
+Fig.~\ref{fig:irrelevant}.
+
+\begin{figure}[t]
+\centering
+\[
+\begin{array}{l@{\,}rcl@{\quad}l}
+\text{Predicates} & \pred & ::= & \contract \mid \erase \\[1em]
+\text{Universe levels} & i, j, k & \in & \mathbb{N} \\[1em]
+\text{Kinds} & \kind, \kindb & ::= & \typel{i} \mid \ghostl{i} \mid \prop \\[1em]
+\text{Terms} & A, B, a, b & ::= & x & \text{(variable)} \\
+  & & \mid & K & \text{(universes)} \\
+  & & \mid & \typi{x}{A}{B} \mid \lam{x}{A}{b} \mid \app{f}{a} & \text{(dependent products)} \\
+  & & \mid & \tyunit \mid \unit & \text{(unit)} \\
+  & & \mid & \tyempty \mid \exfalso{B}{a} & \text{(empty)} \\
+  & & \mid & \tyid{A}{a}{b} \mid \refl{a} \mid \JJ{B}{d}{a}{b}{e} \mid \HH{\pred}{a} & \text{(identity types)} \\
+  & & \mid & \openm{\pred} A \mid \boxo{\pred}{a} \mid \unboxo{\pred}{a} & \text{(open modalities)} \\
+  & & \mid & \closedm{\pred} A \mid \boxc{\pred}{a} \mid \letboxc{y}{A}{\pred}{x}{a}{b} & \text{(closed modalities)} \\
+  & & \mid & \ext{A}{\pred}{a} \mid \inext{\pred}{a} \mid \outext{\pred}{a} & \text{(extension types)} \\
+  & & \mid & \dummy{B} & \text{(erased value)} \\
+  & & \mid & \tyfall{x}{A}{B} \mid \fall{x}{A}{b} \mid
+             \inst{f}{a} & \text{(irrelevant functions)} \\[1em]
+\text{Contexts} & \Gamma, \Delta & ::= & \cempty \mid \cbind{\Gamma}{x}{A} \mid \crestrict{\Gamma}{\pred}
+\end{array}
+\]
+\caption{Syntax of IGTT}
+\label{fig:syntax}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+
+\ruleheader{Contexts}
+\begin{mathpar}
+\inferrule*[right=Ctx-Empty]
+  { }
+  {\cempty \isctx}
+\and
+\inferrule*[right=Ctx-Ext]
+  {\Gamma \isctx \\
+   \Gamma \turn A \isty{\kind}}
+  {\Gamma, x \types A \isctx}
+\end{mathpar}
+
+\ruleheader{Universes}
+\begin{mathpar}
+\inferrule*[right=Decode]
+  {\Gamma \turn A \types \kind}
+  {\Gamma \turn A \isty{\kind}}
+\and
+\inferrule*[right=Type-Form]
+  {\\}
+  {\Gamma \turn \typel{i} \types \typel{i+1}}
+\and
+\inferrule*[right=Type-Cumul]
+  {\Gamma \turn A \types \typel{i}}
+  {\Gamma \turn A \types \typel{i+1}}
+\end{mathpar}
+
+\ruleheader{Conversion and Equality}
+\begin{mathpar}
+\inferrule*[right=Conv]
+  {\Gamma \turn a \types A \\
+   \Gamma \turn A \tyeq B}
+  {\Gamma \turn a \types B}
+\and
+\inferrule*[right=Decode-Eq]
+  {\Gamma \turn A \termeq B \types \kind}
+  {\Gamma \turn A \tyeq B}
+\end{mathpar}
+
+\ruleheader{Dependent Products}
+\begin{mathpar}
+\inferrule*[right=$\typiname$-Form]
+  {\Gamma \turn A \types \kindl{i} \\
+   \Gamma, x \types A \turn B \types \kindbl{j}}
+  {\Gamma \turn \typi{x}{A}{B} \types \kindbl{\max(i,j)}}
+\and
+\inferrule*[right=$\typiname$-Intro]
+  {\Gamma \turn A \isty{\kind} \\
+    \Gamma, x \types A \turn b \types B}
+  {\Gamma \turn \lam{x}{A}{b} \types \typi{x}{A}{B}}
+\and
+\inferrule*[right=$\typiname$-Elim]
+  {\Gamma \turn f \types \typi{x}{A}{B} \\
+   \Gamma \turn a \types A}
+  {\Gamma \turn \app{f}{a} \types B[a/x]}
+\and
+\inferrule*[right=$\typiname$-$\beta$]
+  {\Gamma, x \types A \turn b \types B \\
+   \Gamma \turn a \types A}
+  {\Gamma \turn \app{(\lam{x}{A}{b})}{a} \termeq \subst{b}{x}{a} \types \subst{B}{x}{a}}
+\and
+\inferrule*[right=$\typiname$-$\eta$]
+  {\Gamma, x \types A \turn \app{f}{x} \termeq \app{g}{x} \types B}
+  {\Gamma \turn f \termeq g \types \typi{x}{A}{B}}
+\end{mathpar}
+
+\ruleheader{Unit and Empty}
+\begin{mathpar}
+\inferrule*[right=$\tyunit$-Form]
+  {\\}
+  {\Gamma \turn \tyunit \types \prop}
+\and
+\inferrule*[right=$\tyunit$-Intro]
+  {\\}
+  {\Gamma \turn \unit \types \tyunit}
+\and
+\inferrule*[right=$\tyempty$-Form]
+  {\\}
+  {\Gamma \turn \tyempty \types \prop}
+\and
+\inferrule*[right=$\tyempty$-Elim]
+  {\Gamma \turn a \types \tyempty \\
+   \Gamma \turn B \isty{\kind}}
+  {\Gamma \turn \exfalso{B}{a} \types B}
+\end{mathpar}
+
+\ruleheader{Identity Types}
+\begin{mathpar}
+\inferrule*[right=$\tyidname$-Form]
+  {\Gamma \turn A \types \kindl{i} \\
+   \Gamma \turn a \types A \\
+   \Gamma \turn b \types A}
+  {\Gamma \turn \tyid{A}{a}{b} \types \typel{i}}
+\and
+\inferrule*[right=$\tyidname$-Intro]
+  {\Gamma \turn A \isty{\kind} \\
+   \Gamma \turn a \types A}
+  {\Gamma \turn \refl{a} \types \tyid{A}{a}{a}}
+\and
+\inferrule*[right=$\tyidname$-Elim]
+  {\Gamma \turn A \isty{\kind} \\
+   \Gamma, x \types A, y \types A, p \types \tyid{A}{x}{y} \turn B \isty{\kindb} \\
+   \Gamma, z \types A \turn d \types \subst{\subst{\subst{B}{p}{\refl{z}}}{y}{z}}{x}{z} \\
+   \Gamma \turn a \types A \\
+   \Gamma \turn b \types A \\
+   \Gamma \turn e \types \tyid{A}{a}{b}}
+  {\Gamma \turn \JJ{B}{d}{a}{b}{e} \types \subst{\subst{\subst{B}{p}{e}}{y}{b}}{x}{a}}
+\and
+\inferrule*[right=$\tyidname$-$\beta$]
+  {\Gamma \turn A \isty{\kind} \\
+   \Gamma, x \types A, y \types A, p \types \tyid{A}{x}{y} \turn B \isty{\kindb} \\
+   \Gamma, z \types A \turn d \types \subst{\subst{\subst{B}{p}{\refl{z}}}{y}{z}}{x}{z} \\
+   \Gamma \turn a \types A}
+  {\Gamma \turn \JJ{B}{d}{a}{a}{\refl{a}} \termeq \subst{d}{z}{a}
+    \types \subst{\subst{\subst{B}{p}{\refl{a}}}{y}{a}}{x}{a}}
+\end{mathpar}
+
+\caption{MLTT core: contexts, dependent products, unit, empty and identity types}
+\label{fig:mltt-core}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+
+\ruleheader{Context restriction}
+\begin{mathpar}
+\inferrule*[right=Ctx-Restrict]
+  {\Gamma \isctx}
+  {\crestrict{\Gamma}{\pred} \isctx}
+\end{mathpar}
+
+\ruleheader{Proposition and Ghost Universes}
+\begin{mathpar}
+\inferrule*[right=Prop-Form]
+  {\\}
+  {\Gamma \turn \prop \types \ghostl{0}}
+\and
+\inferrule*[right=Ghost-Form]
+  {\\}
+  {\Gamma \turn \ghostl{i} \types \typel{i+1}}
+\and
+\inferrule*[right=Ghost-Cumul]
+  {\Gamma \turn A \types \ghostl{i}}
+  {\Gamma \turn A \types \ghostl{i+1}}
+\end{mathpar}
+
+\ruleheader{Contracted Equality}
+\begin{mathpar}
+\inferrule*[right=Eq-Contracted]
+  {\Gamma \turn a \types A \\
+   \Gamma \turn b \types A \\
+   \crestrict{\Gamma}{\contract} \turn a \termeq b \types A}
+  {\Gamma \turn a \termeq b \types A}
+\end{mathpar}
+
+\ruleheader{Erased Decoding}
+\begin{mathpar}
+\inferrule*[right=Decode-Erased]
+  {\Gamma \turn \PP{\contract} \\
+   \crestrict{\Gamma}{\erase} \turn A \types \kind}
+  {\Gamma \turn A \isty{\kind}}
+\and
+\inferrule*[right=Decode-Eq-Erased]
+  {\Gamma \turn \PP{\contract} \\
+   \crestrict{\Gamma}{\erase} \turn A \termeq B \types \kind}
+  {\Gamma \turn A \tyeq B}
+\end{mathpar}
+
+\ruleheader{Irrelevance}
+\begin{mathpar}
+\inferrule*[right=Prop-Irr]
+  {\Gamma \turn \PP{\contract} \\
+   \Gamma \turn A \isprop \\
+   \Gamma \turn a \types A \\
+   \Gamma \turn b \types A}
+  {\Gamma \turn a \termeq b \types A}
+\and
+\inferrule*[right=Ghost-Irr]
+  {\Gamma \turn \PP{\erase} \\
+   \Gamma \turn A \isghost \\
+   \Gamma \turn a \types A \\
+   \Gamma \turn b \types A}
+  {\Gamma \turn a \termeq b \types A}
+\and
+\inferrule*[right=Dummy]
+  {\Gamma \turn \PP{\erase} \\
+    \Gamma \turn B \isghost}
+  {\Gamma \turn \dummy{B} \types B}
+\end{mathpar}
+
+\ruleheader{Identity types}
+\begin{mathpar}
+\inferrule*[right=H-$\contract$]
+  {\Gamma \turn a \types A \\
+   \Gamma \turn b \types A \\
+   \Gamma \turn e \types \tyid{\openm{\contract}{A}}{\boxo{\contract}{a}}{\boxo{\contract}{b}}}
+  {\Gamma \turn \HH{\contract}{e} \types \tyid{A}{a}{b}}
+\and
+\inferrule*[right=H-$\erase$]
+  {\Gamma \turn \PP{\contract} \\
+   \Gamma \turn a \types A \\
+   \Gamma \turn b \types A \\
+   \Gamma \turn e \types \tyid{\openm{\erase}{A}}{\boxo{\erase}{a}}{\boxo{\erase}{b}}}
+  {\Gamma \turn \HH{\erase}{e} \types \tyid{A}{a}{b}}
+\and
+\inferrule*[right=H-$\beta$]
+  {\Gamma \turn a \types A}
+  {\Gamma \turn \HH{\pred}{\refl{\boxo{\pred}{a}}} \termeq \refl{a} \types \tyid{A}{a}{a}}
+\end{mathpar}
+
+\caption{Extended universe hierarchy and irrelevance}
+\label{fig:universes}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+
+\ruleheader{Type Formation}
+\begin{mathpar}
+\inferrule*[right=$\openname$-Form]
+  {\Gamma \turn A \types K}
+  {\Gamma \turn \openm{\pred} A \types K}
+\end{mathpar}
+
+\ruleheader{Introduction and Elimination}
+\begin{mathpar}
+\inferrule*[right=$\openname$-Intro]
+  {\crestrict{\Gamma}{\pred} \turn a \types A}
+  {\Gamma \turn \boxo{\pred}{a} \types \openm{\pred} A}
+\and
+\inferrule*[right=$\openname$-Elim]
+  {\Gamma \turn a \types \openm{\pred} A \\
+   \Gamma \turn \PP{\pred}}
+  {\Gamma \turn \unboxo{\pred}{a} \types A}
+\end{mathpar}
+
+\ruleheader{Equality}
+\begin{mathpar}
+\inferrule*[right=$\openname$-$\beta$]
+  {\Gamma \turn a \types A \\
+   \Gamma \turn \PP{\pred}}
+  {\Gamma \turn \unboxo{\pred}{\boxo{\pred}{a}} \termeq a \types A}
+\and
+\inferrule*[right=$\openname$-$\eta$]
+  {\crestrict{\Gamma}{\pred} \turn \unboxo{\pred}{a} \termeq \unboxo{\pred}{b} \types A}
+  {\Gamma \turn a \termeq b \types \openm{\pred} A}
+\end{mathpar}
+
+\caption{Open modalities}
+\label{fig:open}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+
+\ruleheader{Type Formation}
+\begin{mathpar}
+\inferrule*[right=$\closedname$-Form]
+  {\Gamma \turn A \types \kindl{i}}
+  {\Gamma \turn \closedm{\pred}{A} \types \predkindl{\pred}{i}}
+\end{mathpar}
+
+\ruleheader{Introduction and Elimination}
+\begin{mathpar}
+\inferrule*[right=$\closedname$-Intro]
+  {\Gamma \turn a \types A}
+  {\Gamma \turn \boxc{\pred}{a} \types \closedm{\pred} A}
+\and
+\inferrule*[right=$\closedname$-Elim]
+  {\Gamma \turn a \types \closedm{\pred} A \\
+   \cbind{\Gamma}{y}{\closedm{\pred} A} \turn B \ispred{\pred} \\
+   \Gamma, x \types A \turn b \types \subst{B}{y}{(\boxc{\pred}{x})}}
+  {\Gamma \turn \letboxc{y}{B}{\pred}{x}{a}{b} \types \subst{B}{y}{a}}
+\end{mathpar}
+
+\ruleheader{Equality}
+\begin{mathpar}
+\inferrule*[right=$\closedname$-$\beta$]
+  {\Gamma \turn a \types A \\
+   \cbind{\Gamma}{y}{\closedm{\pred} A} \turn B \ispred{\pred} \\
+   \Gamma, x \types A \turn b \types \subst{B}{y}{(\boxc{\pred}{x})}}
+  {\Gamma \turn \letboxc{y}{B}{\pred}{x}{\boxc{\pred}{a}}{b} \termeq \subst{b}{x}{a} \types \subst{B}{y}{\boxc{\pred}{a}}}
+\end{mathpar}
+
+\caption{Closed modalities}
+\label{fig:closed}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+
+\ruleheader{Type Formation}
+\begin{mathpar}
+\inferrule*[right=Ext-Form]
+  {\Gamma \turn A \types \kindl{i} \\
+   \crestrict{\Gamma}{\pred} \turn a \types A}
+  {\Gamma \turn \ext{A}{\pred}{a} \types \predkindl{\pred}{i}}
+\end{mathpar}
+
+\ruleheader{Introduction and Elimination}
+\begin{mathpar}
+\inferrule*[right=Ext-Intro]
+  {\Gamma \turn a \types A \\
+   \crestrict{\Gamma}{\pred} \turn a \termeq b \types A}
+  {\Gamma \turn \inext{\pred}{a} \types \ext{A}{\pred}{b}}
+\and
+\inferrule*[right=Ext-Elim]
+  {\Gamma \turn a \types \ext{A}{\pred}{b}}
+  {\Gamma \turn \outext{\pred}{a} \types A}
+\end{mathpar}
+
+\ruleheader{Equality}
+\begin{mathpar}
+\inferrule*[right=Ext-$\beta$]
+  {\Gamma \turn a \types A}
+  {\Gamma \turn \outext{\pred}{\inext{\pred}{a}} \termeq a \types A}
+\and
+\inferrule*[right=Ext-$\eta$]
+  {\Gamma \turn \outext{\pred}{a} \termeq \outext{\pred}{b} \types A}
+  {\Gamma \turn a \termeq b \types \ext{A}{\pred}{c}}
+\and
+\inferrule*[right=Ext-Irr]
+  {\Gamma \turn \PP{\pred} \\
+   \Gamma \turn a \types \ext{A}{\pred}{b}}
+  {\Gamma \turn \outext{\pred}{a} \termeq b \types A}
+\end{mathpar}
+
+\caption{Extension types}
+\label{fig:extension}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+
+\ruleheader{Type Formation}
+\begin{mathpar}
+\inferrule*[right=$\tyfallname$-Form]
+  {\Gamma \turn A \types \ghostl{i} \\
+   \cbind{\Gamma}{x}{A} \turn B \types \kindl{j}}
+  {\Gamma \turn \tyfall{x}{A}{B} \types \kindl{\max(i,j)}}
+\end{mathpar}
+
+\ruleheader{Introduction and Elimination}
+\begin{mathpar}
+\inferrule*[right=$\tyfallname$-Intro]
+  {\Gamma \turn A \isghost \\
+    \cbind{\Gamma}{x}{A} \turn b \types B \\
+    \crestrict{\cbind{\cbind{\Gamma}{x}{A}}{y}{A}}{\contract} \turn b \termeq \subst{b}{x}{y} \types B}
+  {\Gamma \turn \fall{x}{A}{b} \types \tyfall{x}{A}{B}}
+\and
+\inferrule*[right=$\tyfallname$-Elim]
+  {\Gamma \turn f \types \tyfall{x}{A}{B} \\
+   \Gamma \turn a \types A}
+  {\Gamma \turn \inst{f}{a} \types B[a/x]}
+\end{mathpar}
+
+\ruleheader{Equality}
+\begin{mathpar}
+\inferrule*[right=$\tyfallname$-$\beta$]
+  {\Gamma \turn A \isghost \\
+   \cbind{\Gamma}{x}{A} \turn b \types B \\
+   \crestrict{\cbind{\cbind{\Gamma}{x}{A}}{y}{A}}{\contract} \turn b \termeq \subst{b}{x}{y} \types B \\
+   \Gamma \turn a \types A}
+  {\Gamma \turn \inst{(\fall{x}{A}{b})}{a} \termeq \subst{b}{x}{a} \types \subst{B}{x}{a}}
+\and
+\inferrule*[right=$\tyfallname$-$\eta$]
+  {\Gamma, x \types A \turn \inst{f}{x} \termeq \inst{g}{x} \types B}
+  {\Gamma \turn f \termeq g \types \tyfall{x}{A}{B}}
+\and
+\inferrule*[right=$\tyfallname$-Irr]
+  {\Gamma \turn \PP{\contract} \\
+   \Gamma \turn f \types \tyfall{x}{A}{B} \\
+   \Gamma \turn a \types A \\
+   \Gamma \turn b \types A}
+ {\Gamma \turn \inst{f}{a} \termeq \inst{f}{b} \types A}
+\end{mathpar}
+
+\caption{Irrelevant functions}
+\label{fig:irrelevant}
+\end{figure}
+
+\section{Gluing model for IGTT}
+
+The erasing transformation is just the one of
+Winterhalter~\cite{winterhalter2024dependent}, which we show in
+Figure~\ref{fig:erasure}.
+
+\begin{figure}[t]
+\centering
+\[
+\begin{array}{r@{\;}c@{\;}l}
+\multicolumn{3}{c}{\textbf{Universe representation}} \\[0.5em]
+\multicolumn{3}{l}{\textbf{data}\; \univ{\erase}{i} \types \typel{i+1} \;\textbf{where}} \\
+\multicolumn{3}{l}{\quad \tyvalname : (A : \typel{i}) \to A \to \univ{\erase}{i}} \\
+\multicolumn{3}{l}{\quad \typrop : \univ{\erase}{i}} \\
+\multicolumn{3}{l}{\quad \tyerr : \univ{\erase}{i}} \\[0.5em]
+\el{\tyval{A}{a}} &:=& A \\
+\el{\typrop} &:=& \tyunit \\
+\el{\tyerr} &:=& \tyunit \\[0.5em]
+\err{\tyval{A}{a}} &:=& a \\
+\err{\typrop} &:=& \unit \\
+\err{\tyerr} &:=& \unit \\ [1em]
+\multicolumn{3}{c}{\textbf{Identity representation}} \\[0.5em]
+\multicolumn{3}{l}{\textbf{data}\; \eidname{i} (A : \typel{i}) (a : A) (b : A) \types \typel{i} \;\textbf{where}} \\
+\multicolumn{3}{l}{\quad \eidvalname : \tyid{A}{a}{b} \to \eid{i}{A}{a}{b}} \\
+\multicolumn{3}{l}{\quad \eiderrname : \eid{i}{A}{a}{b}} \\[0.5em]
+\eidj{B}{d}{a}{b}{\eidval{A}{\_}{\_}{e}} &:=& \JJk{\type}{\type}{B}{d}{a}{b}{e} \\
+\eidj{B}{d}{a}{b}{\eiderr{A}{\_}{\_}} &:=&
+  \err{\subst{\subst{\subst{B}{p}{\eiderr{A}{a}{b}}}{y}{b}}{x}{a}} \\
+\end{array}
+\]
+\caption{Auxillary internal definitions for erasure translation}
+\label{fig:erasure-aux}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\[
+\begin{array}{r@{\;}c@{\;}l}
+\multicolumn{3}{c}{\textbf{Context erasure}\quad \erat{\_} \btypes \Cont \to \Cont} \\[0.5em]
+\erat{\cempty} &:=& \cempty \\
+\erat{\cbind{\Gamma}{x}{A}} &:=& \cbind{\erat{\Gamma}}{x}{\erat{A}} \\[1em]
+\multicolumn{3}{c}{\textbf{Type erasure}\quad \erat{\_} \btypes \Ty{\Gamma} \to \Ty{\erat{\Gamma}}} \\[0.5em]
+\erat{A} &:=& \el{\era{A}} \qquad \mathrm{when} \; A \istype\\
+\erat{A} &:=& \tyunit \qquad \mathrm{when} \; A \isprop \\[0.5em]
+\multicolumn{3}{c}{\textbf{Term erasure}\quad \era{\_} \btypes \Trm{\Gamma}{A} \to \Trm{\erat{\Gamma}}{\erat{A}}} \\[0.5em]
+\era{x} &:=& x \\
+\era{\prop} &:=& \typrop \\
+\era{\typel{i}} &:=& \tyval{\univ{\erase}{i}}{\tyerr} \\[0.5em]
+\multicolumn{3}{l}{
+\era{\typik{\type}{x}{A}{B}} :=
+  \tyval{(\typik{\type}{x}{\erat{A}}{\erat{B}})}{(\lam{x}{\erat{A}}{\err{\era{B}}})}} \\
+\era{\typik{\prop}{x}{A}{B}} &:=& \unit \\
+\era{\lamk{\type}{x}{A}{t}} &:=& \lamk{\type}{x}{\erat{A}}{\era{t}} \\
+\era{\lamk{\prop}{x}{A}{t}} &:=& \unit \\
+\era{\appk{\type}{f}{a}} &:=& \appk{\type}{\era{f}}{\era{a}} \\
+\era{\appk{\prop}{f}{a}} &:=& \unit \\
+\era{\tyunit} &:=& \unit \\
+\era{\unit} &:=& \unit \\
+\era{\tyempty} &:=& \unit \\
+\era{\exfalsok{\type}{B}{a}} &:=& \err{\era{B}} \\
+\era{\exfalsok{\prop}{B}{a}} &:=& \unit \\
+\era{\tyidk{\type}{A}{a}{b}} &:=&
+  \tyval{(\eid{i}{\erat{A}}{\era{a}}{\era{b}})}{(\eiderr{\erat{A}}{\era{a}}{\era{b}})} \\
+\era{\tyidk{\prop}{A}{a}{b}} &:=& \unit \\
+\era{\reflk{\type}{a}} &:=&
+  \eidval{\erat{A}}{\era{a}}{\era{a}}{\refl{\era{a}}} \\
+\era{\reflk{\prop}{a}} &:=& \unit \\
+\era{\JJk{\type}{\type}{B}{d}{a}{b}{e}} &:=&
+  \eidj{\erat{B}}{\era{d}}{\era{a}}{\era{b}}{\era{e}} \\
+\era{\JJk{\kind}{\prop}{B}{d}{a}{b}{e}} &:=& \unit \\
+\era{\JJk{\prop}{\type}{d}{a}{b}{e}} &:=& \subst{\era{d}}{z}{\unit}\\
+\era{\truncated{A}} &:=& \unit \\
+\era{\squash{a}} &:=& \unit \\
+\era{\letsquash{B}{x}{a}{b}} &:=& \unit
+\end{array}
+\]
+\caption{Erasure translation}
+\label{fig:erasure}
+\end{figure}
+
+We can create another translation by gluing along the erasure
+translation. We will also glue along the contraction translation later,
+so we describe the general gluing translation in terms of two models
+$\model$ and $\nodel$ and a model morphism
+$\morphname \types \model \rightarrow \nodel$. This is shown in
+Fig.~\ref{fug:gluing}.
+
+\begin{figure}[t]
+\centering
+\[
+\begin{array}{l}
+\multicolumn{1}{c}{\textbf{Contexts}} \\
+\textbf{record}\; \gcont \types \Set \;\textbf{where} \\
+\quad \gcontcname \types \mCont \\
+\quad \gcontdname \types \nCont \\
+\quad \gcontalphaname \types \nSub \gcontdname \morph{\gcontcname} \\[1em]
+\multicolumn{1}{c}{\textbf{Types}} \\
+\textbf{record}\; \gtyname (\Gamma \types \gcont) \types \Set \;\textbf{where} \\
+\quad \gtycname \types \mTy{\gcontc{\Gamma}} \\
+\quad \gtydname \types \nTy{\gcontd{\Gamma}} \\
+\quad \gtyalphaname \types \nTrm{(\cbind{\gcontd{\Gamma}}{x}{\gtydname})}{(\subs{\morph{\gtycname}}{\gcontalpha{\Gamma}})} \\[1em]
+\multicolumn{1}{c}{\textbf{Terms}} \\
+\textbf{record}\; \gtermname (\Gamma \types \gcont) (A \types \gty{\Gamma}) \types \Set \;\textbf{where} \\
+\quad \gtermgname \types \mTrm{\gcontc{\Gamma}}{\gtyc{A}} \\
+\quad \gtermfname \types \nTrm{\gcontd{\Gamma}}{\gtyd{A}} \\
+\textbf{such that} \\
+\quad \subst{\gtyalpha{A}}{x}{\gtermfname} = \subs{\morph{\gtermgname}}{\gcontalpha{\Gamma}} \\[0.5em]
+\end{array}
+\]
+\caption{Auxillary external definitions for gluing translation}
+\label{fig:gluing-aux}
+\end{figure}
+\begin{figure}[t]
+\centering
+\[
+\begin{array}{r@{\;}c@{\;}l}
+\multicolumn{3}{c}{\textbf{Context gluing}\quad \gmdt{\_}
+  \btypes \Cont \to \gcont} \\[0.5em]
+\gmdt{\cempty} &:=& \,\gcontmk{\cempty}{\cempty}{\sempty} \\
+\gmdt{\cbind{\Gamma}{x}{A}} &:=&
+  \,\gcontmk{\cbind{\gcontc{\gmdt{\Gamma}}}{x}{\gtyc{\gmdt{A}}}\\&&\;}
+          {\cbind{\gcontd{\gmdt{\Gamma}}}{x}{\gtyd{\gmdt{A}}}\\&&\;}
+          {\scons{\gcontalpha{\gmdt{\Gamma}}}{\gtyalpha{\gmdt{A}}}} \\[1em]
+\multicolumn{3}{c}{\textbf{Type gluing}\quad \gmdt{\_}
+  \btypes \Ty{\Gamma} \to \gty{\gmdt{\Gamma}}} \\[0.5em]
+\gmdt{\prop} &:=& \gtymk{\prop}{\prop}{\todo{?}} \\
+\gmdt{\typel{i}} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\
+\gmdt{\typik{\type}{x}{A}{B}} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\
+\gmdt{\typik{\prop}{x}{A}{B}} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\
+\gmdt{\tyunit} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\
+\gmdt{\tyempty} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\
+\gmdt{\tyidk{\type}{A}{a}{b}} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\
+\gmdt{\tyidk{\prop}{A}{a}{b}} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\
+\gmdt{\truncated{A}} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\[1em]
+\multicolumn{3}{c}{\textbf{Term gluing}\quad \gmd{\_} \btypes \Trm{\Gamma}{A} \to \gterm{\gmdt{\Gamma}}{\gmdt{A}}} \\[0.5em]
+\gmd{\typik{\type}{x}{A}{B}} &:=& \gtermmk{\todo{?}}{\todo{?}}\\
+\gmd{\typik{\prop}{x}{A}{B}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\lamk{\type}{x}{A}{t}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\lamk{\prop}{x}{A}{t}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\appk{\type}{f}{a}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\appk{\prop}{f}{a}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\tyunit} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\unit} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\tyempty} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\exfalsok{\type}{B}{a}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\exfalsok{\prop}{B}{a}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\tyidk{\type}{A}{a}{b}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\tyidk{\prop}{A}{a}{b}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\reflk{\type}{a}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\reflk{\prop}{a}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\JJk{\type}{\type}{B}{d}{a}{b}{e}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\JJk{\kind}{\prop}{B}{d}{a}{b}{e}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\JJk{\prop}{\type}{d}{a}{b}{e}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\truncated{A}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\squash{a}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
+\gmd{\letsquash{B}{x}{a}{b}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\[1em]
+\end{array}
+\]
+\caption{Gluing translation}
+\label{fig:gluing}
+\end{figure}
+
+Now we can define our contraction transformation. This transformation
+aims to be faithfull -- transformed terms should only be equal if the
+original terms were equal -- whilst also considering types equal
+whenever their erased forms are equal. This requires us to treat
+equality of types as coarser than equality of their corresponding
+codes.
+
+We build this transformation on top of the glued erasure translation,
+which allows us to easily talk about terms under erasure. We need this
+because we want the interpretation of types to be entirely based on the
+erased form of the codes. For most types this follows directly from the
+obvious interpretation, but for identity types this requires us to
+translate the identity type between terms $a$ and $b$ to an identity
+type between the erased parts of $a$ and $b$ -- i.e. an identity type
+between $\boxo{\erase}{a}$ and $\boxo{\erase}{b}$.
+
+\todo{Write out contraction translation}
+
+Finally, we are able to glue our contraction transformation to the
+initial model, and use this as the model for our type theory.
+
+\section{Metatheory}
+
+\section{Extending IGTT with Inductive types}
+
+\section{Related work}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\appendix
+
+\section{MLTT with Strict Propositions}
+
+The typing rules for Martin-Löf Type Theory with a universe of strict
+propositions are given in Figure~\ref{fig:mltt}.
+
+\begin{figure}[p]
+\centering
+
+\ruleheader{Universes}
+\begin{mathpar}
+\inferrule*[right=Decode]
+  {\Gamma \turn A \types \kind}
+  {\Gamma \turn A \isty{\kind}}
+\and
+\inferrule*[right=Prop-Form]
+  {\\}
+  {\Gamma \turn \prop \types \typel{0}}
+\and
+\inferrule*[right=Type-Form]
+  {\\}
+  {\Gamma \turn \typel{i} \types \typel{i+1}}
+\and
+\inferrule*[right=Type-Cumul]
+  {\Gamma \turn A \types \typel{i}}
+  {\Gamma \turn A \types \typel{i+1}}
+\end{mathpar}
+
+\ruleheader{Dependent Products}
+\begin{mathpar}
+\inferrule*[right=$\typiname$-Form]
+  {\Gamma \turn A \types \kindl{i} \\
+   \Gamma, x \types A \turn B \types \kindbl{j}}
+  {\Gamma \turn \typik{\kindb}{x}{A}{B} \types \kindbl{\max(i,j)}}
+\and
+\inferrule*[right=$\typiname$-Intro]
+  {\Gamma \turn A \isty{\kind} \\
+    \Gamma, x \types A \turn b \types B
+    \Gamma, x \types A \turn B \isty{\kind}}
+  {\Gamma \turn \lamk{\kind}{x}{A}{b} \types \typik{\kind}{x}{A}{B}}
+\and
+\inferrule*[right=$\typiname$-Elim]
+  {\Gamma \turn f \types \typik{\kind}{x}{A}{B} \\
+   \Gamma \turn a \types A}
+  {\Gamma \turn \appk{\kind}{f}{a} \types B[a/x]}
+\end{mathpar}
+
+\ruleheader{Unit and Empty}
+\begin{mathpar}
+\inferrule*[right=$\tyunit$-Form]
+  {\\}
+  {\Gamma \turn \tyunit \types \prop}
+\and
+\inferrule*[right=$\tyunit$-Intro]
+  {\\}
+  {\Gamma \turn \unit \types \tyunit}
+\and
+\inferrule*[right=$\tyempty$-Form]
+  {\\}
+  {\Gamma \turn \tyempty \types \prop}
+\and
+\inferrule*[right=$\tyempty$-Elim]
+  {\Gamma \turn a \types \tyempty \\
+   \Gamma \turn B \isty{\kind}}
+  {\Gamma \turn \exfalsok{\kind}{B}{a} \types B}
+\end{mathpar}
+
+\ruleheader{Identity Types}
+\begin{mathpar}
+\inferrule*[right=$\tyidname$-Form]
+  {\Gamma \turn A \types \kindl{i} \\
+   \Gamma \turn a \types A \\
+   \Gamma \turn b \types A}
+  {\Gamma \turn \tyidk{\kind}{A}{a}{b} \types \kindl{i}}
+\and
+\inferrule*[right=$\tyidname$-Intro]
+  {\Gamma \turn A \isty{\kind} \\
+   \Gamma \turn a \types A}
+  {\Gamma \turn \reflk{\kind}{a} \types \tyidk{\kind}{A}{a}{a}}
+\and
+\inferrule*[right=$\tyidname$-Elim]
+  {\Gamma \turn A \isty{\kind} \\
+   \Gamma, x \types A, y \types A, p \types \tyidk{\kind}{A}{x}{y} \turn B \isty{\kindb} \\
+   \Gamma, z \types A \turn d \types \subst{\subst{\subst{B}{p}{\reflk{\kind}{z}}}{y}{z}}{x}{z} \\
+   \Gamma \turn a \types A \\
+   \Gamma \turn b \types A \\
+   \Gamma \turn e \types \tyidk{\kind}{A}{a}{b}}
+  {\Gamma \turn \JJk{\kind}{\kindb}{B}{d}{a}{b}{e}
+    \types \subst{\subst{\subst{B}{p}{e}}{y}{b}}{x}{a}}
+\end{mathpar}
+
+\ruleheader{Propositional Truncation}
+\begin{mathpar}
+\inferrule*[right=Trunc-Form]
+  {\Gamma \turn A \types \kind}
+  {\Gamma \turn \truncated{A} \types \prop}
+\and
+\inferrule*[right=Trunc-Intro]
+  {\Gamma \turn a \types A}
+  {\Gamma \turn \squash{a} \types \truncated{A}}
+\and
+\inferrule*[right=Trunc-Elim]
+  {\Gamma \turn a \types \truncated{A} \\
+   \Gamma \turn B \isprop \\
+   \Gamma, x \types A \turn b \types B}
+  {\Gamma \turn \letsquash{B}{x}{a}{b} \types B}
+\end{mathpar}
+
+\caption{Typing rules for MLTT with strict propositions}
+\label{fig:mltt}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+
+\ruleheader{Contexts}
+\begin{mathpar}
+\inferrule*[right=Ctx-Empty]
+  { }
+  {\cempty \isctx}
+\and
+\inferrule*[right=Ctx-Ext]
+  {\Gamma \isctx \\
+   \Gamma \turn A \isty{\kind}}
+  {\Gamma, x \types A \isctx}
+\end{mathpar}
+
+\ruleheader{Conversion}
+\begin{mathpar}
+\inferrule*[right=Conv]
+  {\Gamma \turn a \types A \\
+   \Gamma \turn A \tyeq B}
+  {\Gamma \turn a \types B}
+\and
+\inferrule*[right=Decode-Eq]
+  {\Gamma \turn A \termeq B \types \kind}
+  {\Gamma \turn A \tyeq B}
+\end{mathpar}
+
+\ruleheader{Equality}
+\begin{mathpar}
+\inferrule*[right=$\typiname$-$\beta$]
+  {\Gamma, x \types A \turn b \types B \\
+   \Gamma \turn a \types A}
+  {\Gamma \turn \appk{\kind}{(\lamk{\kind}{x}{A}{b})}{a} \termeq \subst{b}{x}{a} \types \subst{B}{x}{a}}
+\and
+\inferrule*[right=$\typiname$-$\eta$]
+  {\Gamma, x \types A \turn \appk{\kind}{f}{x} \termeq \app{\kind}{g}{x} \types B}
+  {\Gamma \turn f \termeq g \types \typik{\kind}{x}{A}{B}}
+\and
+\inferrule*[right=Prop-Irr]
+  {\Gamma \turn A \isprop \\
+   \Gamma \turn a \types A \\
+   \Gamma \turn b \types A}
+  {\Gamma \turn a \termeq b \types A}
+\and
+\inferrule*[right=$\tyidname$-$\beta$]
+  {\Gamma \turn A \isty{\kind} \\
+   \Gamma, x \types A, y \types A, p \types \tyidk{\kind}{A}{x}{y} \turn B \isty{\kindb} \\
+   \Gamma, z \types A \turn d \types \subst{\subst{\subst{B}{p}{\reflk{\kind}{z}}}{y}{z}}{x}{z} \\
+   \Gamma \turn a \types A}
+  {\Gamma \turn \JJk{\kind}{\kindb}{B}{d}{a}{a}{\reflk{\kind}{a}} \termeq \subst{d}{z}{a}
+    \types \subst{\subst{\subst{B}{p}{\reflk{\kind}{a}}}{y}{a}}{x}{a}}
+\and
+\inferrule*[right=Trunc-$\beta$]
+  {\Gamma \turn a \types A \\
+   \Gamma \turn B \isprop \\
+   \Gamma, x \types A \turn b \types B}
+  {\Gamma \turn \letsquash{B}{x}{\squash{a}}{b} \termeq \subst{b}{x}{a} \types B}
+\end{mathpar}
+
+\caption{Context and equality rules for MLTT with strict propositions}
+\label{fig:mltt}
+\end{figure}
+
+\end{document}
