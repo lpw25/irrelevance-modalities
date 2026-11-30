@@ -16,6 +16,8 @@ theories/Typing.v
 theories/TSyntax.v
 theories/TTyping.v
 theories/TMeta.v
+theories/TLemmas.v
 theories/Translation.v
 theories/TransSubst.v
 theories/SoundBase.v
+theories/SoundCodes.v

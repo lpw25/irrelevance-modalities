@@ -8,7 +8,7 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax Typing TSyntax TTyping TMeta Translation TransSubst.
+From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TLemmas Translation TransSubst.
 
 (** ** Phases: 2 = valid, 1 = contracted, 0 = erased *)
 
@@ -117,3 +117,71 @@ Proof.
   induction 1; [lk IHlookup | | exact IHlookup].
   replace (S n + S n + S n) with (S (S (S (n + n + n)))) by lia. lk IHlookup.
 Qed.
+
+(** ** Embedding a lower layer into a higher layer's context *)
+
+Arguments ece : simpl never.
+Arguments eve : simpl never.
+Arguments evc : simpl never.
+
+Lemma ece_S n : ece (S n) = S (S (ece n)). Proof. unfold ece. lia. Qed.
+Lemma eve_S n : eve (S n) = S (S (S (eve n))). Proof. unfold eve. lia. Qed.
+
+Lemma nthC_ece G n : tnth (ctxC G) (ece n) = option_map (tren ece) (tnth (ctxE G) n).
+Proof.
+  revert n. induction G as [|[A k|P] G IH]; intros n; cbn.
+  - destruct n; reflexivity.
+  - destruct n as [|m].
+    + change (ece 0) with 1. cbn. f_equal. unfold twk, Ec. rewrite !Ele_ren, !tren_tren. f_equal.
+      apply tren_ext. intros. unfold ece. lia.
+    + rewrite ece_S. cbn. rewrite IH. destruct (tnth (ctxE G) m); cbn; [|reflexivity].
+      f_equal. unfold twk. rewrite !tren_tren. apply tren_ext. intros. unfold ece. lia.
+  - apply IH.
+Qed.
+
+Lemma nthV_evc G m : tnth (ctxV G) (evc m) = option_map (tren evc) (tnth (ctxC G) m).
+Proof.
+  revert m. induction G as [|[A k|P] G IH]; intros m; cbn.
+  - destruct m as [|[|m]]; reflexivity.
+  - destruct m as [|[|m]].
+    + change (evc 0) with 1. cbn. f_equal. unfold twk, Ev, Ec. rewrite !Elc_ren, !tren_tren. cbn.
+      change (evc 1) with 2. f_equal.
+      apply tren_ext. intros n. rewrite evc_SS. do 3 f_equal. symmetry. apply evc_ece.
+    + change (evc 1) with 2. cbn. f_equal. unfold twk, Ev, Ec. rewrite !Ele_ren, !tren_tren. f_equal.
+      apply tren_ext. intros n. rewrite evc_SS. do 3 f_equal. symmetry. apply evc_ece.
+    + rewrite evc_SS. cbn. rewrite IH. destruct (tnth (ctxC G) m); cbn; [|reflexivity].
+      f_equal. unfold twk. rewrite !tren_tren. apply tren_ext. intros. reflexivity.
+  - apply IH.
+Qed.
+
+Lemma nthV_eve G n : tnth (ctxV G) (eve n) = option_map (tren eve) (tnth (ctxE G) n).
+Proof.
+  rewrite <- evc_ece, nthV_evc, nthC_ece. destruct (tnth (ctxE G) n); cbn; [|reflexivity].
+  rewrite tren_tren. f_equal. apply tren_ext. apply evc_ece.
+Qed.
+
+Lemma emb D G r :
+  twf G -> (forall n B, tnth D n = Some B -> tnth G (r n) = Some (tren r B)) ->
+  (forall t A, tty D t A -> tty G (tren r t) (tren r A)) /\
+  (forall t u A, teq D t u A -> teq G (tren r t) (tren r u) (tren r A)).
+Proof.
+  intros HG Hn. destruct subst_lemma as [_ [H1 H2]].
+  assert (Hs : sbs (fun n => tV (r n)) G D).
+  { intros n B E. rewrite <- tren_as_tsubst. apply T_var; [exact HG|]. now apply Hn. }
+  split; intros; rewrite !tren_as_tsubst; [eapply H1 | eapply H2]; eauto.
+Qed.
+
+Lemma embC G : twf (ctxC G) ->
+  (forall t A, tty (ctxE G) t A -> tty (ctxC G) (tren ece t) (tren ece A)) /\
+  (forall t u A, teq (ctxE G) t u A -> teq (ctxC G) (tren ece t) (tren ece u) (tren ece A)).
+Proof. intros HG. apply emb; [exact HG|]. intros n B E. now rewrite nthC_ece, E. Qed.
+
+Lemma embV G : twf (ctxV G) ->
+  (forall t A, tty (ctxC G) t A -> tty (ctxV G) (tren evc t) (tren evc A)) /\
+  (forall t u A, teq (ctxC G) t u A -> teq (ctxV G) (tren evc t) (tren evc u) (tren evc A)).
+Proof. intros HG. apply emb; [exact HG|]. intros n B E. now rewrite nthV_evc, E. Qed.
+
+Lemma embVE G : twf (ctxV G) ->
+  (forall t A, tty (ctxE G) t A -> tty (ctxV G) (tren eve t) (tren eve A)) /\
+  (forall t u A, teq (ctxE G) t u A -> teq (ctxV G) (tren eve t) (tren eve u) (tren eve A)).
+Proof. intros HG. apply emb; [exact HG|]. intros n B E. now rewrite nthV_eve, E. Qed.
