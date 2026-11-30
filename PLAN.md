@@ -103,14 +103,19 @@ Framing for POPL: an intensional theory that refutes funext is respectable. Ther
      - `𝟐`: `C` is the exceptional `𝟐`, `D = 𝟐`, `α` is the inclusion.
      - Π: `D_Π = Σ f_c f_r. ∀a. α_B(f_r a) = f_c(α_A a)`, and `α_Π` is the first projection. Here `f_c` is a contracted function and `f_r` a real one.
      - This is where funext fails: `λ_.true` and `λ_.false` on `𝟎` share `f_r` but differ in `f_c`.
-   - **Coherence type (discussed 2026-11-30).** The equality used both for the Π coherence and to interpret IGTT's `≡` must be (1) proof-irrelevant, so `α` is injective, and (2) transportable into relevant types, so conversion can be interpreted. Every `≡` can reach a type, via congruence or `Eq-Contracted` at a universe.
-     - The target's truncated `Id` gives (1) but not (2). In a syntactic translation that keeps `≡` judgemental, a truncated coherence can't prove judgemental injectivity either.
-     - These give both:
-       - **(a)** a semantic model in an extensional metatheory, where `≡` is the metatheory's UIP equality;
-       - **(b)** a target with an SProp-valued equality and `cast` (observational type theory, Pujet–Tabareau). That needs coherent cast insertion, as in ETT→ITT (Winterhalter–Sozeau–Tabareau CPP'19);
-       - **(c)** judgemental equality.
-     - **Current choice:** (a). This gives consistency and the funext refutation.
-     - **TODO:** cite the erasure paper Leo recalls that used a truncated propositional equality (which one? possibly Winterhalter's GTT), and check how it avoided needing (2).
+   - **Coherence: resolved. Target is plain MLTT+SProp (2026-11-30).**
+     - The coherence is used in two places, and both need judgemental equality:
+       - eliminators (application must yield a valid glued term);
+       - `Eq-Contracted`, which says exactly that `α` is a judgemental mono.
+     - Because `α` must be mono, represent real parts as `D := Σ (c : C). V c` with `V : C → SProp` and `α := π₁`. Injectivity follows from Σ-η and SProp irrelevance. This is still Artin gluing, specialised to monos, and nothing is lost since `Eq-Contracted` forces monos.
+     - Π: `V_Π f := ∀a. V_A a → V_B (f a)`. There is no stored real function and no equation. Funext still fails.
+     - Universes: validity of a code is a predicate, not an SProp, so it lives *inside the contracted code*. `El` ignores it, so code equality is finer than type equality: exactly the `≅`/`≡` split.
+     - Sanity checks:
+       - `○_c A`: contracted part `C_A`, `V = ⊤`.
+       - `{A | P_c ↪ a}`: contracted part `𝟏`, `V ⋆ = V_A(a_c)`. It is an SProp, as required.
+       - `H_c`: immediate.
+     - **Open: the erasure stage.** There is no `Eq-Erased`, so the contracted-over-erased gluing is not mono. It needs either an SProp-*relational* gluing (`R_Π f_c f_e := ∀c e. R c e → R (f_c c) (f_e e)`) or erased parts computed so the equation holds by construction. Check this against `Decode-Eq-Erased` and `Ghost-Irr`.
+     - TODO: cite the erasure paper Leo recalls that used a truncated propositional equality.
    - The erasure stage is presumably the same construction one level down. A contracted value carries its erased form.
 2. **Write the contraction translation**, i.e. the exceptional translation plus props ↦ `𝟏` for MLTT+SProp. Check that the exceptional translation works with SProp; Pédrot–Tabareau predates SProp.
 3. **Faithfulness and `Eq-Contracted`.**
@@ -163,7 +168,7 @@ For this paper, the plan is just a theorem and a discussion. Optionally, also co
 | Normalization and decidability (d) | logrel-coq, but no SProp | **best fit**: SProp and erasure already exist in logrel-mltt variants | from scratch |
 | SProp in metatheory | native | `--prop` | Prop is definitionally irrelevant |
 
-**Recommendation.** Build the *semantic glued model* (§4.2.1) as a shallow model in an extensional host. Lean 4 is now attractive for this: equality is definitionally proof-irrelevant, and funext and propext are built in. Agda and Rocq need funext and UIP added. Do the syntactic layer in Rocq, forking or imitating ghost-reflection, if and when conservativity or extraction results are wanted.
+**Recommendation.** The model is a syntactic translation into plain MLTT+SProp (§4.2.1). So formalise in **Rocq**: native SProp, deep embedding, Autosubst, following ghost-reflection. Optionally prototype the translation first as a shallow embedding in Rocq or Agda (`--prop`). A shallow model only needs the host's SProp and Σ-η, not funext or UIP.
 - Use extrinsic de Bruijn syntax for both IGTT and MLTT+SProp, generated with Autosubst-OCaml.
 - Keep the universe hierarchy small: one `𝕋`, one `𝔾`, `ℙ`. GTT did the same.
 - Prove each translation type-preserving by induction on derivations.
