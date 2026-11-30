@@ -51,7 +51,7 @@ Through the open modality, the escape route is `H_c` rather than `○_c` itself.
 
 This matches your note. `∀` uses `Eq-Contracted` but never exposes such a boundary.
 
-**Consequence for semantics.** Every model must be intensional. You can't build a shallow (Set-like) model in which contraction acts on semantic functions: `(λx:𝟎.t) ⋆ ≡ t[⋆]` under `P_c` needs contraction to look at the *syntax* of the function. This drives the formalisation choice in §5.
+**Consequence for semantics (corrected).** A model can't interpret IGTT's Π as the host's Π with the host's Id. Gluing already avoids that: a glued function carries its contracted form, so `λ_.𝟏` and `λ_.𝟎` are distinct values because their contracted components differ. No syntax is needed. One concrete option is the parametric-exceptional style. The real type is the contracted type plus a validity predicate in SProp, so `Eq-Contracted` holds by construction. A real function out of `𝟎` still has a freely chosen value at the error point, so funext fails semantically.
 
 Framing for POPL: an intensional theory that refutes funext is respectable. There is precedent in syntactic models that negate funext, e.g. Boulier–Pédrot–Tabareau CPP'17, and Pédrot's "Russian constructivism" LICS'20. Present it as the price of *definitional* irrelevance with type dependency, and point to the follow-up.
 
@@ -97,9 +97,9 @@ Framing for POPL: an intensional theory that refutes funext is respectable. Ther
    - Check the orientation of `α` in Fig 8 (`D → F(C)`). I couldn't make it match "under `P` you see the contracted component".
    - The requirement for `Eq-Contracted`: a glued term must be determined by its `P_c`-visible component.
 2. **Write the contraction translation**, i.e. the exceptional translation plus props ↦ `𝟏` for MLTT+SProp. Check that the exceptional translation works with SProp; Pédrot–Tabareau predates SProp.
-3. **Prove contraction is faithful.** This is the key lemma behind `Eq-Contracted`, and I think it's the biggest risk.
-   - It is a statement about target *syntax*, so it probably needs normalization of MLTT+SProp, or a parametricity/gluing argument.
-   - Alternative: choose the glued model so that faithfulness holds by construction, e.g. the tracking data lives in SProp.
+3. **Faithfulness and `Eq-Contracted`.**
+   - In a semantic gluing, faithfulness can hold by construction, e.g. real = contracted + validity predicate in SProp. That is enough for consistency.
+   - Faithfulness of contraction *as a syntactic translation* is only needed if the real side is the syntax (the initial model), e.g. for conservativity. In that case it probably needs normalization of MLTT+SProp. Decide which results need which.
 4. **Prove observation 2** (P_e-equal codes give P_c-equal types). It underlies `Decode-Eq-Erased`, and the Id-type clause (Id between erased parts) is the delicate case.
 5. **Fill in Fig 9 for every IGTT construct:**
    - `ℙ`, `𝔾`, `𝕋`, Π, `𝟏`, `𝟎`, Id;
@@ -132,7 +132,9 @@ For this paper, the plan is just a theorem and a discussion. Optionally, also co
 - (c) the funext refutation;
 - (d) stretch goals: faithfulness, normalization and decidability.
 
-**Constraint from §2.** The model must be intensional, so a shallow embedding (models as host-language functions) won't work. Lean also *proves* funext. You need a deep embedding of target syntax, with translations as functions on syntax.
+**Two layers.**
+- *Semantic model* (a shallow embedding in the host). This is enough to validate the rules and to prove consistency and the funext refutation. The host's own funext is no obstacle, because the glued Π is not the host Π. This layer is cheap and catches design errors in the gluing early.
+- *Syntactic layer* (a deep embedding). This is needed for conservativity over MLTT+SProp, erasure/extraction soundness, and any normalization or decidability results.
 
 | | Rocq | Agda | Lean 4 |
 |---|---|---|---|
@@ -142,7 +144,7 @@ For this paper, the plan is just a theorem and a discussion. Optionally, also co
 | Normalization and decidability (d) | logrel-coq, but no SProp | **best fit**: SProp and erasure already exist in logrel-mltt variants | from scratch |
 | SProp in metatheory | native | `--prop` | Prop is definitionally irrelevant |
 
-**Recommendation: Rocq.** Start by forking or imitating ghost-reflection.
+**Recommendation.** Start with a *shallow glued model* in Agda (`--prop`) or Rocq (SProp) to check the gluing design. Then do the syntactic layer in Rocq, forking or imitating ghost-reflection.
 - Use extrinsic de Bruijn syntax for both IGTT and MLTT+SProp, generated with Autosubst-OCaml.
 - Keep the universe hierarchy small: one `𝕋`, one `𝔾`, `ℙ`. GTT did the same.
 - Prove each translation type-preserving by induction on derivations.
@@ -150,7 +152,8 @@ For this paper, the plan is just a theorem and a discussion. Optionally, also co
 You may want to state faithfulness of contraction as an explicit assumption, i.e. an axiom about the target. ghost-reflection does the same with Π-injectivity. If normalization becomes a goal later, the Agda logrel ecosystem is the better base; that would be a separate, later project.
 
 **Staging**
-1. **Sanity check.** Encode the IGTT rules and check the §2 derivation and the `∀` examples. This quickly catches errors in the rules.
+1. **Semantic model.** Build a shallow glued model and check that it validates every IGTT rule. This gives consistency and refutes funext.
+   - Also encode the rules and check the §2 derivation.
 2. **Target and contraction.** Prove that the exceptional translation and contraction are type-preserving MLTT+SProp → MLTT+SProp.
 3. **Gluing.** Prove gluing soundness for IGTT, which gives consistency and conservativity, with faithfulness as an explicit hypothesis.
 4. **Faithfulness.** Discharge it if feasible.
