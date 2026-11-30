@@ -840,3 +840,183 @@ Proof.
   apply (C_pi _ _ _ _ _ TS TS); [exact HAv | apply E_refl, HAv |].
   eapply eq_Elv; [apply E_refl; apply (vC_pred (evar A kA :: G)); [exact HwV1' | exact CB] | apply E_sym, Hbx | apply E_sym, Hby].
 Qed.
+
+(** β for the contracted part of a λ, seen from the validity layer. *)
+Lemma beta_Cv_lam G A kA b B kB :
+  twf (ctxV G) -> twf (ctxV (evar A kA :: G)) -> tty (ctxE G) (E A) (codeTy kA) ->
+  tty (ctxC (evar A kA :: G)) (C b) (Elc kB (Ec B) (Ec b)) ->
+  teq (ctxV (evar A kA :: G)) (tApp2 (tren (fun n => S (S (S n))) (tren evc (tLam (tLam (C b))))) (tV 2) (tV 1))
+      (Cv b) (Elc kB (Ev B) (Ev b)).
+Proof.
+  intros HwV HwV1 EA Hb2. cbn [ctxV] in HwV1 |- *.
+  set (Γ := ctxV G) in *. set (r3 := fun n => S (S (S n))).
+  set (Δ3 := Elv kA (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: Γ) in *.
+  assert (HEvA : tty Γ (Ev A) (codeTy kA)) by (apply eV_code; auto).
+  assert (HAs : tty Γ (Ele kA (Ev A)) (tSort (TU (lvl kA)))) by (apply ty_Ele; auto).
+  assert (HG1 : twf (Ele kA (Ev A) :: Γ)) by (apply twf_extE; auto).
+  assert (HGc : twf (Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: Γ)) by (apply twf_extC; auto).
+  assert (HAc : tty (Ele kA (Ev A) :: Γ) (Elc kA (twk (Ev A)) (tV 0)) (tSort (TU (lvl kA)))).
+  { apply ty_Elc; [exact HG1 | eapply ty_wkcode; [exact HEvA | exact HAs] | apply ty_v0E; auto]. }
+  assert (HCb3 : tty (Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: Γ) (tren (upr (upr evc)) (C b))
+                   (Elc kB (tren rgc (tren (upr eve) (E B))) (tren rgc (tren (upr eve) (E b))))).
+  { eapply ty_ren'; [exact HGc | apply rok_V_bind | exact Hb2 |]. rewrite Elc_ren, !uuevc_Ec. reflexivity. }
+  cbn [tren].
+  assert (Hr : rok r3 Γ Δ3) by apply rok_plus3.
+  replace (Cv b) with (tinst2 (tren (upr (upr r3)) (tren (upr (upr evc)) (C b))) (tV 2) (tV 1))
+    by (unfold Cv, r3; sn).
+  replace (Elc kB (Ev B) (Ev b)) with
+    (tinst2 (tren (upr (upr r3)) (Elc kB (tren rgc (tren (upr eve) (E B))) (tren rgc (tren (upr eve) (E b))))) (tV 2) (tV 1))
+    by (unfold Ev, r3, rgc, eve; sn).
+  assert (HA1' : tty Δ3 (tren r3 (Ele kA (Ev A))) (tSort (TU (lvl kA))))
+    by (eapply ty_ren'; [exact HwV1 | exact Hr | exact HAs | reflexivity]).
+  assert (HB1' : tty (tren r3 (Ele kA (Ev A)) :: Δ3) (tren (upr r3) (Elc kA (twk (Ev A)) (tV 0))) (tSort (TU (lvl kA))))
+    by (eapply ty_ren'; [eapply twf_cons; [exact HwV1 | exact HA1'] | apply rok_up; exact Hr | exact HAc | reflexivity]).
+  apply (eq_beta2 Δ3 (tren r3 (Ele kA (Ev A))) (tren (upr r3) (Elc kA (twk (Ev A)) (tV 0))) _ _ _ _ (TU (lvl kA)) (TU (lvl kA)));
+    [exact HwV1 | exact HA1' | exact HB1' | | |].
+  - eapply ty_ren; [| apply rok_up, rok_up; exact Hr | exact HCb3].
+    eapply twf_cons; [eapply twf_cons; [exact HwV1 | exact HA1'] | exact HB1'].
+  - eapply T_var'; [exact HwV1 | cbn; subst r3; rn].
+  - eapply T_var'; [exact HwV1 | cbn; subst r3; sn].
+Qed.
+
+Definition body4 kA kB EcA CA CB :=
+  tPi (Ele kA (twk EcA)) (tPi (Elc kA (tren (plus 2) EcA) (tV 0))
+    (tPi (Elv kA (tren (plus 3) CA) (tV 1) (tV 0)) (Elv kB (tren (rC 4) CB) tTt (tApp2 (tV 3) (tV 2) (tV 1))))).
+
+Lemma ty_body4 Γ kA j EcA CA EB CB : twf Γ ->
+  tty Γ EcA (codeTy kA) -> tty Γ CA (PredTy kA EcA) -> tty (Ele kA EcA :: Γ) EB (codeTy (kG j)) ->
+  tty (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) CB (PredTy (kG j) (tren rgc EB)) ->
+  tty (G0 kA EcA EB (kG j) :: Γ) (body4 kA (kG j) EcA CA CB) (tSort TS).
+Proof.
+  intros HG HA HCA HB HCB.
+  assert (HG0 : tty Γ (G0 kA EcA EB (kG j)) (tSort (TU (max (lvl kA) j)))).
+  { unfold G0. apply (T_piU _ _ _ (lvl kA) (max (lvl kA) j)); [eapply pg_As; eauto | | lia | lia].
+    apply (T_piU _ _ _ (lvl kA) j); [| | lia | lia].
+    - apply ty_Elc; [apply twf_extE; auto | eapply ty_wkcode; [exact HA | eapply pg_As; eauto] | apply ty_v0E; auto].
+    - apply ty_Elc; [eapply pg_D2; eauto | eapply pg_EB2; eauto | apply T_tt; eapply pg_D2; eauto]. }
+  assert (G4 : twf (Elv kA (tren (plus 3) CA) (tV 1) (tV 0) :: Elc kA (tren (plus 2) EcA) (tV 0) :: Ele kA (twk EcA) :: G0 kA EcA EB (kG j) :: Γ))
+    by (eapply pg_G4; eauto).
+  unfold body4.
+  eapply T_piS; [apply ty_Ele; [eapply pg_G1; eauto | eapply pg_A1; eauto] |].
+  eapply T_piS; [eapply pg_c2; eauto |].
+  eapply T_piS; [eapply pg_v3; eauto |].
+  apply (ty_Elv _ _ (tren (rC 4) (tren rgc EB))); [exact G4 | eapply pg_EB4; eauto | eapply pg_CB4; eauto | apply T_tt, G4 |].
+  eapply (T_app2 _ _ _ _ (Ele kA (tren (plus 4) EcA)) (Elc kA (tren (plus 5) EcA) (tV 0))
+                         (Elc (kG j) (tren (upr (upr (plus 4))) (tren rgc EB)) tTt)).
+  - eapply T_var'; [exact G4 | cbn; unfold G0; rn].
+  - eapply T_var'; [exact G4 | cbn; rn].
+  - eapply T_var'; [exact G4 | cbn; sn].
+  - unfold rC, rgc. sn.
+Qed.
+
+Lemma s_lam_V_G G A b B kA j q :
+  2 <= q -> q <= ph G -> Pwfq q G -> Vty q G A kA -> Tbody q (evar A kA :: G) b B (kG j) ->
+  tty (ctxV G) (V (tlam (kG j) A b))
+      (Elv (kpi kA (kG j)) (Cv (tpi kA (kG j) A B)) (Ev (tlam (kG j) A b)) (Cv (tlam (kG j) A b))).
+Proof.
+  intros Hq2 Hq HW VA Tb.
+  destruct (s_lam_EC G A b B kA (kG j) q Hq HW VA Tb) as [HE HC]. specialize (HC ltac:(lia)).
+  pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1.
+  destruct VA as [EA CA]. specialize (CA Hq2).
+  destruct Tb as ([EB CB] & Hb1 & Hb2 & Hb3). specialize (CB Hq2). specialize (Hb2 ltac:(lia)). specialize (Hb3 Hq2).
+  destruct HW as (HwE & HwC & HwV & _). specialize (HwV Hq2). specialize (HwC ltac:(lia)).
+  destruct HW1 as (_ & HwC1 & HwV1 & _). specialize (HwV1 Hq2). specialize (HwC1 ltac:(lia)).
+  pose proof (beta_Cv_lam G A kA b B (kG j) HwV HwV1 EA Hb2) as Hby.
+  set (Γ := ctxV G) in *.
+  set (EB3 := tren (upr eve) (E B)). set (CB3 := tren (upr (upr evc)) (C B)).
+  set (y := Cv (tlam (kG j) A b)).
+  assert (HEvA : tty Γ (Ev A) (codeTy kA)) by (apply eV_code; auto).
+  assert (HCvA : tty Γ (Cv A) (PredTy kA (Ev A))) by (apply vC_pred; auto).
+  assert (HAs : tty Γ (Ele kA (Ev A)) (tSort (TU (lvl kA)))) by (apply ty_Ele; auto).
+  assert (HG1 : twf (Ele kA (Ev A) :: Γ)) by (apply twf_extE; auto).
+  assert (HEB3 : tty (Ele kA (Ev A) :: Γ) EB3 (codeTy (kG j))).
+  { eapply ty_ren'; [exact HG1 | apply rok_E_bindV | exact EB | apply codeTy_ren]. }
+  assert (HGc : twf (Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: Γ)) by (apply twf_extC; auto).
+  assert (HCB3 : tty (Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: Γ) CB3 (PredTy (kG j) (tren rgc EB3))).
+  { eapply ty_ren'; [exact HGc | apply rok_V_bind | exact CB |]. rewrite PredTy_ren, uuevc_Ec. reflexivity. }
+  assert (Hy : tty Γ y (G0 kA (Ev A) EB3 (kG j))).
+  { eapply T_conv; [apply vC_ty; [exact HwV | exact HC] |]. rewrite Ev_pi. apply eq_Elc_piG; auto. }
+  assert (HG0 : tty Γ (G0 kA (Ev A) EB3 (kG j)) (tSort (TU (max (lvl kA) j)))).
+  { unfold G0. apply (T_piU _ _ _ (lvl kA) (max (lvl kA) j)); [exact HAs | | lia | lia].
+    apply (T_piU _ _ _ (lvl kA) j); [| | lia | lia].
+    - apply ty_Elc; [exact HG1 | eapply ty_wkcode; [exact HEvA | exact HAs] | apply ty_v0E; auto].
+    - apply ty_Elc; [exact HGc | | apply T_tt; exact HGc].
+      eapply ty_ren'; [exact HGc | unfold rok; apply rgc_cond; reflexivity | exact HEB3 | apply codeTy_ren]. }
+  rewrite Cv_pi. fold CB3. unfold Elv at 1. cbn [kpi piC]. fold (body4 kA (kG j) (Ev A) (Cv A) CB3).
+  eapply T_conv; [| apply E_sym;
+    exact (E_beta Γ _ _ (tSort TS) y (TU (max (lvl kA) j)) HG0 (ty_body4 _ _ _ _ _ _ _ HwV HEvA HCvA HEB3 HCB3) Hy)].
+  set (r3 := fun n => S (S (S n))).
+  assert (Heq : tinst (body4 kA (kG j) (Ev A) (Cv A) CB3) y =
+    tPi (Ele kA (Ev A)) (tPi (Elc kA (twk (Ev A)) (tV 0)) (tPi (Elv kA (twk (twk (Cv A))) (tV 1) (tV 0))
+      (Elv (kG j) (Cv B) tTt (tApp2 (tren r3 y) (tV 2) (tV 1)))))).
+  { clearbody y. unfold body4, CB3, Cv, r3. unfold rC. sn. }
+  rewrite Heq. clear Heq.
+  cbn [ctxV] in HwV1, Hb3, Hby.
+  set (Δ3 := Elv kA (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: Γ) in *.
+  assert (HAc : tty (Ele kA (Ev A) :: Γ) (Elc kA (twk (Ev A)) (tV 0)) (tSort (TU (lvl kA)))).
+  { apply ty_Elc; [exact HG1 | eapply ty_wkcode; [exact HEvA | exact HAs] | apply ty_v0E; auto]. }
+  assert (HAv : tty (Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: Γ) (Elv kA (twk (twk (Cv A))) (tV 1) (tV 0)) (tSort TS)).
+  { apply (ty_Elv _ _ (twk (twk (Ev A)))); [exact HGc | | | |].
+    - eapply ty_wkcode; [eapply ty_wkcode; [exact HEvA | exact HAs] | exact HAc].
+    - eapply T_wk'; [eapply T_wk'; [exact HCvA | exact HAs | reflexivity] | exact HAc |].
+      unfold twk. rewrite !PredTy_ren. reflexivity.
+    - eapply T_var'; [exact HGc | cbn; rn].
+    - eapply T_var'; [exact HGc | cbn; rn]. }
+  change (V (tlam (kG j) A b)) with (tLam (tLam (tLam (V b)))).
+  eapply T_conv; [eapply T_lam; [exact HAs |]; eapply T_lam; [exact HAc |]; eapply T_lam; [exact HAv | exact Hb3] |].
+  apply (C_pi _ _ _ _ _ (TU (lvl kA)) TS); [exact HAs | apply E_refl, HAs |].
+  apply (C_pi _ _ _ _ _ (TU (lvl kA)) TS); [exact HAc | apply E_refl, HAc |].
+  apply (C_pi _ _ _ _ _ TS TS); [exact HAv | apply E_refl, HAv |].
+  eapply eq_Elv; [apply E_refl; apply (vC_pred (evar A kA :: G)); [exact HwV1 | exact CB] | | apply E_sym, Hby].
+  apply unit_eq; [| apply T_tt; exact HwV1].
+  change tUnit with (Ele (kG j) (Ev B)). apply (eV_ty (evar A kA :: G)); [exact HwV1 | exact Hb1].
+Qed.
+
+Lemma s_lam_V_P G A b B kA q :
+  2 <= q -> q <= ph G -> Pwfq q G -> Vty q G A kA -> Tbody q (evar A kA :: G) b B kP ->
+  tty (ctxV G) (V (tlam kP A b))
+      (Elv (kpi kA kP) (Cv (tpi kA kP A B)) (Ev (tlam kP A b)) (Cv (tlam kP A b))).
+Proof.
+  intros Hq2 Hq HW VA Tb.
+  pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1.
+  destruct VA as [EA CA]. specialize (CA Hq2).
+  destruct Tb as ([EB CB] & Hb1 & Hb2 & Hb3). specialize (Hb3 Hq2).
+  destruct HW as (HwE & HwC & HwV & _). specialize (HwV Hq2).
+  destruct HW1 as (_ & _ & HwV1 & _). specialize (HwV1 Hq2).
+  set (Γ := ctxV G) in *.
+  assert (HEvA : tty Γ (Ev A) (codeTy kA)) by (apply eV_code; auto).
+  assert (HCvA : tty Γ (Cv A) (PredTy kA (Ev A))) by (apply vC_pred; auto).
+  assert (HAs : tty Γ (Ele kA (Ev A)) (tSort (TU (lvl kA)))) by (apply ty_Ele; auto).
+  assert (HG1 : twf (Ele kA (Ev A) :: Γ)) by (apply twf_extE; auto).
+  assert (HGc : twf (Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: Γ)) by (apply twf_extC; auto).
+  assert (HAc : tty (Ele kA (Ev A) :: Γ) (Elc kA (twk (Ev A)) (tV 0)) (tSort (TU (lvl kA)))).
+  { apply ty_Elc; [exact HG1 | eapply ty_wkcode; [exact HEvA | exact HAs] | apply ty_v0E; auto]. }
+  assert (HAv : tty (Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: Γ) (Elv kA (twk (twk (Cv A))) (tV 1) (tV 0)) (tSort TS)).
+  { apply (ty_Elv _ _ (twk (twk (Ev A)))); [exact HGc | | | |].
+    - eapply ty_wkcode; [eapply ty_wkcode; [exact HEvA | exact HAs] | exact HAc].
+    - eapply T_wk'; [eapply T_wk'; [exact HCvA | exact HAs | reflexivity] | exact HAc |].
+      unfold twk. rewrite !PredTy_ren. reflexivity.
+    - eapply T_var'; [exact HGc | cbn; rn].
+    - eapply T_var'; [exact HGc | cbn; rn]. }
+  cbn [ctxV] in Hb3.
+  replace (Elv (kpi kA kP) (Cv (tpi kA kP A B)) (Ev (tlam kP A b)) (Cv (tlam kP A b))) with
+    (tPi (Ele kA (Ev A)) (tPi (Elc kA (twk (Ev A)) (tV 0)) (tPi (Elv kA (twk (twk (Cv A))) (tV 1) (tV 0))
+      (Elv kP (Cv B) (Ev b) (Cv b))))).
+  2: { rewrite Cv_pi. unfold Elv. cbn [kpi piC]. unfold Cv, rC. sn. }
+  change (V (tlam kP A b)) with (tLam (tLam (tLam (V b)))).
+  eapply T_lam; [exact HAs |]. eapply T_lam; [exact HAc |]. eapply T_lam; [exact HAv | exact Hb3].
+Qed.
+
+Lemma s_lam G A b B kA kB : Pisty G A kA -> Ptyp (evar A kA :: G) b B kB ->
+  Ptyp G (tlam kB A b) (tpi kA kB A B) (kpi kA kB).
+Proof.
+  intros IH1 IH2 q Hq HW. pose proof (IH1 q Hq HW) as VA.
+  pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1. pose proof (IH2 q Hq HW1) as Tb.
+  destruct (s_lam_EC G A b B kA kB q Hq HW VA Tb) as [HE HC].
+  split; [apply pi_typed; [exact HW | exact VA | exact (proj1 Tb)] |].
+  split; [exact HE | split; [exact HC |]].
+  intros Hq2. destruct kB as [j|j|].
+  - apply (s_lam_V_T G A b B kA j q); auto.
+  - apply (s_lam_V_G G A b B kA j q); auto.
+  - apply (s_lam_V_P G A b B kA q); auto.
+Qed.
