@@ -443,3 +443,25 @@ Section SortCode.
     - apply eq_fst_mkG; [exact HG | apply T_sortS, HG | apply T_top, HG].
   Qed.
 End SortCode.
+
+Lemma E_wk' G t u A X s T : teq G t u A -> tty G X (tSort s) -> twk A = T -> teq (X :: G) (twk t) (twk u) T.
+Proof. intros H1 H2 <-. eapply E_wk; eauto. Qed.
+
+Lemma eq_PredTy G k a a' : twf G -> tty G a (codeTy k) -> teq G a a' (codeTy k) ->
+  teq G (PredTy k a) (PredTy k a') (tSort (TU (S (lvl k)))).
+Proof.
+  intros HG Ha H. destruct k as [i|i|]; cbn in *.
+  - assert (HA : tty G (cE a) (tSort (TU i))) by (eapply ty_cE; eauto).
+    assert (HG1 : twf (cE a :: G)) by (eapply twf_cons; eauto).
+    eapply eq_lift; [apply (C_pi _ _ _ _ _ (TU i) (TU (max i 0))); [exact HA | eapply eq_cE; exact H |] | cbn; lia].
+    assert (Hw : teq (cE a :: G) (twk a) (twk a') (TCodeTy i)) by (eapply E_wk'; [exact H | exact HA | reflexivity]).
+    assert (HB : tty (cE a :: G) (tApp (cC (twk a)) (tV 0)) (tSort (TU i))).
+    { apply (ty_appC _ i); [eapply T_wk'; [exact Ha | exact HA | reflexivity] | eapply T_var'; [exact HG1 | reflexivity]]. }
+    apply (C_pi _ _ _ _ _ (TU i) (TU 0)); [exact HB | |].
+    + eapply C_app'; [eapply eq_cC; exact Hw | apply E_refl; eapply T_var'; [exact HG1 | reflexivity] | reflexivity].
+    + apply E_refl, T_sortS. eapply twf_cons; eauto.
+  - unfold GCodeTy in *. assert (HA : tty G (tFst a) (tSort (TU i))) by (eapply T_fst'; [exact Ha | reflexivity]).
+    eapply eq_lift; [apply (C_pi _ _ _ _ _ (TU i) (TU 0)); [exact HA | eapply C_fst'; [exact H | reflexivity] |] | cbn; lia].
+    apply E_refl, T_sortS. eapply twf_cons; eauto.
+  - apply E_refl. eapply ty_lift; [apply T_sortS, HG | lia].
+Qed.
