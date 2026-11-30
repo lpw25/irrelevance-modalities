@@ -34,17 +34,16 @@ Section Funext.
   (** The identity between the functions. *)
   Let Ident : TyR G := IdG ZtoP fT fF.
 
-  Lemma Id_sTrue_sFalse (x : unit) (q : Id tt x) :
-    Id (transport (fun _ : unit => SProp) q sTrue) sFalse -> sFalse.
-  Proof. destruct q. intros r. exact (match r in Id _ P return P with refl => sI end). Defined.
+  Lemma Id_sTrue_sFalse : Id sTrue sFalse -> sFalse.
+  Proof. intros r. exact (match r in Id _ P return P with refl => sI end). Defined.
 
   Lemma no_identity : TmR G Ident -> False.
   Proof.
     intros p.
     apply (@sFalse_elim False).
     pose proof (tv p tt tt sI) as v. cbn in v.
-    destruct (te p tt) as [q|].
-    - destruct v as [r]. exact (Id_sTrue_sFalse tt q r).
+    destruct (te p tt).
+    - destruct v as [r]. exact (Id_sTrue_sFalse r).
     - exact v.
   Qed.
 

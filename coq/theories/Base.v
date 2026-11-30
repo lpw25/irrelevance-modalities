@@ -102,6 +102,9 @@ Record TmP (G : Ctx) (A : TyP G) : SProp := {
 }.
 Arguments pv {G A}.
 
+(** A second name for [pv], usable where [pv] is shadowed. *)
+Definition TmP_proj {G} {A : TyP G} (t : TmP G A) := pv t.
+
 (** Terms in phase c. *)
 Record TmRC (G : CtxC) (A : TyRC G) : Type := {
   ke : forall g, kE A g;

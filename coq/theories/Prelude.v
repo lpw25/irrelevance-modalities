@@ -42,3 +42,7 @@ Inductive EId {A : Type} (a b : A) : Type :=
 | iderr : EId a b.
 Arguments idval {A a b}.
 Arguments iderr {A a b}.
+
+(** A point with an error point: the erased identity type on a type with
+    no erased data. *)
+Inductive Pt : Type := pt_ok | pt_err.

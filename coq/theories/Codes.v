@@ -71,9 +71,8 @@ Section Codes.
 
   Definition idGT (A : TmR G (UG G)) (a b : TmG G (ElG A)) : TmR G (UT G) :=
     @Build_TmR G (UT G)
-      (fun g => {| tcE := @EId unit tt tt; tce0 := iderr;
-                   tcC := fun _ => unit; tcc0 := fun _ => tt |})
-      (fun g h p _ => IdV (fun _ => gcC (te A g)) (uc a g h) (uc b g h) p)
+      (fun g => {| tcE := Pt; tce0 := pt_err; tcC := fun _ => unit; tcc0 := fun _ => tt |})
+      (fun g h p _ => IdGV (uc a g h) (uc b g h) p)
       (fun _ _ _ => sI).
   Lemma El_idGT A a b : ElT (idGT A a b) = IdG (ElG A) a b. Proof. reflexivity. Qed.
 

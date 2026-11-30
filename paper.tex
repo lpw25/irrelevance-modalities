@@ -1160,7 +1160,7 @@ variables.
 \[
 \begin{array}{r@{\;}c@{\;}l}
 \multicolumn{3}{l}{\textbf{Identity types, } A \types \typel{i}
-  \quad (\text{for ghost } A\text{: erased carrier } \eidname{}\,\tyunit\,\unit\,\unit\text{, no transport})} \\
+  \quad (\text{for ghost } A\text{: erased carrier } \tyunit + \mathsf{err}\text{, validity } \truncated{\tyid{}{a_{\mathsf{c}}}{b_{\mathsf{c}}}})} \\
 \de{\tyid{A}{a}{b}} &\defn& \rec{\eidname{}\,A_{\mathsf{e}}.\mathsf{E}\,a_{\mathsf{e}}\,b_{\mathsf{e}},\;
   \eiderrname,\; \lambda\_.\,\tyunit,\; \lambda\_.\,\unit} \\
 \dc{\tyid{A}{a}{b}} &\defn& \lambda p\,\_.\; \textbf{case } p \textbf{ of }
@@ -1293,8 +1293,10 @@ for each sort of domain.
   $d$ along the erased path. By Lemma~\ref{lem:types-erased} that is
   enough, because the contracted family of the motive depends only on
   erased variables.
-\item On a ghost type the erased path is between unit values, and
-  the contracted values are compared directly.
+\item On a ghost type there is no erased data to compare, so the
+  erased carrier is a single point plus the error point. The
+  contracted values are compared directly, and $\JJname$ needs no
+  transport outside layer $\mathsf{v}$.
 \end{itemize}
 
 \paragraph{Modalities and extension types.}
