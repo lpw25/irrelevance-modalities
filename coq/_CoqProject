@@ -18,3 +18,4 @@ theories/TTyping.v
 theories/TMeta.v
 theories/Translation.v
 theories/TransSubst.v
+theories/SoundBase.v
