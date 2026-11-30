@@ -16,3 +16,5 @@ theories/Typing.v
 theories/TSyntax.v
 theories/TTyping.v
 theories/TMeta.v
+theories/Translation.v
+theories/TransSubst.v
