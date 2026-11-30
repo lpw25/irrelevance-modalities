@@ -1399,3 +1399,86 @@ Proof.
       rewrite (Ec_rgc B) in Hc. unfold Elc in Hc |- *. exact Hc.
   - apply unit_eq; [exact Cf | exact Cg'].
 Qed.
+
+(** ** Congruence of application *)
+
+Lemma C_app2 Γ f f' a a' b b' A B C' T : teq Γ f f' (tPi A (tPi B C')) -> teq Γ a a' A -> teq Γ b b' (tinst B a) ->
+  tinst2 C' a b = T -> teq Γ (tApp2 f a b) (tApp2 f' a' b') T.
+Proof.
+  intros Hf Ha Hb <-. unfold tApp2. eapply C_app'; [eapply C_app'; [exact Hf | exact Ha | reflexivity] | exact Hb |].
+  unfold tinst, tinst2. rewrite tsubst_tsubst. apply tsubst_ext. intros [|n]; cbn; [reflexivity |].
+  unfold twk. rewrite tsubst_tren. cbn. apply tsubst_id.
+Qed.
+
+Lemma eq_inst1_E G A kA B kB a a' : twf (ctxE G) -> tty (ctxE G) (E A) (codeTy kA) ->
+  tty (ctxE (evar A kA :: G)) (E B) (codeTy kB) -> teq (ctxE G) (E a) (E a') (Ele kA (E A)) ->
+  teq (ctxE G) (E (inst1 B a)) (E (inst1 B a')) (codeTy kB).
+Proof.
+  intros HG HA HB Ha. rewrite !E_inst1. rewrite <- (codeTy_sub (scons (E a) tV) kB).
+  change (tsubst (scons (E a) tV) (codeTy kB)) with (tinst (codeTy kB) (E a)).
+  eapply E_func; [apply ty_Ele; [exact HG | exact HA] | exact HB | exact Ha].
+Qed.
+
+Lemma s_cong_app G f f' a a' A B kA kB :
+  Ptmeq G f f' (tpi kA kB A B) (kpi kA kB) -> Ptmeq G a a' A kA -> Pisty (evar A kA :: G) B kB ->
+  Ptmeq G (tapp kB f a) (tapp kB f' a') (inst1 B a) kB.
+Proof.
+  intros IHf IHa IHB q Hq HW.
+  destruct (IHf q Hq HW) as (_ & (Ef & Ef' & Eff) & Cfs). destruct (IHa q Hq HW) as (VA & (Ea & Ea' & Eaa) & Cas).
+  pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1. pose proof (IHB q Hq HW1) as VB.
+  pose proof HW as HW'. destruct HW' as (HwE & HwC & HwV & _).
+  pose proof VA as [EA CA]. pose proof VB as [EB CB].
+  split; [eapply Vty_inst1; eauto; intros Hq1; apply (Cas Hq1) |].
+  assert (Hcode : teq (ctxE G) (Ele kB (E (inst1 B a'))) (Ele kB (E (inst1 B a))) (tSort (TU (lvl kB)))).
+  { apply eq_Ele; [exact HwE | eapply eq_inst1_E; eauto; apply E_sym, Eaa]. }
+  split.
+  - destruct kB as [j|j|]; cbn [E isT].
+    + assert (Hf : teq (ctxE G) (E f) (E f') (E0 kA (kT j) (E A) (E B))).
+      { eapply E_conv; [exact Eff | apply eq_Ele_piT; eassumption]. }
+      assert (Hft : forall h, tty (ctxE G) (E h) (Ele (kpi kA (kT j)) (E (tpi kA (kT j) A B))) ->
+                  tty (ctxE G) (E h) (E0 kA (kT j) (E A) (E B))).
+      { intros h Hh. eapply T_conv; [exact Hh | apply eq_Ele_piT; eassumption]. }
+      rewrite !E_inst1 in *. split; [|split].
+      * eapply T_app'; [exact (Hft _ Ef) | exact Ea |]. unfold tinst. rewrite Ele_sub. reflexivity.
+      * eapply T_conv; [eapply T_app'; [exact (Hft _ Ef') | exact Ea' | reflexivity] |].
+        unfold tinst at 1. rewrite Ele_sub. fold (tinst (E B) (E a')). exact Hcode.
+      * eapply C_app'; [exact Hf | exact Eaa |]. unfold tinst. rewrite Ele_sub. reflexivity.
+    + split; [|split]; unfold Ele; [apply T_tt; auto | apply T_tt; auto | apply E_refl, T_tt; auto].
+    + split; [|split]; unfold Ele; [apply T_tt; auto | apply T_tt; auto | apply E_refl, T_tt; auto].
+  - intros Hq1. destruct (Cfs Hq1) as (Cf & Cf' & Cff). destruct (Cas Hq1) as (Ca & Ca' & Caa). specialize (HwC Hq1).
+    assert (HwC1 : twf (ctxC (evar A kA :: G))) by (destruct HW1 as (_ & H & _); apply H; lia).
+    assert (EcA : tty (ctxC G) (Ec A) (codeTy kA)) by (apply eC_code; [exact HwC | exact EA]).
+    assert (EB' : tty (Ele kA (Ec A) :: ctxC G) (tren (upr ece) (E B)) (codeTy kB))
+      by (apply ty_EB_C; [exact (proj1 (twf_inv _ _ HwC1)) | exact EB]).
+    assert (Eca : tty (ctxC G) (Ec a) (Ele kA (Ec A))) by (apply eC_ty; [exact HwC | exact Ea]).
+    assert (Eca' : tty (ctxC G) (Ec a') (Ele kA (Ec A))) by (apply eC_ty; [exact HwC | exact Ea']).
+    assert (Ecaa : teq (ctxC G) (Ec a) (Ec a') (Ele kA (Ec A))) by (apply eC_eq; [exact HwC | exact Eaa]).
+    assert (Hcode' : forall x, tty (ctxC G) x (Ele kB (Ec (inst1 B a'))) ->
+               teq (ctxC G) (Elc kB (Ec (inst1 B a')) x) (Elc kB (Ec (inst1 B a)) x) (tSort (TU (lvl kB)))).
+    { intros x Hx. apply eq_Elc; [exact HwC | | apply E_refl, Hx]. unfold Ec. rewrite <- (codeTy_ren ece).
+      apply (proj2 (embC G HwC)). eapply eq_inst1_E; eauto. apply E_sym, Eaa. }
+    rewrite Ec_pi in Cf, Cf', Cff. destruct kB as [j|j|]; cbn [C isP].
+    + assert (Hft : forall h, tty (ctxC G) (Ec h) (Ele (kpi kA (kT j)) (Ec (tpi kA (kT j) A B))) ->
+                tty (ctxC G) (Ec h) (E0 kA (kT j) (Ec A) (tren (upr ece) (E B)))).
+      { intros h Hh. rewrite Ec_pi in Hh. eapply T_conv; [exact Hh | apply eq_Ele_piT; eassumption]. }
+      assert (Ecf : tty (ctxC G) (Ec f) (E0 kA (kT j) (Ec A) (tren (upr ece) (E B)))) by (apply Hft; apply eC_ty; auto).
+      assert (Ecf' : tty (ctxC G) (Ec f') (E0 kA (kT j) (Ec A) (tren (upr ece) (E B)))) by (apply Hft; apply eC_ty; auto).
+      split; [|split].
+      * eapply T_app2; [eapply T_conv; [exact Cf | apply eq_Elc_piT; eassumption] | exact Eca | rewrite inst_Elc_wk; exact Ca |].
+        rewrite Ec_app_T, Ec_inst1'. unfold rgc. sn.
+      * eapply T_conv; [| apply Hcode'].
+        -- eapply T_app2; [eapply T_conv; [exact Cf' | apply eq_Elc_piT; eassumption] | exact Eca' | rewrite inst_Elc_wk; exact Ca' |].
+           rewrite Ec_app_T, Ec_inst1'. unfold rgc. sn.
+        -- rewrite Ec_app_T, Ec_inst1'. eapply T_app'; [exact Ecf' | exact Eca' |]. unfold tinst. rewrite Ele_sub. reflexivity.
+      * eapply C_app2; [eapply E_conv; [exact Cff | apply eq_Elc_piT; eassumption] | exact Ecaa | rewrite inst_Elc_wk; exact Caa |].
+        rewrite Ec_app_T, Ec_inst1'. unfold rgc. sn.
+    + split; [|split].
+      * eapply T_app2; [eapply T_conv; [exact Cf | apply eq_Elc_piG; eassumption] | exact Eca | rewrite inst_Elc_wk; exact Ca |].
+        rewrite Ec_inst1'. unfold rgc. unfold Elc. sn.
+      * eapply T_conv; [| apply Hcode'; unfold Ele; apply T_tt; exact HwC].
+        eapply T_app2; [eapply T_conv; [exact Cf' | apply eq_Elc_piG; eassumption] | exact Eca' | rewrite inst_Elc_wk; exact Ca' |].
+        rewrite Ec_inst1'. unfold rgc. unfold Elc. sn.
+      * eapply C_app2; [eapply E_conv; [exact Cff | apply eq_Elc_piG; eassumption] | exact Ecaa | rewrite inst_Elc_wk; exact Caa |].
+        rewrite Ec_inst1'. unfold rgc. unfold Elc. sn.
+    + unfold Elc. split; [|split]; [apply T_tt; auto | apply T_tt; auto | apply E_refl, T_tt; auto].
+Qed.
