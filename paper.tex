@@ -410,7 +410,7 @@ Fig.~\ref{fig:open}, closed modalities in Fig.~\ref{fig:closed},
 extension types in Fig.~\ref{fig:extension}, and irrelevant functions in
 Fig.~\ref{fig:irrelevant}.
 
-The judgements are $\Gamma \isctx$, $\Gamma \turn \pred$ (the predicate
+The judgements are $\Gamma \isctx$, $\Gamma \turn \PP{\pred}$ (the predicate
 $\PP{\pred}$ holds in $\Gamma$), $\Gamma \turn A \isty{\kind}$,
 $\Gamma \turn a \types A$, $\Gamma \turn A \tyeq B$ and
 $\Gamma \turn a \termeq b \types A$.  We write $\kindl{i}$ for any of
@@ -625,14 +625,14 @@ congruence rules for $\termeq$, one for each term former.
 \inferrule*[right=Pred-Hyp]
   {\Gamma \isctx \\
    \PP{\pred} \in \Gamma}
-  {\Gamma \turn \pred}
+  {\Gamma \turn \PP{\pred}}
 \and
 \inferrule*[right=Pred-Erase]
-  {\Gamma \turn \erase}
-  {\Gamma \turn \contract}
+  {\Gamma \turn \PP{\erase}}
+  {\Gamma \turn \PP{\contract}}
 \and
 \inferrule*[right=Restrict-Discharge]
-  {\Gamma \turn \pred \\
+  {\Gamma \turn \PP{\pred} \\
    \crestrict{\Gamma}{\pred} \turn \mathcal{J}}
   {\Gamma \turn \mathcal{J}}
 \end{mathpar}
