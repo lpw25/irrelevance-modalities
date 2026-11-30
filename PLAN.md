@@ -114,7 +114,11 @@ Framing for POPL: an intensional theory that refutes funext is respectable. Ther
        - `○_c A`: contracted part `C_A`, `V = ⊤`.
        - `{A | P_c ↪ a}`: contracted part `𝟏`, `V ⋆ = V_A(a_c)`. It is an SProp, as required.
        - `H_c`: immediate.
-     - **Open: the erasure stage.** There is no `Eq-Erased`, so the contracted-over-erased gluing is not mono. It needs either an SProp-*relational* gluing (`R_Π f_c f_e := ∀c e. R c e → R (f_c c) (f_e e)`) or erased parts computed so the equation holds by construction. Check this against `Decode-Eq-Erased` and `Ghost-Irr`.
+     - **Erasure stage (resolved in outline, 2026-11-30).** This is standard gluing with a *propositional* coherence. It needs no injectivity, because there is no `Eq-Erased`, and each glued term carries its own proof.
+       - The coherence is an SProp relation (truncated `Id` at base types; `R_Π f_c f_e := ∀c e. R_A c e → R_B (f_c c) (f_e e)`). It is not a relevant `Id`, so β/η hold on proof components for free.
+       - **Constraint:** every contracted type former reads only *erased* components of codes. Then `Decode-Eq-Erased` holds by construction, and we never transport along the coherence.
+       - Layering: under `P_e` you see `e`; under `P_c`, `(e, c, r : R c e)`; in Γ, that triple plus `v : V(…)` in SProp.
+       - TODO: check `Ghost-Irr`, `dummy`, the contracted `Id` and `●_e` against this.
      - TODO: cite the erasure paper Leo recalls that used a truncated propositional equality.
    - The erasure stage is presumably the same construction one level down. A contracted value carries its erased form.
 2. **Write the contraction translation**, i.e. the exceptional translation plus props ↦ `𝟏` for MLTT+SProp. Check that the exceptional translation works with SProp; Pédrot–Tabareau predates SProp.
