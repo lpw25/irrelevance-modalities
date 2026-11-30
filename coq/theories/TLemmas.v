@@ -111,6 +111,18 @@ Proof. intros. exact (T_app G f a A (tSort TS) H H0). Qed.
 Lemma T_wk' G t A X s T : tty G t A -> tty G X (tSort s) -> twk A = T -> tty (X :: G) (twk t) T.
 Proof. intros H1 H2 <-. eapply T_wk; eauto. Qed.
 
+(** Renaming along a context morphism. *)
+Lemma emb D G r :
+  twf G -> (forall n B, tnth D n = Some B -> tnth G (r n) = Some (tren r B)) ->
+  (forall t A, tty D t A -> tty G (tren r t) (tren r A)) /\
+  (forall t u A, teq D t u A -> teq G (tren r t) (tren r u) (tren r A)).
+Proof.
+  intros HG Hn. destruct subst_lemma as [_ [H1 H2]].
+  assert (Hs : sbs (fun n => tV (r n)) G D).
+  { intros n B E. rewrite <- tren_as_tsubst. apply T_var; [exact HG|]. now apply Hn. }
+  split; intros; rewrite !tren_as_tsubst; [eapply H1 | eapply H2]; eauto.
+Qed.
+
 (** A syntax-directed typing tactic for closed-structure target terms. *)
 Ltac tvar := first [ eapply T_var'; [ assumption | reflexivity ]
                    | eapply ty_lift; [ eapply T_var'; [ assumption | reflexivity ] | ] ].
