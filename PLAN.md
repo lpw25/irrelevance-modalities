@@ -167,22 +167,24 @@ For this paper, the plan is just a theorem and a discussion. Optionally, also co
 
 ## 5. Formalisation
 
-**Status (2026-11-30): a shallow model in Coq 8.18 is under way in `coq/`** (see `coq/README.md`).
-- **Done:**
-  - contexts, all three sorts, substitutions;
-  - Π (relevant, ghost and propositional domains), universes and decoding, "types are erased", `Decode-Eq-Erased`;
-  - `∀` (`∀-Irr` by reflexivity), `Eq-Contracted`, `Prop-Irr`;
-  - identity types with `J` and `Id-β`, `H_c`, `H_e`;
-  - extension types for both predicates, `○_c`, `○_e`, `●_c`, `●_e`, `exfalso`;
-  - **the funext refutation inside the model**.
+**Status (2026-11-30): Coq development in `coq/`** (see `coq/README.md`). Everything is axiom-free except as noted.
+- **Shallow model, complete for the current rule set:**
+  - all three sorts, substitutions, Π for every domain and codomain sort;
+  - universes with the hierarchy and cumulativity, and codes for every type former (each decodes to its semantic type by `reflexivity`);
+  - `∀` (into relevant and ghost types), `Eq-Contracted`, `Prop-Irr`;
+  - identity types with `J` for every type and motive sort, `H_c`, `H_e`;
+  - extension types, all four modalities, `exfalso`;
+  - the funext refutation inside the model.
 
-  All axiom-free. `○_e-η` needs unit-η and is proved pointwise; the paper's target must include unit-η.
-- **Design change forced by Coq:** Coq gives no definitional η to `Type`-records with only `SProp` fields, so "erased carrier `𝟏` for ghost types" cannot hold by conversion. The model is therefore *sort-directed*:
-  - ghost variables have no erased component;
-  - propositional variables have neither an erased nor a contracted component.
+  `○_e-η` needs unit-η and is proved pointwise.
+- **Deep embedding of IGTT's rules** (`Syntax.v`, `Typing.v`), and **the syntactic funext refutation** (`FunextDerivation.v`): an explicit derivation of `⊢ … : funext(f, g) → 𝟎`. Weakening is taken as primitive, and only the congruence rules used so far are included.
+- **Sort-directed model:** forced by Coq (no definitional η for `Type`-records with only `SProp` fields). The paper's model section has been updated to match.
+- **Stuck point: soundness of the deep embedding w.r.t. the model** ("every derivable judgement is interpreted"). This is the classic interpretation/coherence problem: conversion and the non-syntax-directed rules (`Eq-Contracted`, `Decode-Erased`, `Restrict-Discharge`, weakening) mean that interpreting *derivations* needs a proof that different derivations of the same judgement agree. Options, each a multi-week effort:
+  1. **Graph/partial interpretation (Streicher style) into the shallow model.** Define the interpretation of *raw syntax* as inductive graph relations, indexed by phase and sort. Prove them functional by induction on syntax (needs UIP/funext axioms for dependent-pair equalities), then show every derivable judgement is in the graph. The result stays in Coq and reuses the shallow model.
+  2. **Translation into a deep embedding of MLTT+SProp(+unit-η)**, as ghost-reflection does for GTT. Soundness is then "derivation ↦ target derivation" and avoids coherence, because target judgemental equality is syntactic. It needs the target's syntax and typing, ideally with Autosubst, and is large but well-trodden.
+  3. **Accept the shallow model plus the deep rules as the paper's evidence**, and state soundness on paper. This is common for POPL papers with a semantic model.
 
-  The paper's model section has been updated to match.
-
+  **Decision needed from Leo.**
 
 **What needs formalising**
 - (a) IGTT and target syntax and typing;

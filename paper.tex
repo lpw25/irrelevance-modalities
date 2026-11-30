@@ -1435,6 +1435,9 @@ The model is mechanised in Coq as a shallow embedding (directory
   \textsc{$\tyfallname$-Intro}, take their premises as Coq
   equations.
 \item Proposition~\ref{prop:funext-model} is proved there.
+\item Separately, IGTT's typing rules are deep-embedded, and
+  Theorem~\ref{thm:funext} is checked there as an explicit typing
+  derivation.
 \end{itemize}
 No axioms are used. Coq has no type in $\mathsf{Type}$ with definitional
 $\eta$ and a single element. So the trivial contracted data of
@@ -1460,6 +1463,56 @@ the one point where the mechanisation is weaker than the model.
 \end{itemize}
 
 \section{Metatheory}
+
+\subsection{IGTT refutes function extensionality}
+\label{sec:funext}
+
+\begin{theorem}\label{thm:funext}
+Let $f \defn \lam{x}{\tyempty}{\tyunit}$ and $g \defn
+\lam{x}{\tyempty}{\tyempty}$, of type $\tyempty \to \prop$. Then
+\[
+\cempty \turn \tyid{\tyempty \to \prop}{f}{g} \to \tyempty
+\]
+is inhabited. Hence IGTT refutes function extensionality for $f$ and
+$g$, whose pointwise identity is inhabited by $\exfalsoname$.
+\end{theorem}
+
+\begin{proof}
+Work in context $e : \tyid{\tyempty \to \prop}{f}{g}$.
+\begin{enumerate}
+\item Under $\PP{\contract}$ we have $\unit : \tyempty$. Since
+  $\prop \types \ghostl{0}$, \textsc{Ghost-Irr} gives
+  $\crestrict{\Gamma}{\erase} \turn \tyunit \termeq \tyempty \types
+  \prop$, and \textsc{Decode-Eq-Erased} turns this into
+  $\crestrict{\Gamma}{\contract} \turn \tyunit \tyeq \tyempty$.
+\item So $T(h) \defn \ext{\prop}{\contract}{\app{h}{\unit}}$ is a
+  well-formed proposition for $h : \tyempty \to \prop$, and
+  $\inext{\contract}{\tyunit} : T(f)$, because
+  $\app{f}{\unit} \termeq \tyunit$ by $\beta$.
+\item Transporting along $e$ gives $c : T(g)$.
+\item By \textsc{Ext-Irr}, $\crestrict{\Gamma}{\contract} \turn
+  \outext{\contract}{c} \termeq \app{g}{\unit} \termeq \tyempty$.
+  By \textsc{Eq-Contracted}, $\outext{\contract}{c} \termeq \tyempty$.
+\item A second use of $\JJname$, with motive
+  $\typi{t}{T(x)}{\tyid{\prop}{\outext{\contract}{(\mathrm{transport}_p\,t)}}{\outext{\contract}{t}}}$,
+  gives $\tyid{\prop}{\outext{\contract}{c}}{\outext{\contract}{(\inext{\contract}{\tyunit})}}$.
+  Rewriting with step 4 and \textsc{Ext-$\beta$} gives
+  $\tyid{\prop}{\tyempty}{\tyunit}$.
+\item A third use of $\JJname$ transports $\unit : \tyunit$ to
+  $\tyempty$. \qedhere
+\end{enumerate}
+\end{proof}
+
+The derivation uses only $\Pi$, identity types, $\tyunit$, $\tyempty$,
+$\prop \types \ghostl{0}$, \textsc{Ghost-Irr},
+\textsc{Decode-Eq-Erased}, extension types and \textsc{Eq-Contracted}.
+It does not use $\HH{\pred}{}$, the open modalities or inductive
+types. The culprits are boundaries that only typecheck under
+$\PP{\contract}$, such as $\app{h}{\unit}$, together with
+definitional faithfulness. The full typing derivation is checked in
+Coq, in a deep embedding of IGTT's rules
+(\texttt{FunextDerivation.v}).
+
 
 \section{Extending IGTT with Inductive types}
 \label{sec:inductive}
