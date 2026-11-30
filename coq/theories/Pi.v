@@ -151,3 +151,109 @@ Section PiP_laws.
     appPG (lamPG b) t = subtG b (consP (idS G) t).
   Proof. reflexivity. Qed.
 End PiP_laws.
+
+(** ** Ghost and propositional codomains
+
+    A function into a ghost type is ghost, and a function into a
+    proposition is a proposition. The domain contributes its components in
+    each layer as arguments: a relevant domain in both layers below
+    validity, a ghost domain only in the contracted layer, a propositional
+    domain in neither. *)
+
+Definition PiRG {G} (A : TyR G) (B : TyG (extR G A)) : TyG G :=
+  @Build_TyG G
+    (fun g => forall a (c : C A g a), gC B (pair g a))
+    (fun g a c => gC0 B (pair g a))
+    (fun g h f => forall a c, V A g h a c -> gV B (pair g a) (pair h c) (f a c)).
+
+Definition lamRG {G} {A : TyR G} {B : TyG (extR G A)} (b : TmG (extR G A) B) : TmG G (PiRG A B) :=
+  @Build_TmG G (PiRG A B)
+    (fun g h a c => uc b (pair g a) (pair h c))
+    (fun g h k a c v => uv b (pair g a) (pair h c) (sconj k v)).
+
+Definition appRG {G} {A : TyR G} {B : TyG (extR G A)} (f : TmG G (PiRG A B)) (t : TmR G A)
+  : TmG G (subG B (consR (idS G) t)) :=
+  @Build_TmG G (subG B (consR (idS G) t))
+    (fun g h => uc f g h (te t g) (tc t g h))
+    (fun g h k => uv f g h k (te t g) (tc t g h) (tv t g h k)).
+
+Definition PiRP {G} (A : TyR G) (B : TyP (extR G A)) : TyP G :=
+  @Build_TyP G (fun g h => forall a c, V A g h a c -> pV B (pair g a) (pair h c)).
+
+Definition lamRP {G} {A : TyR G} {B : TyP (extR G A)} (b : TmP (extR G A) B) : TmP G (PiRP A B) :=
+  @Build_TmP G (PiRP A B) (fun g h k a c v => pv b (pair g a) (pair h c) (sconj k v)).
+
+Definition appRP {G} {A : TyR G} {B : TyP (extR G A)} (f : TmP G (PiRP A B)) (t : TmR G A)
+  : TmP G (subP B (consR (idS G) t)) :=
+  @Build_TmP G (subP B (consR (idS G) t)) (fun g h k => pv f g h k (te t g) (tc t g h) (tv t g h k)).
+
+Definition PiGG {G} (A : TyG G) (B : TyG (extG G A)) : TyG G :=
+  @Build_TyG G
+    (fun g => forall c : gC A g, gC B g)
+    (fun g c => gC0 B g)
+    (fun g h f => forall c, gV A g h c -> gV B g (pair h c) (f c)).
+
+Definition lamGG {G} {A : TyG G} {B : TyG (extG G A)} (b : TmG (extG G A) B) : TmG G (PiGG A B) :=
+  @Build_TmG G (PiGG A B)
+    (fun g h c => uc b g (pair h c))
+    (fun g h k c v => uv b g (pair h c) (sconj k v)).
+
+Definition appGG {G} {A : TyG G} {B : TyG (extG G A)} (f : TmG G (PiGG A B)) (t : TmG G A)
+  : TmG G (subG B (consG (idS G) t)) :=
+  @Build_TmG G (subG B (consG (idS G) t))
+    (fun g h => uc f g h (uc t g h))
+    (fun g h k => uv f g h k (uc t g h) (uv t g h k)).
+
+Definition PiGP {G} (A : TyG G) (B : TyP (extG G A)) : TyP G :=
+  @Build_TyP G (fun g h => forall c, gV A g h c -> pV B g (pair h c)).
+
+Definition lamGP {G} {A : TyG G} {B : TyP (extG G A)} (b : TmP (extG G A) B) : TmP G (PiGP A B) :=
+  @Build_TmP G (PiGP A B) (fun g h k c v => pv b g (pair h c) (sconj k v)).
+
+Definition appGP {G} {A : TyG G} {B : TyP (extG G A)} (f : TmP G (PiGP A B)) (t : TmG G A)
+  : TmP G (subP B (consG (idS G) t)) :=
+  @Build_TmP G (subP B (consG (idS G) t)) (fun g h k => pv f g h k (uc t g h) (uv t g h k)).
+
+Definition PiPP {G} (A : TyP G) (B : TyP (extP G A)) : TyP G :=
+  @Build_TyP G (fun g h => pV A g h -> pV B g h).
+
+Definition lamPP {G} {A : TyP G} {B : TyP (extP G A)} (b : TmP (extP G A) B) : TmP G (PiPP A B) :=
+  @Build_TmP G (PiPP A B) (fun g h k v => pv b g h (sconj k v)).
+
+Definition appPP {G} {A : TyP G} {B : TyP (extP G A)} (f : TmP G (PiPP A B)) (t : TmP G A)
+  : TmP G (subP B (consP (idS G) t)) :=
+  @Build_TmP G (subP B (consP (idS G) t)) (fun g h k => pv f g h k (pv t g h k)).
+
+(** beta and eta for the ghost codomains. For propositional codomains both
+    sides inhabit a strict proposition, so there is nothing to check. *)
+Section PiG_laws.
+  Context {G : Ctx}.
+
+  Lemma PiRG_beta {A : TyR G} {B : TyG (extR G A)} (b : TmG (extR G A) B) (t : TmR G A) :
+    appRG (lamRG b) t = subtG b (consR (idS G) t).
+  Proof. reflexivity. Qed.
+
+  Lemma PiRG_eta {A : TyR G} {B : TyG (extR G A)} (f : TmG G (PiRG A B)) :
+    f = lamRG (B := B) (@appRG _ (subR A (pR A)) (subG B (liftR (pR A))) (subtG f (pR A)) (qR A)).
+  Proof. reflexivity. Qed.
+
+  Lemma PiGG_beta {A : TyG G} {B : TyG (extG G A)} (b : TmG (extG G A) B) (t : TmG G A) :
+    appGG (lamGG b) t = subtG b (consG (idS G) t).
+  Proof. reflexivity. Qed.
+
+  Lemma PiGG_eta {A : TyG G} {B : TyG (extG G A)} (f : TmG G (PiGG A B)) :
+    f = lamGG (B := B) (@appGG _ (subG A (pG A)) (subG B (liftG (pG A))) (subtG f (pG A)) (qG A)).
+  Proof. reflexivity. Qed.
+
+  Lemma PiRG_sub {D} {A : TyR G} {B : TyG (extR G A)} (s : Sub D G) :
+    subG (PiRG A B) s = PiRG (subR A s) (subG B (liftR s)).
+  Proof. reflexivity. Qed.
+
+  Lemma PiGG_sub {D} {A : TyG G} {B : TyG (extG G A)} (s : Sub D G) :
+    subG (PiGG A B) s = PiGG (subG A s) (subG B (liftG s)).
+  Proof. reflexivity. Qed.
+
+  Lemma PiRP_sub {D} {A : TyR G} {B : TyP (extR G A)} (s : Sub D G) :
+    subP (PiRP A B) s = PiRP (subR A s) (subP B (liftR s)).
+  Proof. reflexivity. Qed.
+End PiG_laws.

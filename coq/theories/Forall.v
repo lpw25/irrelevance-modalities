@@ -120,3 +120,55 @@ Proof. reflexivity. Qed.
 Lemma forall_pi_same_erasure {G} (A : TmR G (UG G)) (B : TmR (extG G (ElG A)) (UT _)) g :
   tcE (te (forallT A B) g) = tcE (te (piGT A B) g).
 Proof. reflexivity. Qed.
+
+(** ** Irrelevant functions into ghost types
+
+    (Into propositions, [∀] and [Π] coincide, since a proposition has no
+    contracted layer: use [PiGP].) *)
+
+Definition ForallG {G} (A : TyG G) (B : TyG (extG G A)) : TyG G :=
+  @Build_TyG G (fun g => gC B g) (fun g => gC0 B g)
+    (fun g h f => forall c, gV A g h c -> gV B g (pair h c) f).
+
+Section ForallG.
+  Context {G : Ctx} {A : TyG G} {B : TyG (extG G A)}.
+
+  Let A' : TyG (extG G A) := subG A (pG A).
+  Let D : Ctx := extG (extG G A) A'.
+  Let swap : Sub D (extG G A) := consG (compS (pG A) (pG A')) (qG A').
+
+  Definition IrrelevantG (b : TmG (extG G A) B) : Prop :=
+    kuc (tmGC (subtG b (pG A'))) = kuc (tmGC (subtG b swap)).
+
+  Lemma irrelevantG_pointwise (b : TmG (extG G A) B) (irr : IrrelevantG b) :
+    forall g h c c', uc b g (pair h c) = uc b g (pair h c').
+  Proof. intros g h c c'. exact (f_equal (fun K => K g (pair (pair h c) c')) irr). Qed.
+
+  Definition LamG (b : TmG (extG G A) B) (irr : IrrelevantG b) : TmG G (ForallG A B) :=
+    @Build_TmG G (ForallG A B)
+      (fun g h => uc b g (pair h (gC0 A g)))
+      (fun g h k c v =>
+         match irrelevantG_pointwise b irr g h c (gC0 A g) in _ = y
+               return gV B g (pair h c) y
+         with eq_refl => uv b g (pair h c) (sconj k v) end).
+
+  Definition InstG (f : TmG G (ForallG A B)) (t : TmG G A) : TmG G (subG B (consG (idS G) t)) :=
+    @Build_TmG G (subG B (consG (idS G) t))
+      (fun g h => uc f g h) (fun g h k => uv f g h k (uc t g h) (uv t g h k)).
+
+  Lemma forallG_irr (f : TmG G (ForallG A B)) (a b : TmG G A) :
+    tmGC (InstG f a) = tmGC (InstG f b).
+  Proof. reflexivity. Qed.
+
+  Lemma forallG_beta (b : TmG (extG G A) B) (irr : IrrelevantG b) (t : TmG G A) :
+    tmGC (InstG (LamG b irr) t) = tmGC (subtG b (consG (idS G) t)).
+  Proof.
+    exact (f_equal (fun K => @Build_TmGC (toC G) (toGC (subG B (consG (idS G) t)))
+                               (fun g h => K g (pair (pair h (gC0 A g)) (uc t g h)))) irr).
+  Qed.
+End ForallG.
+
+Lemma forallG_eta {G} {A : TyG G} {B : TyG (extG G A)} (f : TmG G (ForallG A B)) :
+  f = LamG (B := B)
+        (@InstG _ (subG A (pG A)) (subG B (liftG (pG A))) (subtG f (pG A)) (qG A)) eq_refl.
+Proof. reflexivity. Qed.

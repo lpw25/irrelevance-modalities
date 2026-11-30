@@ -9,3 +9,4 @@ theories/Id.v
 theories/Ext.v
 theories/Funext.v
 theories/Closed.v
+theories/Codes.v
