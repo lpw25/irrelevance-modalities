@@ -13,7 +13,8 @@
     arguments of [Ext-β], [Ext-Irr] and [H-β] are assumed well typed, and
     so is the type of the conclusion where it is extracted from the type of
     a premise ([app], [inst], [unbox], [outS], their congruences, and
-    [∀-Irr]).
+    [∀-Irr]) or where it is the domain of a binder in a premise
+    ([Π-η], [∀-η], [letbox]).
 
     Terms carry sort annotations, and every judgement records the sort of
     its type. The cumulativity rules are omitted: the translation would
@@ -101,7 +102,7 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
 | ty_closedform G P A k : typ G A (tsort k) (usort k) ->
     typ G (tclosed P k A) (tsort (kpred P (lvl k))) (usort (kpred P (lvl k)))
 | ty_cbox G P a A k : typ G a A k -> typ G (tcbox P a) (tclosed P k A) (kpred P (lvl k))
-| ty_letbox G P A B a b k i :
+| ty_letbox G P A B a b k i : isty G A k ->
     typ G a (tclosed P k A) (kpred P (lvl k)) ->
     isty (evar (tclosed P k A) (kpred P (lvl k)) :: G) B (kpred P i) ->
     typ (evar A k :: G) b (boxinst P B) (kpred P i) -> typ G (tletbox P B a b) (inst1 B a) (kpred P i)
@@ -152,7 +153,7 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 (* computation rules *)
 | pi_beta G A b B a kA kB : typ (evar A kA :: G) b B kB -> typ G a A kA ->
     tmeq G (tapp kB (tlam kB A b) a) (inst1 b a) (inst1 B a) kB
-| pi_eta G A B f g kA kB : typ G f (tpi kA kB A B) (kpi kA kB) -> typ G g (tpi kA kB A B) (kpi kA kB) ->
+| pi_eta G A B f g kA kB : isty G A kA -> typ G f (tpi kA kB A B) (kpi kA kB) -> typ G g (tpi kA kB A B) (kpi kA kB) ->
     tmeq (evar A kA :: G) (tapp kB (wk f) (tvar 0)) (tapp kB (wk g) (tvar 0)) B kB ->
     tmeq G f g (tpi kA kB A B) (kpi kA kB)
 | J_beta G A B d a kA kB :
@@ -178,7 +179,7 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     isty G A (kG i) -> typ (evar A (kG i) :: G) b B k ->
     tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
     typ G a A (kG i) -> tmeq G (tinst k (tLam k A b) a) (inst1 b a) (inst1 B a) k
-| fall_eta G A B f g i k :
+| fall_eta G A B f g i k : isty G A (kG i) ->
     typ G f (tfall k A B) (kpi (kG i) k) -> typ G g (tfall k A B) (kpi (kG i) k) ->
     tmeq (evar A (kG i) :: G) (tinst k (wk f) (tvar 0)) (tinst k (wk g) (tvar 0)) B k ->
     tmeq G f g (tfall k A B) (kpi (kG i) k)
