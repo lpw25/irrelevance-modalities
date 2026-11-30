@@ -94,6 +94,19 @@ Framing for POPL: an intensional theory that refutes funext is respectable. Ther
 - **`●` rules.** Decide whether `●` needs an explicit point under `P` (for `e`, `dummy` covers it; for `c`, it follows from the derived `𝟏 ≅ 𝟎`). Decide whether `●` needs an η or uniqueness rule.
 
 ### 4.2 Complete the model (the bulk of the work; highest risk)
+**Status (2026-11-30): written up in `paper.tex` §3.** These are Figs 8–10, Lemma "Types are erased", and the Soundness theorem with a per-rule proof sketch. The presentation there supersedes the notes below:
+- **Three layers:**
+  - erased (`e`): the erased value, with an error point;
+  - contracted (`c`): a *family over the erased value*. This is the fibred form of gluing along erasure, so the coherence disappears;
+  - valid (`v`): an SProp predicate on contracted values.
+- **Codes:** a code is interpreted by an erased code (a pointed carrier plus a fibrewise-pointed contracted family) and a validity predicate. `El` reads only the erased code. That gives `Decode-Eq-Erased` and the `≅`/`≡` split, and makes `∀` work.
+- **Still to do:**
+  - universe levels (`SProp ∈ U₀`, cumulative code records);
+  - sort annotations;
+  - inductive types;
+  - turning the proof sketch into full proofs or a formalisation.
+- The old erasure translation and the placeholder gluing figures were removed. The erased layer differs from Winterhalter's: it keeps ghost *types* and removes ghost *values*.
+
 1. **State the gluing construction precisely (Artin gluing).**
    - **Open part:** the contracted model `M`, built in the target by the exceptional translation. The open modalities expose this part. `F : M → N` includes it into the target `N`.
    - **Type:** `(C, D, α)`, with `C` contracted, `D` real and `α : D → F(C)`.

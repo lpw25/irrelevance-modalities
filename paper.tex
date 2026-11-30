@@ -198,6 +198,20 @@
 \newcommand{\cont}[1]{\llbracket #1 \rrbracket_{\contract}}
 \newcommand{\exc}[1]{\bot_{#1}}
 
+% Model notation
+\newcommand{\de}[1]{\llbracket #1 \rrbracket_{\mathsf{e}}}
+\newcommand{\dc}[1]{\llbracket #1 \rrbracket_{\mathsf{c}}}
+\newcommand{\rec}[1]{\langle #1 \rangle}
+\newcommand{\Uni}[1]{\mathcal{U}_{#1}}
+\newcommand{\SProp}{\mathsf{SProp}}
+\newcommand{\codes}[1]{#1^{\mathsf{e}}}
+\newcommand{\Ele}[1]{\mathrm{El}^{\mathsf{e}}(#1)}
+\newcommand{\Elc}[1]{\mathrm{El}^{\mathsf{c}}(#1)}
+\newcommand{\erre}[1]{\mathrm{err}^{\mathsf{e}}_{#1}}
+\newcommand{\errc}[1]{\mathrm{err}^{\mathsf{c}}_{#1}}
+\newcommand{\Pred}[1]{\mathrm{Pred}(#1)}
+\newcommand{\trsp}[2]{{#1}_{*}\,#2}
+
 \newcommand{\todo}[1]{{\color{red}TODO: #1}}
 
 \usepackage{mathpartir}
@@ -401,6 +415,7 @@ irrelevant when checking equality.
   the moment.}
 
 \section{Irrelevant Ghost Type Theory}
+\label{sec:igtt}
 
 Syntax in Fig.~\ref{fig:syntax}. Typing rules for the MLTT core
 (contexts, dependent products, unit, empty, and identity types) in
@@ -893,193 +908,499 @@ congruence rules for $\termeq$, one for each term former.
 \label{fig:irrelevant}
 \end{figure}
 
-\section{Gluing model for IGTT}
+\section{A model of IGTT in MLTT with strict propositions}
 \label{sec:model}
 
-The erasing transformation is just the one of
-Winterhalter~\cite{winterhalter2024dependent}, which we show in
-Figure~\ref{fig:erasure}.
+We give a syntactic model of IGTT in the target theory of
+Appendix~\ref{sec:target}: Martin-L\"of type theory with a universe
+$\SProp$ of definitionally proof-irrelevant propositions. Every IGTT
+judgement is translated to target judgements, and every IGTT
+equality to a target judgemental equality. Consistency of IGTT then
+follows from consistency of the target.
 
-\begin{figure}[t]
-\centering
-\[
-\begin{array}{r@{\;}c@{\;}l}
-\multicolumn{3}{c}{\textbf{Universe representation}} \\[0.5em]
-\multicolumn{3}{l}{\textbf{data}\; \univ{\erase}{i} \types \typel{i+1} \;\textbf{where}} \\
-\multicolumn{3}{l}{\quad \tyvalname : (A : \typel{i}) \to A \to \univ{\erase}{i}} \\
-\multicolumn{3}{l}{\quad \typrop : \univ{\erase}{i}} \\
-\multicolumn{3}{l}{\quad \tyerr : \univ{\erase}{i}} \\[0.5em]
-\el{\tyval{A}{a}} &:=& A \\
-\el{\typrop} &:=& \tyunit \\
-\el{\tyerr} &:=& \tyunit \\[0.5em]
-\err{\tyval{A}{a}} &:=& a \\
-\err{\typrop} &:=& \unit \\
-\err{\tyerr} &:=& \unit \\ [1em]
-\multicolumn{3}{c}{\textbf{Identity representation}} \\[0.5em]
-\multicolumn{3}{l}{\textbf{data}\; \eidname{i} (A : \typel{i}) (a : A) (b : A) \types \typel{i} \;\textbf{where}} \\
-\multicolumn{3}{l}{\quad \eidvalname : \tyid{A}{a}{b} \to \eid{i}{A}{a}{b}} \\
-\multicolumn{3}{l}{\quad \eiderrname : \eid{i}{A}{a}{b}} \\[0.5em]
-\eidj{B}{d}{a}{b}{\eidval{A}{\_}{\_}{e}} &:=& \JJk{\type}{\type}{B}{d}{a}{b}{e} \\
-\eidj{B}{d}{a}{b}{\eiderr{A}{\_}{\_}} &:=&
-  \err{\subst{\subst{\subst{B}{p}{\eiderr{A}{a}{b}}}{y}{b}}{x}{a}} \\
-\end{array}
-\]
-\caption{Auxillary internal definitions for erasure translation}
-\label{fig:erasure-aux}
-\end{figure}
+The model has three layers, one for each phase:
+\begin{description}
+\item[Erased ($\mathsf{e}$)] What is visible under $\PP{\erase}$:
+  relevant data with ghost data and propositions removed. Every
+  type has an extra error point, as in the exceptional translation
+  of \citet{pedrot2018failure}.
+\item[Contracted ($\mathsf{c}$)] What is visible under
+  $\PP{\contract}$: the erased value together with the ghost data
+  over it, still with error points. Propositions are trivial.
+\item[Valid ($\mathsf{v}$)] What is visible with no restriction:
+  the contracted value together with a proof, in $\SProp$, that it
+  is valid. Validity rules out error points and makes propositions
+  meaningful again.
+\end{description}
+Both steps are gluings, but neither needs a coherence equation.
+\begin{itemize}
+\item From erased to contracted, the contracted data is a type
+  family over the erased value. This is the fibred form of gluing
+  along the erasure map: the fibre over an erased value $e$ plays
+  the role of $\{c \mid \mathrm{erase}(c) = e\}$.
+\item From contracted to valid, the gluing map is a projection out
+  of a $\Sigma$-type with an $\SProp$ component. This is a gluing
+  along a mono, and the rule \textsc{Eq-Contracted} forces the map
+  to be mono anyway.
+\end{itemize}
 
-\begin{figure}[t]
-\centering
-\[
-\begin{array}{r@{\;}c@{\;}l}
-\multicolumn{3}{c}{\textbf{Context erasure}\quad \erat{\_} \btypes \Cont \to \Cont} \\[0.5em]
-\erat{\cempty} &:=& \cempty \\
-\erat{\cbind{\Gamma}{x}{A}} &:=& \cbind{\erat{\Gamma}}{x}{\erat{A}} \\[1em]
-\multicolumn{3}{c}{\textbf{Type erasure}\quad \erat{\_} \btypes \Ty{\Gamma} \to \Ty{\erat{\Gamma}}} \\[0.5em]
-\erat{A} &:=& \el{\era{A}} \qquad \mathrm{when} \; A \istype\\
-\erat{A} &:=& \tyunit \qquad \mathrm{when} \; A \isprop \\[0.5em]
-\multicolumn{3}{c}{\textbf{Term erasure}\quad \era{\_} \btypes \Trm{\Gamma}{A} \to \Trm{\erat{\Gamma}}{\erat{A}}} \\[0.5em]
-\era{x} &:=& x \\
-\era{\prop} &:=& \typrop \\
-\era{\typel{i}} &:=& \tyval{\univ{\erase}{i}}{\tyerr} \\[0.5em]
-\multicolumn{3}{l}{
-\era{\typik{\type}{x}{A}{B}} :=
-  \tyval{(\typik{\type}{x}{\erat{A}}{\erat{B}})}{(\lam{x}{\erat{A}}{\err{\era{B}}})}} \\
-\era{\typik{\prop}{x}{A}{B}} &:=& \unit \\
-\era{\lamk{\type}{x}{A}{t}} &:=& \lamk{\type}{x}{\erat{A}}{\era{t}} \\
-\era{\lamk{\prop}{x}{A}{t}} &:=& \unit \\
-\era{\appk{\type}{f}{a}} &:=& \appk{\type}{\era{f}}{\era{a}} \\
-\era{\appk{\prop}{f}{a}} &:=& \unit \\
-\era{\tyunit} &:=& \unit \\
-\era{\unit} &:=& \unit \\
-\era{\tyempty} &:=& \unit \\
-\era{\exfalsok{\type}{B}{a}} &:=& \err{\era{B}} \\
-\era{\exfalsok{\prop}{B}{a}} &:=& \unit \\
-\era{\tyidk{\type}{A}{a}{b}} &:=&
-  \tyval{(\eid{i}{\erat{A}}{\era{a}}{\era{b}})}{(\eiderr{\erat{A}}{\era{a}}{\era{b}})} \\
-\era{\tyidk{\prop}{A}{a}{b}} &:=& \unit \\
-\era{\reflk{\type}{a}} &:=&
-  \eidval{\erat{A}}{\era{a}}{\era{a}}{\refl{\era{a}}} \\
-\era{\reflk{\prop}{a}} &:=& \unit \\
-\era{\JJk{\type}{\type}{B}{d}{a}{b}{e}} &:=&
-  \eidj{\erat{B}}{\era{d}}{\era{a}}{\era{b}}{\era{e}} \\
-\era{\JJk{\kind}{\prop}{B}{d}{a}{b}{e}} &:=& \unit \\
-\era{\JJk{\prop}{\type}{d}{a}{b}{e}} &:=& \subst{\era{d}}{z}{\unit}\\
-\era{\truncated{A}} &:=& \unit \\
-\era{\squash{a}} &:=& \unit \\
-\era{\letsquash{B}{x}{a}{b}} &:=& \unit
-\end{array}
-\]
-\caption{Erasure translation}
-\label{fig:erasure}
-\end{figure}
+\subsection{Target theory}
 
-We can create another translation by gluing along the erasure
-translation. We will also glue along the contraction translation later,
-so we describe the general gluing translation in terms of two models
-$\model$ and $\nodel$ and a model morphism
-$\morphname \types \model \rightarrow \nodel$. This is shown in
-Figs.~\ref{fig:gluing-aux} and~\ref{fig:gluing}.
+Besides the theory of Appendix~\ref{sec:target}, we use the following
+features of the target, all available in Rocq or Agda.
+\begin{itemize}
+\item Cumulative universes $\Uni{i}$, and $\SProp$ as an
+  impredicative universe of strict propositions containing $\top$,
+  $\bot$ (with elimination into every sort), the $\SProp$-valued
+  existential $\exists$, and the truncation $\truncated{-}$ into
+  $\SProp$.
+\item $\Pi$-types with $\eta$; $\Sigma$-types and a unit type
+  $\tyunit$ with definitional $\eta$ (for instance as primitive
+  records).
+\item Identity types $\tyidname$ with $\JJname$ eliminating into all
+  sorts, including $\SProp$. We write $\trsp{q}{u}$ for transport
+  along $q$.
+\item The erased identity type of Fig.~\ref{fig:target-aux}. It is
+  identity plus an error point, with eliminator $\eidjname$.
+\end{itemize}
 
 \begin{figure}[t]
 \centering
 \[
 \begin{array}{l}
-\multicolumn{1}{c}{\textbf{Contexts}} \\
-\textbf{record}\; \gcont \types \Set \;\textbf{where} \\
-\quad \gcontcname \types \mCont \\
-\quad \gcontdname \types \nCont \\
-\quad \gcontalphaname \types \nSub \gcontdname \morph{\gcontcname} \\[1em]
-\multicolumn{1}{c}{\textbf{Types}} \\
-\textbf{record}\; \gtyname (\Gamma \types \gcont) \types \Set \;\textbf{where} \\
-\quad \gtycname \types \mTy{\gcontc{\Gamma}} \\
-\quad \gtydname \types \nTy{\gcontd{\Gamma}} \\
-\quad \gtyalphaname \types \nTrm{(\cbind{\gcontd{\Gamma}}{x}{\gtydname})}{(\subs{\morph{\gtycname}}{\gcontalpha{\Gamma}})} \\[1em]
-\multicolumn{1}{c}{\textbf{Terms}} \\
-\textbf{record}\; \gtermname (\Gamma \types \gcont) (A \types \gty{\Gamma}) \types \Set \;\textbf{where} \\
-\quad \gtermgname \types \mTrm{\gcontc{\Gamma}}{\gtyc{A}} \\
-\quad \gtermfname \types \nTrm{\gcontd{\Gamma}}{\gtyd{A}} \\
-\textbf{such that} \\
-\quad \subst{\gtyalpha{A}}{x}{\gtermfname} = \subs{\morph{\gtermgname}}{\gcontalpha{\Gamma}} \\[0.5em]
+\textbf{data}\; \eidname{} (A : \Uni{i})\,(a\;b : A) : \Uni{i}\;\textbf{where} \\
+\quad \eidvalname : \tyid{A}{a}{b} \to \eidname{}\,A\,a\,b \\
+\quad \eiderrname : \eidname{}\,A\,a\,b \\[1em]
+\begin{array}{r@{\;}c@{\;}l@{\qquad}r@{\;}c@{\;}l}
+\codes{\typel{i}} &\defn& \multicolumn{4}{l}{\Sigma\,(\mathsf{E} : \Uni{i})\,(\mathsf{e}_0 : \mathsf{E})\,
+  (\mathsf{C} : \mathsf{E} \to \Uni{i}).\; \Pi\,(e : \mathsf{E}).\; \mathsf{C}\,e
+} \\
+\codes{\ghostl{i}} &\defn& \multicolumn{4}{l}{\Sigma\,(\mathsf{C} : \Uni{i}).\; \mathsf{C}} \\
+\codes{\prop} &\defn& \tyunit \\[0.5em]
+\multicolumn{3}{l}{\text{For } \alpha : \codes{\typel{i}}:} & \multicolumn{3}{l}{\text{For } \alpha : \codes{\ghostl{i}} \text{ (resp. } \codes{\prop}\text{):}} \\
+\Ele{\alpha} &\defn& \alpha.\mathsf{E} & \Ele{\alpha} &\defn& \tyunit \\
+\erre{\alpha} &\defn& \alpha.\mathsf{e}_0 & \erre{\alpha} &\defn& \unit \\
+\Elc{\alpha}\,e &\defn& \alpha.\mathsf{C}\,e & \Elc{\alpha}\,\unit &\defn& \alpha.\mathsf{C} \;\;(\text{resp. } \tyunit) \\
+\errc{\alpha}\,e &\defn& \alpha.\mathsf{c}_0\,e & \errc{\alpha}\,\unit &\defn& \alpha.\mathsf{c}_0 \;\;(\text{resp. } \unit) \\[0.5em]
+\multicolumn{6}{l}{\Pred{\alpha} \defn \Pi\,(e : \Ele{\alpha})\,(c : \Elc{\alpha}\,e).\; \SProp}
+\end{array}
 \end{array}
 \]
-\caption{Auxillary external definitions for gluing translation}
-\label{fig:gluing-aux}
+\caption{Target definitions: the erased identity type, erased codes for each sort, and their decodings. The unnamed last field of each code record is called $\mathsf{c}_0$.}
+\label{fig:target-aux}
 \end{figure}
-\begin{figure}[t]
+
+\subsection{Layers, contexts and judgements}
+
+\paragraph{Phases.} The \emph{phase} of an IGTT context $\Gamma$ is
+$\mathsf{e}$ if $\Gamma$ contains $\PP{\erase}$, otherwise
+$\mathsf{c}$ if it contains $\PP{\contract}$, and otherwise
+$\mathsf{v}$. A judgement in a context of phase $\mathsf{v}$ is
+interpreted in all three layers. In phase $\mathsf{c}$ it is
+interpreted only in layers $\mathsf{e}$ and $\mathsf{c}$, and in
+phase $\mathsf{e}$ only in layer $\mathsf{e}$. Each clause below is
+therefore given layer by layer, and a clause is only used where its
+layer exists.
+
+\paragraph{Codes.} IGTT types are codes (via \textsc{Decode}), so we
+interpret codes and derive the interpretation of types from them. A
+code $A$ of sort $\kind$ is interpreted in two layers:
+\begin{itemize}
+\item an \emph{erased code} $\de{A} : \codes{\kind}$;
+\item a \emph{validity predicate} $\dc{A} : \Pred{\de{A}}$.
+\end{itemize}
+Its valid component is trivial ($\top$) and is omitted. The type
+$\el{A}$ is then interpreted by
+\begin{itemize}
+\item a pointed carrier $\Ele{\de{A}}$ in layer $\mathsf{e}$;
+\item a fibrewise-pointed family $\Elc{\de{A}}$ over that carrier in
+  layer $\mathsf{c}$;
+\item the predicate $\dc{A}$ in layer $\mathsf{v}$.
+\end{itemize}
+The pointedness supplies the error points, which interpret
+$\exfalsoname$ in the erased and contracted layers. We abbreviate
+$A_{\mathsf{e}} \defn \de{A}$ and $A_{\mathsf{c}} \defn \dc{A}$.
+
+\paragraph{Contexts.} A context $\Gamma$ is sent to three target
+contexts $\Gamma_{\mathsf{e}} \subseteq \Gamma_{\mathsf{c}}
+\subseteq \Gamma_{\mathsf{v}}$:
+\begin{align*}
+(\Gamma, x : A)_{\mathsf{e}} &\defn \Gamma_{\mathsf{e}},\; x_{\mathsf{e}} : \Ele{A_{\mathsf{e}}} \\
+(\Gamma, x : A)_{\mathsf{c}} &\defn \Gamma_{\mathsf{c}},\; x_{\mathsf{e}} : \Ele{A_{\mathsf{e}}},\; x_{\mathsf{c}} : \Elc{A_{\mathsf{e}}}\,x_{\mathsf{e}} \\
+(\Gamma, x : A)_{\mathsf{v}} &\defn \Gamma_{\mathsf{v}},\; x_{\mathsf{e}} : \Ele{A_{\mathsf{e}}},\; x_{\mathsf{c}} : \Elc{A_{\mathsf{e}}}\,x_{\mathsf{e}},\; x_{\mathsf{v}} : A_{\mathsf{c}}\,x_{\mathsf{e}}\,x_{\mathsf{c}}
+\end{align*}
+A restriction $\PP{\pred}$ adds nothing. It only lowers the phase,
+so later bindings omit the layers that no longer exist. Erased codes
+live over $\Gamma_{\mathsf{e}}$ and validity predicates over
+$\Gamma_{\mathsf{c}}$. So, up to exchange, $\Gamma_{\mathsf{c}}$ is
+$\Gamma_{\mathsf{e}}$ followed by the contracted variables, and
+$\Gamma_{\mathsf{v}}$ is $\Gamma_{\mathsf{c}}$ followed by the
+validity variables.
+
+\paragraph{Terms and equality.} A term $\Gamma \turn t \types A$ is
+interpreted by three target terms:
+\begin{align*}
+\Gamma_{\mathsf{e}} &\turn t_{\mathsf{e}} \types \Ele{A_{\mathsf{e}}} \\
+\Gamma_{\mathsf{c}} &\turn t_{\mathsf{c}} \types \Elc{A_{\mathsf{e}}}\,t_{\mathsf{e}} \\
+\Gamma_{\mathsf{v}} &\turn t_{\mathsf{v}} \types A_{\mathsf{c}}\,t_{\mathsf{e}}\,t_{\mathsf{c}}
+\end{align*}
+Term equality $t \termeq u$ is judgemental equality of the
+components in every layer of the phase. In layer $\mathsf{v}$ this
+is automatic, because $t_{\mathsf{v}}$ inhabits an $\SProp$. Type
+equality $A \tyeq B$ is equality of the decodings in every layer.
+In layers $\mathsf{e}$ and $\mathsf{c}$ this means
+$\Ele{A_{\mathsf{e}}} \termeq \Ele{B_{\mathsf{e}}}$,
+$\Elc{A_{\mathsf{e}}} \termeq \Elc{B_{\mathsf{e}}}$ and equal error
+points. In layer $\mathsf{v}$ it means $A_{\mathsf{c}} \termeq
+B_{\mathsf{c}}$.
+
+The following invariant holds by construction and drives the whole
+model.
+
+\begin{lemma}[Types are erased]\label{lem:types-erased}
+The carrier and the contracted family of every type, $\Ele{A_{\mathsf{e}}}$
+and $\Elc{A_{\mathsf{e}}}$, depend only on the erased code
+$A_{\mathsf{e}}$, and hence only on the erased variables
+$\Gamma_{\mathsf{e}}$. Only validity predicates mention contracted
+variables.
+\end{lemma}
+
+\paragraph{Code equality and type equality.}
+\begin{itemize}
+\item In phase $\mathsf{c}$, two codes are equal as types when their
+  erased codes agree.
+\item As codes they must also have equal validity predicates. This is
+  exactly the split between $\tyeq$ and $\termeq$ in IGTT:
+  \begin{itemize}
+  \item $\vect{A}{4}$ and $\vect{A}{7}$, with a ghost index, have
+    the same erased code but different validity predicates;
+  \item $\tyunit$ and $\tyempty$ have the same erased code $\unit$
+    but validity predicates $\top$ and $\bot$.
+  \end{itemize}
+\item In phase $\mathsf{v}$ the two notions coincide.
+\end{itemize}
+
+\begin{figure}[p]
 \centering
+\small
 \[
 \begin{array}{r@{\;}c@{\;}l}
-\multicolumn{3}{c}{\textbf{Context gluing}\quad \gmdt{\_}
-  \btypes \Cont \to \gcont} \\[0.5em]
-\gmdt{\cempty} &:=& \,\gcontmk{\cempty}{\cempty}{\sempty} \\
-\gmdt{\cbind{\Gamma}{x}{A}} &:=&
-  \,\gcontmk{\cbind{\gcontc{\gmdt{\Gamma}}}{x}{\gtyc{\gmdt{A}}}\\&&\;}
-          {\cbind{\gcontd{\gmdt{\Gamma}}}{x}{\gtyd{\gmdt{A}}}\\&&\;}
-          {\scons{\gcontalpha{\gmdt{\Gamma}}}{\gtyalpha{\gmdt{A}}}} \\[1em]
-\multicolumn{3}{c}{\textbf{Type gluing}\quad \gmdt{\_}
-  \btypes \Ty{\Gamma} \to \gty{\gmdt{\Gamma}}} \\[0.5em]
-\gmdt{\prop} &:=& \gtymk{\prop}{\prop}{\todo{?}} \\
-\gmdt{\typel{i}} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\
-\gmdt{\typik{\type}{x}{A}{B}} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\
-\gmdt{\typik{\prop}{x}{A}{B}} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\
-\gmdt{\tyunit} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\
-\gmdt{\tyempty} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\
-\gmdt{\tyidk{\type}{A}{a}{b}} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\
-\gmdt{\tyidk{\prop}{A}{a}{b}} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\
-\gmdt{\truncated{A}} &:=& \gtymk{\todo{?}}{\todo{?}}{\todo{?}} \\[1em]
-\multicolumn{3}{c}{\textbf{Term gluing}\quad \gmd{\_} \btypes \Trm{\Gamma}{A} \to \gterm{\gmdt{\Gamma}}{\gmdt{A}}} \\[0.5em]
-\gmd{\typik{\type}{x}{A}{B}} &:=& \gtermmk{\todo{?}}{\todo{?}}\\
-\gmd{\typik{\prop}{x}{A}{B}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\lamk{\type}{x}{A}{t}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\lamk{\prop}{x}{A}{t}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\appk{\type}{f}{a}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\appk{\prop}{f}{a}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\tyunit} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\unit} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\tyempty} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\exfalsok{\type}{B}{a}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\exfalsok{\prop}{B}{a}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\tyidk{\type}{A}{a}{b}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\tyidk{\prop}{A}{a}{b}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\reflk{\type}{a}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\reflk{\prop}{a}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\JJk{\type}{\type}{B}{d}{a}{b}{e}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\JJk{\kind}{\prop}{B}{d}{a}{b}{e}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\JJk{\prop}{\type}{d}{a}{b}{e}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\truncated{A}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\squash{a}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\
-\gmd{\letsquash{B}{x}{a}{b}} &:=& \gtermmk{\todo{?}}{\todo{?}} \\[1em]
+\multicolumn{3}{l}{\textbf{Universes}} \\
+\de{\typel{i}} &\defn& \rec{\codes{\typel{i}},\; \rec{\tyunit, \unit, \lambda\_.\,\tyunit, \lambda\_.\,\unit},\;
+  \lambda \alpha.\, \Pred{\alpha},\; \lambda \alpha\,e\,c.\,\top} \;:\; \codes{\typel{i+1}} \\
+\de{\ghostl{i}} &\defn& \rec{\codes{\ghostl{i}},\; \rec{\tyunit, \unit},\;
+  \lambda \alpha.\, \Pred{\alpha},\; \lambda \alpha\,e\,c.\,\top} \;:\; \codes{\typel{i+1}} \\
+\de{\prop} &\defn& \rec{\Pred{\unit},\; \lambda e\,c.\,\top} \;:\; \codes{\ghostl{0}} \\
+\dc{\typel{i}} \;=\; \dc{\ghostl{i}} \;=\; \dc{\prop} &\defn& \lambda \alpha\,P.\,\top \\[0.8em]
+\multicolumn{3}{l}{\textbf{Unit and empty}} \\
+\de{\tyunit} = \de{\tyempty} &\defn& \unit \qquad
+  \dc{\tyunit} \defn \lambda\_\,\_.\,\top \qquad
+  \dc{\tyempty} \defn \lambda\_\,\_.\,\bot \\
+\llbracket \unit \rrbracket &\defn& (\unit,\; \unit,\; \mathsf{tt}) \\
+\llbracket \exfalso{B}{a} \rrbracket &\defn&
+  (\erre{B_{\mathsf{e}}},\; \errc{B_{\mathsf{e}}}\,\erre{B_{\mathsf{e}}},\; \exfalsoname_{\bot}(a_{\mathsf{v}})) \\[0.8em]
+\multicolumn{3}{l}{\textbf{Dependent products, } B \types \typel{j}
+  \quad (\text{all quantifiers over } a : \Ele{A_{\mathsf{e}}},\; c : \Elc{A_{\mathsf{e}}}\,a)} \\
+\de{\typi{x}{A}{B}} &\defn& \langle \Pi a.\,\Ele{B_{\mathsf{e}}[a]},\;
+  \lambda a.\, \erre{B_{\mathsf{e}}[a]},\;
+  \lambda f.\, \Pi a\,c.\, \Elc{B_{\mathsf{e}}[a]}\,(f\,a),\;
+  \lambda f\,a\,c.\, \errc{B_{\mathsf{e}}[a]}\,(f\,a) \rangle \\
+\dc{\typi{x}{A}{B}} &\defn& \lambda f\,g.\; \Pi a\,c.\; A_{\mathsf{c}}\,a\,c \to B_{\mathsf{c}}[a,c]\,(f\,a)\,(g\,a\,c) \\
+\llbracket \lam{x}{A}{b} \rrbracket &\defn& (\lambda a.\, b_{\mathsf{e}}[a],\;
+  \lambda a\,c.\, b_{\mathsf{c}}[a,c],\;
+  \lambda a\,c\,v.\, b_{\mathsf{v}}[a,c,v]) \\
+\llbracket \app{f}{t} \rrbracket &\defn& (f_{\mathsf{e}}\,t_{\mathsf{e}},\;
+  f_{\mathsf{c}}\,t_{\mathsf{e}}\,t_{\mathsf{c}},\;
+  f_{\mathsf{v}}\,t_{\mathsf{e}}\,t_{\mathsf{c}}\,t_{\mathsf{v}}) \\
+\multicolumn{3}{l}{\quad B \types \ghostl{j}:\;
+  \de{\typi{x}{A}{B}} \defn \rec{\Pi a\,c.\,\Elc{B_{\mathsf{e}}[a]}\,\unit,\; \lambda a\,c.\,\errc{B_{\mathsf{e}}[a]}\,\unit};
+  \quad B \types \prop:\; \de{\typi{x}{A}{B}} \defn \unit;} \\
+\multicolumn{3}{l}{\quad \text{in both cases } \dc{-}, \llbracket\lambda\rrbracket, \llbracket\mathrm{app}\rrbracket
+  \text{ are as above, with erased components } \unit
+  \text{ (and contracted components } \unit \text{ for } \prop\text{).}} \\[0.8em]
+\multicolumn{3}{l}{\textbf{Irrelevant functions, } A \types \ghostl{i}
+  \quad (\text{quantifiers over } c : \Elc{A_{\mathsf{e}}}\,\unit)} \\
+\de{\tyfall{x}{A}{B}} &\defn& B_{\mathsf{e}}[\unit] \\
+\dc{\tyfall{x}{A}{B}} &\defn& \lambda f\,g.\; \Pi c.\; A_{\mathsf{c}}\,\unit\,c \to B_{\mathsf{c}}[\unit,c]\,f\,g \\
+\llbracket \fall{x}{A}{b} \rrbracket &\defn& (b_{\mathsf{e}}[\unit],\;
+  b_{\mathsf{c}}[\unit, \errc{A_{\mathsf{e}}}\,\unit],\;
+  \lambda c\,v.\, b_{\mathsf{v}}[\unit,c,v]) \\
+\llbracket \inst{f}{t} \rrbracket &\defn& (f_{\mathsf{e}},\; f_{\mathsf{c}},\; f_{\mathsf{v}}\,t_{\mathsf{c}}\,t_{\mathsf{v}})
 \end{array}
 \]
-\caption{Gluing translation}
-\label{fig:gluing}
+\caption{The model: universes, unit, empty, dependent products and irrelevant functions.
+  For a term $b$ in context $\Gamma, x : A$ we write $b_{\mathsf{e}}[a]$, $b_{\mathsf{c}}[a,c]$
+  and $b_{\mathsf{v}}[a,c,v]$ for substitution of $x_{\mathsf{e}}$, $x_{\mathsf{c}}$, $x_{\mathsf{v}}$.}
+\label{fig:model-core}
 \end{figure}
 
-Now we can define our contraction transformation. This transformation
-aims to be faithfull -- transformed terms should only be equal if the
-original terms were equal -- whilst also considering types equal
-whenever their erased forms are equal. This requires us to treat
-equality of types as coarser than equality of their corresponding
-codes.
+\begin{figure}[p]
+\centering
+\small
+\[
+\begin{array}{r@{\;}c@{\;}l}
+\multicolumn{3}{l}{\textbf{Identity types, } A \types \kindl{i}} \\
+\de{\tyid{A}{a}{b}} &\defn& \rec{\eidname{}\,\Ele{A_{\mathsf{e}}}\,a_{\mathsf{e}}\,b_{\mathsf{e}},\;
+  \eiderrname,\; \lambda\_.\,\tyunit,\; \lambda\_.\,\unit} \\
+\dc{\tyid{A}{a}{b}} &\defn& \lambda p\,\_.\; \textbf{case } p \textbf{ of }
+  \eidvalname\,q \mapsto \truncated{\tyid{}{\trsp{q}{a_{\mathsf{c}}}}{b_{\mathsf{c}}}}
+  \mid \eiderrname \mapsto \bot \\
+\llbracket \refl{a} \rrbracket &\defn& (\eidvalname\,\refl{},\; \unit,\; \squash{\refl{}}) \\
+\multicolumn{3}{l}{\llbracket \JJ{B}{d}{a}{b}{p} \rrbracket_{\mathsf{e},\mathsf{c}} \defn
+  \textbf{case } p_{\mathsf{e}} \textbf{ of }
+  \eidvalname\,q \mapsto \trsp{q}{\rec{d_{\mathsf{e}}[a_{\mathsf{e}}],\, d_{\mathsf{c}}[a_{\mathsf{e}},a_{\mathsf{c}}]}}
+  \mid \eiderrname \mapsto \rec{\erre{\beta},\, \errc{\beta}\,\erre{\beta}}} \\
+\multicolumn{3}{l}{\quad \text{where } \beta \defn B_{\mathsf{e}}[a_{\mathsf{e}}, b_{\mathsf{e}}, p_{\mathsf{e}}]
+  \text{ and the transport is in } \lambda y\,q.\,\Sigma (u : \Ele{B_{\mathsf{e}}[a_{\mathsf{e}},y,\eidvalname\,q]}).\,
+  \Elc{B_{\mathsf{e}}[a_{\mathsf{e}},y,\eidvalname\,q]}\,u} \\
+\multicolumn{3}{l}{\llbracket \JJ{B}{d}{a}{b}{p} \rrbracket_{\mathsf{v}} \defn
+  \text{by cases on } p_{\mathsf{e}} \text{, then path induction in } \SProp
+  \text{ on } q \text{ and on the path in } p_{\mathsf{v}}\text{,}} \\
+\multicolumn{3}{l}{\quad \text{reducing to } d_{\mathsf{v}}[a_{\mathsf{e}}, a_{\mathsf{c}}, a_{\mathsf{v}}]
+  \text{ (see the proof of Theorem~\ref{thm:soundness})}} \\
+\llbracket \HH{\pred}{e} \rrbracket &\defn& \llbracket e \rrbracket \\[0.8em]
+\multicolumn{3}{l}{\textbf{Open modalities}} \\
+\de{\openm{\contract} A} &\defn& A_{\mathsf{e}} \qquad
+\dc{\openm{\contract} A} \defn \lambda\_\,\_.\,\top \\
+\llbracket \boxo{\contract}{a} \rrbracket &\defn& (a_{\mathsf{e}}, a_{\mathsf{c}}, \mathsf{tt}) \qquad
+\llbracket \unboxo{\contract}{t} \rrbracket \defn (t_{\mathsf{e}}, t_{\mathsf{c}}) \\
+\de{\openm{\erase} A} &\defn& {\downarrow}A_{\mathsf{e}} \qquad
+\dc{\openm{\erase} A} \defn \lambda\_\,\_.\,\top \\
+\llbracket \boxo{\erase}{a} \rrbracket &\defn& (a_{\mathsf{e}}, \unit, \mathsf{tt}) \qquad
+\llbracket \unboxo{\erase}{t} \rrbracket \defn t_{\mathsf{e}} \\
+\multicolumn{3}{l}{\quad \text{where } {\downarrow}\alpha \defn \rec{\alpha.\mathsf{E}, \alpha.\mathsf{e}_0, \lambda\_.\,\tyunit, \lambda\_.\,\unit}
+  \text{ for } \alpha : \codes{\typel{i}},\;
+  \rec{\tyunit,\unit} \text{ for } \alpha : \codes{\ghostl{i}},\;
+  \unit \text{ for } \alpha : \codes{\prop}} \\[0.8em]
+\multicolumn{3}{l}{\textbf{Closed modalities}} \\
+\de{\closedm{\contract} A} &\defn& \unit \qquad
+\dc{\closedm{\contract} A} \defn \lambda\_\,\_.\; \exists (e : \Ele{A_{\mathsf{e}}})\,(c : \Elc{A_{\mathsf{e}}}\,e).\, A_{\mathsf{c}}\,e\,c \\
+\llbracket \boxc{\contract}{a} \rrbracket &\defn& (\unit, \unit, (a_{\mathsf{e}}, a_{\mathsf{c}}, a_{\mathsf{v}})) \\
+\llbracket \letboxc{y}{B}{\contract}{x}{t}{b} \rrbracket &\defn&
+  (\unit,\; \unit,\; \textbf{let } (e, c, v) = t_{\mathsf{v}} \textbf{ in } b_{\mathsf{v}}[e,c,v]) \\
+\de{\closedm{\erase} A} &\defn& \rec{\Sigma (e : \Ele{A_{\mathsf{e}}}).\,\Elc{A_{\mathsf{e}}}\,e,\;
+  (\erre{A_{\mathsf{e}}}, \errc{A_{\mathsf{e}}}\,\erre{A_{\mathsf{e}}})} \\
+\dc{\closedm{\erase} A} &\defn& \lambda\_\,(e,c).\; A_{\mathsf{c}}\,e\,c \\
+\llbracket \boxc{\erase}{a} \rrbracket &\defn& (\unit,\; (a_{\mathsf{e}}, a_{\mathsf{c}}),\; a_{\mathsf{v}}) \\
+\llbracket \letboxc{y}{B}{\erase}{x}{t}{b} \rrbracket &\defn&
+  (\unit,\; b_{\mathsf{c}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2],\; b_{\mathsf{v}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2, t_{\mathsf{v}}]) \\[0.8em]
+\multicolumn{3}{l}{\textbf{Extension types}} \\
+\de{\ext{A}{\contract}{a}} &\defn& \unit \qquad
+\dc{\ext{A}{\contract}{a}} \defn \lambda\_\,\_.\; A_{\mathsf{c}}\,a_{\mathsf{e}}\,a_{\mathsf{c}} \\
+\llbracket \inext{\contract}{t} \rrbracket &\defn& (\unit, \unit, t_{\mathsf{v}}) \qquad
+\llbracket \outext{\contract}{s} \rrbracket \defn (a_{\mathsf{e}}, a_{\mathsf{c}}, s_{\mathsf{v}}) \\
+\de{\ext{A}{\erase}{a}} &\defn& \rec{\Elc{A_{\mathsf{e}}}\,a_{\mathsf{e}},\; \errc{A_{\mathsf{e}}}\,a_{\mathsf{e}}} \qquad
+\dc{\ext{A}{\erase}{a}} \defn \lambda\_\,c.\; A_{\mathsf{c}}\,a_{\mathsf{e}}\,c \\
+\llbracket \inext{\erase}{t} \rrbracket &\defn& (\unit, t_{\mathsf{c}}, t_{\mathsf{v}}) \qquad
+\llbracket \outext{\erase}{s} \rrbracket \defn (a_{\mathsf{e}}, s_{\mathsf{c}}, s_{\mathsf{v}}) \\[0.8em]
+\multicolumn{3}{l}{\textbf{Erased value}} \\
+\llbracket \dummy{B} \rrbracket &\defn& \unit \quad (\text{phase } \mathsf{e} \text{ only})
+\end{array}
+\]
+\caption{The model: identity types, modalities, extension types and erased values.}
+\label{fig:model-modal}
+\end{figure}
 
-We build this transformation on top of the glued erasure translation,
-which allows us to easily talk about terms under erasure. We need this
-because we want the interpretation of types to be entirely based on the
-erased form of the codes. For most types this follows directly from the
-obvious interpretation, but for identity types this requires us to
-translate the identity type between terms $a$ and $b$ to an identity
-type between the erased parts of $a$ and $b$ -- i.e. an identity type
-between $\boxo{\erase}{a}$ and $\boxo{\erase}{b}$.
+\subsection{Interpretation of the type formers}
 
-\todo{Write out contraction translation}
+Figures~\ref{fig:model-core} and~\ref{fig:model-modal} give the
+interpretation. Codes are listed by their erased code and validity
+predicate; terms by their components $(t_{\mathsf{e}},
+t_{\mathsf{c}}, t_{\mathsf{v}})$. We now walk through the main
+clauses.
 
-Finally, we are able to glue our contraction transformation to the
-initial model, and use this as the model for our type theory.
+\paragraph{Universes and propositions.}
+\begin{itemize}
+\item An element of $\typel{i}$ has erased component an erased code
+  $\alpha : \codes{\typel{i}}$ and contracted component a validity
+  predicate $\Pred{\alpha}$. Its validity is trivial.
+\item $\ghostl{i}$ is interpreted the same way. The erased code of a
+  ghost type is the pointed type of its contracted values, and its
+  erased carrier is $\tyunit$. So erasure removes ghost
+  \emph{values}, but not ghost \emph{types}: the codes in
+  $\ghostl{i}$ are relevant, since $\ghostl{i} \types \typel{i+1}$.
+\item A proposition has erased code $\unit$, and its contracted
+  component is the proposition itself, as a predicate on
+  $\tyunit \times \tyunit$.
+\end{itemize}
+So in layer $\mathsf{e}$ all propositions are equal codes, while in
+layer $\mathsf{c}$ they are distinct codes whose types all decode
+to $\tyunit$. This is exactly the behaviour of $\PP{\erase}$ and
+$\PP{\contract}$ described in the introduction.
+
+\paragraph{Exceptions.} Under $\PP{\contract}$ every proposition
+decodes to $\tyunit$, so $\tyempty$ is inhabited. That is why every
+erased carrier and every contracted fibre has an error point.
+$\exfalsoname$ returns the error point in layers $\mathsf{e}$ and
+$\mathsf{c}$. In layer $\mathsf{v}$ the validity of the argument is
+a proof of $\bot$.
+
+\paragraph{Dependent products.}
+\begin{itemize}
+\item A contracted function maps an erased argument and its
+  contracted data to contracted data over the erased result.
+\item It is valid if it maps valid arguments to valid results.
+\item The real function is not stored separately: it is the
+  contracted function restricted to valid inputs.
+\item This is also where function extensionality fails. The
+  contracted functions $\lambda a\,c.\,\top$ and $\lambda
+  a\,c.\,\bot$ interpret $\lam{x}{\tyempty}{\tyunit}$ and
+  $\lam{x}{\tyempty}{\tyempty}$. They differ, although there are no
+  valid arguments to tell them apart.
+\end{itemize}
+
+\paragraph{Irrelevant functions.}
+\begin{itemize}
+\item The domain $A$ is ghost, so its erased carrier is $\tyunit$.
+\item By Lemma~\ref{lem:types-erased}, the decoding of $B$ depends
+  on $x$ only through $x_{\mathsf{e}} = \unit$.
+\item So $\tyfall{x}{A}{B}$ has the erased code $B_{\mathsf{e}}[\unit]$.
+  Its contracted component does not take the ghost argument at all.
+\item Only validity quantifies over the ghost argument.
+\item The introduction rule's premise says $b_{\mathsf{c}}$ does not
+  depend on $x_{\mathsf{c}}$. We use that to instantiate
+  $x_{\mathsf{c}}$ with the error point.
+\end{itemize}
+
+\paragraph{Identity types.}
+\begin{itemize}
+\item As in the draft's design, the identity type compares erased
+  parts. Its erased carrier is the erased identity type with an
+  error point, and it has no contracted data.
+\item Its validity says the identity is not the error, and that the
+  contracted parts agree over it, truncated into $\SProp$.
+\item $\JJname$ transports the erased and contracted components of
+  $d$ along the erased path. By Lemma~\ref{lem:types-erased} that
+  is enough, because the contracted family of the motive depends
+  only on erased variables.
+\end{itemize}
+
+\paragraph{Modalities and extension types.}
+\begin{itemize}
+\item $\openm{\contract} A$ keeps the erased code of $A$ and forgets
+  its validity. $\openm{\erase} A$ also forgets the contracted data.
+\item $\closedm{\contract} A$ is a proposition whose validity is the
+  $\SProp$-truncation of a valid element of $A$.
+\item $\closedm{\erase} A$ is a ghost type whose contracted values
+  are the full contracted values of $A$. Its eliminator into a
+  ghost motive substitutes the contracted value of the scrutinee
+  for the erased variable $x_{\mathsf{e}}$. That is well typed
+  because, by Lemma~\ref{lem:types-erased}, the motive's decoding
+  depends only on $y_{\mathsf{e}} = \unit$. This is the semantic
+  content of ``ghost data may only be used in ghost positions''.
+\item An extension type is a proposition (for $\contract$) or a
+  ghost type (for $\erase$). Its only remaining content is the
+  validity, and for $\erase$ also the contracted data, of an element
+  whose erased and contracted parts are fixed to those of the
+  boundary.
+\end{itemize}
+
+\subsection{Soundness}
+
+\begin{theorem}[Soundness]\label{thm:soundness}
+Every rule of IGTT (Figs.~\ref{fig:mltt-core}--\ref{fig:irrelevant})
+is validated by the interpretation. That is, derivable judgements
+are sent to derivable target judgements.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+By induction on derivations. The rules of the MLTT core follow the
+usual pattern for syntactic models: each $\beta$- and $\eta$-rule
+holds layerwise by the target's $\beta$ and $\eta$, and in layer
+$\mathsf{v}$ by definitional irrelevance. We discuss the
+non-standard rules.
+\begin{description}
+\item[\textsc{Pred-Hyp}, \textsc{Pred-Erase}, \textsc{Restrict-Discharge}]
+  $\Gamma \turn \PP{\pred}$ holds exactly when the phase of $\Gamma$
+  is at most $\pred$. Restricting $\Gamma$ when it already proves
+  $\PP{\pred}$ does not change its phase.
+\item[\textsc{Eq-Contracted}] The premise gives equality of the
+  $\mathsf{e}$ and $\mathsf{c}$ components. The $\mathsf{v}$
+  components inhabit the same $\SProp$, so they are equal.
+\item[\textsc{Decode-Erased}, \textsc{Decode-Eq-Erased}] In phase
+  $\mathsf{c}$ a type is interpreted by $\Ele{A_{\mathsf{e}}}$ and
+  $\Elc{A_{\mathsf{e}}}$ alone. The premises provide
+  $A_{\mathsf{e}}$, or the equation $A_{\mathsf{e}} \termeq
+  B_{\mathsf{e}}$ (Lemma~\ref{lem:types-erased}).
+\item[\textsc{Prop-Irr}, \textsc{Ghost-Irr}, \textsc{Dummy}] In
+  phase $\mathsf{c}$ the carrier and fibres of a proposition are
+  $\tyunit$. In phase $\mathsf{e}$ the carrier of a ghost type is
+  $\tyunit$. Equality follows from $\eta$ for $\tyunit$.
+\item[$\tyfallname$] For \textsc{$\tyfallname$-Intro} and
+  \textsc{$\tyfallname$-$\beta$}, the irrelevance premise is
+  interpreted in context $x_{\mathsf{e}}, x_{\mathsf{c}},
+  y_{\mathsf{e}}, y_{\mathsf{c}}$ and gives
+  $b_{\mathsf{c}}[\unit, x_{\mathsf{c}}] \termeq b_{\mathsf{c}}[\unit,
+  y_{\mathsf{c}}]$. This makes the validity component of
+  $\fall{x}{A}{b}$ well typed and gives $\beta$ in layer
+  $\mathsf{c}$. \textsc{$\tyfallname$-Irr} holds trivially: in
+  phase $\mathsf{c}$ the components of $\inst{f}{a}$ do not mention
+  $a$. Its well-typedness, $B[a/x] \tyeq B[b/x]$, is
+  Lemma~\ref{lem:types-erased} again.
+\item[\textsc{H-$\contract$}, \textsc{H-$\erase$}, \textsc{H-$\beta$}]
+  These hold because $\tyid{\openm{\pred} A}{\boxo{\pred}{a}}{\boxo{\pred}{b}}$
+  and $\tyid{A}{a}{b}$ have identical interpretations in every layer
+  of the phase. For $\contract$, validity of an identity does not
+  mention the validity of $A$. For $\erase$ we are in phase
+  $\mathsf{c}$, where the contracted data of identities is trivial.
+\item[$\openname$, $\closedname$, Ext] The $\beta$, $\eta$ and
+  \textsc{Ext-Irr} rules hold componentwise. In \textsc{Ext-Intro}
+  the premise $\crestrict{\Gamma}{\pred} \turn t \termeq a$ is what
+  makes $t_{\mathsf{v}}$ (and for $\erase$, $t_{\mathsf{c}}$) have
+  the required type.
+\item[$\tyidname$] The $\mathsf{v}$ component of $\JJname$ is
+  constructed in $\SProp$:
+  \begin{enumerate}
+  \item by cases on $p_{\mathsf{e}}$ (the error case is refuted by
+    $p_{\mathsf{v}}$);
+  \item by path induction on $q$, generalising $b_{\mathsf{e}}$ and
+    $b_{\mathsf{c}}$;
+  \item by path induction on the untruncated contracted path. Untruncating
+    is allowed because the goal is in $\SProp$.
+  \end{enumerate}
+  This leaves $d_{\mathsf{v}}$. \textsc{$\tyidname$-$\beta$} holds
+  because $\refl{a}$ has erased component $\eidvalname\,\refl{}$,
+  on which transport computes.
+\end{description}
+\end{proof}
+
+\begin{corollary}[Consistency]
+There is no closed term $\cempty \turn t \types \tyempty$ in IGTT.
+\end{corollary}
+\begin{proof}
+Its valid component would be a closed target proof of $\bot$.
+\end{proof}
+
+\begin{proposition}
+Function extensionality does not hold in the model. The functions
+$\lam{x}{\tyempty}{\tyunit}$ and $\lam{x}{\tyempty}{\tyempty}$ of
+type $\tyempty \to \prop$ are pointwise equal, vacuously. But the
+validity of any identity between them would give $\truncated{(\lambda
+a\,c.\,\top) = (\lambda a\,c.\,\bot)}$, and hence $\bot$.
+\end{proposition}
+
+\paragraph{Remaining checks.}
+\begin{itemize}
+\item \emph{Universe levels.} $\de{\prop} : \codes{\ghostl{0}}$
+  requires $\SProp$ to live in $\Uni{0}$, as in the target's
+  \textsc{Prop-Form}. Otherwise the levels must be shifted by one.
+  The cumulativity rules need the code records to be cumulative, as
+  Rocq's cumulative inductive types are.
+\item \emph{Sort annotations.} The interpretation is directed by
+  sorts, for instance in the three cases for $\Pi$. As discussed in
+  Section~\ref{sec:igtt}, binders and eliminators must carry their
+  sorts.
+\item \emph{Inductive types} (Section~\ref{sec:inductive}) will
+  follow the same pattern. For example, $\ghost$-indexed vectors have
+  a list as their erased carrier, the indices as contracted data
+  where they are not erased, and length constraints in their
+  validity.
+\end{itemize}
 
 \section{Metatheory}
 
 \section{Extending IGTT with Inductive types}
+\label{sec:inductive}
 
 \section{Related work}
 
@@ -1089,6 +1410,7 @@ initial model, and use this as the model for our type theory.
 \appendix
 
 \section{MLTT with Strict Propositions}
+\label{sec:target}
 
 The typing rules for Martin-Löf Type Theory with a universe of strict
 propositions are given in Figures~\ref{fig:mltt} and~\ref{fig:mltt-eq}.
