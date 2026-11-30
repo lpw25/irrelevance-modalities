@@ -103,3 +103,51 @@ Section PiGR_laws.
     f = lamGR (B := B) (@appGR _ (subG A (pG A)) (subR B (liftG (pG A))) (subtR f (pG A)) (qG A)).
   Proof. reflexivity. Qed.
 End PiGR_laws.
+
+(** ** Propositional domain
+
+    A proof has neither an erased nor a contracted component, so neither
+    layer of a function out of a proposition takes an argument. Only
+    validity does: the function is valid if its body is valid whenever the
+    argument is. The error-point behaviour of the paper's model shows up
+    here as the fact that the body is used even when the domain is empty. *)
+
+Definition PiPR {G} (P : TyP G) (B : TyR (extP G P)) : TyR G :=
+  @Build_TyR G (fun g => E B g) (fun g => E0 B g) (fun g f => C B g f) (fun g f => C0 B g f)
+    (fun g h f k => pV P g h -> V B g h f k).
+
+Definition lamPR {G} {P : TyP G} {B : TyR (extP G P)} (b : TmR (extP G P) B) : TmR G (PiPR P B) :=
+  @Build_TmR G (PiPR P B) (fun g => te b g) (fun g h => tc b g h)
+    (fun g h k v => tv b g h (sconj k v)).
+
+Definition appPR {G} {P : TyP G} {B : TyR (extP G P)} (f : TmR G (PiPR P B)) (t : TmP G P)
+  : TmR G (subR B (consP (idS G) t)) :=
+  @Build_TmR G (subR B (consP (idS G) t)) (fun g => te f g) (fun g h => tc f g h)
+    (fun g h k => tv f g h k (pv t g h k)).
+
+Definition PiPG {G} (P : TyP G) (B : TyG (extP G P)) : TyG G :=
+  @Build_TyG G (fun g => gC B g) (fun g => gC0 B g) (fun g h f => pV P g h -> gV B g h f).
+
+Definition lamPG {G} {P : TyP G} {B : TyG (extP G P)} (b : TmG (extP G P) B) : TmG G (PiPG P B) :=
+  @Build_TmG G (PiPG P B) (fun g h => uc b g h) (fun g h k v => uv b g h (sconj k v)).
+
+Definition appPG {G} {P : TyP G} {B : TyG (extP G P)} (f : TmG G (PiPG P B)) (t : TmP G P)
+  : TmG G (subG B (consP (idS G) t)) :=
+  @Build_TmG G (subG B (consP (idS G) t)) (fun g h => uc f g h) (fun g h k => uv f g h k (pv t g h k)).
+
+Section PiP_laws.
+  Context {G : Ctx} {P : TyP G}.
+
+  Lemma PiPR_beta {B : TyR (extP G P)} (b : TmR (extP G P) B) (t : TmP G P) :
+    appPR (lamPR b) t = subtR b (consP (idS G) t).
+  Proof. reflexivity. Qed.
+
+  Lemma PiPR_eta {B : TyR (extP G P)} (f : TmR G (PiPR P B)) :
+    f = lamPR (B := B) (@appPR _ (subP P (pP P)) (subR B (consP (compS (pP P) (pP (subP P (pP P)))) (qP _)))
+                          (subtR f (pP P)) (qP P)).
+  Proof. reflexivity. Qed.
+
+  Lemma PiPG_beta {B : TyG (extP G P)} (b : TmG (extP G P) B) (t : TmP G P) :
+    appPG (lamPG b) t = subtG b (consP (idS G) t).
+  Proof. reflexivity. Qed.
+End PiP_laws.

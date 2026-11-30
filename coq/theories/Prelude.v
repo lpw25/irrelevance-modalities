@@ -9,6 +9,7 @@ Inductive sTrue : SProp := sI.
 Inductive sFalse : SProp := .
 
 Definition sFalse_elim {A : Type} (f : sFalse) : A := match f with end.
+Definition sFalse_elimS {P : SProp} (f : sFalse) : P := match f with end.
 
 Record sAnd (P Q : SProp) : SProp := sconj { sfst : P; ssnd : Q }.
 Arguments sconj {P Q}.
@@ -34,3 +35,10 @@ Arguments refl {A a}.
 
 Definition transport {A : Type} (P : A -> Type) {a b : A} (q : Id a b) (u : P a) : P b :=
   match q with refl => u end.
+
+(** The erased identity type: identity plus an error point. *)
+Inductive EId {A : Type} (a b : A) : Type :=
+| idval : Id a b -> EId a b
+| iderr : EId a b.
+Arguments idval {A a b}.
+Arguments iderr {A a b}.

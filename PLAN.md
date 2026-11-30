@@ -168,7 +168,15 @@ For this paper, the plan is just a theorem and a discussion. Optionally, also co
 ## 5. Formalisation
 
 **Status (2026-11-30): a shallow model in Coq 8.18 is under way in `coq/`** (see `coq/README.md`).
-- **Done:** contexts, all three sorts of types and terms, substitutions, Π (relevant and ghost domains), universes and decoding, "types are erased", `Decode-Eq-Erased`, `∀` (with `∀-Irr` by reflexivity), `Eq-Contracted`, `Prop-Irr`, `○_c`. Everything is axiom-free.
+- **Done:**
+  - contexts, all three sorts, substitutions;
+  - Π (relevant, ghost and propositional domains), universes and decoding, "types are erased", `Decode-Eq-Erased`;
+  - `∀` (`∀-Irr` by reflexivity), `Eq-Contracted`, `Prop-Irr`;
+  - identity types with `J` and `Id-β`, `H_c`, `H_e`;
+  - extension types for both predicates, `○_c`, `○_e`, `●_c`, `●_e`, `exfalso`;
+  - **the funext refutation inside the model**.
+
+  All axiom-free. `○_e-η` needs unit-η and is proved pointwise; the paper's target must include unit-η.
 - **Design change forced by Coq:** Coq gives no definitional η to `Type`-records with only `SProp` fields, so "erased carrier `𝟏` for ghost types" cannot hold by conversion. The model is therefore *sort-directed*:
   - ghost variables have no erased component;
   - propositional variables have neither an erased nor a contracted component.

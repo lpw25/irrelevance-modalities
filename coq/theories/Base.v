@@ -212,6 +212,16 @@ Definition consG {D G} {A : TyG G} (s : Sub D G) (t : TmG D (subG A s)) : Sub D 
     (fun d h => pair (sc s d h) (uc t d h))
     (fun d h k => sconj (sv s d h k) (uv t d h k)).
 
+Definition pP {G} (A : TyP G) : Sub (extP G A) G :=
+  @Build_Sub (extP G A) G (fun g => g) (fun g h => h) (fun g h k => sfst k).
+
+Definition qP {G} (A : TyP G) : TmP (extP G A) (subP A (pP A)) :=
+  @Build_TmP (extP G A) (subP A (pP A)) (fun g h k => ssnd k).
+
+Definition consP {D G} {A : TyP G} (s : Sub D G) (t : TmP D (subP A s)) : Sub D (extP G A) :=
+  @Build_Sub D (extP G A) (fun d => se s d) (fun d h => sc s d h)
+    (fun d h k => sconj (sv s d h k) (pv t d h k)).
+
 Definition liftR {D G} {A : TyR G} (s : Sub D G) : Sub (extR D (subR A s)) (extR G A) :=
   consR (compS s (pR (subR A s))) (qR (subR A s)).
 
@@ -246,5 +256,12 @@ Section Laws.
   Proof. reflexivity. Qed.
 
   Lemma consG_eta (A : TyG G) : consG (pG A) (qG A) = idS (extG G A).
+  Proof. reflexivity. Qed.
+
+  Lemma pP_cons {D} {A : TyP G} (s : Sub D G) (t : TmP D (subP A s)) :
+    compS (pP A) (consP s t) = s.
+  Proof. reflexivity. Qed.
+
+  Lemma consP_eta (A : TyP G) : consP (pP A) (qP A) = idS (extP G A).
   Proof. reflexivity. Qed.
 End Laws.

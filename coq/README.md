@@ -19,6 +19,7 @@ The interpretation is sort-directed:
 Rules that are judgemental equalities in IGTT hold by `reflexivity`. Rules
 with judgemental-equality premises take those premises as Coq equations.
 No axioms are used (`Print Assumptions` reports none).
+The exception is `○_e-η`, which needs unit-η and is proved pointwise; see below.
 
 ## Build
 
@@ -32,17 +33,38 @@ make
 
 | File | Contents |
 |---|---|
-| `Prelude.v` | The target fragment: `SProp` connectives, truncation, Σ with η, identity types |
+| `Prelude.v` | The target fragment: `SProp` connectives, truncation, Σ with η, identity types, the erased identity type |
 | `Base.v` | Contexts, types and terms for each sort, phase-c restrictions, context extension, substitutions and their laws |
-| `Pi.v` | Π with relevant domain (`PiRR`) and ghost domain (`PiGR`): β, η, substitution |
+| `Pi.v` | Π with relevant, ghost and propositional domains: β, η, substitution |
 | `Universes.v` | Erased codes, the universes `𝕋`, `𝔾`, `ℙ`, decoding, "types are erased", `Decode-Eq-Erased`, codes for Π, `𝟏 ≢ 𝟎` as codes under `¶_c`, consistency in miniature |
 | `Forall.v` | Irrelevant functions `∀[x : A]. B`: intro with the irrelevance premise, elim, `∀-Irr` by reflexivity, β, η, code |
 | `Rules.v` | `Eq-Contracted`, `Prop-Irr`, the open modality `○_c` |
+| `Id.v` | Identity types on relevant and ghost types, `refl`, `J` (relevant types) with `Id-β` by reflexivity, `H_c` |
+| `Ext.v` | `exfalso`, extension types for `¶_c` and `¶_e` (intro, elim, β, η, `Ext-Irr`), the open modality `○_e`, `H_e` |
+| `Funext.v` | The model refutes funext: no closed term of `(Π(x:𝟎). Id(ℙ, f x, g x)) → Id(𝟎→ℙ, f, g)` for `f = λ_.𝟏`, `g = λ_.𝟎` |
+| `Closed.v` | Closed modalities `●_c` (a proposition) and `●_e` (a ghost type): intro, elim, β |
+
+## Unit-η
+
+The paper's model uses definitional η for the unit type in two places:
+- the contracted family of identity types;
+- the open modality `○_e`.
+
+Coq has no definitionally-irrelevant type in `Type`, so here those
+components are a plain `unit`. In the erased and contracted layers this
+never matters. In the validity layer (an `SProp`) we case on the `unit`,
+which is how `J` is validated. The one rule that genuinely needs unit-η
+judgementally is `○_e-η`. It is proved pointwise using the propositional
+η of `unit` (`openE_eta_pointwise`).
+
+So the paper's target must include η for `𝟏`, which is standard, as in
+Agda and Lean.
 
 ## Not yet done
 
-- Π with propositional domain or ghost/propositional codomain
-- Identity types and `J`, `H`
-- `○_e`, closed modalities, extension types, `exfalso` and error points in use, `dummy`
-- Universe codes for `𝕋ᵢ : 𝕋ᵢ₊₁` (needs explicit universe levels)
+- Π with ghost or propositional codomain over relevant or ghost domains (the propositional-domain cases are done)
+- `J` for identities on ghost types; `J` into ghost and propositional motives
+- `dummy` (trivial: ghost terms have no erased component)
+- Universe codes for `𝕋ᵢ : 𝕋ᵢ₊₁` (needs explicit universe levels), and codes for `Id`, modalities and extension types
+- Cumulativity
 - A deep embedding of IGTT syntax and a soundness theorem

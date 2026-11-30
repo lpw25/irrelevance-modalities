@@ -5,3 +5,7 @@ theories/Pi.v
 theories/Universes.v
 theories/Forall.v
 theories/Rules.v
+theories/Id.v
+theories/Ext.v
+theories/Funext.v
+theories/Closed.v
