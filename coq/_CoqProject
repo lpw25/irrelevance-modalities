@@ -10,3 +10,4 @@ theories/Ext.v
 theories/Funext.v
 theories/Closed.v
 theories/Codes.v
+theories/Hierarchy.v
