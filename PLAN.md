@@ -103,9 +103,14 @@ Framing for POPL: an intensional theory that refutes funext is respectable. Ther
      - `𝟐`: `C` is the exceptional `𝟐`, `D = 𝟐`, `α` is the inclusion.
      - Π: `D_Π = Σ f_c f_r. ∀a. α_B(f_r a) = f_c(α_A a)`, and `α_Π` is the first projection. Here `f_c` is a contracted function and `f_r` a real one.
      - This is where funext fails: `λ_.true` and `λ_.false` on `𝟎` share `f_r` but differ in `f_c`.
-   - **Coherence type (discussed 2026-11-30).** A truncated `Id` suffices if the model is *semantic*, i.e. `≡` is interpreted as an extensional metatheory's equality. Injectivity of `α_Π` then follows from injectivity of `α_B` plus metatheoretic funext.
-     - It does **not** suffice in a *syntactic* translation into MLTT+SProp. Real parts that are pointwise propositionally equal but not judgementally equal share `f_c`. That validates only a propositional (`H_c`-like) version of `Eq-Contracted`.
-     - **Decision:** build the model semantically. This gives consistency and the funext refutation.
+   - **Coherence type (discussed 2026-11-30).** The equality used both for the Π coherence and to interpret IGTT's `≡` must be (1) proof-irrelevant, so `α` is injective, and (2) transportable into relevant types, so conversion can be interpreted. Every `≡` can reach a type, via congruence or `Eq-Contracted` at a universe.
+     - The target's truncated `Id` gives (1) but not (2). In a syntactic translation that keeps `≡` judgemental, a truncated coherence can't prove judgemental injectivity either.
+     - These give both:
+       - **(a)** a semantic model in an extensional metatheory, where `≡` is the metatheory's UIP equality;
+       - **(b)** a target with an SProp-valued equality and `cast` (observational type theory, Pujet–Tabareau). That needs coherent cast insertion, as in ETT→ITT (Winterhalter–Sozeau–Tabareau CPP'19);
+       - **(c)** judgemental equality.
+     - **Current choice:** (a). This gives consistency and the funext refutation.
+     - **TODO:** cite the erasure paper Leo recalls that used a truncated propositional equality (which one? possibly Winterhalter's GTT), and check how it avoided needing (2).
    - The erasure stage is presumably the same construction one level down. A contracted value carries its erased form.
 2. **Write the contraction translation**, i.e. the exceptional translation plus props ↦ `𝟏` for MLTT+SProp. Check that the exceptional translation works with SProp; Pédrot–Tabareau predates SProp.
 3. **Faithfulness and `Eq-Contracted`.**
