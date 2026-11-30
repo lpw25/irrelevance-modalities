@@ -22,3 +22,4 @@ theories/TransSubst.v
 theories/SoundBase.v
 theories/SoundCodes.v
 theories/Sound.v
+theories/SoundPi.v

@@ -38,11 +38,13 @@ Definition Pwf G := Pwfq (ph G) G.
 
 Definition Pisty G A k : Prop := forall q, q <= ph G -> Pwfq q G -> Vty q G A k.
 
-Definition Ptyp G t A k : Prop := forall q, q <= ph G -> Pwfq q G ->
+Definition Tbody q G t A k : Prop :=
   Vty q G A k /\
   tty (ctxE G) (E t) (Ele k (E A)) /\
   (1 <= q -> tty (ctxC G) (C t) (Elc k (Ec A) (Ec t))) /\
   (2 <= q -> tty (ctxV G) (V t) (Elv k (Cv A) (Ev t) (Cv t))).
+
+Definition Ptyp G t A k : Prop := forall q, q <= ph G -> Pwfq q G -> Tbody q G t A k.
 
 Definition Ptyeq G A B k : Prop := forall q, q <= ph G -> Pwfq q G ->
   Vty q G A k /\ Vty q G B k /\ teq (ctxE G) (E A) (E B) (codeTy k) /\
@@ -472,4 +474,65 @@ Proof.
   intros Hp IH0 IH1 IH2 q Hq HW. pose proof (ph_bound _ _ Hp). cbn in H.
   destruct (IH1 q Hq HW) as (HA & H1 & _ & _). destruct (IH2 q Hq HW) as (_ & H1' & _ & _).
   split; [auto | split; [split; [|split]; auto; apply unit_eq; auto | intros; lia]].
+Qed.
+
+(** ** Universes, unit and empty *)
+
+Lemma C_sort k : C (Syntax.tsort k) = truePred (usort k). Proof. destruct k; reflexivity. Qed.
+
+Lemma Vty_sort q G k : Pwfq q G -> Vty q G (Syntax.tsort k) (usort k).
+Proof.
+  intros HW. hw. split; [apply ty_Esort; auto |]. intros Hq2. rewrite C_sort. apply ty_truePred; [auto |].
+  unfold Ec. rewrite E_sort_ren. apply ty_Esort; auto.
+Qed.
+
+(** A code of sort [k] is a term of the universe [tsort k]. *)
+Lemma s_code q G X k : Pwfq q G -> tty (ctxE G) (E X) (codeTy k) ->
+  (1 <= q -> tty (ctxC G) (C X) (PredTy k (Ec X))) -> V X = tTtS ->
+  Tbody q G X (Syntax.tsort k) (usort k).
+Proof.
+  intros HW HE HC HV. split; [apply Vty_sort; auto |]. hw.
+  assert (HS : teq (ctxE G) (Ele (usort k) (E (Syntax.tsort k))) (codeTy k) (tSort (TU (lvl (usort k)))))
+    by (apply eq_Ele_sort; auto).
+  split; [|split].
+  - eapply T_conv; [exact HE | apply E_sym, HS].
+  - intros Hq1. unfold Ec at 1. rewrite E_sort_ren. eapply T_conv; [apply HC, Hq1 |].
+    apply E_sym, eq_Elc_sort; [auto | apply eC_code; auto].
+  - intros Hq2. rewrite HV. replace (Cv (Syntax.tsort k)) with (truePred (usort k)) by (unfold Cv; rewrite C_sort, truePred_ren; reflexivity).
+    assert (HVX : tty (ctxV G) (Ev X) (Ele (usort k) (E (Syntax.tsort k)))).
+    { eapply T_conv; [apply eV_code; [auto | exact HE] | apply E_sym, eq_Ele_sort; auto]. }
+    eapply T_conv; [apply T_ttS; auto |]. apply E_sym. eapply eq_Elv_true; [auto | apply ty_Esort; auto | exact HVX |].
+    eapply T_conv; [apply vC_pred; [auto | apply HC; lia] | apply E_sym, eq_Elc_sort; [auto | apply eV_code; auto]].
+Qed.
+
+Lemma s_sortform G k : Pwf G -> Ptyp G (Syntax.tsort k) (Syntax.tsort (usort k)) (usort (usort k)).
+Proof.
+  intros _ q Hq HW. apply s_code; [auto | apply ty_Esort; hw; auto | | reflexivity].
+  intros Hq1. rewrite C_sort. apply ty_truePred; [hw; auto |]. unfold Ec. rewrite E_sort_ren. apply ty_Esort; hw; auto.
+Qed.
+
+Lemma s_unitform G : Pwf G -> Ptyp G tunit (Syntax.tsort kP) (usort kP).
+Proof. intros _ q Hq HW. hw. apply s_code; [repeat split; auto | apply T_tt; auto | intros; apply T_top; auto | reflexivity]. Qed.
+
+Lemma s_emptyform G : Pwf G -> Ptyp G tempty (Syntax.tsort kP) (usort kP).
+Proof. intros _ q Hq HW. hw. apply s_code; [repeat split; auto | apply T_tt; auto | intros; apply T_bot; auto | reflexivity]. Qed.
+
+Lemma s_star G : Pwf G -> Ptyp G tstar tunit kP.
+Proof.
+  intros _ q Hq HW. hw. split; [split; [apply T_tt; auto | intros; apply T_top; auto] |].
+  split; [apply T_tt; auto | split; intros; [apply T_tt; auto | apply T_ttS; auto]].
+Qed.
+
+Lemma s_exfalso G a B k : Ptyp G a tempty kP -> Pisty G B k -> Ptyp G (texfalso k B a) B k.
+Proof.
+  intros IH1 IH2 q Hq HW. destruct (IH1 q Hq HW) as (_ & _ & _ & Ha). destruct (IH2 q Hq HW) as [HB1 HB2].
+  split; [split; auto |]. hw. split; [|split].
+  - cbn. apply ty_erre; auto.
+  - intros Hq1. cbn. unfold Ec at 2. cbn. rewrite erre_ren. apply ty_errc; [auto | apply eC_code; auto | apply ty_erre; [auto | apply eC_code; auto]].
+  - intros Hq2. cbn [V]. replace (Ev (texfalso k B a)) with (erre k (Ev B)) by (unfold Ev; cbn; rewrite erre_ren; reflexivity).
+    replace (Cv (texfalso k B a)) with (errc k (Ev B) (erre k (Ev B)))
+      by (unfold Cv; cbn; rewrite errc_ren, erre_ren; fold (Ec B); rewrite Cv_Ec; reflexivity).
+    assert (HBv : tty (ctxV G) (Ev B) (codeTy k)) by (apply eV_code; auto).
+    eapply T_botE; [apply (ty_Elv _ _ (Ev B)); [auto | exact HBv | apply vC_pred; auto | apply ty_erre; auto | apply ty_errc; auto; apply ty_erre; auto] |].
+    exact (Ha Hq2).
 Qed.
