@@ -181,7 +181,7 @@ For this paper, the plan is just a theorem and a discussion. Optionally, also co
   - ghost variables have no erased component;
   - propositional variables have neither an erased nor a contracted component.
 
-  This removes unit-η from the target's requirements. **TODO: update the paper's model section to match.**
+  The paper's model section has been updated to match.
 
 
 **What needs formalising**
