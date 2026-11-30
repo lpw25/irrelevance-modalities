@@ -25,31 +25,38 @@ Definition kpi (k1 k2 : kind) : kind :=
 (** [𝕂(P)]: the sort of closed modalities and extension types. *)
 Definition kpred (P : pred) (i : nat) : kind := match P with Pc => kP | Pe => kG i end.
 
+(** The sort of the universe [tsort k] itself. *)
+Definition usort (k : kind) : kind :=
+  match k with kT i => kT (S i) | kG i => kT (S i) | kP => kG 0 end.
+
+(** Terms carry the sort annotations that the translation into the target
+    theory needs (see Translation.v). [kA] is the sort of a domain or of the
+    type of an identity, [kB] the sort of a codomain, motive or result. *)
 Inductive tm : Type :=
 | tvar (n : nat)
 | tsort (k : kind)
-| tpi (A B : tm)                      (* B binds 1 *)
-| tlam (A b : tm)                     (* b binds 1 *)
-| tapp (f a : tm)
+| tpi (kA kB : kind) (A B : tm)               (* B binds 1 *)
+| tlam (kB : kind) (A b : tm)                 (* b binds 1 *)
+| tapp (kB : kind) (f a : tm)
 | tunit | tstar | tempty
-| texfalso (B a : tm)
-| tid (A a b : tm)
-| trefl (a : tm)
-| tJ (B d a b e : tm)                 (* B binds 3 (x, y, p), d binds 1 (z) *)
+| texfalso (kB : kind) (B a : tm)
+| tid (kA : kind) (A a b : tm)
+| trefl (kA : kind) (a : tm)
+| tJ (kA kB : kind) (B d a b e : tm)          (* B binds 3 (x, y, p), d binds 1 (z) *)
 | tH (P : pred) (e : tm)
-| topen (P : pred) (A : tm)
+| topen (P : pred) (kA : kind) (A : tm)
 | tbox (P : pred) (a : tm)
 | tunbox (P : pred) (a : tm)
-| tclosed (P : pred) (A : tm)
+| tclosed (P : pred) (kA : kind) (A : tm)
 | tcbox (P : pred) (a : tm)
-| tletbox (P : pred) (B a b : tm)     (* B binds 1 (y), b binds 1 (x) *)
-| text (P : pred) (A a : tm)
+| tletbox (P : pred) (B a b : tm)             (* B binds 1 (y), b binds 1 (x) *)
+| text (P : pred) (kA : kind) (A a : tm)
 | tinS (P : pred) (a : tm)
-| toutS (P : pred) (a : tm)
+| toutS (P : pred) (b s : tm)                 (* b is the boundary *)
 | tdummy (B : tm)
-| tfall (A B : tm)                    (* B binds 1 *)
-| tLam (A b : tm)                     (* b binds 1 *)
-| tinst (f a : tm).
+| tfall (kB : kind) (A B : tm)                (* B binds 1 *)
+| tLam (kB : kind) (A b : tm)                 (* b binds 1 *)
+| tinst (kB : kind) (f a : tm).
 
 (** ** Renaming and substitution *)
 
@@ -62,28 +69,28 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
   match t with
   | tvar n => tvar (r n)
   | tsort k => tsort k
-  | tpi A B => tpi (ren r A) (ren (upr r) B)
-  | tlam A b => tlam (ren r A) (ren (upr r) b)
-  | tapp f a => tapp (ren r f) (ren r a)
+  | tpi kA kB A B => tpi kA kB (ren r A) (ren (upr r) B)
+  | tlam kB A b => tlam kB (ren r A) (ren (upr r) b)
+  | tapp kB f a => tapp kB (ren r f) (ren r a)
   | tunit => tunit | tstar => tstar | tempty => tempty
-  | texfalso B a => texfalso (ren r B) (ren r a)
-  | tid A a b => tid (ren r A) (ren r a) (ren r b)
-  | trefl a => trefl (ren r a)
-  | tJ B d a b e => tJ (ren (upr_n 3 r) B) (ren (upr r) d) (ren r a) (ren r b) (ren r e)
+  | texfalso kB B a => texfalso kB (ren r B) (ren r a)
+  | tid kA A a b => tid kA (ren r A) (ren r a) (ren r b)
+  | trefl kA a => trefl kA (ren r a)
+  | tJ kA kB B d a b e => tJ kA kB (ren (upr_n 3 r) B) (ren (upr r) d) (ren r a) (ren r b) (ren r e)
   | tH P e => tH P (ren r e)
-  | topen P A => topen P (ren r A)
+  | topen P kA A => topen P kA (ren r A)
   | tbox P a => tbox P (ren r a)
   | tunbox P a => tunbox P (ren r a)
-  | tclosed P A => tclosed P (ren r A)
+  | tclosed P kA A => tclosed P kA (ren r A)
   | tcbox P a => tcbox P (ren r a)
   | tletbox P B a b => tletbox P (ren (upr r) B) (ren r a) (ren (upr r) b)
-  | text P A a => text P (ren r A) (ren r a)
+  | text P kA A a => text P kA (ren r A) (ren r a)
   | tinS P a => tinS P (ren r a)
-  | toutS P a => toutS P (ren r a)
+  | toutS P b s => toutS P (ren r b) (ren r s)
   | tdummy B => tdummy (ren r B)
-  | tfall A B => tfall (ren r A) (ren (upr r) B)
-  | tLam A b => tLam (ren r A) (ren (upr r) b)
-  | tinst f a => tinst (ren r f) (ren r a)
+  | tfall kB A B => tfall kB (ren r A) (ren (upr r) B)
+  | tLam kB A b => tLam kB (ren r A) (ren (upr r) b)
+  | tinst kB f a => tinst kB (ren r f) (ren r a)
   end.
 
 Definition wk (t : tm) : tm := ren S t.
@@ -98,28 +105,29 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
   match t with
   | tvar n => s n
   | tsort k => tsort k
-  | tpi A B => tpi (subst s A) (subst (ups s) B)
-  | tlam A b => tlam (subst s A) (subst (ups s) b)
-  | tapp f a => tapp (subst s f) (subst s a)
+  | tpi kA kB A B => tpi kA kB (subst s A) (subst (ups s) B)
+  | tlam kB A b => tlam kB (subst s A) (subst (ups s) b)
+  | tapp kB f a => tapp kB (subst s f) (subst s a)
   | tunit => tunit | tstar => tstar | tempty => tempty
-  | texfalso B a => texfalso (subst s B) (subst s a)
-  | tid A a b => tid (subst s A) (subst s a) (subst s b)
-  | trefl a => trefl (subst s a)
-  | tJ B d a b e => tJ (subst (ups_n 3 s) B) (subst (ups s) d) (subst s a) (subst s b) (subst s e)
+  | texfalso kB B a => texfalso kB (subst s B) (subst s a)
+  | tid kA A a b => tid kA (subst s A) (subst s a) (subst s b)
+  | trefl kA a => trefl kA (subst s a)
+  | tJ kA kB B d a b e =>
+      tJ kA kB (subst (ups_n 3 s) B) (subst (ups s) d) (subst s a) (subst s b) (subst s e)
   | tH P e => tH P (subst s e)
-  | topen P A => topen P (subst s A)
+  | topen P kA A => topen P kA (subst s A)
   | tbox P a => tbox P (subst s a)
   | tunbox P a => tunbox P (subst s a)
-  | tclosed P A => tclosed P (subst s A)
+  | tclosed P kA A => tclosed P kA (subst s A)
   | tcbox P a => tcbox P (subst s a)
   | tletbox P B a b => tletbox P (subst (ups s) B) (subst s a) (subst (ups s) b)
-  | text P A a => text P (subst s A) (subst s a)
+  | text P kA A a => text P kA (subst s A) (subst s a)
   | tinS P a => tinS P (subst s a)
-  | toutS P a => toutS P (subst s a)
+  | toutS P b x => toutS P (subst s b) (subst s x)
   | tdummy B => tdummy (subst s B)
-  | tfall A B => tfall (subst s A) (subst (ups s) B)
-  | tLam A b => tLam (subst s A) (subst (ups s) b)
-  | tinst f a => tinst (subst s f) (subst s a)
+  | tfall kB A B => tfall kB (subst s A) (subst (ups s) B)
+  | tLam kB A b => tLam kB (subst s A) (subst (ups s) b)
+  | tinst kB f a => tinst kB (subst s f) (subst s a)
   end.
 
 Definition scons (a : tm) (s : nat -> tm) : nat -> tm :=
@@ -132,42 +140,46 @@ Definition inst1 (t a : tm) : tm := subst (scons a tvar) t.
 Definition inst3 (t a b e : tm) : tm := subst (scons e (scons b (scons a tvar))) t.
 
 (** Non-dependent function type. *)
-Definition arrow (A B : tm) : tm := tpi A (wk B).
+Definition arrow (kA kB : kind) (A B : tm) : tm := tpi kA kB A (wk B).
 
 (** ** Contexts *)
 
-Inductive entry : Type := evar (A : tm) | erestr (P : pred).
+Inductive entry : Type := evar (A : tm) (k : kind) | erestr (P : pred).
 Definition ctx := list entry.
 
 (** Variable lookup. Restrictions do not bind, so they are skipped. The
     type is weakened past the bindings after it. *)
-Inductive lookup : ctx -> nat -> tm -> Prop :=
-| look_here A G : lookup (evar A :: G) 0 (wk A)
-| look_there A B G n : lookup G n A -> lookup (evar B :: G) (S n) (wk A)
-| look_restr P G n A : lookup G n A -> lookup (erestr P :: G) n A.
+Inductive lookup : ctx -> nat -> tm -> kind -> Prop :=
+| look_here A k G : lookup (evar A k :: G) 0 (wk A) k
+| look_there A k B k' G n : lookup G n A k -> lookup (evar B k' :: G) (S n) (wk A) k
+| look_restr P G n A k : lookup G n A k -> lookup (erestr P :: G) n A k.
 
 (** [Γ ⊢ ¶_P]. *)
 Inductive haspred : ctx -> pred -> Prop :=
 | hp_here P G : haspred (erestr P :: G) P
-| hp_var A G P : haspred G P -> haspred (evar A :: G) P
+| hp_var A k G P : haspred G P -> haspred (evar A k :: G) P
 | hp_restr Q G P : haspred G P -> haspred (erestr Q :: G) P
 | hp_erase G : haspred G Pe -> haspred G Pc.
 
 (** Computable lookup, to discharge [lookup] goals by computation. *)
-Fixpoint nth_ty (G : ctx) (n : nat) : option tm :=
+Fixpoint nth_ty (G : ctx) (n : nat) : option (tm * kind) :=
   match G with
   | nil => None
   | erestr _ :: G => nth_ty G n
-  | evar A :: G => match n with 0 => Some (wk A) | S n => option_map wk (nth_ty G n) end
+  | evar A k :: G =>
+      match n with
+      | 0 => Some (wk A, k)
+      | S n => option_map (fun p => (wk (fst p), snd p)) (nth_ty G n)
+      end
   end.
 
-Lemma nth_lookup G n A : nth_ty G n = Some A -> lookup G n A.
+Lemma nth_lookup G n A k : nth_ty G n = Some (A, k) -> lookup G n A k.
 Proof.
-  revert n A. induction G as [|[B|Q] G IH]; intros n A H; cbn in H.
+  revert n A k. induction G as [|[B k'|Q] G IH]; intros n A k H; cbn in H.
   - discriminate.
   - destruct n as [|n].
-    + injection H as <-. constructor.
-    + destruct (nth_ty G n) as [A'|] eqn:E; cbn in H; [|discriminate].
-      injection H as <-. constructor. now apply IH.
+    + injection H as <- <-. constructor.
+    + destruct (nth_ty G n) as [[A' k'']|] eqn:E; cbn in H; [|discriminate].
+      injection H as <- <-. constructor. now apply IH.
   - constructor. now apply IH.
 Qed.
