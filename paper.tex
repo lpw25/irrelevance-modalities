@@ -66,8 +66,8 @@
 \newcommand{\appk}[3]{#2^{#1}\;#3}
 \newcommand{\tyempty}{\mathbf{0}}
 \newcommand{\exfalsoname}{\textrm{exfalso}}
-\newcommand{\exfalso}[2]{\exfalsoname_{#2}(#2)}
-\newcommand{\exfalsok}[3]{\exfalsoname^{#1}_{#2}(#2)}
+\newcommand{\exfalso}[2]{\exfalsoname_{#1}(#2)}
+\newcommand{\exfalsok}[3]{\exfalsoname^{#1}_{#2}(#3)}
 \newcommand{\tyunit}{\mathbf{1}}
 \newcommand{\unit}{\star}
 \newcommand{\tyidname}{\textrm{Id}}
@@ -114,8 +114,6 @@
 \newcommand{\univ}[2]{U^{#1}_{#2}}
 \newcommand{\tyvalname}{\mathsf{tyval}}
 \newcommand{\tyval}[2]{\tyvalname\;{#1}\;{#2}}
-\newcommand{\tyname}{\mathsf{tyval}}
-\newcommand{\ty}[3]{\tyname\;{#1}\;{#2}\;{#3}}
 \newcommand{\typrop}{\mathsf{typrop}}
 \newcommand{\tyerr}{\mathsf{tyerr}}
 \newcommand{\elname}{\mathsf{El}}
@@ -412,6 +410,26 @@ Fig.~\ref{fig:open}, closed modalities in Fig.~\ref{fig:closed},
 extension types in Fig.~\ref{fig:extension}, and irrelevant functions in
 Fig.~\ref{fig:irrelevant}.
 
+The judgements are $\Gamma \isctx$, $\Gamma \turn \pred$ (the predicate
+$\PP{\pred}$ holds in $\Gamma$), $\Gamma \turn A \isty{\kind}$,
+$\Gamma \turn a \types A$, $\Gamma \turn A \tyeq B$ and
+$\Gamma \turn a \termeq b \types A$.  We write $\kindl{i}$ for any of
+$\typel{i}$, $\ghostl{i}$ or $\prop$; since $\prop$ is impredicative it
+carries no level, and we treat $\prop_i$ as $\prop$ for every $i$.
+There is no cumulativity between sorts: a type in $\prop$ is not also
+in $\ghostl{i}$, and a type in $\ghostl{i}$ is not also in $\typel{i}$.
+This matters because the translations of
+Section~\ref{sec:model} are directed by the sort of each type.  The sort
+associated with each predicate is
+\begin{equation*}
+  \predkindl{\contract}{i} \defn \prop \qquad
+  \predkindl{\erase}{i} \defn \ghostl{i}
+\end{equation*}
+since under $\PP{\contract}$ propositions are trivial and under
+$\PP{\erase}$ ghost types are trivial.  Weakening (including by a
+restriction $\PP{\pred}$) and substitution are admissible.  We omit the
+congruence rules for $\termeq$, one for each term former.
+
 \begin{figure}[t]
 \centering
 \[
@@ -475,9 +493,40 @@ Fig.~\ref{fig:irrelevant}.
    \Gamma \turn A \tyeq B}
   {\Gamma \turn a \types B}
 \and
+\inferrule*[right=Conv-Eq]
+  {\Gamma \turn a \termeq b \types A \\
+   \Gamma \turn A \tyeq B}
+  {\Gamma \turn a \termeq b \types B}
+\and
 \inferrule*[right=Decode-Eq]
   {\Gamma \turn A \termeq B \types \kind}
   {\Gamma \turn A \tyeq B}
+\\
+\inferrule*[right=Eq-Refl]
+  {\Gamma \turn a \types A}
+  {\Gamma \turn a \termeq a \types A}
+\and
+\inferrule*[right=Eq-Sym]
+  {\Gamma \turn a \termeq b \types A}
+  {\Gamma \turn b \termeq a \types A}
+\and
+\inferrule*[right=Eq-Trans]
+  {\Gamma \turn a \termeq b \types A \\
+   \Gamma \turn b \termeq c \types A}
+  {\Gamma \turn a \termeq c \types A}
+\\
+\inferrule*[right=TyEq-Refl]
+  {\Gamma \turn A \isty{\kind}}
+  {\Gamma \turn A \tyeq A}
+\and
+\inferrule*[right=TyEq-Sym]
+  {\Gamma \turn A \tyeq B}
+  {\Gamma \turn B \tyeq A}
+\and
+\inferrule*[right=TyEq-Trans]
+  {\Gamma \turn A \tyeq B \\
+   \Gamma \turn B \tyeq C}
+  {\Gamma \turn A \tyeq C}
 \end{mathpar}
 
 \ruleheader{Dependent Products}
@@ -503,7 +552,9 @@ Fig.~\ref{fig:irrelevant}.
   {\Gamma \turn \app{(\lam{x}{A}{b})}{a} \termeq \subst{b}{x}{a} \types \subst{B}{x}{a}}
 \and
 \inferrule*[right=$\typiname$-$\eta$]
-  {\Gamma, x \types A \turn \app{f}{x} \termeq \app{g}{x} \types B}
+  {\Gamma \turn f \types \typi{x}{A}{B} \\
+   \Gamma \turn g \types \typi{x}{A}{B} \\
+   \Gamma, x \types A \turn \app{f}{x} \termeq \app{g}{x} \types B}
   {\Gamma \turn f \termeq g \types \typi{x}{A}{B}}
 \end{mathpar}
 
@@ -565,11 +616,25 @@ Fig.~\ref{fig:irrelevant}.
 \begin{figure}[t]
 \centering
 
-\ruleheader{Context restriction}
+\ruleheader{Context restriction and predicates}
 \begin{mathpar}
 \inferrule*[right=Ctx-Restrict]
   {\Gamma \isctx}
   {\crestrict{\Gamma}{\pred} \isctx}
+\and
+\inferrule*[right=Pred-Hyp]
+  {\Gamma \isctx \\
+   \PP{\pred} \in \Gamma}
+  {\Gamma \turn \pred}
+\and
+\inferrule*[right=Pred-Erase]
+  {\Gamma \turn \erase}
+  {\Gamma \turn \contract}
+\and
+\inferrule*[right=Restrict-Discharge]
+  {\Gamma \turn \pred \\
+   \crestrict{\Gamma}{\pred} \turn \mathcal{J}}
+  {\Gamma \turn \mathcal{J}}
 \end{mathpar}
 
 \ruleheader{Proposition and Ghost Universes}
@@ -647,7 +712,7 @@ Fig.~\ref{fig:irrelevant}.
   {\Gamma \turn \HH{\erase}{e} \types \tyid{A}{a}{b}}
 \and
 \inferrule*[right=H-$\beta$]
-  {\Gamma \turn a \types A}
+  {\Gamma \turn \HH{\pred}{\refl{\boxo{\pred}{a}}} \types \tyid{A}{a}{a}}
   {\Gamma \turn \HH{\pred}{\refl{\boxo{\pred}{a}}} \termeq \refl{a} \types \tyid{A}{a}{a}}
 \end{mathpar}
 
@@ -661,8 +726,8 @@ Fig.~\ref{fig:irrelevant}.
 \ruleheader{Type Formation}
 \begin{mathpar}
 \inferrule*[right=$\openname$-Form]
-  {\Gamma \turn A \types K}
-  {\Gamma \turn \openm{\pred} A \types K}
+  {\crestrict{\Gamma}{\pred} \turn A \types \kind}
+  {\Gamma \turn \openm{\pred} A \types \kind}
 \end{mathpar}
 
 \ruleheader{Introduction and Elimination}
@@ -685,7 +750,9 @@ Fig.~\ref{fig:irrelevant}.
   {\Gamma \turn \unboxo{\pred}{\boxo{\pred}{a}} \termeq a \types A}
 \and
 \inferrule*[right=$\openname$-$\eta$]
-  {\crestrict{\Gamma}{\pred} \turn \unboxo{\pred}{a} \termeq \unboxo{\pred}{b} \types A}
+  {\Gamma \turn a \types \openm{\pred} A \\
+   \Gamma \turn b \types \openm{\pred} A \\
+   \crestrict{\Gamma}{\pred} \turn \unboxo{\pred}{a} \termeq \unboxo{\pred}{b} \types A}
   {\Gamma \turn a \termeq b \types \openm{\pred} A}
 \end{mathpar}
 
@@ -759,7 +826,9 @@ Fig.~\ref{fig:irrelevant}.
   {\Gamma \turn \outext{\pred}{\inext{\pred}{a}} \termeq a \types A}
 \and
 \inferrule*[right=Ext-$\eta$]
-  {\Gamma \turn \outext{\pred}{a} \termeq \outext{\pred}{b} \types A}
+  {\Gamma \turn a \types \ext{A}{\pred}{c} \\
+   \Gamma \turn b \types \ext{A}{\pred}{c} \\
+   \Gamma \turn \outext{\pred}{a} \termeq \outext{\pred}{b} \types A}
   {\Gamma \turn a \termeq b \types \ext{A}{\pred}{c}}
 \and
 \inferrule*[right=Ext-Irr]
@@ -807,7 +876,9 @@ Fig.~\ref{fig:irrelevant}.
   {\Gamma \turn \inst{(\fall{x}{A}{b})}{a} \termeq \subst{b}{x}{a} \types \subst{B}{x}{a}}
 \and
 \inferrule*[right=$\tyfallname$-$\eta$]
-  {\Gamma, x \types A \turn \inst{f}{x} \termeq \inst{g}{x} \types B}
+  {\Gamma \turn f \types \tyfall{x}{A}{B} \\
+   \Gamma \turn g \types \tyfall{x}{A}{B} \\
+   \Gamma, x \types A \turn \inst{f}{x} \termeq \inst{g}{x} \types B}
   {\Gamma \turn f \termeq g \types \tyfall{x}{A}{B}}
 \and
 \inferrule*[right=$\tyfallname$-Irr]
@@ -815,7 +886,7 @@ Fig.~\ref{fig:irrelevant}.
    \Gamma \turn f \types \tyfall{x}{A}{B} \\
    \Gamma \turn a \types A \\
    \Gamma \turn b \types A}
- {\Gamma \turn \inst{f}{a} \termeq \inst{f}{b} \types A}
+ {\Gamma \turn \inst{f}{a} \termeq \inst{f}{b} \types \subst{B}{x}{a}}
 \end{mathpar}
 
 \caption{Irrelevant functions}
@@ -823,6 +894,7 @@ Fig.~\ref{fig:irrelevant}.
 \end{figure}
 
 \section{Gluing model for IGTT}
+\label{sec:model}
 
 The erasing transformation is just the one of
 Winterhalter~\cite{winterhalter2024dependent}, which we show in
@@ -907,7 +979,7 @@ translation. We will also glue along the contraction translation later,
 so we describe the general gluing translation in terms of two models
 $\model$ and $\nodel$ and a model morphism
 $\morphname \types \model \rightarrow \nodel$. This is shown in
-Fig.~\ref{fug:gluing}.
+Figs.~\ref{fig:gluing-aux} and~\ref{fig:gluing}.
 
 \begin{figure}[t]
 \centering
@@ -1019,7 +1091,7 @@ initial model, and use this as the model for our type theory.
 \section{MLTT with Strict Propositions}
 
 The typing rules for Martin-Löf Type Theory with a universe of strict
-propositions are given in Figure~\ref{fig:mltt}.
+propositions are given in Figures~\ref{fig:mltt} and~\ref{fig:mltt-eq}.
 
 \begin{figure}[p]
 \centering
@@ -1052,7 +1124,7 @@ propositions are given in Figure~\ref{fig:mltt}.
 \and
 \inferrule*[right=$\typiname$-Intro]
   {\Gamma \turn A \isty{\kind} \\
-    \Gamma, x \types A \turn b \types B
+    \Gamma, x \types A \turn b \types B \\
     \Gamma, x \types A \turn B \isty{\kind}}
   {\Gamma \turn \lamk{\kind}{x}{A}{b} \types \typik{\kind}{x}{A}{B}}
 \and
@@ -1162,7 +1234,7 @@ propositions are given in Figure~\ref{fig:mltt}.
   {\Gamma \turn \appk{\kind}{(\lamk{\kind}{x}{A}{b})}{a} \termeq \subst{b}{x}{a} \types \subst{B}{x}{a}}
 \and
 \inferrule*[right=$\typiname$-$\eta$]
-  {\Gamma, x \types A \turn \appk{\kind}{f}{x} \termeq \app{\kind}{g}{x} \types B}
+  {\Gamma, x \types A \turn \appk{\kind}{f}{x} \termeq \appk{\kind}{g}{x} \types B}
   {\Gamma \turn f \termeq g \types \typik{\kind}{x}{A}{B}}
 \and
 \inferrule*[right=Prop-Irr]
@@ -1187,7 +1259,7 @@ propositions are given in Figure~\ref{fig:mltt}.
 \end{mathpar}
 
 \caption{Context and equality rules for MLTT with strict propositions}
-\label{fig:mltt}
+\label{fig:mltt-eq}
 \end{figure}
 
 \end{document}

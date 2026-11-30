@@ -72,13 +72,15 @@ Framing for POPL: an intensional theory that refutes funext is respectable. Ther
 ## 4. Technical work still needed
 
 ### 4.1 Fix and complete the rules (small, do first)
+*Mostly done in `paper.tex` on this branch (2026-11-30). Still open: sort annotations and the `●` rules.*
+
 - **Phase judgement `Γ ⊢ P`.** Add the hypothesis rule (`Γ;P ⊢ P`), weakening past bindings, and `P_e ⇒ P_c`.
 - **Equality.** Add reflexivity, symmetry and transitivity, congruence rules, and conversion for `≡`.
 - **Sorts and levels.**
   - Define `𝕂(P)`.
   - Π-Form uses `max(i,j)` with an impredicative, level-less `ℙ`; fix this.
-  - Decide on `ℙ ≤ 𝔾 ≤ 𝕋` (does `A : ℙ` imply `A : 𝔾`?).
-  - Decide the sort of `Id` on `ℙ` and `𝔾` types. IGTT puts it in `𝕋ᵢ`; the appendix puts it in `Kᵢ`.
+  - **Decided: no cumulativity between sorts.** The translations are directed by sort. If a ghost type could also be used as a `𝕋` type, the erasure of a variable would depend on which typing derivation was used, a coherence problem. GTT keeps its sorts separate for the same reason.
+  - **Decided: `Id` always lands in `𝕋ᵢ`.** In the appendix's target theory, `Id` stays sort-indexed.
 - **Sort annotations.** The translations are sort-directed, as in GTT, so binders and eliminators need sort annotations (`Π^K`, `J^{K,L}`, …).
 - **`○`-Form.** It probably wants `Γ;P ⊢ A : K`, not `Γ ⊢ A : K`.
 - **Missing premises.** `Ext-η` needs typing premises for `a` and `b`, and `H-β` needs the premise `Γ ⊢ P`.
@@ -93,13 +95,18 @@ Framing for POPL: an intensional theory that refutes funext is respectable. Ther
 
 ### 4.2 Complete the model (the bulk of the work; highest risk)
 1. **State the gluing construction precisely.**
-   - Say which component the open modality exposes.
-   - Check the orientation of `α` in Fig 8 (`D → F(C)`). I couldn't make it match "under `P` you see the contracted component".
-   - The requirement for `Eq-Contracted`: a glued term must be determined by its `P_c`-visible component.
+   - **Resolved:** the open modalities expose the contracted or erased forms, so the contracted (or erased) model is the *open* part. Fig 8's arrow is the wrong way round; fix it when rewriting §3.
+   - Proposed shape, with stages for erased, contracted and real:
+     - A contracted value carries its erased form. The erased form is determined by it, so gluing along erasure is just "erase the contracted value".
+     - A real value is a contracted value together with an SProp-valued validity proof, in the style of Pédrot–Tabareau's parametric exceptional translation.
+   - Under this shape, `Eq-Contracted` holds by construction.
 2. **Write the contraction translation**, i.e. the exceptional translation plus props ↦ `𝟏` for MLTT+SProp. Check that the exceptional translation works with SProp; Pédrot–Tabareau predates SProp.
 3. **Faithfulness and `Eq-Contracted`.**
-   - In a semantic gluing, faithfulness can hold by construction, e.g. real = contracted + validity predicate in SProp. That is enough for consistency.
-   - Faithfulness of contraction *as a syntactic translation* is only needed if the real side is the syntax (the initial model), e.g. for conservativity. In that case it probably needs normalization of MLTT+SProp. Decide which results need which.
+   - Leo's argument: contraction preserves the notion of equality of every type, because it differs only by sending SProps (already irrelevant) to `𝟏` and by adding error points.
+   - That argument is exactly what the validity-predicate model internalises. Real `A` = `{x : ⟦A⟧_c | valid x}` with `valid` in SProp, so faithfulness holds by construction. This is enough for **consistency**.
+   - Turning it into a theorem about *syntax* (`F t ≡ F u ⇒ t ≡ u` for target terms), which strong **conservativity** needs, means a Kripke logical relation between `t` and `F t`. The base and neutral cases need faithfulness on neutrals, i.e. normal forms, so this is effectively a normalization argument. It is not easy.
+   - Also check whether strong conservativity even holds. Real Π is larger than target Π, since valid functions also act on error points.
+   - **Proposal:** prove consistency via the semantic model; state conservativity for closed types of the target fragment, or leave it as a conjecture.
 4. **Prove observation 2** (P_e-equal codes give P_c-equal types). It underlies `Decode-Eq-Erased`, and the Id-type clause (Id between erased parts) is the delicate case.
 5. **Fill in Fig 9 for every IGTT construct:**
    - `ℙ`, `𝔾`, `𝕋`, Π, `𝟏`, `𝟎`, Id;
@@ -205,7 +212,7 @@ The POPL 2027 deadline has passed, so the realistic target is **POPL 2028**. Its
 | Jun | Funext section, related work, intro and abstract. Polish. Artifact. |
 
 ## 8. Open questions for you
-1. Is the orientation of the gluing in Fig 8 intended? Which component does `○_P` expose?
-2. Do you have an argument for faithfulness of contraction? Or should the model make it hold by construction?
+1. ~~Gluing orientation~~: resolved. The open modality exposes the contracted or erased form.
+2. ~~Faithfulness~~: Leo's semantic argument. Realised by construction in the model (see §4.2.3). Open: how strong a conservativity claim the paper needs.
 3. Should canonicity, normalization or decidability be in this paper, or conjectures?
 4. Do you prefer Rocq, or is there a reason (e.g. team familiarity) to pick Lean or Agda?
