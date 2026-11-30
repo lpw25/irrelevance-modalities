@@ -51,7 +51,7 @@ Through the open modality, the escape route is `H_c` rather than `○_c` itself.
 
 This matches your note. `∀` uses `Eq-Contracted` but never exposes such a boundary.
 
-**Consequence for semantics (corrected).** A model can't interpret IGTT's Π as the host's Π with the host's Id. Gluing already avoids that: a glued function carries its contracted form, so `λ_.𝟏` and `λ_.𝟎` are distinct values because their contracted components differ. No syntax is needed. One concrete option is the parametric-exceptional style. The real type is the contracted type plus a validity predicate in SProp, so `Eq-Contracted` holds by construction. A real function out of `𝟎` still has a freely chosen value at the error point, so funext fails semantically.
+**Consequence for semantics (corrected).** A model can't interpret IGTT's Π as the host's Π with the host's Id. Gluing already avoids that: a glued function carries its contracted form, so `λ_.𝟏` and `λ_.𝟎` are distinct values because their contracted components differ. No syntax is needed. In the Artin gluing (§4.2.1), the real component of Π holds the contracted function `f_c` alongside the real one. So a real function out of `𝟎` still carries `f_c`, which acts on the error point, and funext fails semantically.
 
 Framing for POPL: an intensional theory that refutes funext is respectable. There is precedent in syntactic models that negate funext, e.g. Boulier–Pédrot–Tabareau CPP'17, and Pédrot's "Russian constructivism" LICS'20. Present it as the price of *definitional* irrelevance with type dependency, and point to the follow-up.
 
@@ -94,19 +94,24 @@ Framing for POPL: an intensional theory that refutes funext is respectable. Ther
 - **`●` rules.** Decide whether `●` needs an explicit point under `P` (for `e`, `dummy` covers it; for `c`, it follows from the derived `𝟏 ≅ 𝟎`). Decide whether `●` needs an η or uniqueness rule.
 
 ### 4.2 Complete the model (the bulk of the work; highest risk)
-1. **State the gluing construction precisely.**
-   - **Resolved:** the open modalities expose the contracted or erased forms, so the contracted (or erased) model is the *open* part. Fig 8's arrow is the wrong way round; fix it when rewriting §3.
-   - Proposed shape, with stages for erased, contracted and real:
-     - A contracted value carries its erased form. The erased form is determined by it, so gluing along erasure is just "erase the contracted value".
-     - A real value is a contracted value together with an SProp-valued validity proof, in the style of Pédrot–Tabareau's parametric exceptional translation.
-   - Under this shape, `Eq-Contracted` holds by construction.
+1. **State the gluing construction precisely (Artin gluing).**
+   - **Open part:** the contracted model `M`, built in the target by the exceptional translation. The open modalities expose this part. `F : M → N` includes it into the target `N`.
+   - **Type:** `(C, D, α)`, with `C` contracted, `D` real and `α : D → F(C)`.
+   - **Term:** a pair `(g, f)` with `α ∘ f = F(g)`. The record in the draft's gluing figure already has this orientation, so it is correct as written.
+   - **Examples:**
+     - Prop `A`: `C = 𝟏`, `D = A`, `α` is constant.
+     - `𝟐`: `C` is the exceptional `𝟐`, `D = 𝟐`, `α` is the inclusion.
+     - Π: `D_Π = Σ f_c f_r. ∀a. α_B(f_r a) = f_c(α_A a)`, and `α_Π` is the first projection. Here `f_c` is a contracted function and `f_r` a real one.
+     - This is where funext fails: `λ_.true` and `λ_.false` on `𝟎` share `f_r` but differ in `f_c`.
+   - **Open question:** what type does the coherence equation in `D_Π` live in? It must be proof-irrelevant, or `α_Π` is not injective. The options are a metatheory with strict or irrelevant equality, or a device in the target.
+   - The erasure stage is presumably the same construction one level down. A contracted value carries its erased form.
 2. **Write the contraction translation**, i.e. the exceptional translation plus props ↦ `𝟏` for MLTT+SProp. Check that the exceptional translation works with SProp; Pédrot–Tabareau predates SProp.
 3. **Faithfulness and `Eq-Contracted`.**
-   - Leo's argument: contraction preserves the notion of equality of every type, because it differs only by sending SProps (already irrelevant) to `𝟏` and by adding error points.
-   - That argument is exactly what the validity-predicate model internalises. Real `A` = `{x : ⟦A⟧_c | valid x}` with `valid` in SProp, so faithfulness holds by construction. This is enough for **consistency**.
-   - Turning it into a theorem about *syntax* (`F t ≡ F u ⇒ t ≡ u` for target terms), which strong **conservativity** needs, means a Kripke logical relation between `t` and `F t`. The base and neutral cases need faithfulness on neutrals, i.e. normal forms, so this is effectively a normalization argument. It is not easy.
-   - Also check whether strong conservativity even holds. Real Π is larger than target Π, since valid functions also act on error points.
-   - **Proposal:** prove consistency via the semantic model; state conservativity for closed types of the target fragment, or leave it as a conjecture.
+   - `Eq-Contracted` holds iff `α` is injective for every interpreted type.
+   - Leo's argument ("contraction preserves each type's notion of equality") becomes a lemma: every type former preserves injectivity of `α`.
+     - Props: `D` is a strict proposition.
+     - Π: `f_r` is determined by `f_c` through the coherence.
+   - Faithfulness of contraction as a statement about target *syntax* is a separate, harder result. It is only needed for strong conservativity, which may not even hold, since real Π contains `f_c`.
 4. **Prove observation 2** (P_e-equal codes give P_c-equal types). It underlies `Decode-Eq-Erased`, and the Id-type clause (Id between erased parts) is the delicate case.
 5. **Fill in Fig 9 for every IGTT construct:**
    - `ℙ`, `𝔾`, `𝕋`, Π, `𝟏`, `𝟎`, Id;
@@ -212,7 +217,7 @@ The POPL 2027 deadline has passed, so the realistic target is **POPL 2028**. Its
 | Jun | Funext section, related work, intro and abstract. Polish. Artifact. |
 
 ## 8. Open questions for you
-1. ~~Gluing orientation~~: resolved. The open modality exposes the contracted or erased form.
-2. ~~Faithfulness~~: Leo's semantic argument. Realised by construction in the model (see §4.2.3). Open: how strong a conservativity claim the paper needs.
+1. ~~Gluing orientation~~: resolved. This is Artin gluing with the contracted model as the open part, and the draft's figure is correct (§4.2.1).
+2. Faithfulness: this is the lemma "each type former preserves injectivity of `α`" (§4.2.3). **Open:** the type of the Π coherence; and how strong a conservativity claim the paper needs.
 3. Should canonicity, normalization or decidability be in this paper, or conjectures?
 4. Do you prefer Rocq, or is there a reason (e.g. team familiarity) to pick Lean or Agda?
