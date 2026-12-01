@@ -187,7 +187,8 @@ For this paper, the plan is just a theorem and a discussion. Optionally, also co
   - **Extension (2026-12-01):** `Extension.v` proves that IGTT extends MLTT + SProp (Π, Id/J, universes, ⊤, ⊥, SProp with proof irrelevance), with the identity embedding on syntax.
   - **Conservativity: dropped.** IGTT is not conservative over MLTT + SProp, since it refutes funext. Conservativity for positive types over data is plausible via a logical relation, but only meaningful once IGTT has inductive types.
   - **Cumulativity (2026-12-01):** IGTT's `Type-Cumul`/`Ghost-Cumul` are in the deep embedding and proved sound, using Rocq-style cumulative subtyping in the target.
-  - **Still open:** consistency of the target itself (assumed), the remaining congruence rules, inductive types.
+  - **Full rule set (2026-12-01):** the deep embedding now has every rule of the paper, a congruence rule for each term former, weakening and discharge for every judgement form, and single substitution (primitive, like weakening), all proved sound.
+  - **Still open:** consistency of the target itself (assumed), inductive types.
 
 **What needs formalising**
 - (a) IGTT and target syntax and typing;

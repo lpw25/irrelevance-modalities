@@ -1437,7 +1437,11 @@ $q \le p$, the translated judgement is derivable in the target for the
 layers up to $q$.
 \end{theorem}
 The proof is by induction on derivations, one lemma per rule, and uses
-no axioms. Because target judgemental equality is syntactic, no
+no axioms.
+The deep embedding of IGTT contains every rule of
+Section~\ref{sec:igtt}, including cumulativity, and a congruence rule
+for each term former. Weakening and substitution, which are admissible,
+are taken as primitive rules and proved sound like the others. Because target judgemental equality is syntactic, no
 coherence between different derivations of the same IGTT judgement is
 needed. Restriction is phase lowering, so \textsc{Eq-Contracted},
 \textsc{Decode-Erased} and discharge are proved like any other rule.
@@ -1485,8 +1489,6 @@ typing derivation in the deep embedding.
 \item \emph{Universe levels.} $\de{\prop} : \codes{\ghostl{0}}$
   requires $\SProp$ to live in $\Uni{0}$, as in the target's
   \textsc{Prop-Form}. Otherwise the levels must be shifted by one.
-\item \emph{Congruences.} The deep embedding includes only the
-  congruence rules used so far.
 \item \emph{Inductive types} (Section~\ref{sec:inductive}) will
   follow the same pattern. For example, vectors indexed by a ghost
   natural number have a list as their erased carrier, the index as

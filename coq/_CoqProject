@@ -38,4 +38,5 @@ theories/SoundSubst.v
 theories/SoundCongFall.v
 theories/SoundCongJ.v
 theories/SoundCongMisc.v
+theories/SoundCongFun.v
 theories/SoundMain.v

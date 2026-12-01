@@ -25,8 +25,10 @@ admissible in standard presentations). The general substitution lemma
 is proved (`TFunc.v`).
 
 IGTT (`Syntax.v`, `Typing.v`) is the paper's rule set with sort
-annotations on binders and eliminators. Weakening is primitive and only
-the congruence rules used so far are included. Cumulativity
+annotations on binders and eliminators. Every rule of the paper is
+included, and so is a congruence rule for each term former, which the
+paper omits. Weakening (by a variable or a restriction) and single
+substitution are primitive rules; the paper states they are admissible. Cumulativity
 (`Type-Cumul`, `Ghost-Cumul`) is included, with equality versions and
 rules lifting the sort a judgement records. It is validated by the
 target's Rocq-style cumulative subtyping (`tsub`: `U_i ≤ U_j`,
@@ -57,6 +59,11 @@ just phase lowering. Each case of the induction is a separate lemma:
 | `SoundCong.v`, `SoundCongPi.v` | Congruence for `Id` and Π codes |
 | `SoundJ.v` | `J` and `J-β` for every type sort and motive sort |
 | `SoundCumul.v` | Cumulativity of codes and of judgements |
+| `SoundSubst.v` | Single substitution |
+| `SoundCongMisc.v` | Weakening and discharge for types; congruences for `exfalso`, `refl`, `H`, the modalities, `letbox`, extension types and `dummy` |
+| `SoundCongFun.v` | Congruences for λ, Λ and ∀-instantiation |
+| `SoundCongFall.v` | Congruence for ∀-codes |
+| `SoundCongJ.v` | Congruence for `J` |
 | `SoundMain.v` | Assembly by mutual induction; relative consistency |
 
 `J` is translated through closed generic terms (`JEgen`, `JCgen`,
@@ -145,5 +152,4 @@ to the shallow model.
   IGTT is relative to MLTT + SProp + unit-η.
 - Conservativity. IGTT is *not* a conservative extension of MLTT + SProp,
   because it refutes function extensionality.
-- IGTT congruence rules beyond those used so far.
 - Inductive types.
