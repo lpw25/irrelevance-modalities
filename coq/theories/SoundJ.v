@@ -1957,3 +1957,107 @@ Proof.
       repeat (lazymatch goal with |- tren _ _ = tren _ _ => fail | _ => f_equal end).
       apply tren_ext. intros [|[|n]]; cbn; try reflexivity.
 Qed.
+
+Lemma s3_tvar m : s3 (fun k => tvar k) m = tV m.
+Proof.
+  destruct (split3 m) as [n [->|[->| ->]]]; [rewrite s3_0 | rewrite s3_1 | rewrite s3_2]; cbn [V Cv Ev E C tren].
+  - reflexivity.
+  - rewrite ?Cv_tvar, ?evc_even. reflexivity.
+  - rewrite ?Ev_tvar. reflexivity.
+Qed.
+
+(** β for a nine-fold abstraction, instantiated by a substitution. *)
+Lemma beta9 Γ9 Γ Δ σ t T : length Γ9 = 9 -> twf (Γ9 ++ Γ) -> tty (Γ9 ++ Γ) t T -> twf Δ -> sbs σ Δ (Γ9 ++ Γ) ->
+  teq Δ (tApp9 (tsubst (fun n => σ (9 + n)) (lams 9 t)) (σ 8) (σ 7) (σ 6) (σ 5) (σ 4) (σ 3) (σ 2) (σ 1) (σ 0))
+        (tsubst σ t) (tsubst σ T).
+Proof.
+  intros Hl HG Ht HD Hs. pose proof (beta_vars Γ9 Γ t T HG Ht) as Hb. rewrite Hl in Hb.
+  pose proof (subst_eq _ _ _ _ _ _ HD Hs Hb) as H. cbn [appv tsubst] in H. rewrite tsubst_tren in H. exact H.
+Qed.
+
+Lemma evc_ece_tren t : tren evc (tren ece t) = tren eve t.
+Proof. rewrite tren_tren. apply tren_ext. intros n. apply evc_ece. Qed.
+
+Lemma J_V G A B d a b e kA kB :
+  twf (ctxE G) -> twf (ctxV G) -> twf (ctxC (evar A kA :: G)) -> twf (ctxV (evar A kA :: G)) ->
+  twf (ctxV (Jctx G A kA)) ->
+  tty (ctxE G) (E A) (codeTy kA) -> tty (ctxC G) (C A) (PredTy kA (Ec A)) ->
+  tty (ctxE (Jctx G A kA)) (E B) (codeTy kB) -> tty (ctxC (Jctx G A kA)) (C B) (PredTy kB (Ec B)) ->
+  tty (ctxE (evar A kA :: G)) (E d) (Ele kB (E (reflinst kA B))) ->
+  tty (ctxC (evar A kA :: G)) (C d) (Elc kB (Ec (reflinst kA B)) (Ec d)) ->
+  tty (ctxV (evar A kA :: G)) (V d) (Elv kB (Cv (reflinst kA B)) (Ev d) (Cv d)) ->
+  tty (ctxE G) (E a) (Ele kA (E A)) -> tty (ctxE G) (E b) (Ele kA (E A)) ->
+  tty (ctxE G) (E e) (Ele (kT (lvl kA)) (E (tid kA A a b))) ->
+  tty (ctxC G) (C a) (Elc kA (Ec A) (Ec a)) -> tty (ctxC G) (C b) (Elc kA (Ec A) (Ec b)) ->
+  tty (ctxC G) (C e) (Elc (kT (lvl kA)) (Ec (tid kA A a b)) (Ec e)) ->
+  tty (ctxV G) (V a) (Elv kA (Cv A) (Ev a) (Cv a)) -> tty (ctxV G) (V b) (Elv kA (Cv A) (Ev b) (Cv b)) ->
+  tty (ctxV G) (V e) (Elv (kT (lvl kA)) (Cv (tid kA A a b)) (Ev e) (Cv e)) ->
+  tty (ctxV G) (V (Syntax.tJ kA kB A B d a b e))
+      (Elv kB (Cv (inst3 B a b e)) (Ev (Syntax.tJ kA kB A B d a b e)) (Cv (Syntax.tJ kA kB A B d a b e))).
+Proof.
+  intros HGE HGV HC1 HV1 HJ HA HcA HB HcB Hd Hcd HVd Ha Hb He Hca Hcb Hce Hva Hvb Hve.
+  pose proof (proj1 (twf_inv _ _ HC1)) as HGC. cbn [ctxC] in HGC.
+  pose proof (embV G HGV) as [EmV _].
+  assert (HCvA : tty (ctxV G) (Cv A) (PredTy kA (Ev A))) by (pose proof (EmV _ _ HcA) as H; rewrite PredTy_ren, Cv_Ec in H; exact H).
+  assert (HCvB : tty (ctxV (Jctx G A kA)) (Cv B) (PredTy kB (Ev B)))
+    by (pose proof (proj1 (embV _ HJ) _ _ HcB) as H; rewrite PredTy_ren, Cv_Ec in H; exact H).
+  assert (HEA : tty (ctxV G) (Ev A) (codeTy kA)) by (apply eV_code; auto).
+  assert (HEa : tty (ctxV G) (Ev a) (Ele kA (Ev A))) by (apply eV_ty; auto).
+  assert (HEb : tty (ctxV G) (Ev b) (Ele kA (Ev A))) by (apply eV_ty; auto).
+  assert (HEe0 : tty (ctxV G) (Ev e) (Ele (kT (lvl kA)) (idE kA (Ev A) (Ev a) (Ev b)))) by (rewrite <- Ev_id; apply eV_ty; auto).
+  assert (HEe : tty (ctxV G) (Ev e) (EIdTy kA (Ev A) (Ev a) (Ev b))) by (eapply T_conv; [exact HEe0 | apply eq_Ele_idE; auto]).
+  assert (HCa : tty (ctxV G) (Cv a) (Elc kA (Ev A) (Ev a))) by (pose proof (EmV _ _ Hca) as H; rewrite Elc_ren, !Cv_Ec in H; exact H).
+  assert (HCb : tty (ctxV G) (Cv b) (Elc kA (Ev A) (Ev b))) by (pose proof (EmV _ _ Hcb) as H; rewrite Elc_ren, !Cv_Ec in H; exact H).
+  assert (HCe0 : tty (ctxV G) (Cv e) (Elc (kT (lvl kA)) (idE kA (Ev A) (Ev a) (Ev b)) (Ev e)))
+    by (pose proof (EmV _ _ Hce) as H; rewrite Elc_ren, !Cv_Ec, Ev_id in H; exact H).
+  assert (HCe : tty (ctxV G) (Cv e) tUnit) by (eapply T_conv; [exact HCe0 | apply eq_Elc_idE; auto]).
+  pose proof Hve as Hve'. rewrite Cv_id in Hve'.
+  pose proof HB as HB'. rewrite ctxE_Jctx in HB'. pose proof Hd as Hd'. cbn [ctxE] in Hd'. rewrite E_reflinst in Hd'.
+  pose proof (ji_f _ _ _ _ _ HGE HA HB') as Hf0. pose proof (ji_g _ _ _ _ _ _ HGE HA HB' Hd') as Hg0.
+  assert (Hf : tty (ctxV G) (tren eve (tLam (tLam (tLam (E B))))) (FT kA kB (Ev A)))
+    by (unfold Ev; rewrite <- FT_ren; eapply ty_ren; [exact HGV | apply rok_eve | exact Hf0]).
+  assert (Hg : tty (ctxV G) (tren eve (tLam (E d))) (GT kA kB (Ev A) (tren eve (tLam (tLam (tLam (E B)))))))
+    by (unfold Ev; rewrite <- GT_ren; eapply ty_ren; [exact HGV | apply rok_eve | exact Hg0]).
+  assert (Hh : tty (ctxV G) (tren evc (tLam (tLam (C d))))
+                 (HT kA kB (Ev A) (tren eve (tLam (tLam (tLam (E B))))) (tren eve (tLam (E d))))).
+  { pose proof (EmV _ _ (J_C_h G A B d kA kB HGE HC1 HA HB Hd Hcd)) as H. rewrite HT_ren, Cv_Ec, !evc_ece_tren in H. exact H. }
+  pose proof (J_V_F G A B kA kB HGE HJ HA HB HCvB) as HF.
+  pose proof (J_V_k G A B d kA kB HGE HJ HV1 HC1 HA HB Hd Hcd HCvB HVd) as Hk.
+  pose proof (ty_JV kA kB (ctxV G) (Ev A) (Cv A) _ _ (Ev a) (Ev b) (Ev e) (Cv a) (Cv b) (Cv e) _ (V a) (V b) (V e) _ _
+                HGV HEA HCvA Hf Hg HEa HEb HEe HCa HCb HCe Hh Hva Hvb Hve' HF Hk) as HJV.
+  assert (HEvJ : Ev (Syntax.tJ kA kB A B d a b e) =
+                 JE kA kB (tren eve (tLam (tLam (tLam (E B))))) (tren eve (tLam (E d))) (Ev a) (Ev b) (Ev e))
+    by (unfold Ev at 1; rewrite E_J, JE_ren; reflexivity).
+  assert (HCvJ : Cv (Syntax.tJ kA kB A B d a b e) =
+                 JC kA kB (tren eve (tLam (tLam (tLam (E B))))) (tren eve (tLam (E d))) (Ev a) (Ev b) (Ev e) (Cv a)
+                    (tren evc (tLam (tLam (C d)))))
+    by (unfold Cv at 1; rewrite C_J, JC_ren, !evc_ece_tren; unfold Ec; rewrite !evc_ece_tren; reflexivity).
+  change (V (Syntax.tJ kA kB A B d a b e)) with
+    (JV kA kB (Ev A) (Cv A) (tren eve (tLam (tLam (tLam (E B))))) (tren eve (tLam (E d)))
+         (Ev a) (Ev b) (Ev e) (Cv a) (Cv b) (Cv e) (tren evc (tLam (tLam (C d)))) (V a) (V b) (V e)
+         (lams 9 (Cv B)) (lams 3 (V d))).
+  eapply T_conv; [exact HJV |]. rewrite <- HEvJ, <- HCvJ.
+  pose proof (J_E G A B d a b e kA kB HGE HA HB Hd Ha Hb He) as HJE.
+  pose proof (J_C G A B d a b e kA kB HGE HC1 HA HB Hd Hcd Ha Hb He Hca) as HJC.
+  apply (eq_Elv _ _ (Ev (inst3 B a b e))).
+  - pose proof HJ as HJ'. unfold Jctx in HJ'. cbn [ctxV] in HJ'.
+    pose proof HCvB as HCv'. unfold Jctx in HCv'. cbn [ctxV] in HCv'.
+    assert (Hs : sbs (scons (V e) (scons (Cv e) (scons (Ev e) (scons (V b) (scons (Cv b) (scons (Ev b)
+                        (scons (V a) (scons (Cv a) (scons (Ev a) tV))))))))) (ctxV G) (ctxV (Jctx G A kA))).
+    { unfold Jctx. cbn [ctxV]. repeat apply sbs_scons; try exact HGV; [apply sbs_id, HGV | ..].
+      all: rewrite ?Cv_id, ?Ev_id, ?Ev_wk, ?Cv_wk; nrm.
+      all: rewrite ?idE_sub, ?idC_sub; cbn [Ev Cv E C tren]; unfold eve; cbn [evc Nat.add tsubst scons]; nrm.
+      all: first [exact HEa | exact HCa | exact Hva | exact HEb | exact HCb | exact Hvb | exact HEe0 | exact HCe0 | exact Hve']. }
+    lazymatch type of HJ' with twf (?e0 :: ?e1 :: ?e2 :: ?e3 :: ?e4 :: ?e5 :: ?e6 :: ?e7 :: ?e8 :: ctxV G) =>
+      pose proof (beta9 [e0; e1; e2; e3; e4; e5; e6; e7; e8] (ctxV G) (ctxV G) _ (Cv B) _ eq_refl HJ' HCv' HGV Hs) as H9 end.
+    cbn [scons Nat.add] in H9. rewrite (tsubst_id_ext _ (lams 9 (Cv B))) in H9 by (intros; reflexivity).
+    lazymatch type of H9 with teq _ _ (tsubst ?s _) _ =>
+      replace (Cv (inst3 B a b e)) with (tsubst s (Cv B));
+      [replace (PredTy kB (Ev (inst3 B a b e))) with (tsubst s (PredTy kB (Ev B))); [exact H9 |] |] end.
+    + unfold inst3. rewrite PredTy_sub, Ev_subst. f_equal. apply tsubst_ext. intros m.
+      do 9 (destruct m as [|m]; [reflexivity |]). symmetry. apply s3_tvar.
+    + unfold inst3. rewrite Cv_subst. apply tsubst_ext. intros m.
+      do 9 (destruct m as [|m]; [reflexivity |]). symmetry. apply s3_tvar.
+  - apply E_refl. apply eV_ty; [exact HGV | exact HJE].
+  - apply E_refl. pose proof (EmV _ _ HJC) as H. rewrite Elc_ren, !Cv_Ec in H. exact H.
+Qed.
