@@ -122,6 +122,30 @@ Definition downE (kA : kind) (EA : ttm) : ttm :=
   | kP => tTt
   end.
 
+(** ** [J]
+
+    Each layer of [J] is an instance of a fixed generic term, written over
+    a closed context of variables (see [SoundJ] for their types):
+    the code [X] of [A], the motive [f] and the base case [g] as
+    λ-abstractions, the endpoints [a], [b], the proof [e], and in the later
+    layers their contracted and validity components. The instance is a
+    substitution [sl l] of the list [l] of components. *)
+
+Fixpoint sl (l : list ttm) : nat -> ttm :=
+  match l with [] => fun _ => tTt | x :: l => scons x (sl l) end.
+
+Definition tApp9 F a1 a2 a3 a4 a5 a6 a7 a8 a9 :=
+  tApp (tApp (tApp (tApp (tApp (tApp (tApp (tApp (tApp F a1) a2) a3) a4) a5) a6) a7) a8) a9.
+
+(** The erased layer, over [e, b, a, g, f, X]. *)
+Definition JEgen (kA kB : kind) : ttm :=
+  tCase (Ele kB (tApp3 (tV 5) (tV 3) (tV 2) (tV 0)))
+        (if isT kA then tJ (Ele kB (tApp3 (tV 7) (tV 5) (tV 1) (tInl (tV 0)))) (tApp (tV 4) (tV 3)) (tV 0)
+         else tApp (tV 4) (tV 3))
+        (erre kB (tApp3 (tV 5) (tV 3) (tV 2) (tInr (tV 0))))
+        (tV 0).
+Definition JE kA kB f g a b e := tsubst (sl [e; b; a; g; f]) (JEgen kA kB).
+
 Fixpoint E (t : tm) : ttm :=
   match t with
   | tvar n => tV n
@@ -135,7 +159,7 @@ Fixpoint E (t : tm) : ttm :=
   | texfalso kB B a => erre kB (E B)
   | tid kA A a b => mkT (EIdTy kA (E A) (E a) (E b)) (tInr tTt) (tLam tUnit) (tLam tTt)
   | trefl kA a => tInl (if isT kA then tRefl else tTt)
-  | Syntax.tJ kA kB A B d a b e => tTt                                (* TODO *)
+  | Syntax.tJ kA kB A B d a b e => JE kA kB (tLam (tLam (tLam (E B)))) (tLam (E d)) (E a) (E b) (E e)
   | tH P e => E e
   | topen Pc kA A => E A
   | topen Pe kA A => downE kA (E A)
@@ -228,6 +252,17 @@ Definition errsub (EcA : ttm) : nat -> ttm := scons (tSnd (twk EcA)) (scons (tV 
     erased and contracted parts taken from the pair [C a]. *)
 Definition lbC (Cb Ca : ttm) : ttm := tsubst (scons (tSnd Ca) (scons (tFst Ca) tV)) Cb.
 
+(** The contracted layer, over [h, ca, e, b, a, g, f, X]. *)
+Definition JCgen (kA kB : kind) : ttm :=
+  tCase (Elc kB (tApp3 (tV 7) (tV 5) (tV 4) (tV 0)) (JE kA kB (tV 7) (tV 6) (tV 5) (tV 4) (tV 0)))
+        (if isT kA then
+           tJ (Elc kB (tApp3 (tV 9) (tV 7) (tV 1) (tInl (tV 0))) (JE kA kB (tV 9) (tV 8) (tV 7) (tV 1) (tInl (tV 0))))
+              (tApp2 (tV 1) (tV 5) (tV 2)) (tV 0)
+         else tApp2 (tV 1) (tV 5) (tV 2))
+        (errc kB (tApp3 (tV 7) (tV 5) (tV 4) (tInr (tV 0))) (JE kA kB (tV 7) (tV 6) (tV 5) (tV 4) (tInr (tV 0))))
+        (tV 2).
+Definition JC kA kB f g a b e ca h := tsubst (sl [h; ca; e; b; a; g; f]) (JCgen kA kB).
+
 Fixpoint C (t : tm) : ttm :=
   match t with
   | tvar n => tV (n + n)
@@ -242,7 +277,8 @@ Fixpoint C (t : tm) : ttm :=
   | texfalso kB B a => errc kB (Ec B) (erre kB (Ec B))
   | tid kA A a b => idC kA (Ec A) (Ec a) (Ec b) (C a) (C b)
   | trefl kA a => tTt
-  | Syntax.tJ kA kB A B d a b e => tTt                                (* TODO *)
+  | Syntax.tJ kA kB A B d a b e =>
+      JC kA kB (tren ece (tLam (tLam (tLam (E B))))) (tren ece (tLam (E d))) (Ec a) (Ec b) (Ec e) (C a) (tLam (tLam (C d)))
   | tH P e => C e
   | topen P kA A => truePred kA
   | tbox Pc a => C a
@@ -283,6 +319,64 @@ Definition lbVc (CvB Va Cva Eva Vb : ttm) : ttm :=
        Va.
 Definition lbVe (Vb Va Cva : ttm) : ttm := tsubst (scons Va (scons (tSnd Cva) (scons (tFst Cva) tV))) Vb.
 
+(** The validity layer, over
+    [k, F, ve, vb, va, h, ce, cb, ca, e, b, a, g, f, PA, X]. *)
+Definition JVgen (kA kB : kind) : ttm :=
+  tApp
+    (tCase
+       (tPi (Elv (kT (lvl kA)) (idC kA (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tV 0) (tV 7))
+          (Elv kB (tApp9 (tV 3) (tV 13) (tV 10) (tV 6) (tV 12) (tV 9) (tV 5) (tV 1) (tV 8) (tV 0))
+                  (JE kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tV 1))
+                  (JC kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tV 1) (tV 10) (tV 7))))
+       (match kA with
+        | kT _ =>
+          tLam (tSqE
+            (Elv kB (tApp9 (tV 3) (tV 13) (tV 10) (tV 6) (tV 12) (tV 9) (tV 5) (tInl (tV 1)) (tV 8) (tV 0))
+                    (JE kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInl (tV 1)))
+                    (JC kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInl (tV 1)) (tV 10) (tV 7)))
+            (tApp3
+               (tJ (tPi (Elc kA (tV 20) (tV 1))
+                     (tPi (tId (Elc kA (tV 21) (tV 2)) (transp (Elc kA (tV 22) (tV 0)) (tV 1) (tV 14)) (tV 0))
+                       (tPi (Elv kA (tV 21) (tV 3) (tV 1))
+                         (Elv kB (tApp9 (tV 9) (tV 19) (tV 16) (tV 12) (tV 4) (tV 2) (tV 0) (tInl (tV 3)) (tV 14) (tSqI (tV 1)))
+                                 (JE kA kB (tV 21) (tV 20) (tV 19) (tV 4) (tInl (tV 3)))
+                                 (JC kA kB (tV 21) (tV 20) (tV 19) (tV 4) (tInl (tV 3)) (tV 16) (tV 13))))))
+                   (tLam (tLam (tJ
+                      (tPi (Elv kA (tV 21) (tV 18) (tV 1))
+                         (Elv kB (tApp9 (tV 9) (tV 19) (tV 16) (tV 12) (tV 19) (tV 2) (tV 0) (tInl tRefl) (tV 14) (tSqI (tV 1)))
+                                 (JE kA kB (tV 21) (tV 20) (tV 19) (tV 19) (tInl tRefl))
+                                 (JC kA kB (tV 21) (tV 20) (tV 19) (tV 19) (tInl tRefl) (tV 16) (tV 13))))
+                      (tLam (tApp3 (tV 6) (tV 17) (tV 14) (tV 0)))
+                      (tV 0))))
+                   (tV 2))
+               (tV 10) (tV 0) (tV 6))
+            (tV 0))
+        | kG _ =>
+          tLam (tSqE
+            (Elv kB (tApp9 (tV 3) (tV 13) (tV 10) (tV 6) (tV 12) (tV 9) (tV 5) (tInl (tV 1)) (tV 8) (tV 0))
+                    (JE kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInl (tV 1)))
+                    (JC kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInl (tV 1)) (tV 10) (tV 7)))
+            (tApp
+               (tJ (tPi (Elv kA (tV 19) (tV 15) (tV 1))
+                     (Elv kB (tApp9 (tV 7) (tV 17) (tV 14) (tV 10) (tV 16) (tV 2) (tV 0) (tInl (tV 5)) (tV 12) (tSqI (tV 1)))
+                             (JE kA kB (tV 19) (tV 18) (tV 17) (tV 16) (tInl (tV 5)))
+                             (JC kA kB (tV 19) (tV 18) (tV 17) (tV 16) (tInl (tV 5)) (tV 14) (tV 11))))
+                   (tLam (tApp3 (tV 4) (tV 15) (tV 12) (tV 0)))
+                   (tV 0))
+               (tV 6))
+            (tV 0))
+        | kP => tLam (tApp3 (tV 2) (tV 13) (tV 10) (tV 6))
+        end)
+       (tLam (tBotE
+          (Elv kB (tApp9 (tV 3) (tV 13) (tV 10) (tV 6) (tV 12) (tV 9) (tV 5) (tInr (tV 1)) (tV 8) (tV 0))
+                  (JE kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInr (tV 1)))
+                  (JC kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInr (tV 1)) (tV 10) (tV 7)))
+          (tV 0)))
+       (tV 9))
+    (tV 2).
+Definition JV kA kB X PA f g a b e ca cb ce h va vb ve F k :=
+  tsubst (sl [k; F; ve; vb; va; h; ce; cb; ca; e; b; a; g; f; PA; X]) (JVgen kA kB).
+
 Fixpoint V (t : tm) : ttm :=
   match t with
   | tvar n => tV (n + n + n)
@@ -291,7 +385,11 @@ Fixpoint V (t : tm) : ttm :=
   | texfalso kB B a =>
       tBotE (Elv kB (Cv B) (erre kB (Ev B)) (errc kB (Ev B) (erre kB (Ev B)))) (V a)
   | trefl kA a => match kA with kP => tTtS | _ => tSqI tRefl end
-  | Syntax.tJ kA kB A B d a b e => tTtS                               (* TODO *)
+  | Syntax.tJ kA kB A B d a b e =>
+      JV kA kB (Ev A) (Cv A) (tren eve (tLam (tLam (tLam (E B))))) (tren eve (tLam (E d)))
+         (Ev a) (Ev b) (Ev e) (Cv a) (Cv b) (Cv e) (tren evc (tLam (tLam (C d)))) (V a) (V b) (V e)
+         (tLam (tLam (tLam (tLam (tLam (tLam (tLam (tLam (tLam (Cv B))))))))))
+         (tLam (tLam (tLam (V d))))
   | tH P e => V e
   | tcbox Pc a => tSqI (tPair (Ev a) (tPair (Cv a) (V a)))
   | tcbox Pe a => V a
