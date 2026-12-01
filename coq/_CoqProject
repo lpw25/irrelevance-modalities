@@ -26,3 +26,4 @@ theories/SoundPi.v
 theories/SoundFall.v
 theories/SoundMod.v
 theories/SoundId.v
+theories/SoundMain.v
