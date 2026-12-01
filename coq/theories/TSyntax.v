@@ -224,3 +224,46 @@ Qed.
 
 Lemma tsubst_twk sg t : tsubst (ups sg) (twk t) = twk (tsubst sg t).
 Proof. unfold twk. rewrite tsubst_tren, tren_tsubst. reflexivity. Qed.
+
+(** ** Closed terms
+
+    [clb k t] holds when the free variables of [t] are all below [k]. A
+    substitution then only matters on [0 .. k-1]. *)
+
+Fixpoint clb (k : nat) (t : ttm) : bool :=
+  match t with
+  | tV n => Nat.ltb n k
+  | tSort _ => true
+  | tPi A B => clb k A && clb (S k) B
+  | tLam b => clb (S k) b
+  | tApp f a => clb k f && clb k a
+  | tSig A B => clb k A && clb (S k) B
+  | tPair a b => clb k a && clb k b
+  | tFst p => clb k p
+  | tSnd p => clb k p
+  | tUnit | tTt => true
+  | tSum A B => clb k A && clb k B
+  | tInl a => clb k a
+  | tInr a => clb k a
+  | tCase P l r s => clb (S k) P && clb (S k) l && clb (S k) r && clb k s
+  | tId A a b => clb k A && clb k a && clb k b
+  | tRefl => true
+  | tJ P d e => clb (S (S k)) P && clb k d && clb k e
+  | tTop | tTtS | tBot => true
+  | tBotE A e => clb k A && clb k e
+  | tSq A => clb k A
+  | tSqI a => clb k a
+  | tSqE P f s => clb k P && clb (S k) f && clb k s
+  end.
+
+Lemma ups_agree k sg sg' : (forall n, n < k -> sg n = sg' n) -> forall n, n < S k -> ups sg n = ups sg' n.
+Proof. intros H [|n] Hn; cbn; [reflexivity | rewrite H; [reflexivity | lia]]. Qed.
+
+Lemma clb_subst t : forall k sg sg', clb k t = true -> (forall n, n < k -> sg n = sg' n) -> tsubst sg t = tsubst sg' t.
+Proof.
+  induction t; intros k sg sg' H Hs; cbn in *;
+    repeat match goal with H : andb _ _ = true |- _ => apply andb_prop in H; destruct H end;
+    try (apply Hs; apply Nat.ltb_lt; exact H); f_equal.
+  all: try reflexivity; first [ eapply IHt | eapply IHt1 | eapply IHt2 | eapply IHt3 | eapply IHt4 ];
+    first [ eassumption | apply ups_agree, ups_agree, Hs | apply ups_agree, Hs | exact Hs ].
+Qed.

@@ -8,10 +8,10 @@ From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TLemmas Translation
 (** Cases not yet proved. *)
 Lemma s_J G A B d a b e kA kB : Pisty G A kA -> Pisty (Jctx G A kA) B kB -> Ptyp (evar A kA :: G) d (reflinst kA B) kB ->
   Ptyp G a A kA -> Ptyp G b A kA -> Ptyp G e (tid kA A a b) (kT (lvl kA)) ->
-  Ptyp G (Syntax.tJ kA kB B d a b e) (inst3 B a b e) kB.
+  Ptyp G (Syntax.tJ kA kB A B d a b e) (inst3 B a b e) kB.
 Admitted.
 Lemma s_J_beta G A B d a kA kB : Pisty G A kA -> Pisty (Jctx G A kA) B kB -> Ptyp (evar A kA :: G) d (reflinst kA B) kB ->
-  Ptyp G a A kA -> Ptmeq G (Syntax.tJ kA kB B d a a (trefl kA a)) (inst1 d a) (inst3 B a a (trefl kA a)) kB.
+  Ptyp G a A kA -> Ptmeq G (Syntax.tJ kA kB A B d a a (trefl kA a)) (inst1 d a) (inst3 B a a (trefl kA a)) kB.
 Admitted.
 Theorem soundness :
   (forall G, wf G -> Pwf G) /\

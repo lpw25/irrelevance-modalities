@@ -135,7 +135,7 @@ Fixpoint E (t : tm) : ttm :=
   | texfalso kB B a => erre kB (E B)
   | tid kA A a b => mkT (EIdTy kA (E A) (E a) (E b)) (tInr tTt) (tLam tUnit) (tLam tTt)
   | trefl kA a => tInl (if isT kA then tRefl else tTt)
-  | Syntax.tJ kA kB B d a b e => tTt                                  (* TODO *)
+  | Syntax.tJ kA kB A B d a b e => tTt                                (* TODO *)
   | tH P e => E e
   | topen Pc kA A => E A
   | topen Pe kA A => downE kA (E A)
@@ -242,7 +242,7 @@ Fixpoint C (t : tm) : ttm :=
   | texfalso kB B a => errc kB (Ec B) (erre kB (Ec B))
   | tid kA A a b => idC kA (Ec A) (Ec a) (Ec b) (C a) (C b)
   | trefl kA a => tTt
-  | Syntax.tJ kA kB B d a b e => tTt                                  (* TODO *)
+  | Syntax.tJ kA kB A B d a b e => tTt                                (* TODO *)
   | tH P e => C e
   | topen P kA A => truePred kA
   | tbox Pc a => C a
@@ -291,7 +291,7 @@ Fixpoint V (t : tm) : ttm :=
   | texfalso kB B a =>
       tBotE (Elv kB (Cv B) (erre kB (Ev B)) (errc kB (Ev B) (erre kB (Ev B)))) (V a)
   | trefl kA a => match kA with kP => tTtS | _ => tSqI tRefl end
-  | Syntax.tJ kA kB B d a b e => tTtS                                 (* TODO *)
+  | Syntax.tJ kA kB A B d a b e => tTtS                               (* TODO *)
   | tH P e => V e
   | tcbox Pc a => tSqI (tPair (Ev a) (tPair (Cv a) (V a)))
   | tcbox Pe a => V a

@@ -85,7 +85,7 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
 | ty_J G A B d a b e kA kB :
     isty G A kA -> isty (Jctx G A kA) B kB -> typ (evar A kA :: G) d (reflinst kA B) kB ->
     typ G a A kA -> typ G b A kA -> typ G e (tid kA A a b) (kT (lvl kA)) ->
-    typ G (tJ kA kB B d a b e) (inst3 B a b e) kB
+    typ G (tJ kA kB A B d a b e) (inst3 B a b e) kB
 | ty_Hc G A a b e k :
     typ G a A k -> typ G b A k ->
     typ G e (tid k (topen Pc k A) (tbox Pc a) (tbox Pc b)) (kT (lvl k)) ->
@@ -158,7 +158,7 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     tmeq G f g (tpi kA kB A B) (kpi kA kB)
 | J_beta G A B d a kA kB :
     isty G A kA -> isty (Jctx G A kA) B kB -> typ (evar A kA :: G) d (reflinst kA B) kB -> typ G a A kA ->
-    tmeq G (tJ kA kB B d a a (trefl kA a)) (inst1 d a) (inst3 B a a (trefl kA a)) kB
+    tmeq G (tJ kA kB A B d a a (trefl kA a)) (inst1 d a) (inst3 B a a (trefl kA a)) kB
 | H_beta G P A a k : typ G a A k -> typ G (tH P (trefl k (tbox P a))) (tid k A a a) (kT (lvl k)) ->
     tmeq G (tH P (trefl k (tbox P a))) (trefl k a) (tid k A a a) (kT (lvl k))
 | open_beta G P a A k : typ G a A k -> haspred G P -> tmeq G (tunbox P (tbox P a)) a A k

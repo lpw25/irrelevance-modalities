@@ -42,7 +42,7 @@ Inductive tm : Type :=
 | texfalso (kB : kind) (B a : tm)
 | tid (kA : kind) (A a b : tm)
 | trefl (kA : kind) (a : tm)
-| tJ (kA kB : kind) (B d a b e : tm)          (* B binds 3 (x, y, p), d binds 1 (z) *)
+| tJ (kA kB : kind) (A B d a b e : tm)        (* B binds 3 (x, y, p), d binds 1 (z) *)
 | tH (P : pred) (e : tm)
 | topen (P : pred) (kA : kind) (A : tm)
 | tbox (P : pred) (a : tm)
@@ -76,7 +76,7 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
   | texfalso kB B a => texfalso kB (ren r B) (ren r a)
   | tid kA A a b => tid kA (ren r A) (ren r a) (ren r b)
   | trefl kA a => trefl kA (ren r a)
-  | tJ kA kB B d a b e => tJ kA kB (ren (upr_n 3 r) B) (ren (upr r) d) (ren r a) (ren r b) (ren r e)
+  | tJ kA kB A B d a b e => tJ kA kB (ren r A) (ren (upr_n 3 r) B) (ren (upr r) d) (ren r a) (ren r b) (ren r e)
   | tH P e => tH P (ren r e)
   | topen P kA A => topen P kA (ren r A)
   | tbox P a => tbox P (ren r a)
@@ -112,8 +112,8 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
   | texfalso kB B a => texfalso kB (subst s B) (subst s a)
   | tid kA A a b => tid kA (subst s A) (subst s a) (subst s b)
   | trefl kA a => trefl kA (subst s a)
-  | tJ kA kB B d a b e =>
-      tJ kA kB (subst (ups_n 3 s) B) (subst (ups s) d) (subst s a) (subst s b) (subst s e)
+  | tJ kA kB A B d a b e =>
+      tJ kA kB (subst s A) (subst (ups_n 3 s) B) (subst (ups s) d) (subst s a) (subst s b) (subst s e)
   | tH P e => tH P (subst s e)
   | topen P kA A => topen P kA (subst s A)
   | tbox P a => tbox P (subst s a)
