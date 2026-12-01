@@ -108,7 +108,11 @@ make
 | `Hierarchy.v` | Codes `𝕋ᵢ : 𝕋ⱼ`, `𝔾ᵢ : 𝕋ⱼ` (`i < j`) and cumulativity, with explicit universe levels |
 
 The deep embedding and translation files are listed in the previous
-section. `FunextDerivation.v` checks the paper's funext refutation as an
+section. `Extension.v` proves that IGTT extends MLTT + SProp. It defines
+MLTT + SProp (Π, Id and `J`, universes, `⊤`, `⊥`, SProp with proof
+irrelevance) on IGTT's syntax and shows that every derivable judgement is
+derivable in IGTT. Proof irrelevance comes from `Prop-Irr` and
+`Eq-Contracted`. `FunextDerivation.v` checks the paper's funext refutation as an
 explicit IGTT typing derivation.
 
 ## Unit-η
@@ -134,6 +138,7 @@ to the shallow model.
 
 - Consistency of the target itself is not mechanised, so consistency of
   IGTT is relative to MLTT + SProp + unit-η.
-- Conservativity.
+- Conservativity. IGTT is *not* a conservative extension of MLTT + SProp,
+  because it refutes function extensionality.
 - IGTT congruence rules beyond those used so far, and cumulativity.
 - Inductive types.

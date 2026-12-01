@@ -250,8 +250,9 @@ full: contracted types have terms that cannot be lifted back to their
 uncontracted versions.
 
 We can glue along these transformations to build a model for our
-language. Our language is a conservative extension of the target
-language.
+language. Our language extends the target language
+(Theorem~\ref{thm:extension}), but not conservatively: it refutes
+function extensionality (Section~\ref{sec:funext}).
 
 \subsection{Language}
 
@@ -1494,6 +1495,25 @@ typing derivation in the deep embedding.
 \end{itemize}
 
 \section{Metatheory}
+
+\subsection{IGTT extends MLTT with strict propositions}
+
+\begin{theorem}[mechanised]\label{thm:extension}
+Consider MLTT with Russell-style universes $\Uni{i} : \Uni{i+1}$, a sort
+$\SProp$ of definitionally proof-irrelevant propositions, $\Pi$
+(impredicative into $\SProp$), $\top$ and $\bot$ with $\bot$-elimination
+into every sort, and identity types with $\JJname$. Write it in IGTT's
+syntax, reading $\Uni{i}$ as $\typel{i}$ and $\SProp$ as the sort of
+$\prop$. Then every judgement derivable in it is derivable in IGTT.
+\end{theorem}
+
+So the embedding is the identity on syntax. Every rule is an IGTT rule
+except proof irrelevance, which MLTT with $\SProp$ has without
+restriction. IGTT derives it: \textsc{Prop-Irr} gives it under
+$\PP{\contract}$, and \textsc{Eq-Contracted} removes the restriction.
+There is no code for $\SProp$ itself in a relevant universe, since
+$\prop$ is a ghost type in IGTT.
+
 
 \subsection{IGTT refutes function extensionality}
 \label{sec:funext}
