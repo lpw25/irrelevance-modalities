@@ -1595,6 +1595,67 @@ Proof.
       apply (idC_inl _ (kT i) (tV 23) (tV 19) (tV 4) (tV 16) (tV 2) (tV 14)); [exact G8 | vt G8 .. | exact Hq8].
     + apply (ty_JE (kT i) kB _ (tV 23)); [exact G8 | vt G8 .. | exact Hinl8].
     + apply (ty_JC (kT i) kB _ (tV 23)); [exact G8 | vt G8 .. | exact Hinl8].
-  - (* the base case *)
-    admit.
-Admitted.
+  - (* the base case: J on the contracted path *)
+    sj. assert (HY : tty (tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB) (Elc (kT i) (tV 18) (tV 14)) (tSort (TU i))) by (apply (ty_Elc _ (kT i)); [exact G3 | vt G3 | vt G3]).
+    eapply T_lam; [exact HY |].
+    assert (G4 : twf (Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB)) by (eapply twf_cons; [exact G3 | exact HY]).
+    assert (HR : tty (Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB) (tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0)) (tSort (TU i))).
+    { eapply T_id; [apply (ty_Elc _ (kT i)); [exact G4 | vt G4 | vt G4] | | vt G4].
+      apply (ty_transp _ (kT i) (tV 19) (tV 15) (tV 15) tRefl (tV 12)); [exact G4 | vt G4 | vt G4 | vt G4 | apply T_refl; vt G4 | vt G4]. }
+    eapply T_lam; [exact HR |].
+    assert (G5 : twf (tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB)) by (eapply twf_cons; [exact G4 | exact HR]).
+    assert (HA2 : tty (tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB) (Elc (kT i) (tV 20) (tV 16)) (tSort (TU i))) by (apply (ty_Elc _ (kT i)); [exact G5 | vt G5 | vt G5]).
+    assert (Hca5 : tty (tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB) (tV 13) (Elc (kT i) (tV 20) (tV 16))) by vt G5.
+    assert (Htr5 : teq (tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB) (transp (Elc (kT i) (tV 21) (tV 0)) tRefl (tV 13)) (tV 13) (Elc (kT i) (tV 20) (tV 16)))
+      by (apply (transp_refl _ (kT i) (tV 20) (tV 16) (tV 13)); [exact G5 | vt G5 ..]).
+    eapply T_J' with (A := Elc (kT i) (tV 20) (tV 16)) (a := tV 13) (b := tV 1) (s := TS) (i := i); [exact HA2 | exact Hca5 | | | | sj].
+    + (* the inner motive *)
+      assert (G6 : twf (Elc (kT i) (tV 20) (tV 16) :: tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB)) by (eapply twf_cons; [exact G5 | exact HA2]).
+      assert (HI6 : tty (Elc (kT i) (tV 20) (tV 16) :: tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB) (tId (twk (Elc (kT i) (tV 20) (tV 16))) (twk (tV 13)) (tV 0)) (tSort (TU i))).
+      { eapply T_id; [eapply T_wk'; [exact HA2 | exact HA2 | reflexivity] | eapply T_wk'; [exact Hca5 | exact HA2 | reflexivity] | vt G6]. }
+      assert (G7 : twf (tId (twk (Elc (kT i) (tV 20) (tV 16))) (twk (tV 13)) (tV 0) :: Elc (kT i) (tV 20) (tV 16) :: tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB)) by (eapply twf_cons; [exact G6 | exact HI6]).
+      assert (HD7 : tty (tId (twk (Elc (kT i) (tV 20) (tV 16))) (twk (tV 13)) (tV 0) :: Elc (kT i) (tV 20) (tV 16) :: tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB) (Elv (kT i) (tV 21) (tV 18) (tV 1)) (tSort TS)) by (apply (ty_Elv _ _ (tV 22)); [exact G7 | vt G7 ..]).
+      eapply T_piS; [exact HD7 |].
+      assert (G8 : twf (Elv (kT i) (tV 21) (tV 18) (tV 1) :: tId (twk (Elc (kT i) (tV 20) (tV 16))) (twk (tV 13)) (tV 0) :: Elc (kT i) (tV 20) (tV 16) :: tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB)) by (eapply twf_cons; [exact G7 | exact HD7]).
+      assert (Hrefl8 : tty (Elv (kT i) (tV 21) (tV 18) (tV 1) :: tId (twk (Elc (kT i) (tV 20) (tV 16))) (twk (tV 13)) (tV 0) :: Elc (kT i) (tV 20) (tV 16) :: tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB) (tInl tRefl) (EIdTy (kT i) (tV 23) (tV 19) (tV 19))).
+      { exact (ty_refl_E _ (kT i) (tV 23) (tV 19) G8 ltac:(vt G8) ltac:(vt G8)). }
+      apply (ty_Elv _ _ (tApp3 (tV 21) (tV 19) (tV 19) (tInl tRefl))); [exact G8 | | | |].
+      * apply (ty_fapp (kT i) kB _ (tV 23)); [vt G8 | vt G8 | vt G8 | exact Hrefl8].
+      * apply (ty_Fapp _ (kT i) kB (tV 23) (tV 22) (tV 21)); [vt G8 .. | exact Hrefl8 | vt G8 |].
+        assert (HI8 : tty (Elv (kT i) (tV 21) (tV 18) (tV 1) :: tId (twk (Elc (kT i) (tV 20) (tV 16))) (twk (tV 13)) (tV 0) :: Elc (kT i) (tV 20) (tV 16) :: tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB) (tId (Elc (kT i) (tV 23) (tV 19)) (tV 16) (tV 2)) (tSort (TU i))).
+        { eapply T_id; [apply (ty_Elc _ (kT i)); [exact G8 | vt G8 | vt G8] | vt G8 | vt G8]. }
+        eapply T_conv; [eapply T_sqI with (i := i); [vt G8 | exact HI8] |].
+        eapply E_trans with (u := tSq (tId (Elc (kT i) (tV 23) (tV 19)) (transp (Elc (kT i) (tV 24) (tV 0)) tRefl (tV 16)) (tV 2)));
+          [apply (C_sq _ _ _ i); apply (C_id _ _ _ _ _ _ _ i);
+          [apply E_refl, (ty_Elc _ (kT i)); [exact G8 | vt G8 | vt G8] | apply E_sym | apply E_refl; vt G8] |].
+        { apply (transp_refl _ (kT i) (tV 23) (tV 19) (tV 16)); [exact G8 | vt G8 ..]. }
+        apply E_sym. change (tSq (tId (Elc (kT i) (tV 23) (tV 19)) (transp (Elc (kT i) (tV 24) (tV 0)) tRefl (tV 16)) (tV 2)))
+          with (okI (kT i) (tV 23) (tV 19) (tV 16) (tV 2) tRefl).
+        apply (idC_inl _ (kT i) (tV 23) (tV 19) (tV 19) (tV 16) (tV 2) (tV 14)); [exact G8 | vt G8 .. | apply T_refl; vt G8].
+      * apply (ty_JE (kT i) kB _ (tV 23)); [exact G8 | vt G8 .. | exact Hrefl8].
+      * apply (ty_JC (kT i) kB _ (tV 23)); [exact G8 | vt G8 .. | exact Hrefl8].
+    + (* the inner base case *)
+      sj. assert (HD5 : tty (tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB) (Elv (kT i) (tV 19) (tV 16) (tV 13)) (tSort TS)) by (apply (ty_Elv _ _ (tV 20)); [exact G5 | vt G5 ..]).
+      eapply T_lam; [exact HD5 |].
+      assert (G6 : twf (Elv (kT i) (tV 19) (tV 16) (tV 13) :: tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB)) by (eapply twf_cons; [exact G5 | exact HD5]).
+      assert (Hrefl6 : tty (Elv (kT i) (tV 19) (tV 16) (tV 13) :: tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB) (tInl tRefl) (EIdTy (kT i) (tV 21) (tV 17) (tV 17))).
+      { exact (ty_refl_E _ (kT i) (tV 21) (tV 17) G6 ltac:(vt G6) ltac:(vt G6)). }
+      assert (Hcode : tty (Elv (kT i) (tV 19) (tV 16) (tV 13) :: tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB) (tApp3 (tV 19) (tV 17) (tV 17) (tInl tRefl)) (codeTy kB))
+        by (apply (ty_fapp (kT i) kB _ (tV 21)); [vt G6 | vt G6 | vt G6 | exact Hrefl6]).
+      assert (HJb : teq (Elv (kT i) (tV 19) (tV 16) (tV 13) :: tId (Elc (kT i) (tV 19) (tV 15)) (transp (Elc (kT i) (tV 20) (tV 0)) tRefl (tV 12)) (tV 0) :: Elc (kT i) (tV 18) (tV 14) :: tId (Elc (kT i) (tV 17) (tV 12)) (transp (Elc (kT i) (tV 18) (tV 0)) (tV 1) (tV 10)) (tV 9) :: Elv (kT (lvl (kT i))) (idC (kT i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kT i) (tV 15) (tV 11) (tV 10) :: DV (kT i) kB) (JE (kT i) kB (tV 19) (tV 18) (tV 17) (tV 17) (tInl tRefl)) (tApp (tV 18) (tV 17))
+                      (Ele kB (tApp3 (tV 19) (tV 17) (tV 17) (tInl tRefl)))).
+      { exact (JE_beta (kT i) kB _ (tV 21) (tV 19) (tV 18) (tV 17) G6 ltac:(vt G6) ltac:(vt G6) ltac:(vt G6) ltac:(vt G6)). }
+      eapply T_conv; [apply (ty_kapp (kT i) kB _ (tV 21) (tV 20) (tV 18) (tV 11) (tV 7)); vt G6 |].
+      apply (eq_Elv _ _ (tApp3 (tV 19) (tV 17) (tV 17) (tInl tRefl))).
+      * apply (eq_Fapp _ (kT i) kB (tV 21) (tV 20) (tV 19)); [vt G6 | apply E_refl; vt G6 | apply E_refl; vt G6 | |
+          apply E_refl; vt G6 | apply E_refl; vt G6 | apply E_refl; vt G6 | apply E_refl, Hrefl6 | | ].
+        -- apply E_irr; [apply (ty_Elv _ _ (tV 21)); [exact G6 | vt G6 ..] | vt G6 | vt G6].
+        -- apply unit_eq; [apply T_tt, G6 | vt G6].
+        -- apply E_refl. refine (ty_REFLV (kT i) _ (tV 21) (tV 17) (tV 14) G6 _ _ _); vt G6.
+      * apply E_sym, HJb.
+      * apply E_sym. eapply E_conv;
+          [exact (JC_beta (kT i) kB _ (tV 21) (tV 19) (tV 18) (tV 17) (tV 14) (tV 11) G6 ltac:(vt G6) ltac:(vt G6) ltac:(vt G6) ltac:(vt G6) ltac:(vt G6) ltac:(vt G6)) |].
+        apply eq_Elc; [exact G6 | apply E_refl, Hcode | exact HJb].
+    + (* the contracted path, up to transport along refl *)
+      eapply T_conv; [vt G5 | apply (C_id _ _ _ _ _ _ _ i); [apply E_refl, HA2 | exact Htr5 | apply E_refl; vt G5]].
+Qed.
