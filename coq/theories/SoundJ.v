@@ -1659,3 +1659,19 @@ Proof.
     + (* the contracted path, up to transport along refl *)
       eapply T_conv; [vt G5 | apply (C_id _ _ _ _ _ _ _ i); [apply E_refl, HA2 | exact Htr5 | apply E_refl; vt G5]].
 Qed.
+
+Lemma ty_JVL kA kB : tty (EIdA kA (tV 15) (tV 11) (tV 10) :: DV kA kB) (JVL kA kB) (tsubst sinl (JVM kA kB)).
+Proof. destruct kA as [i|i|]; [apply ty_JVL_T | apply ty_JVL_G | apply ty_JVL_P]. Qed.
+
+Lemma ty_JVgen kA kB : tty (DV kA kB) (JVgen kA kB)
+  (Elv kB (tApp9 (tV 1) (tV 11) (tV 8) (tV 4) (tV 10) (tV 7) (tV 3) (tV 9) (tV 6) (tV 2))
+          (JE kA kB (tV 13) (tV 12) (tV 11) (tV 10) (tV 9)) (JC kA kB (tV 13) (tV 12) (tV 11) (tV 10) (tV 9) (tV 8) (tV 5))).
+Proof.
+  pose proof (wfDV kA kB) as H16.
+  assert (HA : tty (DV kA kB) (EIdA kA (tV 15) (tV 11) (tV 10)) (tSort (TU (lvl kA)))) by (apply ty_EIdA; [exact H16 | vt H16 ..]).
+  rewrite JVgen_eq. eapply T_app'.
+  - eapply T_case' with (i := lvl kA) (s := TS); [exact HA | apply T_unitU, H16 | apply ty_JVM | apply ty_JVL | apply ty_JVR | | reflexivity].
+    rewrite <- EIdTy_A. vt H16.
+  - vt H16.
+  - unfold JVM. sj.
+Qed.
