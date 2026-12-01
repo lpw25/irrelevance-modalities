@@ -164,3 +164,174 @@ Proof.
       eapply E_conv; [apply unit_eq; [eapply T_conv; [exact Ca | apply Hx, Ecat] | eapply T_conv; [exact Cb | apply Hx, Ecbt]] |].
       apply E_sym, Hx, Ecat.
 Qed.
+
+(** ** Closed modalities *)
+
+Definition SigEC k EA := tSig (Ele k EA) (Elc k (twk EA) (tV 0)).
+Definition closedE k EA := mkG (SigEC k EA) (tPair (erre k EA) (errc k EA (erre k EA))).
+Definition closedCc k EcA CA := tSq (tSig (Ele k EcA) (tSig (Elc k (twk EcA) (tV 0)) (Elv k (tren (plus 2) CA) (tV 1) (tV 0)))).
+
+Lemma E_closed_e k A : E (tclosed Pe k A) = closedE k (E A). Proof. reflexivity. Qed.
+Lemma closedE_ren k X r : tren r (closedE k X) = closedE k (tren r X).
+Proof. unfold closedE, SigEC, mkG. cbn [tren]. rewrite ?Ele_ren, ?Elc_ren, ?erre_ren, ?errc_ren, ?erre_ren, sh_wk. reflexivity. Qed.
+Lemma Ec_closed_e k A : Ec (tclosed Pe k A) = closedE k (Ec A). Proof. unfold Ec. cbn [E]. apply closedE_ren. Qed.
+Lemma Ev_closed_e k A : Ev (tclosed Pe k A) = closedE k (Ev A). Proof. unfold Ev. cbn [E]. apply closedE_ren. Qed.
+Lemma closedCc_ren k X Y r : tren r (closedCc k X Y) = closedCc k (tren r X) (tren r Y).
+Proof. unfold closedCc. cbn [tren]. rewrite ?Ele_ren, ?Elc_ren, ?Elv_ren, sh_wk, sh_p2. reflexivity. Qed.
+Lemma Cv_closed_c k A : Cv (tclosed Pc k A) = closedCc k (Ev A) (Cv A).
+Proof. unfold Cv. cbn [C]. fold (closedCc k (Ec A) (C A)). rewrite closedCc_ren, Cv_Ec. reflexivity. Qed.
+
+Section Closed.
+  Context (Γ : list ttm) (k : kind) (EA : ttm) (HG : twf Γ) (HA : tty Γ EA (codeTy k)).
+
+  Lemma cl_G1 : twf (Ele k EA :: Γ). Proof. apply twf_extE; auto. Qed.
+  Lemma ty_SigEC : tty Γ (SigEC k EA) (tSort (TU (lvl k))).
+  Proof.
+    unfold SigEC. apply (T_sigU _ _ _ (lvl k) (lvl k)); [apply ty_Ele; auto | | lia | lia].
+    apply ty_Elc; [exact cl_G1 | eapply ty_wkcode; [exact HA | apply ty_Ele; auto] | apply ty_v0E; auto].
+  Qed.
+
+  Lemma ty_closedE : tty Γ (closedE k EA) (GCodeTy (lvl k)).
+  Proof.
+    unfold closedE. apply ty_mkG; [exact HG | exact ty_SigEC |]. unfold SigEC.
+    eapply T_pair with (i := lvl k) (s := TU (lvl k)); [apply ty_Ele; auto | | apply ty_erre; auto |].
+    - apply ty_Elc; [exact cl_G1 | eapply ty_wkcode; [exact HA | apply ty_Ele; auto] | apply ty_v0E; auto].
+    - rewrite inst_Elc_wk. apply ty_errc; [auto | auto | apply ty_erre; auto].
+  Qed.
+
+  Lemma eq_fst_closedE : teq Γ (tFst (closedE k EA)) (SigEC k EA) (tSort (TU (lvl k))).
+  Proof.
+    unfold closedE. apply eq_fst_mkG; [exact HG | exact ty_SigEC |].
+    eapply T_pair with (i := lvl k) (s := TU (lvl k)); [apply ty_Ele; auto | | apply ty_erre; auto |].
+    - apply ty_Elc; [exact cl_G1 | eapply ty_wkcode; [exact HA | apply ty_Ele; auto] | apply ty_v0E; auto].
+    - rewrite inst_Elc_wk. apply ty_errc; [auto | auto | apply ty_erre; auto].
+  Qed.
+
+  Section WithC.
+    Context (CA : ttm) (HC : tty Γ CA (PredTy k EA)).
+
+    Lemma ty_closedSig : tty Γ (tSig (Ele k EA) (tSig (Elc k (twk EA) (tV 0)) (Elv k (tren (plus 2) CA) (tV 1) (tV 0)))) (tSort (TU (lvl k))).
+    Proof.
+      apply (T_sigU _ _ _ (lvl k) (lvl k)); [apply ty_Ele; auto | | lia | lia].
+      pose proof (twf_extC _ _ _ HG HA) as HG2.
+      eapply ty_lift; [apply (T_sigS _ _ _ (lvl k) (lvl k)); [| | lia] | lia].
+      - apply ty_Elc; [exact cl_G1 | eapply ty_wkcode; [exact HA | apply ty_Ele; auto] | apply ty_v0E; auto].
+      - apply (ty_Elv _ _ (tren (plus 2) EA)); [exact HG2 | | | |].
+        + rewrite <- (codeTy_ren (plus 2)). eapply ty_ren; [exact HG2 | unfold rok; cond0 | exact HA].
+        + rewrite <- PredTy_ren. eapply ty_ren; [exact HG2 | unfold rok; cond0 | exact HC].
+        + eapply T_var'; [exact HG2 | cbn; rn].
+        + eapply T_var'; [exact HG2 | cbn; rn].
+    Qed.
+
+    Lemma ty_closedCc : tty Γ (closedCc k EA CA) (tSort TS).
+    Proof. unfold closedCc. eapply T_sq. exact ty_closedSig. Qed.
+
+    Lemma ty_closedCe_body : tty (SigEC k EA :: Γ) (Elv k (twk CA) (tFst (tV 0)) (tSnd (tV 0))) (tSort TS).
+    Proof.
+      pose proof ty_SigEC as HS. assert (HG1 : twf (SigEC k EA :: Γ)) by (eapply twf_cons; eauto).
+      assert (Hv : tty (SigEC k EA :: Γ) (tV 0) (tSig (Ele k (twk EA)) (Elc k (twk (twk EA)) (tV 0)))).
+      { eapply T_var'; [exact HG1 | cbn; unfold SigEC; rn]. }
+      apply (ty_Elv _ _ (twk EA)); [exact HG1 | eapply ty_wkcode; [exact HA | exact HS] | | |].
+      - eapply T_wk'; [exact HC | exact HS | unfold twk; rewrite PredTy_ren; reflexivity].
+      - eapply T_fst'; [exact Hv | reflexivity].
+      - eapply T_snd'; [exact Hv | sn].
+    Qed.
+
+    Lemma ty_closedCe : tty Γ (tLam (Elv k (twk CA) (tFst (tV 0)) (tSnd (tV 0)))) (PredTy (kG (lvl k)) (closedE k EA)).
+    Proof.
+      pose proof ty_SigEC as HS. assert (HG1 : twf (SigEC k EA :: Γ)) by (eapply twf_cons; eauto).
+      cbn [PredTy]. eapply T_conv; [| eapply (C_pi _ _ _ _ _ (TU (lvl k)) (TU 0)); [exact HS | apply E_sym, eq_fst_closedE |
+        apply E_refl, T_sortS, HG1]].
+      eapply T_lam; [exact HS | exact ty_closedCe_body].
+    Qed.
+  End WithC.
+End Closed.
+
+Lemma closed_E_ty G P k A : twf (ctxE G) -> tty (ctxE G) (E A) (codeTy k) ->
+  tty (ctxE G) (E (tclosed P k A)) (codeTy (kpred P (lvl k))).
+Proof. intros HG EA. destruct P; cbn [E kpred codeTy]; [apply T_tt, HG | fold (closedE k (E A)); apply ty_closedE; auto]. Qed.
+
+Lemma closed_C_ty G P k A : twf (ctxC G) -> tty (ctxE G) (E A) (codeTy k) -> tty (ctxC G) (C A) (PredTy k (Ec A)) ->
+  tty (ctxC G) (C (tclosed P k A)) (PredTy (kpred P (lvl k)) (Ec (tclosed P k A))).
+Proof.
+  intros HG EA CA. destruct P.
+  - cbn [C kpred PredTy]. fold (closedCc k (Ec A) (C A)). apply ty_closedCc; [auto | apply eC_code; auto | exact CA].
+  - cbn [C kpred]. rewrite Ec_closed_e. apply ty_closedCe; [auto | apply eC_code; auto | exact CA].
+Qed.
+
+Lemma Vty_closed q G P k A : Pwfq q G -> Vty q G A k -> Vty q G (tclosed P k A) (kpred P (lvl k)).
+Proof.
+  intros HW [EA CA]. pose proof HW as (HwE & HwC & _). split; [apply closed_E_ty; auto |].
+  intros Hq2. apply closed_C_ty; [apply HwC; lia | exact EA | apply CA; lia].
+Qed.
+
+Lemma s_closedform G P A k : Ptyp G A (Syntax.tsort k) (usort k) ->
+  Ptyp G (tclosed P k A) (Syntax.tsort (kpred P (lvl k))) (usort (kpred P (lvl k))).
+Proof.
+  intros IH q Hq HW. destruct (IH q Hq HW) as (_ & HA & HC & _).
+  pose proof (code_of q G A k HW HA) as EA. pose proof HW as (HwE & HwC & _).
+  apply s_code; [exact HW | apply closed_E_ty; auto | | destruct P; reflexivity].
+  intros Hq1. apply closed_C_ty; [apply HwC; lia | exact EA | apply (pred_of q); auto].
+Qed.
+
+Lemma s_cbox G P a A k : Ptyp G a A k -> Ptyp G (tcbox P a) (tclosed P k A) (kpred P (lvl k)).
+Proof.
+  intros IH q Hq HW. destruct (IH q Hq HW) as (VA & Ea & Ca & Va). pose proof VA as [EA CA].
+  pose proof HW as (HwE & HwC & HwV & _).
+  split; [apply Vty_closed; auto | split; [| split]].
+  - destruct P; cbn [E kpred]; unfold Ele; apply T_tt; auto.
+  - intros Hq1. specialize (HwC Hq1). specialize (Ca Hq1). destruct P; cbn [C kpred].
+    + unfold Elc. apply T_tt; auto.
+    + rewrite Ec_closed_e. unfold Elc at 1. eapply T_conv; [| apply E_sym, eq_fst_closedE; [auto | apply eC_code; auto]].
+      unfold SigEC. eapply T_pair with (i := lvl k) (s := TU (lvl k)).
+      * apply ty_Ele; [auto | apply eC_code; auto].
+      * apply ty_Elc; [apply twf_extE; [auto | apply eC_code; auto] | eapply ty_wkcode; [apply eC_code; auto | apply ty_Ele; [auto | apply eC_code; auto]] |
+                       apply ty_v0E; [auto | apply eC_code; auto]].
+      * apply eC_ty; auto.
+      * rewrite inst_Elc_wk. exact Ca.
+  - intros Hq2. specialize (HwV Hq2). specialize (Va Hq2). specialize (Ca ltac:(lia)). specialize (HwC ltac:(lia)).
+    assert (EvA : tty (ctxV G) (Ev A) (codeTy k)) by (apply eV_code; auto).
+    assert (Eva : tty (ctxV G) (Ev a) (Ele k (Ev A))) by (apply eV_ty; auto).
+    assert (Cva : tty (ctxV G) (Cv a) (Elc k (Ev A) (Ev a))) by (apply vC_ty; auto).
+    assert (CvA : tty (ctxV G) (Cv A) (PredTy k (Ev A))) by (apply vC_pred; auto; apply CA; lia).
+    destruct P; cbn [V kpred].
+    + unfold Elv at 1. rewrite Cv_closed_c. unfold closedCc. eapply T_sqI with (i := lvl k).
+      * eapply T_pair with (i := lvl k) (s := TU (lvl k)); [apply ty_Ele; auto | | exact Eva |].
+        -- pose proof (twf_extC _ _ _ HwV EvA) as HG2.
+           eapply ty_lift; [apply (T_sigS _ _ _ (lvl k) (lvl k)); [| | lia] | lia].
+           ++ apply ty_Elc; [apply twf_extE; auto | eapply ty_wkcode; [exact EvA | apply ty_Ele; auto] | apply ty_v0E; auto].
+           ++ apply (ty_Elv _ _ (tren (plus 2) (Ev A))); [exact HG2 | | | |].
+              ** rewrite <- (codeTy_ren (plus 2)). eapply ty_ren; [exact HG2 | unfold rok; cond0 | exact EvA].
+              ** rewrite <- PredTy_ren. eapply ty_ren; [exact HG2 | unfold rok; cond0 | exact CvA].
+              ** eapply T_var'; [exact HG2 | cbn; rn].
+              ** eapply T_var'; [exact HG2 | cbn; rn].
+        -- replace (tinst (tSig (Elc k (twk (Ev A)) (tV 0)) (Elv k (tren (plus 2) (Cv A)) (tV 1) (tV 0))) (Ev a))
+             with (tSig (Elc k (Ev A) (Ev a)) (Elv k (twk (Cv A)) (twk (Ev a)) (tV 0))) by sn.
+           eapply T_pair with (i := lvl k) (s := TS); [apply ty_Elc; auto | | exact Cva |].
+           ++ pose proof (twf_cons _ _ _ HwV (ty_Elc _ _ _ _ HwV EvA Eva)) as HG1.
+              apply (ty_Elv _ _ (twk (Ev A))); [exact HG1 | eapply ty_wkcode; [exact EvA | apply ty_Elc; auto] | | |].
+              ** eapply T_wk'; [exact CvA | apply ty_Elc; auto | unfold twk; rewrite PredTy_ren; reflexivity].
+              ** eapply T_wk'; [exact Eva | apply ty_Elc; auto | unfold twk; rewrite Ele_ren; reflexivity].
+              ** eapply T_var'; [exact HG1 | cbn; rn].
+           ++ replace (tinst (Elv k (twk (Cv A)) (twk (Ev a)) (tV 0)) (Cv a)) with (Elv k (Cv A) (Ev a) (Cv a)) by sn. exact Va.
+      * apply ty_closedSig; auto.
+    + unfold Elv at 1. replace (Cv (tclosed Pe k A)) with (tLam (Elv k (twk (Cv A)) (tFst (tV 0)) (tSnd (tV 0)))).
+      2: { unfold Cv. cbn [C]. cbn [tren]. rewrite Elv_ren, sh_wk. reflexivity. }
+      replace (Cv (tcbox Pe a)) with (tPair (Ev a) (Cv a)) by (change (Cv (tcbox Pe a)) with (tPair (tren evc (Ec a)) (Cv a)); rewrite Cv_Ec; reflexivity).
+      assert (HS : tty (ctxV G) (SigEC k (Ev A)) (tSort (TU (lvl k)))) by (apply ty_SigEC; auto).
+      assert (Hp : tty (ctxV G) (tPair (Ev a) (Cv a)) (SigEC k (Ev A))).
+      { unfold SigEC. eapply T_pair with (i := lvl k) (s := TU (lvl k)); [apply ty_Ele; [exact HwV | exact EvA] | | exact Eva | rewrite inst_Elc_wk; exact Cva].
+        apply ty_Elc; [apply twf_extE; auto | eapply ty_wkcode; [exact EvA | apply ty_Ele; [exact HwV | exact EvA]] | apply ty_v0E; auto]. }
+      eapply (T_conv _ _ _ _ TS); [exact Va | apply E_sym; eapply E_trans].
+      * change (tSort TS) with (tinst (tSort TS) (tPair (Ev a) (Cv a))).
+        eapply (E_beta _ _ _ _ _ (TU (lvl k))); [exact HS | apply ty_closedCe_body; auto | exact Hp].
+      * replace (tinst (Elv k (twk (Cv A)) (tFst (tV 0)) (tSnd (tV 0))) (tPair (Ev a) (Cv a)))
+          with (Elv k (Cv A) (tFst (tPair (Ev a) (Cv a))) (tSnd (tPair (Ev a) (Cv a)))) by sn.
+        assert (HB : tty (Ele k (Ev A) :: ctxV G) (Elc k (twk (Ev A)) (tV 0)) (tSort (TU (lvl k)))).
+        { apply ty_Elc; [apply twf_extE; auto | eapply ty_wkcode; [exact EvA | apply ty_Ele; [exact HwV | exact EvA]] | apply ty_v0E; auto]. }
+        assert (Hf : teq (ctxV G) (tFst (tPair (Ev a) (Cv a))) (Ev a) (Ele k (Ev A))).
+        { eapply (E_fst _ _ _ _ _ (lvl k) (TU (lvl k))); [apply ty_Ele; [exact HwV | exact EvA] | exact HB | exact Eva | rewrite inst_Elc_wk; exact Cva]. }
+        eapply eq_Elv; [apply E_refl, CvA | exact Hf |].
+        eapply E_conv; [eapply (E_snd _ _ _ _ _ (lvl k) (TU (lvl k))); [apply ty_Ele; [exact HwV | exact EvA] | exact HB | exact Eva | rewrite inst_Elc_wk; exact Cva] |].
+        rewrite inst_Elc_wk. apply eq_Elc; [exact HwV | apply E_refl, EvA | apply E_sym, Hf].
+Qed.
