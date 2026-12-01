@@ -523,3 +523,136 @@ Proof.
   apply (C_pi _ _ _ _ _ TS TS); [exact HAv | apply E_refl, HAv |].
   eapply eq_Elv; [apply E_refl; apply (vC_pred (evar A (kG i) :: G)); [exact HwV1 | exact CB] | apply E_sym, Hbx | apply E_sym, Hby].
 Qed.
+
+Lemma beta_Cv_Lam G A b B i kB : isP kB = false ->
+  twf (ctxV G) -> twf (ctxV (evar A (kG i) :: G)) -> twf (ctxC G) -> tty (ctxE G) (E A) (codeTy (kG i)) ->
+  tty (ctxC (evar A (kG i) :: G)) (C b) (Elc kB (Ec B) (Ec b)) ->
+  teq (ctxC (evar A (kG i) :: G)) (tren rgc (tsubst (errsub (Ec A)) (C b))) (C b) (Elc kB (Ec B) (Ec b)) ->
+  teq (ctxV (evar A (kG i) :: G)) (tApp (tren (fun n => S (S (S n))) (Cv (Syntax.tLam kB A b))) (tV 2)) (Cv b) (Elc kB (Ev B) (Ev b)).
+Proof.
+  intros HnP HwV HwV1 HwC EA Hb2 Hirr. cbn [ctxV] in HwV1 |- *.
+  set (Γ := ctxV G) in *. set (r3 := fun n => S (S (S n))).
+  set (Δ3 := Elv (kG i) (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc (kG i) (twk (Ev A)) (tV 0) :: Ele (kG i) (Ev A) :: Γ) in *.
+  assert (HG1 : twf (tUnit :: Γ)) by exact (fe_G1 _ HwV).
+  assert (Hr : rok r3 Γ Δ3) by apply rok_plus3.
+  assert (HCs : tty (tUnit :: ctxC G) (tsubst (errsub (Ec A)) (C b)) (Elc kB (tren (upr ece) (E B)) (tren (upr ece) (E b)))).
+  { replace (Elc kB (tren (upr ece) (E B)) (tren (upr ece) (E b))) with (tsubst (errsub (Ec A)) (Elc kB (Ec B) (Ec b))).
+    - eapply ty_errsub; [exact HwC | exact (eC_code G A (kG i) HwC EA) | exact Hb2].
+    - rewrite Elc_sub, !Ec_rgc, !errsub_rgc. reflexivity. }
+  assert (Hrv : rok (upr evc) (tUnit :: ctxC G) (tUnit :: Γ)) by (apply rok_up'; [reflexivity | apply rok_evc]).
+  assert (HCs' : tty (tUnit :: Γ) (tren (upr evc) (tsubst (errsub (Ec A)) (C b))) (Elc kB (tren (upr eve) (E B)) (tren (upr eve) (E b)))).
+  { eapply ty_ren'; [exact HG1 | exact Hrv | exact HCs |]. rewrite Elc_ren.
+    f_equal; rewrite tren_tren; apply tren_ext; intros [|n]; cbn; try reflexivity; f_equal; apply evc_ece. }
+  eapply E_trans.
+  - replace (Cv (Syntax.tLam kB A b)) with (tren evc (tLam (tsubst (errsub (Ec A)) (C b))))
+      by (unfold Cv; cbn [C]; rewrite HnP; reflexivity).
+    replace (Elc kB (Ev B) (Ev b)) with (tinst (tren (upr r3) (Elc kB (tren (upr eve) (E B)) (tren (upr eve) (E b)))) (tV 2))
+      by (unfold Ev, r3, eve; sn).
+    refine (eq_beta_ren r3 Γ Δ3 tUnit _ _ 2 (TU 0) HwV1 Hr (T_unit _ HwV) HCs' _).
+    eapply T_var'; [exact HwV1 | reflexivity].
+  - replace (tinst (tren (upr r3) (tren (upr evc) (tsubst (errsub (Ec A)) (C b)))) (tV 2)) with
+      (tren evc (tren rgc (tsubst (errsub (Ec A)) (C b)))).
+    2: { unfold tinst, r3, rgc. rewrite !tren_tsubst, !tsubst_tsubst. apply tsubst_ext. intros [|[|n]]; cbn.
+         - unfold twk. rewrite !tren_tren, !tsubst_tren. f_equal. rewrite tren_as_tsubst. apply tsubst_ext. intros; reflexivity.
+         - reflexivity.
+         - reflexivity. }
+    replace (Elc kB (Ev B) (Ev b)) with (tren evc (Elc kB (Ec B) (Ec b))) by (rewrite Elc_ren, !Cv_Ec; reflexivity).
+    apply (eq_ren (ctxC (evar A (kG i) :: G))); [exact HwV1 | | exact Hirr].
+    intros n T E'. change (tnth (ctxV (evar A (kG i) :: G)) (evc n) = Some (tren evc T)). rewrite nthV_evc, E'. reflexivity.
+Qed.
+
+Lemma s_Lam_V_G G A b B i j q :
+  2 <= q -> q <= ph G -> Pwfq q G -> Vty q G A (kG i) -> Tbody q (evar A (kG i) :: G) b B (kG j) ->
+  teq (ctxC (evar A (kG i) :: G)) (tren rgc (tsubst (errsub (Ec A)) (C b))) (C b) (Elc (kG j) (Ec B) (Ec b)) ->
+  tty (ctxV G) (V (Syntax.tLam (kG j) A b))
+      (Elv (kpi (kG i) (kG j)) (Cv (tfall (kG j) A B)) (Ev (Syntax.tLam (kG j) A b)) (Cv (Syntax.tLam (kG j) A b))).
+Proof.
+  intros Hq2 Hq HW VA Tb Hirr.
+  destruct (s_Lam_EC G A b B i (kG j) q Hq HW VA Tb) as [HE HC]. specialize (HC ltac:(lia)).
+  pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1.
+  destruct VA as [EA CA]. specialize (CA Hq2).
+  destruct Tb as ([EB CB] & Hb1 & Hb2 & Hb3). specialize (CB Hq2). specialize (Hb2 ltac:(lia)). specialize (Hb3 Hq2).
+  destruct HW as (HwE & HwC & HwV & _). specialize (HwV Hq2). specialize (HwC ltac:(lia)).
+  destruct HW1 as (_ & HwC1 & HwV1 & _). specialize (HwV1 Hq2). specialize (HwC1 ltac:(lia)).
+  pose proof (beta_Cv_Lam G A b B i (kG j) eq_refl HwV HwV1 HwC EA Hb2 Hirr) as Hby.
+  set (Γ := ctxV G) in *.
+  set (EB3 := tren (upr eve) (E B)). set (CB3 := tren (upr (upr evc)) (C B)).
+  set (y := Cv (Syntax.tLam (kG j) A b)).
+  assert (HEvA : tty Γ (Ev A) (GCodeTy i)) by exact (eV_code G A (kG i) HwV EA).
+  assert (HCvA : tty Γ (Cv A) (tPi (tFst (Ev A)) (tSort TS))) by exact (vC_pred G A (kG i) HwV CA).
+  assert (HG1 : twf (tUnit :: Γ)) by exact (fe_G1 _ HwV).
+  assert (HEB3 : tty (tUnit :: Γ) EB3 (codeTy (kG j))).
+  { eapply ty_ren'; [exact HG1 | exact (rok_E_bindV G A (kG i)) | exact EB | apply codeTy_ren]. }
+  assert (HGc : twf (tFst (twk (Ev A)) :: tUnit :: Γ)) by (eapply fc_D2; eauto).
+  assert (HCB3 : tty (tFst (twk (Ev A)) :: tUnit :: Γ) CB3 (PredTy (kG j) (tren rgc EB3))).
+  { eapply ty_ren'; [exact HGc | exact (rok_V_bind G A (kG i)) | exact CB |]. rewrite PredTy_ren, uuevc_Ec. reflexivity. }
+  assert (Hy : tty Γ y (G0f (kG j) EB3)).
+  { eapply T_conv; [apply vC_ty; [exact HwV | exact HC] |]. rewrite Ev_fall. apply eq_Elc_fallG; auto. }
+  pose proof (ty_G0f Γ EB3 HwV j HEB3) as HG0.
+  rewrite Cv_fall. fold CB3. unfold Elv at 1. cbn [kpi fallC]. fold (body4f (kG j) (Ev A) (Cv A) CB3).
+  pose proof (ty_body4f Γ i (Ev A) (Cv A) EB3 CB3 HwV HEvA HCvA j HEB3 HCB3) as Hb4.
+  eapply T_conv; [| apply E_sym; exact (E_beta Γ _ _ (tSort TS) y _ HG0 Hb4 Hy)].
+  set (r3 := fun n => S (S (S n))).
+  assert (Heq : tinst (body4f (kG j) (Ev A) (Cv A) CB3) y =
+    tPi tUnit (tPi (tFst (twk (Ev A))) (tPi (tApp (twk (twk (Cv A))) (tV 0))
+      (Elv (kG j) (Cv B) tTt (tApp (tren r3 y) (tV 2)))))).
+  { clearbody y. clear Hy Hb4. unfold body4f, CB3, Cv, r3. unfold rC. sn. }
+  rewrite Heq. clear Heq.
+  cbn [ctxV] in HwV1, Hb3, Hby.
+  assert (HAc : tty (tUnit :: Γ) (tFst (twk (Ev A))) (tSort (TU i))).
+  { eapply T_fst'; [eapply T_wk'; [exact HEvA | apply T_unit, HwV | reflexivity] | reflexivity]. }
+  assert (HAv : tty (tFst (twk (Ev A)) :: tUnit :: Γ) (tApp (twk (twk (Cv A))) (tV 0)) (tSort TS)).
+  { eapply T_appS; [| eapply T_var'; [exact HGc | reflexivity]].
+    eapply T_wk'; [eapply T_wk'; [exact HCvA | apply T_unit, HwV | reflexivity] | exact HAc | reflexivity]. }
+  change (V (Syntax.tLam (kG j) A b)) with (tLam (tLam (tLam (V b)))).
+  eapply T_conv; [eapply T_lam; [apply T_unit, HwV |]; eapply T_lam; [exact HAc |]; eapply T_lam; [exact HAv | exact Hb3] |].
+  apply (C_pi _ _ _ _ _ (TU 0) TS); [apply T_unit, HwV | apply E_refl, T_unit, HwV |].
+  apply (C_pi _ _ _ _ _ (TU i) TS); [exact HAc | apply E_refl, HAc |].
+  apply (C_pi _ _ _ _ _ TS TS); [exact HAv | apply E_refl, HAv |].
+  eapply eq_Elv; [apply E_refl; apply (vC_pred (evar A (kG i) :: G)); [exact HwV1 | exact CB] | | apply E_sym, Hby].
+  apply unit_eq; [| apply T_tt; exact HwV1].
+  change tUnit with (Ele (kG j) (Ev B)). apply (eV_ty (evar A (kG i) :: G)); [exact HwV1 | exact Hb1].
+Qed.
+
+Lemma s_Lam_V_P G A b B i q :
+  2 <= q -> q <= ph G -> Pwfq q G -> Vty q G A (kG i) -> Tbody q (evar A (kG i) :: G) b B kP ->
+  tty (ctxV G) (V (Syntax.tLam kP A b))
+      (Elv (kpi (kG i) kP) (Cv (tfall kP A B)) (Ev (Syntax.tLam kP A b)) (Cv (Syntax.tLam kP A b))).
+Proof.
+  intros Hq2 Hq HW VA Tb.
+  pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1.
+  destruct VA as [EA CA]. specialize (CA Hq2).
+  destruct Tb as ([EB CB] & Hb1 & Hb2 & Hb3). specialize (Hb3 Hq2).
+  destruct HW as (HwE & HwC & HwV & _). specialize (HwV Hq2).
+  set (Γ := ctxV G) in *.
+  assert (HEvA : tty Γ (Ev A) (GCodeTy i)) by exact (eV_code G A (kG i) HwV EA).
+  assert (HCvA : tty Γ (Cv A) (tPi (tFst (Ev A)) (tSort TS))) by exact (vC_pred G A (kG i) HwV CA).
+  assert (HGc : twf (tFst (twk (Ev A)) :: tUnit :: Γ)) by (eapply fc_D2; eauto).
+  assert (HAc : tty (tUnit :: Γ) (tFst (twk (Ev A))) (tSort (TU i))).
+  { eapply T_fst'; [eapply T_wk'; [exact HEvA | apply T_unit, HwV | reflexivity] | reflexivity]. }
+  assert (HAv : tty (tFst (twk (Ev A)) :: tUnit :: Γ) (tApp (twk (twk (Cv A))) (tV 0)) (tSort TS)).
+  { eapply T_appS; [| eapply T_var'; [exact HGc | reflexivity]].
+    eapply T_wk'; [eapply T_wk'; [exact HCvA | apply T_unit, HwV | reflexivity] | exact HAc | reflexivity]. }
+  cbn [ctxV] in Hb3.
+  replace (Elv (kpi (kG i) kP) (Cv (tfall kP A B)) (Ev (Syntax.tLam kP A b)) (Cv (Syntax.tLam kP A b))) with
+    (tPi tUnit (tPi (tFst (twk (Ev A))) (tPi (tApp (twk (twk (Cv A))) (tV 0)) (Elv kP (Cv B) (Ev b) (Cv b))))).
+  2: { rewrite Cv_fall. unfold Elv. cbn [kpi fallC]. unfold Cv, rC. sn. }
+  change (V (Syntax.tLam kP A b)) with (tLam (tLam (tLam (V b)))).
+  eapply T_lam; [apply T_unit, HwV |]. eapply T_lam; [exact HAc |]. eapply T_lam; [exact HAv | exact Hb3].
+Qed.
+
+Lemma s_Lam G A b B i k : Pisty G A (kG i) -> Ptyp (evar A (kG i) :: G) b B k ->
+  Ptmeq (erestr Pc :: evar (Syntax.wk A) (kG i) :: evar A (kG i) :: G) (Syntax.wk b) (ren (Syntax.upr S) b) (Syntax.wk B) k ->
+  Ptyp G (Syntax.tLam k A b) (tfall k A B) (kpi (kG i) k).
+Proof.
+  intros IH1 IH2 IH3 q Hq HW. pose proof (IH1 q Hq HW) as VA.
+  pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1. pose proof (IH2 q Hq HW1) as Tb.
+  destruct (s_Lam_EC G A b B i k q Hq HW VA Tb) as [HE HC].
+  split; [apply fall_typed; [exact HW | exact VA | exact (proj1 Tb)] |].
+  split; [exact HE | split; [exact HC |]].
+  intros Hq2. pose proof (irr_C G A i b B k q ltac:(lia) Hq HW VA IH3) as Hirr.
+  destruct k as [j|j|].
+  - apply (s_Lam_V_T G A b B i j q); auto.
+  - apply (s_Lam_V_G G A b B i j q); auto.
+  - apply (s_Lam_V_P G A b B i q); auto.
+Qed.
