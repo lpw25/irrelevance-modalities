@@ -749,6 +749,45 @@ Proof.
 Qed.
 
 (** The contracted layer of [J]. *)
+Lemma J_C_h G A B d kA kB : twf (ctxE G) -> twf (ctxC (evar A kA :: G)) -> tty (ctxE G) (E A) (codeTy kA) ->
+  tty (ctxE (Jctx G A kA)) (E B) (codeTy kB) -> tty (ctxE (evar A kA :: G)) (E d) (Ele kB (E (reflinst kA B))) ->
+  tty (ctxC (evar A kA :: G)) (C d) (Elc kB (Ec (reflinst kA B)) (Ec d)) ->
+  tty (ctxC G) (tLam (tLam (C d))) (HT kA kB (Ec A) (tren ece (tLam (tLam (tLam (E B))))) (tren ece (tLam (E d)))).
+Proof.
+  intros HGE HGC1 HA HB Hd Hcd.
+  pose proof (proj1 (twf_inv _ _ HGC1)) as HG1. pose proof (proj1 (twf_inv _ _ HG1)) as HG. cbn [ctxC] in HGC1, HG1, HG.
+  rewrite ctxE_Jctx in HB. cbn [ctxE] in Hd. rewrite E_reflinst in Hd.
+  pose proof (ji_f _ _ _ _ _ HGE HA HB) as Hf. pose proof (ji_g _ _ _ _ _ _ HGE HA HB Hd) as Hg.
+  assert (HcA : tty (ctxC G) (Ec A) (codeTy kA)) by (apply eC_code; auto).
+  assert (Hcf : tty (ctxC G) (tren ece (tLam (tLam (tLam (E B))))) (FT kA kB (Ec A))).
+  { unfold Ec. rewrite <- FT_ren. eapply ty_ren; [exact HG | apply rok_ece | exact Hf]. }
+  assert (Hcg : tty (ctxC G) (tren ece (tLam (E d))) (GT kA kB (Ec A) (tren ece (tLam (tLam (tLam (E B))))))).
+  { unfold Ec. rewrite <- GT_ren. eapply ty_ren; [exact HG | apply rok_ece | exact Hg]. }
+  (* the contracted base case *)
+  set (D2 := Elc kA (twk (Ec A)) (tV 0) :: Ele kA (Ec A) :: ctxC G).
+  assert (Hr2 : rok (fun n => S (S (ece n))) (ctxE G) D2).
+  { exact (rok_comp ece (fun m => S (S m)) _ _ _ (rok_ece G) (rok_comp S S _ _ _ (rok_wk _ _) (rok_wk _ _))). }
+  enough (Hch : tty (ctxC G) (tLam (tLam (C d))) (HT kA kB (Ec A) (tren ece (tLam (tLam (tLam (E B))))) (tren ece (tLam (E d))))) by exact Hch.
+  { unfold HT. eapply T_lam; [apply ty_Ele; auto |]. eapply (T_lam _ _ _ _ (TU (lvl kA))); [apply ty_Elc; [exact HG1 | eapply ty_wkcode; [exact HcA | apply ty_Ele; auto] | apply ty_v0E; auto] |].
+    cbn [ctxC] in Hcd. fold D2. eapply T_conv; [exact Hcd |]. apply eq_Elc; [exact HGC1 | |].
+    - apply E_sym. unfold twk. rewrite !tren_tren.
+      replace (Ec (reflinst kA B)) with (tinst3 (tren (upr (upr (upr (fun n => S (S (ece n)))))) (E B)) (tV 1) (tV 1) (tInl (REFL kA))).
+      + apply (ji_beta (ctxE G) kA kB (E A) (E B) HGE HA HB (fun n => S (S (ece n))) _ (tV 1) (tV 1) (tInl (REFL kA)) HGC1 Hr2);
+          [eapply T_var'; [exact HGC1 | unfold Ec; sjy] .. |].
+        apply ty_refl_E; [exact HGC1 | | eapply T_var'; [exact HGC1 | unfold Ec; sjy]].
+        rewrite <- (codeTy_ren (fun n => S (S (ece n)))). eapply ty_ren; [exact HGC1 | exact Hr2 | exact HA].
+      + unfold Ec. rewrite E_reflinst. unfold tinst3, reflsub. rewrite tren_tsubst, tsubst_tren. apply tsubst_ext.
+        intros [|[|[|n]]]; cbn; unfold REFL; rewrite ?ifT_ren; try reflexivity; f_equal; unfold ece; lia.
+    - apply E_sym. unfold twk. rewrite !tren_tren.
+      replace (Ec d) with (tinst (tren (upr (fun n => S (S (ece n)))) (E d)) (tV 1)).
+      2: { unfold Ec, tinst. rewrite tsubst_tren, tren_as_tsubst. apply tsubst_ext. intros [|n]; cbn; try reflexivity; f_equal; unfold ece; lia. }
+      replace (Ele kB (Ec (reflinst kA B))) with (tinst (tren (upr (fun n => S (S (ece n)))) (Ele kB (tsubst (reflsub kA) (E B)))) (tV 1)).
+      2: { unfold Ec, tinst. rewrite E_reflinst, ?Ele_ren, ?Ele_sub, ?Ele_ren. f_equal.
+           rewrite tsubst_tren, !tren_tsubst, tsubst_tsubst. apply tsubst_ext. intros [|[|[|n]]]; cbn; unfold REFL; rewrite ?ifT_ren, ?ifT_sub, ?ifT_ren; try reflexivity; f_equal; unfold ece; lia. }
+      eapply (eq_beta_ren _ (ctxE G) D2 (Ele kA (E A)) (E d) _ 1 (TU (lvl kA))); [exact HGC1 | exact Hr2 | apply ty_Ele; auto | exact Hd |].
+      eapply T_var'; [exact HGC1 |]. cbn [tnth option_map D2]. unfold twk, Ec. rewrite !Ele_ren, !tren_tren. reflexivity. }
+Qed.
+
 Lemma J_C G A B d a b e kA kB : twf (ctxE G) -> twf (ctxC (evar A kA :: G)) -> tty (ctxE G) (E A) (codeTy kA) ->
   tty (ctxE (Jctx G A kA)) (E B) (codeTy kB) -> tty (ctxE (evar A kA :: G)) (E d) (Ele kB (E (reflinst kA B))) ->
   tty (ctxC (evar A kA :: G)) (C d) (Elc kB (Ec (reflinst kA B)) (Ec d)) ->
