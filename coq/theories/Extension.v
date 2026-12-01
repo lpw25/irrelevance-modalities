@@ -19,7 +19,9 @@
     As in [Typing.v], weakening is primitive, and the congruence rules
     are those IGTT has ([Π]-codes, application and [Id]-codes). The
     fragment has no code for [SProp] itself, because IGTT's [ℙ] is a ghost
-    type, and there is no cumulativity. *)
+    type. Universes are cumulative ([𝕋ᵢ] codes are [𝕋ᵢ₊₁] codes); since
+    judgements record the sort, a term of a type of sort [𝕋ᵢ] is also
+    one of sort [𝕋ᵢ₊₁]. *)
 
 From Coq Require Import List.
 Import ListNotations.
@@ -40,6 +42,8 @@ with mtyp : ctx -> tm -> tm -> kind -> Prop :=
 | m_conv G a A B k : mtyp G a A k -> mtyeq G A B k -> mtyp G a B k
 | m_wk G t A k B k' : mtyp G t A k -> misty G B k' -> mtyp (evar B k' :: G) (wk t) (wk A) k
 | m_typeform G i : mwf G -> mtyp G (tsort (kT i)) (tsort (kT (S i))) (usort (kT (S i)))
+| m_cumul G A i : mtyp G A (tsort (kT i)) (usort (kT i)) -> mtyp G A (tsort (kT (S i))) (usort (kT (S i)))
+| m_lift G t A i : mtyp G t A (kT i) -> mtyp G t A (kT (S i))
 | m_piform G A B kA kB : msort kA -> msort kB ->
     mtyp G A (tsort kA) (usort kA) -> mtyp (evar A kA :: G) B (tsort kB) (usort kB) ->
     mtyp G (tpi kA kB A B) (tsort (kpi kA kB)) (usort (kpi kA kB))
@@ -71,6 +75,8 @@ with mtmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | m_eq_trans G a b c A k : mtmeq G a b A k -> mtmeq G b c A k -> mtmeq G a c A k
 | m_eq_conv G a b A B k : mtmeq G a b A k -> mtyeq G A B k -> mtmeq G a b B k
 | m_eq_wk G a b A k B k' : mtmeq G a b A k -> misty G B k' -> mtmeq (evar B k' :: G) (wk a) (wk b) (wk A) k
+| m_eq_cumul G A B i : mtmeq G A B (tsort (kT i)) (usort (kT i)) -> mtmeq G A B (tsort (kT (S i))) (usort (kT (S i)))
+| m_eq_lift G a b A i : mtmeq G a b A (kT i) -> mtmeq G a b A (kT (S i))
 | m_sprop_irr G a b A : mtyp G A (tsort kP) (usort kP) -> mtyp G a A kP -> mtyp G b A kP -> mtmeq G a b A kP
 | m_pi_beta G A b B a kA kB : mtyp (evar A kA :: G) b B kB -> mtyp G a A kA ->
     mtmeq G (tapp kB (tlam kB A b) a) (inst1 b a) (inst1 B a) kB

@@ -10,6 +10,30 @@ Proof. intros. unfold TCodeTy. tcl. Qed.
 Lemma ty_GCodeTy G i : twf G -> tty G (GCodeTy i) (tSort (TU (S i))).
 Proof. intros. unfold GCodeTy. tcl. Qed.
 
+(** ** Cumulativity of codes *)
+
+Lemma sub_TCodeTy G i : twf G -> tsub G (TCodeTy i) (TCodeTy (S i)).
+Proof.
+  intros HG. unfold TCodeTy.
+  assert (G1 : twf (tSort (TU i) :: G)) by (eapply twf_cons; [exact HG | apply T_sortU, HG]).
+  assert (G2 : twf (tV 0 :: tSort (TU i) :: G)) by (eapply twf_cons; [exact G1 | tcl]).
+  assert (HP : tty (tV 0 :: tSort (TU i) :: G) (tPi (tV 1) (tSort (TU i))) (tSort (TU (S i)))) by tcl.
+  assert (G3 : twf (tPi (tV 1) (tSort (TU i)) :: tV 0 :: tSort (TU i) :: G)) by (eapply twf_cons; [exact G2 | exact HP]).
+  assert (G4 : twf (tV 1 :: tV 0 :: tSort (TU i) :: G)) by (eapply twf_cons; [exact G2 | tcl]).
+  eapply S_sig; [apply T_sortU, HG | apply S_univ; [exact HG | lia] |].
+  eapply S_sig; [tcl | eapply S_conv, E_refl; tcl |].
+  eapply S_sig; [exact HP | eapply S_pi; [tcl | apply S_univ; [exact G4 | lia]] |].
+  eapply (S_conv _ _ _ (TU i)), E_refl. tcl.
+Qed.
+
+Lemma sub_GCodeTy G i : twf G -> tsub G (GCodeTy i) (GCodeTy (S i)).
+Proof.
+  intros HG. unfold GCodeTy.
+  assert (G1 : twf (tSort (TU i) :: G)) by (eapply twf_cons; [exact HG | apply T_sortU, HG]).
+  eapply S_sig; [apply T_sortU, HG | apply S_univ; [exact HG | lia] |].
+  eapply S_conv, E_refl. tcl.
+Qed.
+
 (** ** Projections out of a relevant code *)
 
 Lemma tsub_wk1 a X : tsubst (scons a tV) (twk X) = X.

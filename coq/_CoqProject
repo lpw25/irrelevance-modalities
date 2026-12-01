@@ -33,4 +33,5 @@ theories/SoundLet.v
 theories/SoundCong.v
 theories/SoundCongPi.v
 theories/SoundJ.v
+theories/SoundCumul.v
 theories/SoundMain.v

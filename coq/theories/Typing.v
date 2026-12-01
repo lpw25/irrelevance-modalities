@@ -17,8 +17,10 @@
     ([Π-η], [∀-η], [letbox]).
 
     Terms carry sort annotations, and every judgement records the sort of
-    its type. The cumulativity rules are omitted: the translation would
-    need cumulativity for the code records of the target.
+    its type. Cumulativity ([Type-Cumul], [Ghost-Cumul]) comes with its
+    equality versions and with rules lifting the recorded sort of a
+    judgement ([ty_liftT], [ty_liftG], [eq_liftT], [eq_liftG]), since a
+    type of sort [𝕋ᵢ] is also of sort [𝕋ᵢ₊₁].
 
     Judgements:
     - [wf Γ]: [Γ ctx];
@@ -65,6 +67,10 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
 | ty_typeform G i : wf G -> typ G (tsort (kT i)) (tsort (kT (S i))) (usort (kT (S i)))
 | ty_ghostform G i : wf G -> typ G (tsort (kG i)) (tsort (kT (S i))) (usort (kT (S i)))
 | ty_propform G : wf G -> typ G (tsort kP) (tsort (kG 0)) (usort (kG 0))
+| ty_cumulT G A i : typ G A (tsort (kT i)) (usort (kT i)) -> typ G A (tsort (kT (S i))) (usort (kT (S i)))
+| ty_cumulG G A i : typ G A (tsort (kG i)) (usort (kG i)) -> typ G A (tsort (kG (S i))) (usort (kG (S i)))
+| ty_liftT G t A i : typ G t A (kT i) -> typ G t A (kT (S i))
+| ty_liftG G t A i : typ G t A (kG i) -> typ G t A (kG (S i))
 (* dependent products *)
 | ty_piform G A B kA kB :
     typ G A (tsort kA) (usort kA) -> typ (evar A kA :: G) B (tsort kB) (usort kB) ->
@@ -145,6 +151,11 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | eq_wk G a b A k B k' : tmeq G a b A k -> isty G B k' -> tmeq (evar B k' :: G) (wk a) (wk b) (wk A) k
 | eq_wkr G P a b A k : tmeq G a b A k -> tmeq (erestr P :: G) a b A k
 | eq_discharge G P a b A k : haspred G P -> tmeq (erestr P :: G) a b A k -> tmeq G a b A k
+(* cumulativity *)
+| eq_cumulT G A B i : tmeq G A B (tsort (kT i)) (usort (kT i)) -> tmeq G A B (tsort (kT (S i))) (usort (kT (S i)))
+| eq_cumulG G A B i : tmeq G A B (tsort (kG i)) (usort (kG i)) -> tmeq G A B (tsort (kG (S i))) (usort (kG (S i)))
+| eq_liftT G a b A i : tmeq G a b A (kT i) -> tmeq G a b A (kT (S i))
+| eq_liftG G a b A i : tmeq G a b A (kG i) -> tmeq G a b A (kG (S i))
 (* contracted equality and irrelevance *)
 | eq_contracted G a b A k : typ G a A k -> typ G b A k -> tmeq (erestr Pc :: G) a b A k -> tmeq G a b A k
 | prop_irr G a b A : haspred G Pc -> isty G A kP -> typ G a A kP -> typ G b A kP -> tmeq G a b A kP

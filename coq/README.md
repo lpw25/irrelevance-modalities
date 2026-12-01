@@ -16,7 +16,7 @@ Two developments of the model in the paper's model section (`paper.tex`):
 ## The translation and its soundness
 
 The target (`TSyntax.v`, `TTyping.v`) is MLTT with Russell-style
-universes `U_i`, an impredicative universe `SProp` of definitionally
+universes `U_i` with cumulative subtyping, an impredicative universe `SProp` of definitionally
 proof-irrelevant propositions, Π, Σ with η, a unit type with η, binary
 sums, identity types with based `J`, `⊤`, `⊥` and the truncation `‖A‖`.
 `TTyping.v` is exactly what the model relies on. Weakening, single
@@ -25,9 +25,13 @@ admissible in standard presentations). The general substitution lemma
 is proved (`TFunc.v`).
 
 IGTT (`Syntax.v`, `Typing.v`) is the paper's rule set with sort
-annotations on binders and eliminators. Weakening is primitive, only
-the congruence rules used so far are included, and cumulativity is
-omitted.
+annotations on binders and eliminators. Weakening is primitive and only
+the congruence rules used so far are included. Cumulativity
+(`Type-Cumul`, `Ghost-Cumul`) is included, with equality versions and
+rules lifting the sort a judgement records. It is validated by the
+target's Rocq-style cumulative subtyping (`tsub`: `U_i ≤ U_j`,
+covariant in Σ and Π-codomains), which makes a code record of level
+`i` a code record of level `i+1` (`SoundCumul.v`).
 
 The translation (`Translation.v`) has three layers, matching the model:
 
@@ -52,6 +56,7 @@ just phase lowering. Each case of the induction is a separate lemma:
 | `SoundLet.v` | `letbox` and its β-rule |
 | `SoundCong.v`, `SoundCongPi.v` | Congruence for `Id` and Π codes |
 | `SoundJ.v` | `J` and `J-β` for every type sort and motive sort |
+| `SoundCumul.v` | Cumulativity of codes and of judgements |
 | `SoundMain.v` | Assembly by mutual induction; relative consistency |
 
 `J` is translated through closed generic terms (`JEgen`, `JCgen`,
@@ -140,5 +145,5 @@ to the shallow model.
   IGTT is relative to MLTT + SProp + unit-η.
 - Conservativity. IGTT is *not* a conservative extension of MLTT + SProp,
   because it refutes function extensionality.
-- IGTT congruence rules beyond those used so far, and cumulativity.
+- IGTT congruence rules beyond those used so far.
 - Inductive types.

@@ -3,7 +3,7 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TLemmas Translation TransSubst SoundBase SoundCodes
-  Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ.
+  Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul.
 
 Theorem soundness :
   (forall G, wf G -> Pwf G) /\
@@ -29,6 +29,10 @@ Proof.
   - apply (s_sortform G (kT i)); assumption.
   - apply (s_sortform G (kG i)); assumption.
   - apply (s_sortform G kP); assumption.
+  - exact (s_cumul G A (kT i) H).
+  - exact (s_cumul G A (kG i) H).
+  - exact (s_lift G t A (kT i) H).
+  - exact (s_lift G t A (kG i) H).
   - eapply s_piform; eassumption.
   - eapply s_lam; eassumption.
   - eapply s_app; eassumption.
@@ -70,6 +74,10 @@ Proof.
   - eapply s_eq_wk; eassumption.
   - eapply s_eq_wkr; eassumption.
   - eapply s_eq_discharge; eassumption.
+  - exact (s_eq_cumul G A B (kT i) H).
+  - exact (s_eq_cumul G A B (kG i) H).
+  - exact (s_eq_lift G a b A (kT i) H).
+  - exact (s_eq_lift G a b A (kG i) H).
   - eapply s_eq_contracted; eassumption.
   - eapply s_prop_irr; eassumption.
   - eapply s_ghost_irr; eassumption.

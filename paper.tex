@@ -957,7 +957,9 @@ equation.
 Besides the theory of Appendix~\ref{sec:target}, the model uses the
 following features of the target.
 \begin{itemize}
-\item Cumulative universes $\Uni{i}$, and $\SProp$ as an
+\item Universes $\Uni{i}$ with cumulative subtyping, as in Rocq
+  ($\Uni{i} \le \Uni{j}$ for $i \le j$, covariant in $\Sigma$ and in
+  the codomain of $\Pi$), so that code records are cumulative. And $\SProp$ as an
   impredicative universe of strict propositions. $\SProp$ contains
   $\top$, $\bot$ (with elimination into every sort), the
   $\SProp$-valued existential $\exists$, and the truncation
@@ -1483,11 +1485,8 @@ typing derivation in the deep embedding.
 \item \emph{Universe levels.} $\de{\prop} : \codes{\ghostl{0}}$
   requires $\SProp$ to live in $\Uni{0}$, as in the target's
   \textsc{Prop-Form}. Otherwise the levels must be shifted by one.
-  The cumulativity rules need the code records to be cumulative, as
-  Rocq's cumulative inductive types are.
-\item \emph{Cumulativity and congruences.} The deep embedding omits
-  the cumulativity rules and includes only the congruence rules used so
-  far.
+\item \emph{Congruences.} The deep embedding includes only the
+  congruence rules used so far.
 \item \emph{Inductive types} (Section~\ref{sec:inductive}) will
   follow the same pattern. For example, vectors indexed by a ghost
   natural number have a list as their erased carrier, the index as
@@ -1499,7 +1498,7 @@ typing derivation in the deep embedding.
 \subsection{IGTT extends MLTT with strict propositions}
 
 \begin{theorem}[mechanised]\label{thm:extension}
-Consider MLTT with Russell-style universes $\Uni{i} : \Uni{i+1}$, a sort
+Consider MLTT with cumulative Russell-style universes $\Uni{i} : \Uni{i+1}$, a sort
 $\SProp$ of definitionally proof-irrelevant propositions, $\Pi$
 (impredicative into $\SProp$), $\top$ and $\bot$ with $\bot$-elimination
 into every sort, and identity types with $\JJname$. Write it in IGTT's
