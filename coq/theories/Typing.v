@@ -5,8 +5,9 @@
     primitive here:
     - weakening (by a variable or by a restriction), which the paper
       states is admissible;
-    - congruence rules, which the paper omits. Only the ones used so far
-      are included.
+    - congruence rules, which the paper omits: one for each term former
+      (nullary ones are reflexivity);
+    - single substitution, which the paper states is admissible.
 
     Some rules carry premises that the paper leaves to presupposition
     (they are derivable by inversion): the boundary of [outS] and the
@@ -55,6 +56,10 @@ Inductive wf : ctx -> Prop :=
 with isty : ctx -> tm -> kind -> Prop :=
 | decode G A k : typ G A (tsort k) (usort k) -> isty G A k
 | decode_erased G A k : haspred G Pc -> typ (erestr Pe :: G) A (tsort k) (usort k) -> isty G A k
+| isty_wk G A k B k' : isty G A k -> isty G B k' -> isty (evar B k' :: G) (wk A) k
+| isty_wkr G P A k : isty G A k -> isty (erestr P :: G) A k
+| isty_discharge G P A k : haspred G P -> isty (erestr P :: G) A k -> isty G A k
+| isty_subst G A k B k' a : isty (evar A k :: G) B k' -> typ G a A k -> isty G (inst1 B a) k'
 
 with typ : ctx -> tm -> tm -> kind -> Prop :=
 (* structural *)
@@ -132,6 +137,8 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
     typ G (tLam k A b) (tfall k A B) (kpi (kG i) k)
 | ty_inst G f a A B i k : typ G f (tfall k A B) (kpi (kG i) k) -> typ G a A (kG i) -> isty (evar A (kG i) :: G) B k ->
     typ G (tinst k f a) (inst1 B a) k
+(* substitution (admissible in the paper; primitive here, like weakening) *)
+| ty_subst G A k t B k' a : typ (evar A k :: G) t B k' -> typ G a A k -> typ G (inst1 t a) (inst1 B a) k'
 
 with tyeq : ctx -> tm -> tm -> kind -> Prop :=
 | tyeq_decode G A B k : tmeq G A B (tsort k) (usort k) -> tyeq G A B k
@@ -141,6 +148,8 @@ with tyeq : ctx -> tm -> tm -> kind -> Prop :=
 | tyeq_trans G A B C k : tyeq G A B k -> tyeq G B C k -> tyeq G A C k
 | tyeq_wkr G P A B k : tyeq G A B k -> tyeq (erestr P :: G) A B k
 | tyeq_discharge G P A B k : haspred G P -> tyeq (erestr P :: G) A B k -> tyeq G A B k
+| tyeq_wk G A B k C k' : tyeq G A B k -> isty G C k' -> tyeq (evar C k' :: G) (wk A) (wk B) k
+| tyeq_subst G A k B B' k' a : tyeq (evar A k :: G) B B' k' -> typ G a A k -> tyeq G (inst1 B a) (inst1 B' a) k'
 
 with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 (* structural *)
@@ -196,7 +205,7 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     tmeq G f g (tfall k A B) (kpi (kG i) k)
 | fall_irr G A B f a b i k : haspred G Pc -> typ G f (tfall k A B) (kpi (kG i) k) -> isty (evar A (kG i) :: G) B k ->
     typ G a A (kG i) -> typ G b A (kG i) -> tmeq G (tinst k f a) (tinst k f b) (inst1 B a) k
-(* congruence rules (those used so far) *)
+(* congruence rules *)
 | cong_pi G A A' B B' kA kB :
     tmeq G A A' (tsort kA) (usort kA) -> tmeq (evar A kA :: G) B B' (tsort kB) (usort kB) ->
     tmeq G (tpi kA kB A B) (tpi kA kB A' B') (tsort (kpi kA kB)) (usort (kpi kA kB))
@@ -207,4 +216,47 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     tmeq G A A' (tsort k) (usort k) -> tmeq G a a' A k -> tmeq G b b' A k ->
     tmeq G (tid k A a b) (tid k A' a' b') (tsort (kT (lvl k))) (usort (kT (lvl k)))
 | cong_outS G P A a a' b k : tmeq G a a' (text P k A b) (kpred P (lvl k)) -> typ (erestr P :: G) b A k -> isty G A k ->
-    tmeq G (toutS P b a) (toutS P b a') A k.
+    tmeq G (toutS P b a) (toutS P b a') A k
+| cong_lam G A A' b b' B kA kB : tyeq G A A' kA -> tmeq (evar A kA :: G) b b' B kB ->
+    tmeq G (tlam kB A b) (tlam kB A' b') (tpi kA kB A B) (kpi kA kB)
+| cong_exfalso G B B' a a' k : tyeq G B B' k -> tmeq G a a' tempty kP -> tmeq G (texfalso k B a) (texfalso k B' a') B k
+| cong_refl G A a a' k : isty G A k -> tmeq G a a' A k -> tmeq G (trefl k a) (trefl k a') (tid k A a a) (kT (lvl k))
+| cong_J G A A' B B' d d' a a' b b' e e' kA kB :
+    tyeq G A A' kA -> tyeq (Jctx G A kA) B B' kB -> tmeq (evar A kA :: G) d d' (reflinst kA B) kB ->
+    tmeq G a a' A kA -> tmeq G b b' A kA -> tmeq G e e' (tid kA A a b) (kT (lvl kA)) ->
+    tmeq G (tJ kA kB A B d a b e) (tJ kA kB A' B' d' a' b' e') (inst3 B a b e) kB
+| cong_Hc G A a b e e' k : typ G a A k -> typ G b A k ->
+    tmeq G e e' (tid k (topen Pc k A) (tbox Pc a) (tbox Pc b)) (kT (lvl k)) ->
+    tmeq G (tH Pc e) (tH Pc e') (tid k A a b) (kT (lvl k))
+| cong_He G A a b e e' k : haspred G Pc -> typ G a A k -> typ G b A k ->
+    tmeq G e e' (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)) (kT (lvl k)) ->
+    tmeq G (tH Pe e) (tH Pe e') (tid k A a b) (kT (lvl k))
+| cong_open G P A A' k : tmeq (erestr P :: G) A A' (tsort k) (usort k) ->
+    tmeq G (topen P k A) (topen P k A') (tsort k) (usort k)
+| cong_box G P a a' A k : tmeq (erestr P :: G) a a' A k -> tmeq G (tbox P a) (tbox P a') (topen P k A) k
+| cong_unbox G P a a' A k : tmeq G a a' (topen P k A) k -> haspred G P -> isty G A k ->
+    tmeq G (tunbox P a) (tunbox P a') A k
+| cong_closed G P A A' k : tmeq G A A' (tsort k) (usort k) ->
+    tmeq G (tclosed P k A) (tclosed P k A') (tsort (kpred P (lvl k))) (usort (kpred P (lvl k)))
+| cong_cbox G P a a' A k : tmeq G a a' A k -> tmeq G (tcbox P a) (tcbox P a') (tclosed P k A) (kpred P (lvl k))
+| cong_letbox G P A B B' a a' b b' k i : isty G A k ->
+    tyeq (evar (tclosed P k A) (kpred P (lvl k)) :: G) B B' (kpred P i) ->
+    tmeq G a a' (tclosed P k A) (kpred P (lvl k)) ->
+    tmeq (evar A k :: G) b b' (boxinst P B) (kpred P i) ->
+    tmeq G (tletbox P B a b) (tletbox P B' a' b') (inst1 B a) (kpred P i)
+| cong_ext G P A A' a a' k : tmeq G A A' (tsort k) (usort k) -> tmeq (erestr P :: G) a a' A k ->
+    tmeq G (text P k A a) (text P k A' a') (tsort (kpred P (lvl k))) (usort (kpred P (lvl k)))
+| cong_inS G P A a a' b k : tmeq G a a' A k -> tmeq (erestr P :: G) a b A k ->
+    tmeq G (tinS P a) (tinS P a') (text P k A b) (kpred P (lvl k))
+| cong_dummy G B B' i : haspred G Pe -> tyeq G B B' (kG i) -> tmeq G (tdummy B) (tdummy B') B (kG i)
+| cong_fall G A A' B B' i k :
+    tmeq G A A' (tsort (kG i)) (usort (kG i)) -> tmeq (evar A (kG i) :: G) B B' (tsort k) (usort k) ->
+    tmeq G (tfall k A B) (tfall k A' B') (tsort (kpi (kG i) k)) (usort (kpi (kG i) k))
+| cong_Lam G A A' b b' B i k : tyeq G A A' (kG i) -> tmeq (evar A (kG i) :: G) b b' B k ->
+    tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
+    tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b') (ren (upr S) b') (wk B) k ->
+    tmeq G (tLam k A b) (tLam k A' b') (tfall k A B) (kpi (kG i) k)
+| cong_inst G f f' a a' A B i k : tmeq G f f' (tfall k A B) (kpi (kG i) k) -> tmeq G a a' A (kG i) ->
+    isty (evar A (kG i) :: G) B k -> tmeq G (tinst k f a) (tinst k f' a') (inst1 B a) k
+(* substitution *)
+| eq_subst G A k t u B k' a : tmeq (evar A k :: G) t u B k' -> typ G a A k -> tmeq G (inst1 t a) (inst1 u a) (inst1 B a) k'.

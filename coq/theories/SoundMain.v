@@ -3,7 +3,7 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TLemmas Translation TransSubst SoundBase SoundCodes
-  Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul.
+  Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul SoundSubst SoundCongFall SoundCongJ SoundCongMisc.
 
 Theorem soundness :
   (forall G, wf G -> Pwf G) /\
@@ -20,6 +20,10 @@ Proof.
   (* isty *)
   - eapply s_decode; eassumption.
   - eapply s_decode_erased; eassumption.
+  - eapply sr_isty_wk; eassumption.
+  - eapply s_isty_wkr; eassumption.
+  - eapply sr_isty_discharge; eassumption.
+  - eapply sr_isty_subst; eassumption.
   (* typ *)
   - eapply s_var; eassumption.
   - eapply s_conv; eassumption.
@@ -58,6 +62,7 @@ Proof.
   - eapply s_fallform; eassumption.
   - eapply s_Lam; eassumption.
   - eapply s_inst; eassumption.
+  - eapply sr_ty_subst; eassumption.
   (* tyeq *)
   - eapply s_tyeq_decode; eassumption.
   - eapply s_tyeq_decode_erased; eassumption.
@@ -66,6 +71,8 @@ Proof.
   - eapply s_tyeq_trans; eassumption.
   - eapply s_tyeq_wkr; eassumption.
   - eapply s_tyeq_discharge; eassumption.
+  - eapply sr_tyeq_wk; eassumption.
+  - eapply sr_tyeq_subst; eassumption.
   (* tmeq *)
   - eapply s_eq_refl; eassumption.
   - eapply s_eq_sym; eassumption.
@@ -98,6 +105,25 @@ Proof.
   - eapply s_cong_app; eassumption.
   - eapply s_cong_id; eassumption.
   - eapply s_cong_outS; eassumption.
+  - eapply sr_cong_lam; eassumption.
+  - eapply sr_cong_exfalso; eassumption.
+  - eapply sr_cong_refl; eassumption.
+  - eapply sr_cong_J; eassumption.
+  - eapply sr_cong_Hc; eassumption.
+  - eapply sr_cong_He; eassumption.
+  - eapply sr_cong_open; eassumption.
+  - eapply sr_cong_box; eassumption.
+  - eapply sr_cong_unbox; eassumption.
+  - eapply sr_cong_closed; eassumption.
+  - eapply sr_cong_cbox; eassumption.
+  - eapply sr_cong_letbox; eassumption.
+  - eapply sr_cong_ext; eassumption.
+  - eapply sr_cong_inS; eassumption.
+  - eapply sr_cong_dummy; eassumption.
+  - eapply sr_cong_fall; eassumption.
+  - eapply sr_cong_Lam; eassumption.
+  - eapply sr_cong_inst; eassumption.
+  - eapply sr_eq_subst; eassumption.
 Qed.
 
 Print Assumptions soundness.
