@@ -224,6 +224,10 @@ Definition idC (kA : kind) (EcA Eca Ecb Ca Cb : ttm) : ttm :=
     point; used for [∀]. *)
 Definition errsub (EcA : ttm) : nat -> ttm := scons (tSnd (twk EcA)) (scons (tV 0) (fun n => tV (S n))).
 
+(** [letbox] in the contracted layer: the body with the bound variable's
+    erased and contracted parts taken from the pair [C a]. *)
+Definition lbC (Cb Ca : ttm) : ttm := tsubst (scons (tSnd Ca) (scons (tFst Ca) tV)) Cb.
+
 Fixpoint C (t : tm) : ttm :=
   match t with
   | tvar n => tV (n + n)
@@ -251,7 +255,7 @@ Fixpoint C (t : tm) : ttm :=
   | tcbox Pc a => tTt
   | tcbox Pe a => tPair (Ec a) (C a)
   | tletbox Pc B a b => tTt
-  | tletbox Pe B a b => tTt                                    (* TODO *)
+  | tletbox Pe B a b => lbC (C b) (C a)
   | text Pc kA A a => Elv kA (C A) (Ec a) (C a)
   | text Pe kA A a => tLam (Elv kA (twk (C A)) (twk (Ec a)) (tV 0))
   | tinS Pc a => tTt
@@ -271,6 +275,14 @@ Fixpoint C (t : tm) : ttm :=
 Definition Ev (t : tm) : ttm := tren eve (E t).
 Definition Cv (t : tm) : ttm := tren evc (C t).
 
+(** [letbox] in the validity layer. For a closed proposition the witness
+    is extracted from the truncation; for an erased ghost, it is the pair. *)
+Definition lbVc (CvB Va Cva Eva Vb : ttm) : ttm :=
+  tSqE (tsubst (scons Va (scons Cva (scons Eva tV))) CvB)
+       (tsubst (scons (tSnd (tSnd (tV 0))) (scons (tFst (tSnd (tV 0))) (scons (tFst (tV 0)) (fun n => tV (S n))))) Vb)
+       Va.
+Definition lbVe (Vb Va Cva : ttm) : ttm := tsubst (scons Va (scons (tSnd Cva) (scons (tFst Cva) tV))) Vb.
+
 Fixpoint V (t : tm) : ttm :=
   match t with
   | tvar n => tV (n + n + n)
@@ -283,7 +295,8 @@ Fixpoint V (t : tm) : ttm :=
   | tH P e => V e
   | tcbox Pc a => tSqI (tPair (Ev a) (tPair (Cv a) (V a)))
   | tcbox Pe a => V a
-  | tletbox P B a b => tTtS                                    (* TODO *)
+  | tletbox Pc B a b => lbVc (Cv B) (V a) (Cv a) (Ev a) (V b)
+  | tletbox Pe B a b => lbVe (V b) (V a) (Cv a)
   | tinS P a => V a
   | toutS P b s => V s
   | Syntax.tLam kB A b => tLam (tLam (tLam (V b)))

@@ -295,8 +295,44 @@ Arguments r3 : simpl never.
 Lemma tren_r2_upr r X : tren (r2 (Syntax.upr r)) X = tren (upr (upr (r2 r))) X.
 Proof. apply tren_ext. apply r2_upr. Qed.
 
+Lemma lbC_ren Cb Ca r : tren r (lbC Cb Ca) = lbC (tren (upr (upr r)) Cb) (tren r Ca).
+Proof. unfold lbC. rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|[|n]]; reflexivity. Qed.
+
+Lemma lbC_sub Cb Ca s : tsubst s (lbC Cb Ca) = lbC (tsubst (ups (ups s)) Cb) (tsubst s Ca).
+Proof.
+  unfold lbC. rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|n]]; cbn; try reflexivity.
+  unfold twk. rewrite !tsubst_tren. cbn. rewrite tsubst_id. reflexivity.
+Qed.
+
+Lemma lbVe_ren Vb Va Cva r : tren r (lbVe Vb Va Cva) = lbVe (tren (upr (upr (upr r))) Vb) (tren r Va) (tren r Cva).
+Proof. unfold lbVe. rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|[|[|n]]]; reflexivity. Qed.
+
+Lemma lbVe_sub Vb Va Cva s : tsubst s (lbVe Vb Va Cva) = lbVe (tsubst (ups (ups (ups s))) Vb) (tsubst s Va) (tsubst s Cva).
+Proof.
+  unfold lbVe. rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|[|n]]]; cbn; try reflexivity.
+  unfold twk. rewrite !tsubst_tren. cbn. rewrite tsubst_id. reflexivity.
+Qed.
+
+Lemma lbVc_ren CvB Va Cva Eva Vb r : tren r (lbVc CvB Va Cva Eva Vb) =
+  lbVc (tren (upr (upr (upr r))) CvB) (tren r Va) (tren r Cva) (tren r Eva) (tren (upr (upr (upr r))) Vb).
+Proof.
+  unfold lbVc. cbn [tren]. f_equal.
+  - rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|[|[|n]]]; reflexivity.
+  - rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|[|[|n]]]; reflexivity.
+Qed.
+
+Lemma lbVc_sub CvB Va Cva Eva Vb s : tsubst s (lbVc CvB Va Cva Eva Vb) =
+  lbVc (tsubst (ups (ups (ups s))) CvB) (tsubst s Va) (tsubst s Cva) (tsubst s Eva) (tsubst (ups (ups (ups s))) Vb).
+Proof.
+  unfold lbVc. cbn [tsubst]. f_equal.
+  - rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|[|n]]]; cbn; try reflexivity.
+    unfold twk. rewrite !tsubst_tren. cbn. rewrite tsubst_id. reflexivity.
+  - rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|[|n]]]; cbn; try reflexivity.
+    unfold twk. rewrite !tsubst_tren, tren_as_tsubst. apply tsubst_ext. intros; reflexivity.
+Qed.
+
 Ltac crw :=
-  rewrite ?piC_ren, ?fallC_ren, ?idC_ren, ?errsub_ren, ?Ele_ren, ?Elc_ren, ?erre_ren, ?errc_ren,
+  rewrite ?piC_ren, ?fallC_ren, ?idC_ren, ?errsub_ren, ?lbC_ren, ?Ele_ren, ?Elc_ren, ?erre_ren, ?errc_ren,
           ?Elv_ren, ?truePred_ren.
 
 Lemma C_ren t : forall r, C (ren r t) = tren (r2 r) (C t).
@@ -358,7 +394,7 @@ Proof.
   unfold ece. rewrite s2_odd. reflexivity.
 Qed.
 
-Ltac csb := rewrite ?piC_sub, ?fallC_sub, ?idC_sub, ?errsub_sub.
+Ltac csb := rewrite ?piC_sub, ?fallC_sub, ?idC_sub, ?errsub_sub, ?lbC_sub.
 
 Lemma C_subst t : forall sg, C (subst sg t) = tsubst (s2 sg) (C t).
 Proof.
@@ -397,7 +433,7 @@ Lemma V_ren t : forall r, V (ren r t) = tren (r3 r) (V t).
 Proof.
   induction t; intros r; kdestr; cbn [ren V];
     rewrite ?Ev_ren, ?Cv_ren, ?IHt, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5;
-    cbn [tren]; elrw; rewrite ?tren_r3_upr, ?r3_0; try reflexivity.
+    cbn [tren]; elrw; rewrite ?lbVc_ren, ?lbVe_ren, ?tren_r3_upr, ?r3_0; try reflexivity.
 Qed.
 
 (** The validity action of an IGTT substitution. *)
@@ -476,6 +512,6 @@ Lemma V_subst t : forall sg, V (subst sg t) = tsubst (s3 sg) (V t).
 Proof.
   induction t; intros sg; kdestr; cbn [subst V];
     rewrite ?Ev_subst, ?Cv_subst, ?IHt, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5;
-    cbn [tsubst]; elsb; rewrite ?tsubst_s3_ups; try reflexivity.
+    cbn [tsubst]; elsb; rewrite ?lbVc_sub, ?lbVe_sub, ?tsubst_s3_ups; try reflexivity.
   all: rewrite s3_0; reflexivity.
 Qed.
