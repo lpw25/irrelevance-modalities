@@ -24,3 +24,4 @@ theories/SoundCodes.v
 theories/Sound.v
 theories/SoundPi.v
 theories/SoundFall.v
+theories/SoundMod.v
