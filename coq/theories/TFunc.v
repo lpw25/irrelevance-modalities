@@ -14,7 +14,10 @@ Lemma subst_ty G D sg t A : twf G -> sbs sg G D -> tty D t A -> tty G (tsubst sg
 Proof. intros HG Hs H. exact (proj1 (proj2 subst_lemma) _ _ _ H G sg HG Hs). Qed.
 
 Lemma subst_eq G D sg t u A : twf G -> sbs sg G D -> teq D t u A -> teq G (tsubst sg t) (tsubst sg u) (tsubst sg A).
-Proof. intros HG Hs H. exact (proj2 (proj2 subst_lemma) _ _ _ _ H G sg HG Hs). Qed.
+Proof. intros HG Hs H. exact (proj1 (proj2 (proj2 subst_lemma)) _ _ _ _ H G sg HG Hs). Qed.
+
+Lemma subst_sub G D sg A B : twf G -> sbs sg G D -> tsub D A B -> tsub G (tsubst sg A) (tsubst sg B).
+Proof. intros HG Hs H. exact (proj2 (proj2 (proj2 subst_lemma)) _ _ _ H G sg HG Hs). Qed.
 
 Lemma sbs_up_conv sg sg' G D A s :
   twf G -> sbs sg' G D -> tty G (tsubst sg A) (tSort s) -> teq G (tsubst sg A) (tsubst sg' A) (tSort s) ->
@@ -89,13 +92,16 @@ Qed.
 Ltac fin := intros G' sg sg' HG Hs Hs' Hq; cbn [tsubst].
 
 Theorem func_lemma :
-  (forall D, twf D -> True) /\ (forall D t A, tty D t A -> Pf D t A) /\ (forall D t u A, teq D t u A -> True).
+  (forall D, twf D -> True) /\ (forall D t A, tty D t A -> Pf D t A) /\ (forall D t u A, teq D t u A -> True) /\
+  (forall D A B, tsub D A B -> True).
 Proof.
   apply tmut; try (intros; exact I).
   (* T_var *)
   - intros D n A _ _ E. fin. apply Hq, E.
   (* T_conv *)
   - intros D t A B s Ht IHt HAB _. fin. eapply E_conv; [exact (IHt G' sg sg' HG Hs Hs' Hq) | exact (subst_eq _ _ _ _ _ _ HG Hs HAB)].
+  (* T_sub *)
+  - intros D t A B Ht IHt HAB _. fin. eapply E_sub; [exact (IHt G' sg sg' HG Hs Hs' Hq) | exact (subst_sub _ _ _ _ _ HG Hs HAB)].
   (* T_wk *)
   - intros D t A B s Ht IHt HB _. fin. rewrite !tsubst_twk'.
     exact (IHt G' _ _ HG (sbs_tail _ _ _ _ Hs) (sbs_tail _ _ _ _ Hs') (seqs_tail _ _ _ _ _ Hq)).
@@ -109,8 +115,6 @@ Proof.
   - intros D i _ _. fin. apply E_refl, T_sortU, HG.
   (* T_sortS *)
   - intros D _ _. fin. apply E_refl, T_sortS, HG.
-  (* T_cumul *)
-  - intros D A i HA IHA. fin. apply E_cumul, (IHA G' sg sg' HG Hs Hs' Hq).
   (* T_pi *)
   - intros D A B s1 s2 HA IHA HB IHB. fin.
     destruct (up_all sg sg' G' D A s1 HG Hs Hs' Hq HA IHA) as (H1 & H2 & H3 & H4).

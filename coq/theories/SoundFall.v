@@ -398,7 +398,7 @@ Lemma C_irr G A i b B k :
 Proof.
   intros HwC1 EA Hirr. pose proof (proj1 (twf_inv _ _ HwC1)) as HG1. pose proof (proj1 (twf_inv _ _ HG1)) as HG0.
   assert (EcA : tty (ctxC G) (Ec A) (GCodeTy i)) by exact (eC_code G A (kG i) HG0 EA).
-  destruct subst_lemma as [_ [_ H]]. specialize (H _ _ _ _ Hirr (ctxC (evar A (kG i) :: G)) (sigC (Ec A)) HwC1).
+  destruct subst_lemma as [_ [_ [H _]]]. specialize (H _ _ _ _ Hirr (ctxC (evar A (kG i) :: G)) (sigC (Ec A)) HwC1).
   replace (tsubst (sigC (Ec A)) (C (Syntax.wk b))) with (tren rgc (tsubst (errsub (Ec A)) (C b))) in H.
   2: { rewrite C_wk. unfold twk. rewrite !tsubst_tren, tren_tsubst. apply tsubst_ext.
        intros [|[|n]]; cbn; unfold twk; rewrite ?tren_tren; reflexivity. }
@@ -811,7 +811,7 @@ Lemma eq_subst2 Γ X0 X1 t u T a c :
   twf Γ -> teq (X1 :: X0 :: Γ) t u T -> tty Γ a X0 -> tty Γ c (tinst X1 a) ->
   teq Γ (tinst2 t a c) (tinst2 u a c) (tinst2 T a c).
 Proof.
-  intros HG Ht Ha Hc. destruct subst_lemma as [_ [_ H]]. unfold tinst2. eapply H; [exact Ht | exact HG |].
+  intros HG Ht Ha Hc. destruct subst_lemma as [_ [_ [H _]]]. unfold tinst2. eapply H; [exact Ht | exact HG |].
   intros [|[|n]] B E'; cbn in E' |- *.
   - injection E' as <-. unfold twk. rewrite tsubst_tren. exact Hc.
   - injection E' as <-. unfold twk. rewrite !tsubst_tren. cbn. rewrite tsubst_id. exact Ha.
@@ -823,7 +823,7 @@ Lemma eq_errsub Γ i EcA t u T : twf Γ -> tty Γ EcA (GCodeTy i) ->
   teq (tFst (twk EcA) :: tUnit :: Γ) t u T ->
   teq (tUnit :: Γ) (tsubst (errsub EcA) t) (tsubst (errsub EcA) u) (tsubst (errsub EcA) T).
 Proof.
-  intros HG HA Ht. pose proof (fe_G1 _ HG) as HG1. destruct subst_lemma as [_ [_ H]]. eapply H; [exact Ht | exact HG1 |].
+  intros HG HA Ht. pose proof (fe_G1 _ HG) as HG1. destruct subst_lemma as [_ [_ [H _]]]. eapply H; [exact Ht | exact HG1 |].
   intros [|[|n]] B E'; cbn in E' |- *.
   - injection E' as <-. unfold errsub. eapply T_snd'; [eapply T_wk'; [exact HA | apply T_unit, HG | reflexivity] |]. sn.
   - injection E' as <-. cbn. eapply T_var'; [exact HG1 | reflexivity].

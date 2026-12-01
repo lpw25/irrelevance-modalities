@@ -11,7 +11,8 @@ From IGTT Require Import TSyntax TTyping.
 
 Scheme twf_mut := Induction for twf Sort Prop
   with tty_mut := Induction for tty Sort Prop
-  with teq_mut := Induction for teq Sort Prop.
+  with teq_mut := Induction for teq Sort Prop
+  with tsub_mut := Induction for tsub Sort Prop.
 
 (** [sg] is a well-typed substitution from [G] to [D]. *)
 Definition sbs (sg : nat -> ttm) (G D : list ttm) : Prop :=
@@ -57,7 +58,7 @@ Ltac sub_rw :=
   repeat first [ rewrite tsubst_tinst | rewrite tsubst_tinst2 | rewrite tsubst_twk
                | rewrite tsubst_sinl | rewrite tsubst_sinr ].
 
-Combined Scheme tmut from twf_mut, tty_mut, teq_mut.
+Combined Scheme tmut from twf_mut, tty_mut, teq_mut, tsub_mut.
 
 Lemma tsubst_twk' sg t : tsubst sg (twk t) = tsubst (fun n => sg (S n)) t.
 Proof. unfold twk. apply tsubst_tren. Qed.
@@ -70,6 +71,8 @@ Ltac ih :=
   | |- teq _ (tsubst _ ?t) _ _ =>
       match goal with IH : forall G sg, twf G -> sbs sg G _ -> teq G (tsubst sg t) _ _ |- _ =>
         eapply IH end
+  | |- tsub _ (tsubst _ ?t) _ =>
+      match goal with IH : forall G sg, twf G -> sbs sg G _ -> tsub G (tsubst sg t) _ |- _ => eapply IH end
   end.
 
 (** Typing of a type, from its induction hypothesis. *)
@@ -156,17 +159,18 @@ Theorem subst_lemma :
   (forall D, twf D -> True) /\
   (forall D t A, tty D t A -> forall G sg, twf G -> sbs sg G D -> tty G (tsubst sg t) (tsubst sg A)) /\
   (forall D t u A, teq D t u A -> forall G sg, twf G -> sbs sg G D ->
-     teq G (tsubst sg t) (tsubst sg u) (tsubst sg A)).
+     teq G (tsubst sg t) (tsubst sg u) (tsubst sg A)) /\
+  (forall D A B, tsub D A B -> forall G sg, twf G -> sbs sg G D -> tsub G (tsubst sg A) (tsubst sg B)).
 Proof.
   apply tmut; intros; try exact I; cbn; sub_rw.
   (* tty *)
   - match goal with Hs : sbs _ _ _ |- _ => now apply Hs end.            (* T_var *)
   - eapply T_conv; go2.
+  - eapply T_sub; go2.
   - wk_case.
   - eapply T_subst; go2.
   - eapply T_sortU; go2.
   - eapply T_sortS; go2.
-  - eapply T_cumul; go2.
   - eapply T_pi; go2.
   - eapply T_lam; go2.
   - eapply T_app; go2.
@@ -195,10 +199,10 @@ Proof.
   - eapply E_sym; go2.
   - eapply E_trans; go2.
   - eapply E_conv; go2.
+  - eapply E_sub; go2.
   - wk_case.
   - eapply E_subst; go2.
   - eapply E_func; go2.
-  - eapply E_cumul; go2.
   - eapply E_beta; go2.
   - eapply E_eta; go2.
   - eapply E_fst; go2.
@@ -224,4 +228,10 @@ Proof.
   - jcase C_J; [go | go | jprem | go2 | go2].
   - eapply C_botE; go2.
   - eapply C_sq; go2.
+  (* tsub *)
+  - eapply S_conv; go2.
+  - eapply S_univ; go2.
+  - eapply S_trans; go2.
+  - eapply S_pi; go2.
+  - eapply S_sig; go2.
 Qed.

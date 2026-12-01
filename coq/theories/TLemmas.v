@@ -4,14 +4,23 @@ From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import TSyntax TTyping TMeta.
 
+(** Derivations live in well-formed contexts. *)
+Lemma wf_lemma :
+  (forall G, twf G -> True) /\ (forall G t A, tty G t A -> twf G) /\ (forall G t u A, teq G t u A -> twf G) /\
+  (forall G A B, tsub G A B -> twf G).
+Proof. apply tmut; intros; try exact I; try assumption; econstructor; eassumption. Qed.
+
+Lemma ty_wf G t A : tty G t A -> twf G. Proof. apply wf_lemma. Qed.
+Lemma eq_wf G t u A : teq G t u A -> twf G. Proof. apply wf_lemma. Qed.
+
 Lemma ty_lift G A i j : tty G A (tSort (TU i)) -> i <= j -> tty G A (tSort (TU j)).
 Proof.
-  intros H Hle. induction Hle; [exact H|]. now apply T_cumul.
+  intros H Hle. eapply T_sub; [exact H | apply S_univ; [eapply ty_wf; exact H | exact Hle]].
 Qed.
 
 Lemma eq_lift G A B i j : teq G A B (tSort (TU i)) -> i <= j -> teq G A B (tSort (TU j)).
 Proof.
-  intros H Hle. induction Hle; [exact H|]. now apply E_cumul.
+  intros H Hle. eapply E_sub; [exact H | apply S_univ; [eapply eq_wf; exact H | exact Hle]].
 Qed.
 
 Lemma T_piU G A B i j k :
@@ -117,7 +126,7 @@ Lemma emb D G r :
   (forall t A, tty D t A -> tty G (tren r t) (tren r A)) /\
   (forall t u A, teq D t u A -> teq G (tren r t) (tren r u) (tren r A)).
 Proof.
-  intros HG Hn. destruct subst_lemma as [_ [H1 H2]].
+  intros HG Hn. destruct subst_lemma as [_ [H1 [H2 _]]].
   assert (Hs : sbs (fun n => tV (r n)) G D).
   { intros n B E. rewrite <- tren_as_tsubst. apply T_var; [exact HG|]. now apply Hn. }
   split; intros; rewrite !tren_as_tsubst; [eapply H1 | eapply H2]; eauto.
