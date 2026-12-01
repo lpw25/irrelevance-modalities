@@ -791,6 +791,24 @@ Proof.
   - unfold tinst2. rewrite Elc_ren, Elc_sub. sjx.
 Qed.
 
+Lemma transp_refl Γ kA X a ca : twf Γ -> tty Γ X (codeTy kA) -> tty Γ a (Ele kA X) -> tty Γ ca (Elc kA X a) ->
+  teq Γ (transp (Elc kA (twk X) (tV 0)) tRefl ca) ca (Elc kA X a).
+Proof.
+  intros HG HX Ha Hca. unfold transp.
+  assert (HAs : tty Γ (Ele kA X) (tSort (TU (lvl kA)))) by (apply ty_Ele; auto).
+  assert (G1 : twf (Ele kA X :: Γ)) by (eapply twf_cons; eauto).
+  assert (GD : twf (tId (twk (Ele kA X)) (twk a) (tV 0) :: Ele kA X :: Γ)).
+  { eapply twf_cons; [exact G1 |]. eapply T_id; [eapply T_wk'; [exact HAs | exact HAs | reflexivity] |
+      eapply T_wk'; [exact Ha | exact HAs | reflexivity] | eapply T_var'; [exact G1 | reflexivity]]. }
+  replace (Elc kA X a) with (tinst2 (tren (fun n => match n with 0 => 1 | S n => S (S n) end) (Elc kA (twk X) (tV 0))) a tRefl)
+    by (unfold tinst2; rewrite Elc_ren, Elc_sub; sjx).
+  eapply E_J_beta with (A := Ele kA X) (s := TU (lvl kA)) (i := lvl kA); [exact HAs | exact Ha | |].
+  - rewrite Elc_ren. cbn [tren]. apply ty_Elc; [exact GD | | eapply T_var'; [exact GD | sj]].
+    unfold twk. rewrite tren_tren. rewrite <- (codeTy_ren (fun n => S (S n))). eapply ty_ren; [exact GD | | exact HX].
+    eapply rok_comp; apply rok_wk.
+  - unfold tinst2. rewrite Elc_ren, Elc_sub. sjx. exact Hca.
+Qed.
+
 (** The validity of an identity proof, on [inl] and on [inr]. *)
 Definition okI kA X b ca cb q :=
   match kA with
@@ -878,3 +896,146 @@ Section IdCases.
     - apply T_bot. eapply twf_cons; [exact HG | apply T_unit, HG].
   Qed.
 End IdCases.
+
+Lemma ty_idV Γ kA X a b ca cb x c : twf Γ -> tty Γ X (codeTy kA) -> tty Γ a (Ele kA X) -> tty Γ b (Ele kA X) ->
+  tty Γ ca (Elc kA X a) -> tty Γ cb (Elc kA X b) -> tty Γ x (EIdTy kA X a b) -> tty Γ c tUnit ->
+  tty Γ (Elv (kT (lvl kA)) (idC kA X a b ca cb) x c) (tSort TS).
+Proof.
+  intros HG HX Ha Hb Hca Hcb Hx Hc. apply (ty_Elv _ _ (idE kA X a b)); [exact HG | apply ty_idE; auto | apply ty_idC_pred; auto | |].
+  - eapply T_conv; [exact Hx | apply E_sym, eq_Ele_idE; auto].
+  - eapply T_conv; [exact Hc | apply E_sym, eq_Elc_idE; auto].
+Qed.
+
+(** The types of the validity components. *)
+Definition REFLV kA := match kA with kP => tTtS | _ => tSqI tRefl end.
+
+Definition FvT kA kB X PA f :=
+  tPi (Ele kA X) (tPi (Elc kA (tren (plus 1) X) (tV 0)) (tPi (Elv kA (tren (plus 2) PA) (tV 1) (tV 0))
+  (tPi (Ele kA (tren (plus 3) X)) (tPi (Elc kA (tren (plus 4) X) (tV 0)) (tPi (Elv kA (tren (plus 5) PA) (tV 1) (tV 0))
+  (tPi (EIdTy kA (tren (plus 6) X) (tV 5) (tV 2)) (tPi tUnit
+  (tPi (Elv (kT (lvl kA)) (idC kA (tren (plus 8) X) (tV 7) (tV 4) (tV 6) (tV 3)) (tV 1) (tV 0))
+       (PredTy kB (tApp3 (tren (plus 9) f) (tV 8) (tV 5) (tV 2)))))))))).
+
+Definition KT kA kB X PA g h F :=
+  tPi (Ele kA X) (tPi (Elc kA (tren (plus 1) X) (tV 0)) (tPi (Elv kA (tren (plus 2) PA) (tV 1) (tV 0))
+    (Elv kB (tApp9 (tren (plus 3) F) (tV 2) (tV 1) (tV 0) (tV 2) (tV 1) (tV 0) (tInl (REFL kA)) tTt (REFLV kA))
+            (tApp (tren (plus 3) g) (tV 2)) (tApp2 (tren (plus 3) h) (tV 2) (tV 1))))).
+
+Lemma ty_Fapp Γ kA kB X PA f F xe xc xv ye yc yv pe pc pv : tty Γ F (FvT kA kB X PA f) ->
+  tty Γ xe (Ele kA X) -> tty Γ xc (Elc kA X xe) -> tty Γ xv (Elv kA PA xe xc) ->
+  tty Γ ye (Ele kA X) -> tty Γ yc (Elc kA X ye) -> tty Γ yv (Elv kA PA ye yc) ->
+  tty Γ pe (EIdTy kA X xe ye) -> tty Γ pc tUnit -> tty Γ pv (Elv (kT (lvl kA)) (idC kA X xe ye xc yc) pe pc) ->
+  tty Γ (tApp9 F xe xc xv ye yc yv pe pc pv) (PredTy kB (tApp3 f xe ye pe)).
+Proof.
+  intros HF H1 H2 H3 H4 H5 H6 H7 H8 H9. unfold tApp9, FvT in *.
+  eapply T_app'; [| | sjx]; [| revert H9; sjx; auto].
+  eapply T_app'; [| | sjx]; [| revert H8; sjx; auto].
+  eapply T_app'; [| | sjx]; [| revert H7; sjx; auto].
+  eapply T_app'; [| | sjx]; [| revert H6; sjx; auto].
+  eapply T_app'; [| | sjx]; [| revert H5; sjx; auto].
+  eapply T_app'; [| | sjx]; [| revert H4; sjx; auto].
+  eapply T_app'; [| | sjx]; [| revert H3; sjx; auto].
+  eapply T_app'; [| | sjx]; [| revert H2; sjx; auto].
+  eapply T_app'; [exact HF | exact H1 | sjx].
+Qed.
+
+Lemma eq_Fapp Γ kA kB X PA f F xe xc xv ye yc yv pe pc pv xe' xc' xv' ye' yc' yv' pe' pc' pv' :
+  tty Γ F (FvT kA kB X PA f) ->
+  teq Γ xe xe' (Ele kA X) -> teq Γ xc xc' (Elc kA X xe) -> teq Γ xv xv' (Elv kA PA xe xc) ->
+  teq Γ ye ye' (Ele kA X) -> teq Γ yc yc' (Elc kA X ye) -> teq Γ yv yv' (Elv kA PA ye yc) ->
+  teq Γ pe pe' (EIdTy kA X xe ye) -> teq Γ pc pc' tUnit -> teq Γ pv pv' (Elv (kT (lvl kA)) (idC kA X xe ye xc yc) pe pc) ->
+  teq Γ (tApp9 F xe xc xv ye yc yv pe pc pv) (tApp9 F xe' xc' xv' ye' yc' yv' pe' pc' pv') (PredTy kB (tApp3 f xe ye pe)).
+Proof.
+  intros HF H1 H2 H3 H4 H5 H6 H7 H8 H9. unfold tApp9, FvT in *.
+  eapply C_app'; [| | sjx]; [| revert H9; sjx; auto].
+  eapply C_app'; [| | sjx]; [| revert H8; sjx; auto].
+  eapply C_app'; [| | sjx]; [| revert H7; sjx; auto].
+  eapply C_app'; [| | sjx]; [| revert H6; sjx; auto].
+  eapply C_app'; [| | sjx]; [| revert H5; sjx; auto].
+  eapply C_app'; [| | sjx]; [| revert H4; sjx; auto].
+  eapply C_app'; [| | sjx]; [| revert H3; sjx; auto].
+  eapply C_app'; [| | sjx]; [| revert H2; sjx; auto].
+  eapply C_app'; [apply E_refl, HF | exact H1 | sjx].
+Qed.
+
+Definition DV kA kB :=
+  [KT kA kB (tV 14) (tV 13) (tV 11) (tV 5) (tV 0);
+   FvT kA kB (tV 13) (tV 12) (tV 11);
+   Elv (kT (lvl kA)) (idC kA (tV 12) (tV 8) (tV 7) (tV 5) (tV 4)) (tV 6) (tV 3);
+   Elv kA (tV 10) (tV 6) (tV 3);
+   Elv kA (tV 9) (tV 6) (tV 3);
+   HT kA kB (tV 9) (tV 7) (tV 6);
+   tUnit;
+   Elc kA (tV 7) (tV 2);
+   Elc kA (tV 6) (tV 2);
+   EIdTy kA (tV 5) (tV 1) (tV 0);
+   Ele kA (tV 4);
+   Ele kA (tV 3);
+   GT kA kB (tV 2) (tV 0);
+   FT kA kB (tV 1);
+   PredTy kA (tV 0);
+   codeTy kA].
+
+Ltac sj_extra ::= unfold DE, DC, DV, fT, gT, FT, GT, HT, FvT, KT, REFL in *.
+
+Lemma rok_plusS n Y Γ Δ : rok (plus n) Γ Δ -> rok (plus (S n)) Γ (Y :: Δ).
+Proof. intros H m B E'. cbn. rewrite (H m B E'). cbn. f_equal. unfold twk. rewrite tren_tren. reflexivity. Qed.
+Lemma rok_p0 Γ : rok (plus 0) Γ Γ.
+Proof. intros m B E'. rewrite E'. f_equal. rewrite <- (tren_id' B) at 1. apply tren_ext. reflexivity. Qed.
+
+Ltac rokp := repeat (apply rok_plusS); apply rok_p0.
+
+Lemma ty_renp n Γ Δ t T : twf Δ -> rok (plus n) Γ Δ -> tty Γ t T -> tty Δ (tren (plus n) t) (tren (plus n) T).
+Proof. intros. eapply ty_ren; eauto. Qed.
+
+Section GenTypes.
+  Context (kA kB : kind).
+
+  Lemma ty_FT Γ X : twf Γ -> tty Γ X (codeTy kA) -> exists s, tty Γ (FT kA kB X) (tSort s).
+  Proof.
+    intros HG HX. assert (G1 : twf (Ele kA X :: Γ)) by (apply twf_extE; auto).
+    assert (X1 : tty (Ele kA X :: Γ) (twk X) (codeTy kA)) by (eapply ty_wkcode; [exact HX | apply ty_Ele; auto]).
+    assert (G2 : twf (Ele kA (twk X) :: Ele kA X :: Γ)) by (apply twf_extE; auto).
+    assert (X2 : tty (Ele kA (twk X) :: Ele kA X :: Γ) (twk (twk X)) (codeTy kA)) by (eapply ty_wkcode; [exact X1 | apply ty_Ele; auto]).
+    eexists. unfold FT. eapply T_pi; [apply ty_Ele; auto |]. eapply T_pi; [apply ty_Ele; auto |].
+    eapply T_pi; [apply ty_EIdTy; [exact G2 | exact X2 | eapply T_var'; [exact G2 | sj] | eapply T_var'; [exact G2 | sj]] |].
+    apply ty_codeTy. eapply twf_cons; [exact G2 | apply ty_EIdTy; [exact G2 | exact X2 | eapply T_var'; [exact G2 | sj] | eapply T_var'; [exact G2 | sj]]].
+  Qed.
+
+  Lemma ty_GT Γ X f : twf Γ -> tty Γ X (codeTy kA) -> tty Γ f (FT kA kB X) -> exists s, tty Γ (GT kA kB X f) (tSort s).
+  Proof.
+    intros HG HX Hf. assert (G1 : twf (Ele kA X :: Γ)) by (apply twf_extE; auto).
+    assert (X1 : tty (Ele kA X :: Γ) (twk X) (codeTy kA)) by (eapply ty_wkcode; [exact HX | apply ty_Ele; auto]).
+    assert (f1 : tty (Ele kA X :: Γ) (twk f) (FT kA kB (twk X))) by (rewrite <- FT_wk; eapply T_wk; [exact Hf | apply ty_Ele; auto]).
+    eexists. unfold GT. eapply T_pi; [apply ty_Ele; auto |]. apply ty_Ele; [exact G1 |].
+    assert (v0 : tty (Ele kA X :: Γ) (tV 0) (Ele kA (twk X))) by (eapply T_var'; [exact G1 | sj]).
+    eapply ty_fapp; [exact f1 | exact v0 | exact v0 | apply ty_refl_E; auto].
+  Qed.
+
+  Lemma ty_HT Γ X f g : twf Γ -> tty Γ X (codeTy kA) -> tty Γ f (FT kA kB X) -> tty Γ g (GT kA kB X f) ->
+    exists s, tty Γ (HT kA kB X f g) (tSort s).
+  Proof.
+    intros HG HX Hf Hg. assert (G1 : twf (Ele kA X :: Γ)) by (apply twf_extE; auto).
+    assert (X1 : tty (Ele kA X :: Γ) (twk X) (codeTy kA)) by (eapply ty_wkcode; [exact HX | apply ty_Ele; auto]).
+    assert (G2 : twf (Elc kA (twk X) (tV 0) :: Ele kA X :: Γ)) by (apply twf_extC; auto).
+    assert (X2 := wk2_ty _ _ _ _ _ G2 HX). assert (f2 := wk2_ty _ _ _ _ _ G2 Hf). assert (g2 := wk2_ty _ _ _ _ _ G2 Hg).
+    rewrite !FT_wk in f2. rewrite !GT_wk in g2. unfold twk at 2 3 in X2. rewrite !codeTy_ren in X2.
+    assert (v1 : tty (Elc kA (twk X) (tV 0) :: Ele kA X :: Γ) (tV 1) (Ele kA (twk (twk X)))) by (eapply T_var'; [exact G2 | sj]).
+    eexists. unfold HT. eapply T_pi; [apply ty_Ele; auto |]. eapply T_pi; [apply ty_Elc; [exact G1 | exact X1 | apply ty_v0E; auto] |].
+    apply ty_Elc; [exact G2 | eapply ty_fapp; [exact f2 | exact v1 | exact v1 | apply ty_refl_E; auto] |].
+    eapply T_app'; [exact g2 | exact v1 | unfold GT; sjx].
+  Qed.
+
+  Lemma ty_REFLV Γ X a ca : twf Γ -> tty Γ X (codeTy kA) -> tty Γ a (Ele kA X) -> tty Γ ca (Elc kA X a) ->
+    tty Γ (REFLV kA) (Elv (kT (lvl kA)) (idC kA X a a ca ca) (tInl (REFL kA)) tTt).
+  Proof.
+    intros HG HX Ha Hca. eapply T_conv; [| apply E_sym, idC_inl; auto; [apply T_tt, HG |]].
+    2: { destruct kA; cbn; [apply T_refl, Ha | apply T_tt, HG | apply T_tt, HG]. }
+    destruct kA as [i|i|]; cbn [REFLV okI REFL isT].
+    - eapply T_sqI with (i := i); [| eapply T_id; [apply (ty_Elc _ (kT i)); auto | eapply ty_transp; eauto; apply T_refl, Ha | exact Hca]].
+      eapply T_conv; [apply T_refl, Hca |]. apply (C_id _ _ _ _ _ _ _ i); [apply E_refl, (ty_Elc _ (kT i)); auto | | apply E_refl, Hca].
+      apply E_sym. apply transp_refl; auto.
+    - eapply T_sqI with (i := i); [apply T_refl, Hca | eapply T_id; [apply (ty_Elc _ (kG i)); [auto | auto | apply T_tt, HG] | exact Hca | exact Hca]].
+    - apply T_ttS, HG.
+  Qed.
+End GenTypes.
