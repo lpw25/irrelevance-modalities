@@ -3,7 +3,7 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TLemmas Translation TransSubst SoundBase SoundCodes
-  Sound SoundPi SoundFall SoundMod SoundId SoundLet.
+  Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi.
 
 (** Cases not yet proved. *)
 Lemma s_J G A B d a b e kA kB : Pisty G A kA -> Pisty (Jctx G A kA) B kB -> Ptyp (evar A kA :: G) d (reflinst kA B) kB ->
@@ -13,14 +13,6 @@ Admitted.
 Lemma s_J_beta G A B d a kA kB : Pisty G A kA -> Pisty (Jctx G A kA) B kB -> Ptyp (evar A kA :: G) d (reflinst kA B) kB ->
   Ptyp G a A kA -> Ptmeq G (Syntax.tJ kA kB B d a a (trefl kA a)) (inst1 d a) (inst3 B a a (trefl kA a)) kB.
 Admitted.
-Lemma s_cong_pi G A A' B B' kA kB : Ptmeq G A A' (Syntax.tsort kA) (usort kA) ->
-  Ptmeq (evar A kA :: G) B B' (Syntax.tsort kB) (usort kB) ->
-  Ptmeq G (tpi kA kB A B) (tpi kA kB A' B') (Syntax.tsort (kpi kA kB)) (usort (kpi kA kB)).
-Admitted.
-Lemma s_cong_id G A A' a a' b b' k : Ptmeq G A A' (Syntax.tsort k) (usort k) -> Ptmeq G a a' A k -> Ptmeq G b b' A k ->
-  Ptmeq G (tid k A a b) (tid k A' a' b') (Syntax.tsort (kT (lvl k))) (usort (kT (lvl k))).
-Admitted.
-
 Theorem soundness :
   (forall G, wf G -> Pwf G) /\
   (forall G A k, isty G A k -> Pisty G A k) /\

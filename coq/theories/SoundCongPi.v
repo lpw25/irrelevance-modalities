@@ -272,3 +272,98 @@ Lemma eq_piC Γ kA kB EcA EcA' CA CA' EB CB CB' : twf Γ ->
 Proof.
   intros. destruct kB as [j|j|]; [eapply eq_piC_T | eapply eq_piC_G | eapply eq_piC_P]; eauto.
 Qed.
+
+(** ** Context conversion *)
+
+Lemma ctx_conv D D' t T : twf D' ->
+  (forall n X, tnth D n = Some X -> exists X', tnth D' n = Some X' /\ (X' = X \/ exists s, teq D' X' X (tSort s))) ->
+  tty D t T -> tty D' t T.
+Proof.
+  intros HG H Ht. assert (Hs : sbs tV D' D).
+  { intros n X E'. rewrite tsubst_id. destruct (H n X E') as (X' & E'' & [<- | (s & Q)]).
+    - apply T_var; [exact HG | exact E''].
+    - eapply T_conv; [apply T_var; [exact HG | exact E''] | exact Q]. }
+  pose proof (subst_ty _ _ _ _ _ HG Hs Ht) as H'. rewrite !tsubst_id in H'. exact H'.
+Qed.
+
+Lemma ctx_conv1 G X X' s t T : twf (X' :: G) -> tty G X' (tSort s) -> teq G X' X (tSort s) ->
+  tty (X :: G) t T -> tty (X' :: G) t T.
+Proof.
+  intros HG HX Q. apply ctx_conv; [exact HG |]. intros [|n] Y E'; cbn in E' |- *.
+  - injection E' as <-. eexists; split; [reflexivity | right; exists s; eapply E_wk'; [exact Q | exact HX | reflexivity]].
+  - destruct (tnth G n); cbn in *; [| discriminate]. eexists; split; [reflexivity | left; congruence].
+Qed.
+
+Lemma ctx_conv2 G X0 X0' X1 X1' s0 s1 t T : twf (X1' :: X0' :: G) ->
+  tty G X0' (tSort s0) -> teq G X0' X0 (tSort s0) ->
+  tty (X0' :: G) X1' (tSort s1) -> teq (X0' :: G) X1' X1 (tSort s1) ->
+  tty (X1 :: X0 :: G) t T -> tty (X1' :: X0' :: G) t T.
+Proof.
+  intros HG HX0 Q0 HX1 Q1. apply ctx_conv; [exact HG |]. intros [|[|n]] Y E'; cbn in E' |- *.
+  - injection E' as <-. eexists; split; [reflexivity | right; exists s1; eapply E_wk'; [exact Q1 | exact HX1 | reflexivity]].
+  - injection E' as <-. eexists; split; [reflexivity | right; exists s0].
+    eapply E_wk'; [eapply E_wk'; [exact Q0 | exact HX0 | reflexivity] | exact HX1 | reflexivity].
+  - destruct (tnth G n); cbn in *; [| discriminate]. eexists; split; [reflexivity | left; congruence].
+Qed.
+
+(** ** The congruence rule *)
+
+Lemma s_cong_pi G A A' B B' kA kB : Ptmeq G A A' (Syntax.tsort kA) (usort kA) ->
+  Ptmeq (evar A kA :: G) B B' (Syntax.tsort kB) (usort kB) ->
+  Ptmeq G (tpi kA kB A B) (tpi kA kB A' B') (Syntax.tsort (kpi kA kB)) (usort (kpi kA kB)).
+Proof.
+  intros IHA IHB q Hq HW.
+  destruct (IHA q Hq HW) as (_ & (EA1 & EA2 & EAe) & CAs).
+  pose proof HW as (HwE & HwC & _).
+  assert (HS : forall k, teq (ctxE G) (Ele (usort k) (E (Syntax.tsort k))) (codeTy k) (tSort (TU (lvl (usort k)))))
+    by (intros; apply eq_Ele_sort, HwE).
+  assert (EA : tty (ctxE G) (E A) (codeTy kA)) by (eapply T_conv; eauto).
+  assert (EA' : tty (ctxE G) (E A') (codeTy kA)) by (eapply T_conv; eauto).
+  assert (EAq : teq (ctxE G) (E A) (E A') (codeTy kA)) by (eapply E_conv; eauto).
+  (* the contracted layer of the domain, as predicates *)
+  assert (CAp : 1 <= q -> tty (ctxC G) (C A) (PredTy kA (Ec A)) /\ tty (ctxC G) (C A') (PredTy kA (Ec A')) /\
+                         teq (ctxC G) (C A) (C A') (PredTy kA (Ec A))).
+  { intros Hq1. specialize (HwC Hq1). destruct (CAs Hq1) as (C1 & C2 & C3).
+    unfold Ec in C1 at 1, C2 at 1, C3 at 1. rewrite E_sort_ren in C1, C2, C3.
+    split; [| split].
+    - eapply T_conv; [exact C1 | apply eq_Elc_sort; [auto | apply eC_code; auto]].
+    - eapply T_conv; [exact C2 | apply eq_Elc_sort; [auto | apply eC_code; auto]].
+    - eapply E_conv; [exact C3 | apply eq_Elc_sort; [auto | apply eC_code; auto]]. }
+  assert (VA : Vty q G A kA) by (split; [exact EA | intros; apply CAp; lia]).
+  assert (VA' : Vty q G A' kA) by (split; [exact EA' | intros; apply CAp; lia]).
+  pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1. pose proof (Pwfq_ext _ _ _ _ HW VA') as HW1'.
+  destruct (IHB q Hq HW1) as (_ & (EB1 & EB2 & EBe) & CBs).
+  pose proof HW1 as (HwE1 & HwC1 & _). pose proof HW1' as (HwE1' & HwC1' & _).
+  assert (EB : tty (ctxE (evar A kA :: G)) (E B) (codeTy kB)) by (eapply T_conv; [exact EB1 | apply eq_Ele_sort, HwE1]).
+  assert (EB' : tty (ctxE (evar A kA :: G)) (E B') (codeTy kB)) by (eapply T_conv; [exact EB2 | apply eq_Ele_sort, HwE1]).
+  assert (EBq : teq (ctxE (evar A kA :: G)) (E B) (E B') (codeTy kB)) by (eapply E_conv; [exact EBe | apply eq_Ele_sort, HwE1]).
+  cbn [ctxE] in EB, EB', EBq, HwE1, HwE1'.
+  assert (EB'' : tty (Ele kA (E A') :: ctxE G) (E B') (codeTy kB)).
+  { eapply ctx_conv1; [exact HwE1' | apply ty_Ele; [exact HwE | exact EA'] | apply E_sym, eq_Ele; [exact HwE | exact EAq] | exact EB']. }
+  apply s_code_eq; [exact HW | cbn [E]; apply ty_piE; auto | cbn [E]; apply ty_piE; auto | cbn [E]; apply eq_piE; auto |].
+  intros Hq1. specialize (HwC Hq1). specialize (HwC1 Hq1). specialize (HwC1' Hq1). destruct (CAp Hq1) as (CA & CA' & CAq).
+  destruct (CBs Hq1) as (C1 & C2 & C3).
+  assert (HSB : forall X, tty (ctxE (evar A kA :: G)) (E X) (codeTy kB) ->
+            teq (ctxC (evar A kA :: G)) (Elc (usort kB) (Ec (Syntax.tsort kB)) (Ec X)) (PredTy kB (Ec X)) (tSort (TU (lvl (usort kB))))).
+  { intros X HX. unfold Ec at 1. rewrite E_sort_ren. apply eq_Elc_sort; [auto | apply (eC_code (evar A kA :: G)); auto]. }
+  assert (CB : tty (ctxC (evar A kA :: G)) (C B) (PredTy kB (Ec B))) by (eapply T_conv; [exact C1 | apply HSB, EB]).
+  assert (CB' : tty (ctxC (evar A kA :: G)) (C B') (PredTy kB (Ec B'))) by (eapply T_conv; [exact C2 | apply HSB, EB']).
+  assert (CBq : teq (ctxC (evar A kA :: G)) (C B) (C B') (PredTy kB (Ec B))) by (eapply E_conv; [exact C3 | apply HSB, EB]).
+  assert (EcA : tty (ctxC G) (Ec A) (codeTy kA)) by (apply eC_code; auto).
+  assert (EcA' : tty (ctxC G) (Ec A') (codeTy kA)) by (apply eC_code; auto).
+  assert (EcAq : teq (ctxC G) (Ec A) (Ec A') (codeTy kA)) by (apply eC_eqcode; auto).
+  cbn [ctxC] in CB, CB', CBq, HwC1, HwC1'.
+  assert (Hc0 : twf (Ele kA (Ec A') :: ctxC G)) by (apply twf_extE; auto).
+  assert (CB'' : tty (ctxC (evar A' kA :: G)) (C B') (PredTy kB (Ec B'))).
+  { cbn [ctxC]. eapply ctx_conv2; [exact HwC1' | apply ty_Ele; [exact HwC | exact EcA'] | apply E_sym, eq_Ele; [exact HwC | exact EcAq] | | | exact CB'].
+    - apply ty_Elc; [exact Hc0 | eapply ty_wkcode; [exact EcA' | apply ty_Ele; auto] | apply ty_v0E; auto].
+    - apply eq_Elc; [exact Hc0 | eapply E_wk'; [apply E_sym, EcAq | apply ty_Ele; auto | apply codeTy_ren] |].
+      apply E_refl, ty_v0E; auto. }
+  split; [| split].
+  - apply piC_typed; auto.
+  - apply piC_typed; auto.
+  - rewrite Ec_pi. cbn [C]. apply eq_piC; [auto | exact EcA | exact CA | | | exact EcAq | exact CAq |].
+    + apply ty_EB_C; [apply twf_extE; auto | exact EB].
+    + rewrite <- Ec_rgc. exact CB.
+    + rewrite <- Ec_rgc. exact CBq.
+Qed.
