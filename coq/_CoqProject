@@ -13,6 +13,7 @@ theories/Codes.v
 theories/Hierarchy.v
 theories/Syntax.v
 theories/Typing.v
+theories/FunextDerivation.v
 theories/TSyntax.v
 theories/TTyping.v
 theories/TMeta.v
