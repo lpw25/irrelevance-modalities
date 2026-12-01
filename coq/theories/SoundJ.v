@@ -39,11 +39,12 @@ Ltac sj :=
 
 (** Normalisation of substitution instances of types built from abstract
     terms; for goals without existential variables. *)
-Ltac nrm := repeat progress (unfold tinst, tinst2, tinst3, twk, tApp2, tApp3; cbn [tsubst tren ups upr scons];
+Ltac nrm := repeat progress (unfold tinst, tinst2, tinst3, twk, tApp2, tApp3; cbn [tsubst tren ups upr scons isT];
     rewrite ?Ele_sub, ?Elc_sub, ?Elv_sub, ?PredTy_sub, ?codeTy_sub, ?EIdTy_sub, ?idC_sub,
             ?Ele_ren, ?Elc_ren, ?Elv_ren, ?PredTy_ren, ?codeTy_ren, ?EIdTy_ren, ?idC_ren,
             ?tsubst_tsubst, ?tsubst_tren, ?tren_tren);
-  repeat (rewrite tsubst_id_ext by (intros; reflexivity)); try reflexivity.
+  repeat match goal with |- context [tsubst ?s ?t] => rewrite (tsubst_id_ext s t) by (intros; reflexivity) end;
+  try reflexivity.
 
 (** A variant also pushing substitutions under binders through weakenings;
     only for goals without existential variables. *)
@@ -1315,3 +1316,55 @@ Proof.
   - eapply T_conv; [vt G2 |]. sj.
     apply (idC_inr _ kA (tV 17) (tV 13) (tV 12) (tV 10) (tV 9) (tV 8)); [exact G2 | vt G2 .. ].
 Qed.
+
+(** ** Conversions for the base case of the validity layer *)
+
+Lemma ty_kapp kA kB Γ X PA g h F k a ca yv : tty Γ k (KT kA kB X PA g h F) ->
+  tty Γ a (Ele kA X) -> tty Γ ca (Elc kA X a) -> tty Γ yv (Elv kA PA a ca) ->
+  tty Γ (tApp3 k a ca yv) (Elv kB (tApp9 F a ca yv a ca yv (tInl (REFL kA)) tTt (REFLV kA)) (tApp g a) (tApp2 h a ca)).
+Proof.
+  intros Hk Ha Hca Hyv. eapply T_app3; [exact Hk | exact Ha | | |].
+  - unfold KT; nrm; exact Hca.
+  - unfold KT; nrm; exact Hyv.
+  - unfold KT, tApp9, REFLV, REFL; destruct kA; nrm.
+Qed.
+
+Section NonT.
+  Context (kA kB : kind) (HnT : isT kA = false) (Γ : list ttm) (X f g h a b u : ttm) (HG : twf Γ) (HX : tty Γ X (codeTy kA))
+    (Hf : tty Γ f (FT kA kB X)) (Hg : tty Γ g (GT kA kB X f)) (Hh : tty Γ h (HT kA kB X f g))
+    (Ha : tty Γ a (Ele kA X)) (Hb : tty Γ b (Ele kA X)) (Hu : tty Γ u tUnit).
+
+  Lemma nt_Ele : Ele kA X = tUnit. Proof. destruct kA; [discriminate | reflexivity ..]. Qed.
+  Lemma nt_REFL : REFL kA = tTt. Proof. destruct kA; [discriminate | reflexivity ..]. Qed.
+  Lemma nt_EIdA : EIdA kA X a b = tUnit. Proof. destruct kA; [discriminate | reflexivity ..]. Qed.
+  Lemma nt_EIdTy Y c d : EIdTy kA Y c d = tSum tUnit tUnit. Proof. destruct kA; [discriminate | reflexivity ..]. Qed.
+
+  Lemma nt_code : teq Γ (tApp3 f a a (tInl tTt)) (tApp3 f a b (tInl u)) (codeTy kB).
+  Proof.
+    assert (Hab : teq Γ a b (Ele kA X)) by (rewrite nt_Ele; apply unit_eq; rewrite <- nt_Ele; assumption).
+    eapply eq_app3; [exact Hf | apply E_refl, Ha | | | unfold tinst3; apply codeTy_sub].
+    - replace (tinst (Ele kA (twk X)) a) with (Ele kA X); [exact Hab |]. unfold tinst. rewrite Ele_sub. f_equal. symmetry. apply tinst_twk.
+    - replace (tinst2 (EIdTy kA (twk (twk X)) (tV 1) (tV 0)) a a) with (tSum tUnit tUnit) by (rewrite nt_EIdTy; reflexivity).
+      eapply (C_inl _ _ _ _ _ 0); [apply unit_eq; [apply T_tt, HG | exact Hu] | apply T_unit, HG].
+  Qed.
+
+  Lemma nt_ty_u : tty Γ u (EIdA kA X a b). Proof. rewrite nt_EIdA. exact Hu. Qed.
+
+  Lemma nt_JE : teq Γ (tApp g a) (JE kA kB f g a b (tInl u)) (Ele kB (tApp3 f a a (tInl tTt))).
+  Proof.
+    pose proof (JE_inl kA kB Γ X f g a b u HG HX Hf Hg Ha Hb nt_ty_u) as H.
+    replace (tinst (tsubst (ups (sl [tInl u; b; a; g; f; X])) (JEL kA kB)) u) with (tApp g a) in H
+      by (unfold JEL; rewrite HnT; nrm).
+    apply E_sym. eapply E_conv; [exact H | apply E_sym, eq_Ele; [exact HG | exact nt_code]].
+  Qed.
+
+  Context (ca : ttm) (Hca : tty Γ ca (Elc kA X a)).
+
+  Lemma nt_JC : teq Γ (tApp2 h a ca) (JC kA kB f g a b (tInl u) ca h) (Elc kB (tApp3 f a a (tInl tTt)) (tApp g a)).
+  Proof.
+    pose proof (JC_inl kA kB Γ X f g a b ca h HG HX Hf Hg Ha Hb Hca Hh u nt_ty_u) as H.
+    replace (tinst (tsubst (ups (sl [h; ca; tInl u; b; a; g; f; X])) (JCL kA kB)) u) with (tApp2 h a ca) in H
+      by (unfold JCL; rewrite HnT; nrm).
+    apply E_sym. eapply E_conv; [exact H |]. apply E_sym, eq_Elc; [exact HG | exact nt_code | exact nt_JE].
+  Qed.
+End NonT.
