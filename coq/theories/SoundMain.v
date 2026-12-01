@@ -3,7 +3,7 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TLemmas Translation TransSubst SoundBase SoundCodes
-  Sound SoundPi SoundFall SoundMod SoundId.
+  Sound SoundPi SoundFall SoundMod SoundId SoundLet.
 
 (** Cases not yet proved. *)
 Lemma s_J G A B d a b e kA kB : Pisty G A kA -> Pisty (Jctx G A kA) B kB -> Ptyp (evar A kA :: G) d (reflinst kA B) kB ->
@@ -12,14 +12,6 @@ Lemma s_J G A B d a b e kA kB : Pisty G A kA -> Pisty (Jctx G A kA) B kB -> Ptyp
 Admitted.
 Lemma s_J_beta G A B d a kA kB : Pisty G A kA -> Pisty (Jctx G A kA) B kB -> Ptyp (evar A kA :: G) d (reflinst kA B) kB ->
   Ptyp G a A kA -> Ptmeq G (Syntax.tJ kA kB B d a a (trefl kA a)) (inst1 d a) (inst3 B a a (trefl kA a)) kB.
-Admitted.
-Lemma s_letbox G P A B a b k i : Pisty G A k -> Ptyp G a (tclosed P k A) (kpred P (lvl k)) ->
-  Pisty (evar (tclosed P k A) (kpred P (lvl k)) :: G) B (kpred P i) ->
-  Ptyp (evar A k :: G) b (boxinst P B) (kpred P i) -> Ptyp G (tletbox P B a b) (inst1 B a) (kpred P i).
-Admitted.
-Lemma s_closed_beta G P A B a b k i : Ptyp G a A k -> Pisty (evar (tclosed P k A) (kpred P (lvl k)) :: G) B (kpred P i) ->
-  Ptyp (evar A k :: G) b (boxinst P B) (kpred P i) ->
-  Ptmeq G (tletbox P B (tcbox P a) b) (inst1 b a) (inst1 B (tcbox P a)) (kpred P i).
 Admitted.
 Lemma s_cong_pi G A A' B B' kA kB : Ptmeq G A A' (Syntax.tsort kA) (usort kA) ->
   Ptmeq (evar A kA :: G) B B' (Syntax.tsort kB) (usort kB) ->

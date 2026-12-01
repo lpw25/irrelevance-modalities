@@ -365,3 +365,73 @@ Proof.
   { change (tSort TS) with (PredTy kP (Ev B)). apply vC_pred; [exact HwVB | exact CB]. }
   exact (func_ty _ _ _ _ _ _ GΣ Hl Hr Hq' CvB).
 Qed.
+
+Lemma s_letbox G P A B a b k i : Pisty G A k -> Ptyp G a (tclosed P k A) (kpred P (lvl k)) ->
+  Pisty (evar (tclosed P k A) (kpred P (lvl k)) :: G) B (kpred P i) ->
+  Ptyp (evar A k :: G) b (boxinst P B) (kpred P i) -> Ptyp G (tletbox P B a b) (inst1 B a) (kpred P i).
+Proof.
+  intros HA Ha HB Hb q Hq HW.
+  pose proof (HA q Hq HW) as VA. pose proof (Ha q Hq HW) as Ta.
+  pose proof (HB q Hq (Pwfq_ext _ _ _ _ HW (Vty_closed _ _ P k A HW VA))) as VB.
+  pose proof (Hb q Hq (Pwfq_ext _ _ _ _ HW VA)) as Tb.
+  split; [| split; [| split]].
+  - eapply Vty_inst1; [exact HW | apply Vty_closed; auto | exact VB | exact (proj1 (proj2 Ta)) | exact (proj1 (proj2 (proj2 Ta)))].
+  - destruct HW as (HwE & _). destruct P; cbn [E kpred]; unfold Ele; apply T_tt; exact HwE.
+  - intros Hq1. exact (s_letbox_C G P A B a b k i q Hq1 Hq HW VA Ta VB Tb).
+  - intros Hq2. destruct P.
+    + exact (s_letbox_V_c G A B a b k q Hq2 Hq HW VA Ta VB Tb).
+    + exact (s_letbox_V_e G A B a b k i q Hq2 Hq HW VA Ta VB Tb).
+Qed.
+
+(** ** The β-rule *)
+
+Lemma Ec_boxinst_c B : Ec (boxinst Pc B) = tsubst (scons tTt (scons tTt (fun n => tV (S (S n))))) (Ec B).
+Proof. unfold boxinst. rewrite Ec_subst. apply tsubst_ext. intros [|[|m]]; [reflexivity | reflexivity |]. apply s2_shift. Qed.
+
+Lemma Ec_inst1_box P B a : Ec (inst1 (boxinst P B) a) = Ec (inst1 B (tcbox P a)).
+Proof.
+  rewrite !Ec_inst1. destruct P; [rewrite Ec_boxinst_c | rewrite Ec_boxinst_e];
+    unfold tinst2; rewrite tsubst_tsubst; apply tsubst_ext; intros [|[|n]]; reflexivity.
+Qed.
+
+Lemma s_closed_beta G P A B a b k i : Ptyp G a A k -> Pisty (evar (tclosed P k A) (kpred P (lvl k)) :: G) B (kpred P i) ->
+  Ptyp (evar A k :: G) b (boxinst P B) (kpred P i) ->
+  Ptmeq G (tletbox P B (tcbox P a) b) (inst1 b a) (inst1 B (tcbox P a)) (kpred P i).
+Proof.
+  intros Ha HB Hb q Hq HW.
+  assert (HA : Pisty G A k) by (intros q' Hq' HW'; exact (proj1 (Ha q' Hq' HW'))).
+  pose proof (s_letbox G P A B (tcbox P a) b k i HA (s_cbox G P a A k Ha) HB Hb q Hq HW) as (VT & El & Cl & _).
+  pose proof (Ha q Hq HW) as (VA & Ea & Ca & _). pose proof VA as [EA CA].
+  pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1. pose proof (Hb q Hq HW1) as (_ & Eb & Cb & _).
+  pose proof HW as (HwE & HwC & _).
+  assert (Er : tty (ctxE G) (E (inst1 b a)) (Ele (kpred P i) (E (inst1 B (tcbox P a))))).
+  { pose proof (ty_inst1_E G A k b (boxinst P B) (kpred P i) a HwE EA Eb Ea) as H. destruct P; exact H. }
+  split; [exact VT | split; [split; [exact El | split; [exact Er |]] |]].
+  { destruct P; apply unit_eq; [exact El | exact Er | exact El | exact Er]. }
+  intros Hq1. specialize (HwC Hq1). specialize (Ca Hq1). specialize (Cb Hq1). specialize (Cl Hq1).
+  assert (HwC1 : twf (ctxC (evar A k :: G))) by (destruct HW1 as (_ & H & _); apply H; lia).
+  assert (Eca : tty (ctxC G) (Ec a) (Ele k (Ec A))) by (apply eC_ty; auto).
+  assert (Cr : tty (ctxC G) (C (inst1 b a)) (Elc (kpred P i) (Ec (inst1 B (tcbox P a))) (Ec (inst1 b a)))).
+  { rewrite <- Ec_inst1_box. eapply ty_inst1_C; eauto. }
+  split; [exact Cl | split; [exact Cr |]].
+  destruct P; cbn [kpred] in *.
+  - apply unit_eq; [exact Cl | exact Cr].
+  - cbn [C]. unfold lbC.
+    assert (EcA : tty (ctxC G) (Ec A) (codeTy k)) by (apply eC_code; auto).
+    assert (HY : tty (Ele k (Ec A) :: ctxC G) (Elc k (twk (Ec A)) (tV 0)) (tSort (TU (lvl k)))).
+    { apply ty_Elc; [apply twf_extE; auto | eapply ty_wkcode; [exact EcA | apply ty_Ele; auto] | apply ty_v0E; auto]. }
+    assert (HCa' : tty (ctxC G) (C a) (tinst (Elc k (twk (Ec A)) (tV 0)) (Ec a))) by (rewrite inst_Elc_wk; exact Ca).
+    assert (Hp : tty (ctxC G) (tPair (Ec a) (C a)) (tSig (Ele k (Ec A)) (Elc k (twk (Ec A)) (tV 0)))).
+    { eapply T_pair with (i := lvl k) (s := TU (lvl k)); [apply ty_Ele; auto | exact HY | exact Eca | exact HCa']. }
+    assert (Hf : tty (ctxC G) (tFst (tPair (Ec a) (C a))) (Ele k (Ec A))) by (eapply T_fst'; [exact Hp | reflexivity]).
+    assert (Hs : tty (ctxC G) (tSnd (tPair (Ec a) (C a))) (tinst (Elc k (twk (Ec A)) (tV 0)) (tFst (tPair (Ec a) (C a)))))
+      by (eapply T_snd'; [exact Hp | reflexivity]).
+    cbn [ctxC] in Cb.
+    pose proof (func_ty _ _ _ _ _ _ HwC (sbs2 _ _ _ _ _ HwC Eca HCa') (sbs2 _ _ _ _ _ HwC Hf Hs)
+      (seqs2 _ _ _ _ _ _ _ HwC (E_sym _ _ _ _ (E_fst _ _ _ _ _ _ _ (ty_Ele _ _ _ HwC EcA) HY Eca HCa'))
+         (E_sym _ _ _ _ (E_snd _ _ _ _ _ _ _ (ty_Ele _ _ _ HwC EcA) HY Eca HCa'))) Cb) as H.
+    apply E_sym. rewrite Elc_sub in H. unfold Elc in H |- *.
+    replace (tsubst (scons (C a) (scons (Ec a) tV)) (Ec (boxinst Pe B))) with (Ec (inst1 B (tcbox Pe a))) in H.
+    + rewrite C_inst1. exact H.
+    + rewrite <- Ec_inst1_box, Ec_inst1. reflexivity.
+Qed.
