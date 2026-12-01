@@ -1288,3 +1288,30 @@ Proof.
   - apply (ty_JE kA kB _ (tV 17)); [exact G2 | vt G2 .. | exact Hz2].
   - apply (ty_JC kA kB _ (tV 17)); [exact G2 | vt G2 .. | exact Hz2].
 Qed.
+
+Lemma ty_JVR kA kB : tty (tUnit :: DV kA kB) (JVR kA kB) (tsubst sinr (JVM kA kB)).
+Proof.
+  pose proof (wfDV kA kB) as H16.
+  assert (G1 : twf (tUnit :: DV kA kB)) by (eapply twf_cons; [exact H16 | apply T_unit, H16]).
+  assert (HA : tty (tUnit :: DV kA kB) (EIdA kA (tV 16) (tV 12) (tV 11)) (tSort (TU (lvl kA)))) by (apply ty_EIdA; [exact G1 | vt G1 ..]).
+  assert (Hz : tty (tUnit :: DV kA kB) (tInr (tV 0)) (EIdTy kA (tV 16) (tV 12) (tV 11))).
+  { rewrite EIdTy_A. eapply (T_inr _ _ _ _ (lvl kA)); [vt G1 | exact HA]. }
+  assert (HD : tty (tUnit :: DV kA kB) (Elv (kT (lvl kA)) (idC kA (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInr (tV 0)) (tV 7)) (tSort TS)).
+  { apply ty_idV; [exact G1 | vt G1 | vt G1 | vt G1 | vt G1 | vt G1 | exact Hz | vt G1]. }
+  assert (G2 : twf ((Elv (kT (lvl kA)) (idC kA (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInr (tV 0)) (tV 7)) :: tUnit :: DV kA kB)) by (eapply twf_cons; eauto).
+  assert (Hz2 : tty ((Elv (kT (lvl kA)) (idC kA (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInr (tV 0)) (tV 7)) :: tUnit :: DV kA kB) (tInr (tV 1)) (EIdTy kA (tV 17) (tV 13) (tV 12))).
+  { rewrite EIdTy_A. eapply (T_inr _ _ _ _ (lvl kA)); [vt G2 |]. apply ty_EIdA; [exact G2 | vt G2 ..]. }
+  replace (tsubst sinr (JVM kA kB)) with (tPi (Elv (kT (lvl kA)) (idC kA (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInr (tV 0)) (tV 7))
+     (Elv kB (tApp9 (tV 3) (tV 13) (tV 10) (tV 6) (tV 12) (tV 9) (tV 5) (tInr (tV 1)) (tV 8) (tV 0))
+             (JE kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInr (tV 1)))
+             (JC kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInr (tV 1)) (tV 10) (tV 7)))) by (unfold JVM; sj).
+  unfold JVR. eapply T_lam; [exact HD |]. eapply T_botE.
+  - apply (ty_Elv _ _ (tApp3 (tV 15) (tV 13) (tV 12) (tInr (tV 1)))).
+    + exact G2.
+    + apply (ty_fapp kA kB _ (tV 17)); [vt G2 | vt G2 | vt G2 | exact Hz2].
+    + apply (ty_Fapp _ kA kB (tV 17) (tV 16) (tV 15)); [vt G2 | vt G2 | vt G2 | vt G2 | vt G2 | vt G2 | vt G2 | exact Hz2 | vt G2 | vt G2].
+    + apply (ty_JE kA kB _ (tV 17)); [exact G2 | vt G2 .. | exact Hz2].
+    + apply (ty_JC kA kB _ (tV 17)); [exact G2 | vt G2 .. | exact Hz2].
+  - eapply T_conv; [vt G2 |]. sj.
+    apply (idC_inr _ kA (tV 17) (tV 13) (tV 12) (tV 10) (tV 9) (tV 8)); [exact G2 | vt G2 .. ].
+Qed.
