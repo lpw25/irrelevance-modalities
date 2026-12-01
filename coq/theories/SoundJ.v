@@ -1709,3 +1709,34 @@ Section InstV.
     unfold JV. pose proof (subst_ty _ _ _ _ _ HG sbs_DV (ty_JVgen kA kB)) as H. revert H. sj. auto.
   Qed.
 End InstV.
+
+(** ** Iterated β, via application to bound variables *)
+
+(** [lams n t] abstracts [n] variables, the innermost first. *)
+Fixpoint lams (n : nat) (t : ttm) : ttm := match n with 0 => t | S n => lams n (tLam t) end.
+(** [appv f n k] applies [f] to [tV (k+n-1), ..., tV k]. *)
+Fixpoint appv (f : ttm) (n k : nat) : ttm := match n with 0 => f | S n => tApp (appv f n (S k)) (tV k) end.
+
+Lemma appv_ren f n k r : tren r (appv f n k) = appv (tren r f) n k ->
+  True.
+Proof. auto. Qed.
+
+Lemma appv_wk f n k : twk (appv f n k) = appv (twk f) n (S k).
+Proof. revert k. induction n; intros k; cbn; [reflexivity |]. rewrite IHn. reflexivity. Qed.
+
+Lemma beta_vars Δ G t T : twf (Δ ++ G) -> tty (Δ ++ G) t T ->
+  teq (Δ ++ G) (appv (tren (plus (length Δ)) (lams (length Δ) t)) (length Δ) 0) t T.
+Proof.
+  revert t T. induction Δ as [|A Δ IH]; intros t T HG Ht; cbn [length lams appv app] in *.
+  - rewrite tren_as_tsubst. rewrite (tsubst_id_ext _ t) by (intros; reflexivity). apply E_refl, Ht.
+  - pose proof (twf_inv _ _ HG) as [HG' [s HA]].
+    assert (Hl : tty (Δ ++ G) (tLam t) (tPi A T)) by (eapply T_lam; eauto).
+    pose proof (IH _ _ HG' Hl) as H.
+    eapply E_trans; [| apply (eq_beta_wk _ _ _ _ s); eauto].
+    eapply C_app'; [| apply E_refl; eapply T_var'; [exact HG | reflexivity] |].
+    + replace (appv (tren (plus (S (length Δ))) (lams (length Δ) (tLam t))) (length Δ) 1)
+        with (twk (appv (tren (plus (length Δ)) (lams (length Δ) (tLam t))) (length Δ) 0)).
+      * change (twk (tPi A T)) with (tPi (twk A) (tren (upr S) T)). eapply E_wk'; [exact H | exact HA | reflexivity].
+      * rewrite appv_wk. f_equal. unfold twk. rewrite tren_tren. apply tren_ext. intros; reflexivity.
+    + apply sc_up_wk.
+Qed.
