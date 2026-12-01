@@ -179,12 +179,12 @@ For this paper, the plan is just a theorem and a discussion. Optionally, also co
   `○_e-η` needs unit-η and is proved pointwise.
 - **Deep embedding of IGTT's rules** (`Syntax.v`, `Typing.v`), and **the syntactic funext refutation** (`FunextDerivation.v`): an explicit derivation of `⊢ … : funext(f, g) → 𝟎`. Weakening is taken as primitive, and only the congruence rules used so far are included.
 - **Sort-directed model:** forced by Coq (no definitional η for `Type`-records with only `SProp` fields). The paper's model section has been updated to match.
-- **Stuck point: soundness of the deep embedding w.r.t. the model** ("every derivable judgement is interpreted"). This is the classic interpretation/coherence problem: conversion and the non-syntax-directed rules (`Eq-Contracted`, `Decode-Erased`, `Restrict-Discharge`, weakening) mean that interpreting *derivations* needs a proof that different derivations of the same judgement agree. Options, each a multi-week effort:
-  1. **Graph/partial interpretation (Streicher style) into the shallow model.** Define the interpretation of *raw syntax* as inductive graph relations, indexed by phase and sort. Prove them functional by induction on syntax (needs UIP/funext axioms for dependent-pair equalities), then show every derivable judgement is in the graph. The result stays in Coq and reuses the shallow model.
-  2. **Translation into a deep embedding of MLTT+SProp(+unit-η)**, as ghost-reflection does for GTT. Soundness is then "derivation ↦ target derivation" and avoids coherence, because target judgemental equality is syntactic. It needs the target's syntax and typing, ideally with Autosubst, and is large but well-trodden.
-  3. **Accept the shallow model plus the deep rules as the paper's evidence**, and state soundness on paper. This is common for POPL papers with a semantic model.
-
-  **Decision needed from Leo.**
+- **Soundness of the translation: done (2026-12-01).** Option 2 below was chosen. IGTT and MLTT + SProp + unit-η are both deep-embedded, and a three-layer syntactic translation (erased / contracted / validity) is proved sound by induction on IGTT derivations: every rule, including `J` for all sorts, `Eq-Contracted`, `Decode-Erased`, restriction and discharge. `Print Assumptions soundness` reports *Closed under the global context*. The corollary `relative_consistency` maps a closed proof of `𝟎` to a closed target proof of `⊥`. The target's typing rules (`TTyping.v`) are exactly what the model relies on. Earlier status claims made before the build was checked with timeout detection were unverified; all are now checked by a clean `make`.
+  - Options that were considered:
+    1. Graph/partial interpretation into the shallow model (needs a coherence proof).
+    2. **Translation into a deep embedding of MLTT+SProp(+unit-η)** (chosen): no coherence problem, since target judgemental equality is syntactic.
+    3. Shallow model plus the deep rules only.
+  - **Still open:** conservativity (via the translation of the relevant fragment), consistency of the target itself (assumed), cumulativity and the remaining congruence rules, inductive types.
 
 **What needs formalising**
 - (a) IGTT and target syntax and typing;

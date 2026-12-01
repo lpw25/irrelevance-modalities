@@ -1,7 +1,68 @@
-# Shallow model of IGTT in Coq/Rocq
+# IGTT in Coq/Rocq
 
-A shallow embedding of the model in the paper's model section
-(`paper.tex`). Every IGTT context, type and term is interpreted by Coq
+Two developments of the model in the paper's model section (`paper.tex`):
+
+1. **A syntactic translation with a soundness proof** (main result). IGTT
+   and the target theory MLTT + SProp + unit-η are both deep-embedded.
+   A three-layer translation maps IGTT syntax to target syntax, and
+   *every derivable IGTT judgement translates to derivable target
+   judgements* (`SoundMain.v`, theorem `soundness`). `Print Assumptions
+   soundness` reports *Closed under the global context*: no axioms and no
+   admitted lemmas. Relative consistency follows (`relative_consistency`).
+2. **A shallow model** that interprets IGTT directly by Coq data. It was
+   the prototype for the translation and checks the rules by
+   `reflexivity`.
+
+## The translation and its soundness
+
+The target (`TSyntax.v`, `TTyping.v`) is MLTT with Russell-style
+universes `U_i`, an impredicative universe `SProp` of definitionally
+proof-irrelevant propositions, Π, Σ with η, a unit type with η, binary
+sums, identity types with based `J`, `⊤`, `⊥` and the truncation `‖A‖`.
+`TTyping.v` is exactly what the model relies on. Weakening, single
+substitution and functionality are primitive target rules (they are
+admissible in standard presentations). The general substitution lemma
+is proved (`TFunc.v`).
+
+IGTT (`Syntax.v`, `Typing.v`) is the paper's rule set with sort
+annotations on binders and eliminators. Weakening is primitive, only
+the congruence rules used so far are included, and cumulativity is
+omitted.
+
+The translation (`Translation.v`) has three layers, matching the model:
+
+| Layer | Function | Context | Meaning |
+|---|---|---|---|
+| erased | `E` | `ctxE Γ` | visible under `¶_erase` |
+| contracted | `C` | `ctxC Γ` (two entries per variable) | visible under `¶_contract` |
+| validity | `V` | `ctxV Γ` (three entries per variable) | a strict proposition |
+
+A context of phase `q` provides the layers up to `q`. The soundness
+statement (`Sound.v`) quantifies over `q ≤ ph Γ`, so restrictions are
+just phase lowering. Each case of the induction is a separate lemma:
+
+| File | Cases |
+|---|---|
+| `SoundBase.v`, `SoundCodes.v` | Context translations, embedding of lower layers, codes and `El` |
+| `Sound.v` | Statement; contexts, decoding, structural rules (variables, conversion, weakening, restriction, discharge), equality rules, `Eq-Contracted`, `Prop-Irr`, `Ghost-Irr`, universes, `𝟏`, `𝟎`, `exfalso` |
+| `SoundPi.v` | Π: formation, λ, application, β, η, application congruence |
+| `SoundFall.v` | `∀`: formation, `Λ`, instantiation, β, η, `∀-Irr` |
+| `SoundMod.v` | Open modalities, closed-modality formation and `cbox`, extension types (`Ext-β/η/Irr`, `outS` congruence), `dummy` |
+| `SoundId.v` | Identity types, `refl`, `H_c`, `H_e`, `H-β` |
+| `SoundLet.v` | `letbox` and its β-rule |
+| `SoundCong.v`, `SoundCongPi.v` | Congruence for `Id` and Π codes |
+| `SoundJ.v` | `J` and `J-β` for every type sort and motive sort |
+| `SoundMain.v` | Assembly by mutual induction; relative consistency |
+
+`J` is translated through closed generic terms (`JEgen`, `JCgen`,
+`JVgen`), typed once in a generic context and instantiated by
+substitution.
+
+Build time is about three minutes (`make -j4`).
+
+## The shallow model
+
+Every IGTT context, type and term is interpreted by Coq
 data in three layers:
 
 - **erased (`e`)**: visible under `¶_erase`;
@@ -45,9 +106,10 @@ make
 | `Closed.v` | Closed modalities `●_c` (a proposition) and `●_e` (a ghost type): intro, elim, β |
 | `Codes.v` | Codes in the universes for every type former; each decodes to its semantic type by `reflexivity` |
 | `Hierarchy.v` | Codes `𝕋ᵢ : 𝕋ⱼ`, `𝔾ᵢ : 𝕋ⱼ` (`i < j`) and cumulativity, with explicit universe levels |
-| `Syntax.v` | Deep embedding: raw syntax of IGTT (de Bruijn), renaming, substitution, contexts with restrictions |
-| `Typing.v` | Deep embedding: IGTT's typing rules as a mutual inductive definition |
-| `FunextDerivation.v` | **IGTT refutes funext, syntactically**: an explicit typing derivation of `⊢ λF. … : funext(f, g) → 𝟎` |
+
+The deep embedding and translation files are listed in the previous
+section. `FunextDerivation.v` checks the paper's funext refutation as an
+explicit IGTT typing derivation.
 
 ## Unit-η
 
@@ -65,8 +127,13 @@ judgementally is `○_e-η`. It is proved pointwise using the propositional
 So the paper's target must include η for `𝟏`, which is standard, as in
 Agda and Lean.
 
+In the translation, the target has unit-η, so this caveat applies only
+to the shallow model.
+
 ## Not yet done
 
-- Soundness of the deep embedding with respect to the shallow model, i.e. "every derivable judgement is interpreted". See `PLAN.md` §5 for the obstacle and the options.
-- The deep embedding takes weakening as primitive and includes only the congruence rules used so far.
+- Consistency of the target itself is not mechanised, so consistency of
+  IGTT is relative to MLTT + SProp + unit-η.
+- Conservativity.
+- IGTT congruence rules beyond those used so far, and cumulativity.
 - Inductive types.

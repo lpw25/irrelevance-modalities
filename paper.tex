@@ -1418,8 +1418,39 @@ So no closed term inhabits function extensionality for $f$ and $g$.
 \subsection{Mechanisation}
 \label{sec:model-coq}
 
-The model is mechanised in Coq as a shallow embedding (directory
-\texttt{coq/} of the accompanying development).
+The model is mechanised in Coq (directory \texttt{coq/} of the
+accompanying development), in two forms.
+
+\paragraph{Translation and soundness.}
+Both IGTT, with sort annotations, and the target theory MLTT with
+$\SProp$ and unit-$\eta$ (Appendix~\ref{sec:target}) are deep-embedded
+with de Bruijn syntax. The model is a syntactic translation into three
+target layers: erased, contracted and validity. Each variable becomes
+one, two or three target variables, and a context of phase $q$ provides
+the layers up to $q$. We prove:
+\begin{theorem}[Soundness, mechanised]
+For every derivable IGTT judgement in a context of phase $p$, and every
+$q \le p$, the translated judgement is derivable in the target for the
+layers up to $q$.
+\end{theorem}
+The proof is by induction on derivations, one lemma per rule, and uses
+no axioms. Because target judgemental equality is syntactic, no
+coherence between different derivations of the same IGTT judgement is
+needed. Restriction is phase lowering, so \textsc{Eq-Contracted},
+\textsc{Decode-Erased} and discharge are proved like any other rule.
+The target's typing rules are exactly what the model relies on.
+Weakening, single substitution and functionality are primitive target
+rules; they are admissible in standard presentations. $\JJname$ is
+translated through closed generic terms, typed once and instantiated by
+substitution.
+\begin{corollary}[Relative consistency]
+If $\cempty \turn t : \tyempty$ in IGTT, then the validity layer of $t$
+is a closed target term of type $\bot$. So IGTT is consistent if
+MLTT with $\SProp$ and unit-$\eta$ is.
+\end{corollary}
+
+\paragraph{Shallow model.}
+The translation was prototyped as a shallow embedding.
 \begin{itemize}
 \item Contexts, types and terms of each sort are Coq records of their
   components, and substitution is composition.
@@ -1435,16 +1466,16 @@ The model is mechanised in Coq as a shallow embedding (directory
   \textsc{$\tyfallname$-Intro}, take their premises as Coq
   equations.
 \item Proposition~\ref{prop:funext-model} is proved there.
-\item Separately, IGTT's typing rules are deep-embedded, and
-  Theorem~\ref{thm:funext} is checked there as an explicit typing
-  derivation.
 \end{itemize}
 No axioms are used. Coq has no type in $\mathsf{Type}$ with definitional
-$\eta$ and a single element. So the trivial contracted data of
-identity types and of $\openm{\erase}$ is an ordinary unit type, and
-\textsc{$\openname$-$\eta$} at $\erase$ is proved only pointwise; the
-validity of $\JJname$ instead does case analysis on the unit. This is
-the one point where the mechanisation is weaker than the model.
+$\eta$ and a single element. So in the shallow model the trivial
+contracted data of identity types and of $\openm{\erase}$ is an ordinary
+unit type, and \textsc{$\openname$-$\eta$} at $\erase$ is proved only
+pointwise. The translation does not have this limitation, because the
+target has unit-$\eta$.
+
+Separately, Theorem~\ref{thm:funext} is checked as an explicit IGTT
+typing derivation in the deep embedding.
 
 \paragraph{Remaining checks.}
 \begin{itemize}
@@ -1453,9 +1484,9 @@ the one point where the mechanisation is weaker than the model.
   \textsc{Prop-Form}. Otherwise the levels must be shifted by one.
   The cumulativity rules need the code records to be cumulative, as
   Rocq's cumulative inductive types are.
-\item \emph{Sort annotations.} The interpretation is directed by
-  sorts, so binders and eliminators must carry their sorts, as
-  discussed in Section~\ref{sec:igtt}.
+\item \emph{Cumulativity and congruences.} The deep embedding omits
+  the cumulativity rules and includes only the congruence rules used so
+  far.
 \item \emph{Inductive types} (Section~\ref{sec:inductive}) will
   follow the same pattern. For example, vectors indexed by a ghost
   natural number have a list as their erased carrier, the index as
