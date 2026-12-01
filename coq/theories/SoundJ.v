@@ -1675,3 +1675,37 @@ Proof.
   - vt H16.
   - unfold JVM. sj.
 Qed.
+
+(** ** Instances of the validity layer *)
+
+Lemma REFL_sub kA s : tsubst s (REFL kA) = REFL kA. Proof. destruct kA; reflexivity. Qed.
+Lemma REFLV_sub kA s : tsubst s (REFLV kA) = REFLV kA. Proof. destruct kA; reflexivity. Qed.
+
+Section InstV.
+  Context (kA kB : kind) (Γ : list ttm) (X PA f g a b e ca cb ce h va vb ve F k : ttm) (HG : twf Γ)
+    (HX : tty Γ X (codeTy kA)) (HP : tty Γ PA (PredTy kA X)) (Hf : tty Γ f (FT kA kB X)) (Hg : tty Γ g (GT kA kB X f))
+    (Ha : tty Γ a (Ele kA X)) (Hb : tty Γ b (Ele kA X)) (He : tty Γ e (EIdTy kA X a b))
+    (Hca : tty Γ ca (Elc kA X a)) (Hcb : tty Γ cb (Elc kA X b)) (Hce : tty Γ ce tUnit) (Hh : tty Γ h (HT kA kB X f g))
+    (Hva : tty Γ va (Elv kA PA a ca)) (Hvb : tty Γ vb (Elv kA PA b cb))
+    (Hve : tty Γ ve (Elv (kT (lvl kA)) (idC kA X a b ca cb) e ce))
+    (HF : tty Γ F (FvT kA kB X PA f)) (Hk : tty Γ k (KT kA kB X PA g h F)).
+
+  Lemma sbs_DV : sbs (sl [k; F; ve; vb; va; h; ce; cb; ca; e; b; a; g; f; PA; X]) Γ (DV kA kB).
+  Proof.
+    unfold DV. repeat apply sbs_scons; try apply sbs_nil; try exact HG.
+    all: lazymatch goal with |- tty _ ?t _ =>
+      first [ constr_eq t X; sj; exact HX | constr_eq t PA; sj; exact HP | constr_eq t f; sj; exact Hf
+            | constr_eq t g; revert Hg; unfold GT; nrm; sj; auto | constr_eq t a; sj; exact Ha | constr_eq t b; sj; exact Hb
+            | constr_eq t e; sj; exact He | constr_eq t ca; sj; exact Hca | constr_eq t cb; sj; exact Hcb
+            | constr_eq t ce; sj; exact Hce | constr_eq t h; revert Hh; unfold HT; nrm; sj; auto
+            | constr_eq t va; sj; exact Hva | constr_eq t vb; sj; exact Hvb | constr_eq t ve; sj; exact Hve
+            | constr_eq t F; unfold FvT in *; nrm; unfold Translation.plus; cbn [Nat.add]; nrm; exact HF
+            | constr_eq t k; unfold KT, tApp9 in *; nrm; unfold Translation.plus; cbn [Nat.add]; nrm; rewrite ?REFL_sub, ?REFLV_sub; exact Hk ] end.
+  Qed.
+
+  Lemma ty_JV : tty Γ (JV kA kB X PA f g a b e ca cb ce h va vb ve F k)
+    (Elv kB (tApp9 F a ca va b cb vb e ce ve) (JE kA kB f g a b e) (JC kA kB f g a b e ca h)).
+  Proof.
+    unfold JV. pose proof (subst_ty _ _ _ _ _ HG sbs_DV (ty_JVgen kA kB)) as H. revert H. sj. auto.
+  Qed.
+End InstV.
