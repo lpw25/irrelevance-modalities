@@ -1503,7 +1503,8 @@ typing derivation in the deep embedding.
 Consider MLTT with cumulative Russell-style universes $\Uni{i} : \Uni{i+1}$, a sort
 $\SProp$ of definitionally proof-irrelevant propositions, $\Pi$
 (impredicative into $\SProp$), $\top$ and $\bot$ with $\bot$-elimination
-into every sort, and identity types with $\JJname$. Write it in IGTT's
+into every sort, the truncation $\truncated{A}$ into $\SProp$, and identity
+types with $\JJname$. Write it in IGTT's
 syntax, reading $\Uni{i}$ as $\typel{i}$ and $\SProp$ as the sort of
 $\prop$. Then every judgement derivable in it is derivable in IGTT.
 \end{theorem}
@@ -1513,7 +1514,8 @@ except proof irrelevance, which MLTT with $\SProp$ has without
 restriction. IGTT derives it: \textsc{Prop-Irr} gives it under
 $\PP{\contract}$, and \textsc{Eq-Contracted} removes the restriction.
 There is no code for $\SProp$ itself in a relevant universe, since
-$\prop$ is a ghost type in IGTT.
+$\prop$ is a ghost type in IGTT. The truncation $\truncated{A}$ is the closed modality
+$\closedm{\contract}{A}$.
 
 
 \subsection{IGTT refutes function extensionality}

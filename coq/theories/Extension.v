@@ -16,10 +16,15 @@
 
     Notation: [A : SProp] is written [mtyp Γ A (tsort kP) (usort kP)], and
     a type [A] of sort [k] is [misty Γ A k] with [k] either [kT i] or [kP].
-    As in [Typing.v], weakening is primitive, and the congruence rules
-    are those IGTT has ([Π]-codes, application and [Id]-codes). The
+    As in [Typing.v], weakening and substitution are primitive, and there
+    is a congruence rule for each term former (for [⊤], [⋆] and [⊥]
+    reflexivity suffices, and for proofs of propositions proof irrelevance). The
     fragment has no code for [SProp] itself, because IGTT's [ℙ] is a ghost
-    type. Universes are cumulative ([𝕋ᵢ] codes are [𝕋ᵢ₊₁] codes); since
+    type. The propositional truncation [‖A‖] is IGTT's closed modality
+    [●_c A], with [cbox] and [letbox] (into propositions) as its introduction
+    and elimination; its β-rule and the congruences of [cbox] and [letbox]
+    are instances of proof irrelevance. Substitution is a primitive rule,
+    as in IGTT. Universes are cumulative ([𝕋ᵢ] codes are [𝕋ᵢ₊₁] codes); since
     judgements record the sort, a term of a type of sort [𝕋ᵢ] is also
     one of sort [𝕋ᵢ₊₁]. *)
 
@@ -36,6 +41,8 @@ Inductive mwf : ctx -> Prop :=
 
 with misty : ctx -> tm -> kind -> Prop :=
 | m_decode G A k : msort k -> mtyp G A (tsort k) (usort k) -> misty G A k
+| m_isty_wk G A k B k' : misty G A k -> misty G B k' -> misty (evar B k' :: G) (wk A) k
+| m_isty_subst G A k B k' a : misty (evar A k :: G) B k' -> mtyp G a A k -> misty G (inst1 B a) k'
 
 with mtyp : ctx -> tm -> tm -> kind -> Prop :=
 | m_var G n A k : mwf G -> lookup G n A k -> mtyp G (tvar n) A k
@@ -62,12 +69,23 @@ with mtyp : ctx -> tm -> tm -> kind -> Prop :=
     misty G A kA -> misty (Jctx G A kA) B kB -> mtyp (evar A kA :: G) d (reflinst kA B) kB ->
     mtyp G a A kA -> mtyp G b A kA -> mtyp G e (tid kA A a b) (kT (lvl kA)) ->
     mtyp G (tJ kA kB A B d a b e) (inst3 B a b e) kB
+| m_subst G A k t B k' a : mtyp (evar A k :: G) t B k' -> mtyp G a A k -> mtyp G (inst1 t a) (inst1 B a) k'
+(* the propositional truncation [‖A‖], as IGTT's [●_c A] *)
+| m_sqform G A k : msort k -> mtyp G A (tsort k) (usort k) ->
+    mtyp G (tclosed Pc k A) (tsort (kpred Pc (lvl k))) (usort (kpred Pc (lvl k)))
+| m_sqI G a A k : mtyp G a A k -> mtyp G (tcbox Pc a) (tclosed Pc k A) (kpred Pc (lvl k))
+| m_sqE G A B a b k i : misty G A k ->
+    mtyp G a (tclosed Pc k A) (kpred Pc (lvl k)) ->
+    misty (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B (kpred Pc i) ->
+    mtyp (evar A k :: G) b (boxinst Pc B) (kpred Pc i) -> mtyp G (tletbox Pc B a b) (inst1 B a) (kpred Pc i)
 
 with mtyeq : ctx -> tm -> tm -> kind -> Prop :=
 | m_tyeq_decode G A B k : msort k -> mtmeq G A B (tsort k) (usort k) -> mtyeq G A B k
 | m_tyeq_refl G A k : misty G A k -> mtyeq G A A k
 | m_tyeq_sym G A B k : mtyeq G A B k -> mtyeq G B A k
 | m_tyeq_trans G A B C k : mtyeq G A B k -> mtyeq G B C k -> mtyeq G A C k
+| m_tyeq_wk G A B k C k' : mtyeq G A B k -> misty G C k' -> mtyeq (evar C k' :: G) (wk A) (wk B) k
+| m_tyeq_subst G A k B B' k' a : mtyeq (evar A k :: G) B B' k' -> mtyp G a A k -> mtyeq G (inst1 B a) (inst1 B' a) k'
 
 with mtmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | m_eq_refl G a A k : mtyp G a A k -> mtmeq G a a A k
@@ -94,7 +112,20 @@ with mtmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     mtmeq G (tapp kB f a) (tapp kB f' a') (inst1 B a) kB
 | m_cong_id G A A' a a' b b' k :
     mtmeq G A A' (tsort k) (usort k) -> mtmeq G a a' A k -> mtmeq G b b' A k ->
-    mtmeq G (tid k A a b) (tid k A' a' b') (tsort (kT (lvl k))) (usort (kT (lvl k))).
+    mtmeq G (tid k A a b) (tid k A' a' b') (tsort (kT (lvl k))) (usort (kT (lvl k)))
+| m_cong_lam G A A' b b' B kA kB : mtyeq G A A' kA -> mtmeq (evar A kA :: G) b b' B kB ->
+    mtmeq G (tlam kB A b) (tlam kB A' b') (tpi kA kB A B) (kpi kA kB)
+| m_cong_exfalso G B B' a a' k : mtyeq G B B' k -> mtmeq G a a' tempty kP ->
+    mtmeq G (texfalso k B a) (texfalso k B' a') B k
+| m_cong_refl G A a a' k : misty G A k -> mtmeq G a a' A k -> mtmeq G (trefl k a) (trefl k a') (tid k A a a) (kT (lvl k))
+| m_cong_J G A A' B B' d d' a a' b b' e e' kA kB :
+    mtyeq G A A' kA -> mtyeq (Jctx G A kA) B B' kB -> mtmeq (evar A kA :: G) d d' (reflinst kA B) kB ->
+    mtmeq G a a' A kA -> mtmeq G b b' A kA -> mtmeq G e e' (tid kA A a b) (kT (lvl kA)) ->
+    mtmeq G (tJ kA kB A B d a b e) (tJ kA kB A' B' d' a' b' e') (inst3 B a b e) kB
+| m_cong_sq G A A' k : mtmeq G A A' (tsort k) (usort k) ->
+    mtmeq G (tclosed Pc k A) (tclosed Pc k A') (tsort (kpred Pc (lvl k))) (usort (kpred Pc (lvl k)))
+| m_eq_subst G A k t u B k' a : mtmeq (evar A k :: G) t u B k' -> mtyp G a A k ->
+    mtmeq G (inst1 t a) (inst1 u a) (inst1 B a) k'.
 
 Scheme mwf_mut := Induction for mwf Sort Prop
   with misty_mut := Induction for misty Sort Prop

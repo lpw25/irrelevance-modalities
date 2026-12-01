@@ -121,8 +121,8 @@ make
 
 The deep embedding and translation files are listed in the previous
 section. `Extension.v` proves that IGTT extends MLTT + SProp. It defines
-MLTT + SProp (Π, Id and `J`, universes, `⊤`, `⊥`, SProp with proof
-irrelevance) on IGTT's syntax and shows that every derivable judgement is
+MLTT + SProp (Π, Id and `J`, cumulative universes, `⊤`, `⊥`, SProp with proof
+irrelevance, the truncation `‖A‖` as `●_c A`) on IGTT's syntax and shows that every derivable judgement is
 derivable in IGTT. Proof irrelevance comes from `Prop-Irr` and
 `Eq-Contracted`. `FunextDerivation.v` checks the paper's funext refutation as an
 explicit IGTT typing derivation.
