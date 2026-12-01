@@ -241,3 +241,127 @@ Proof.
     by (apply tsubst_ext; intros [|[|[|n]]]; reflexivity).
   eapply T_conv; [exact Hc | apply E_sym; eapply C_fst'; [exact HFE | reflexivity]].
 Qed.
+
+Lemma ty_eta1 Γ w A B i s : tty Γ w (tSig A B) -> tty Γ A (tSort (TU i)) -> tty (A :: Γ) B (tSort s) ->
+  tty Γ (tPair (tFst w) (tSnd w)) (tSig A B).
+Proof. intros Hw HA HB. eapply T_pair; [exact HA | exact HB | eapply T_fst; exact Hw | eapply T_snd; exact Hw]. Qed.
+
+(** The validity triple [Σ (a : |A|) (c : A_c a). A_v a c] and its η-expansion. *)
+Definition Sig3 k EA CA := tSig (Ele k EA) (tSig (Elc k (twk EA) (tV 0)) (Elv k (tren (plus 2) CA) (tV 1) (tV 0))).
+
+Lemma ty_Sig3_cod Γ k EA CA : twf Γ -> tty Γ EA (codeTy k) -> tty Γ CA (PredTy k EA) ->
+  tty (Ele k EA :: Γ) (tSig (Elc k (twk EA) (tV 0)) (Elv k (tren (plus 2) CA) (tV 1) (tV 0))) (tSort (TU (lvl k))).
+Proof.
+  intros HG HA HC. pose proof (twf_extE _ _ _ HG HA) as HG1. pose proof (twf_extC _ _ _ HG HA) as HG2.
+  eapply ty_lift; [apply (T_sigS _ _ _ (lvl k) (lvl k)); [| | lia] | lia].
+  - apply ty_Elc; [exact HG1 | eapply ty_wkcode; [exact HA | apply ty_Ele; auto] | apply ty_v0E; auto].
+  - apply (ty_Elv _ _ (tren (plus 2) EA)); [exact HG2 | | | |].
+    + rewrite <- (codeTy_ren (plus 2)). eapply ty_ren; [exact HG2 | unfold rok; cond0 | exact HA].
+    + rewrite <- PredTy_ren. eapply ty_ren; [exact HG2 | unfold rok; cond0 | exact HC].
+    + eapply T_var'; [exact HG2 | cbn; rn].
+    + eapply T_var'; [exact HG2 | cbn; rn].
+Qed.
+
+Lemma ty_eta3 Γ k EA CA w : twf Γ -> tty Γ EA (codeTy k) -> tty Γ CA (PredTy k EA) -> tty Γ w (Sig3 k EA CA) ->
+  tty Γ (tPair (tFst w) (tPair (tFst (tSnd w)) (tSnd (tSnd w)))) (Sig3 k EA CA).
+Proof.
+  intros HG HA HC Hw. unfold Sig3 in *.
+  eapply T_pair with (i := lvl k) (s := TU (lvl k)); [apply ty_Ele; auto | apply ty_Sig3_cod; auto | eapply T_fst; exact Hw |].
+  assert (Hs : tty Γ (tSnd w) (tSig (Elc k EA (tFst w)) (Elv k (twk CA) (twk (tFst w)) (tV 0)))).
+  { eapply T_snd'; [exact Hw | sn]. }
+  replace (tinst (tSig (Elc k (twk EA) (tV 0)) (Elv k (tren (plus 2) CA) (tV 1) (tV 0))) (tFst w))
+    with (tSig (Elc k EA (tFst w)) (Elv k (twk CA) (twk (tFst w)) (tV 0))) by sn.
+  assert (Hf : tty Γ (tFst w) (Ele k EA)) by (eapply T_fst'; [exact Hw | reflexivity]).
+  assert (HA' : tty Γ (Elc k EA (tFst w)) (tSort (TU (lvl k)))) by (apply ty_Elc; auto).
+  assert (HG1 : twf (Elc k EA (tFst w) :: Γ)) by (eapply twf_cons; eauto).
+  eapply ty_eta1; [exact Hs | exact HA' |].
+  apply (ty_Elv _ _ (twk EA)); [exact HG1 | eapply ty_wkcode; [exact HA | exact HA'] | | |].
+  - eapply T_wk'; [exact HC | exact HA' | unfold twk; rewrite PredTy_ren; reflexivity].
+  - eapply T_wk'; [exact Hf | exact HA' | unfold twk; rewrite Ele_ren; reflexivity].
+  - eapply T_var'; [exact HG1 | cbn; rn].
+Qed.
+
+Lemma s_letbox_V_c G A B a b k q : 2 <= q -> q <= ph G -> Pwfq q G -> Vty q G A k ->
+  Tbody q G a (tclosed Pc k A) kP -> Vty q (evar (tclosed Pc k A) kP :: G) B kP ->
+  Tbody q (evar A k :: G) b (boxinst Pc B) kP ->
+  tty (ctxV G) (V (tletbox Pc B a b)) (Elv kP (Cv (inst1 B a)) (Ev (tletbox Pc B a b)) (Cv (tletbox Pc B a b))).
+Proof.
+  intros Hq2 Hq HW VA Ta VB Tb.
+  pose proof (Vty_inst1 q G (tclosed Pc k A) B a kP kP HW (Vty_closed q G Pc k A HW VA) VB (proj1 (proj2 Ta))
+    (proj1 (proj2 (proj2 Ta)))) as VBa.
+  destruct VA as [EA CA]. destruct Ta as (_ & Ea & Ca & Va). destruct VB as [EB CB]. destruct Tb as (_ & _ & _ & Vb).
+  specialize (CA Hq2). specialize (Ca ltac:(lia)). specialize (Va Hq2). specialize (CB Hq2). specialize (Vb Hq2).
+  pose proof HW as (HwE & HwC & HwV & _). specialize (HwV Hq2). specialize (HwC ltac:(lia)).
+  pose proof (Pwfq_ext _ _ _ _ HW (conj EA (fun _ => CA))) as (_ & _ & HwV1 & _). specialize (HwV1 Hq2).
+  pose proof (Pwfq_ext _ _ _ _ HW (Vty_closed q G Pc k A HW (conj EA (fun _ => CA)))) as (_ & _ & HwVB & _). specialize (HwVB Hq2).
+  set (Γ := ctxV G) in *.
+  assert (EvA : tty Γ (Ev A) (codeTy k)) by (apply eV_code; auto).
+  assert (CvA : tty Γ (Cv A) (PredTy k (Ev A))) by (apply vC_pred; auto).
+  set (Σ := tSig (Ele k (Ev A)) (tSig (Elc k (twk (Ev A)) (tV 0)) (Elv k (tren (plus 2) (Cv A)) (tV 1) (tV 0)))).
+  assert (HΣ : tty Γ Σ (tSort (TU (lvl k)))) by (apply ty_closedSig; auto).
+  unfold Elv in Va at 1. rewrite Cv_closed_c in Va. unfold closedCc in Va. fold Σ in Va.
+  assert (HP : tty Γ (Cv (inst1 B a)) (tSort TS)) by (exact (vC_pred G (inst1 B a) kP HwV (proj2 VBa Hq2))).
+  change (V (tletbox Pc B a b)) with (lbVc (Cv B) (V a) (Cv a) (Ev a) (V b)). unfold lbVc. unfold Elv at 1.
+  rewrite Cv_inst1. unfold tinst3. rewrite Cv_inst1 in HP. unfold tinst3 in HP.
+  eapply T_sqE with (A := Σ) (i := lvl k); [exact HΣ | exact HP | | exact Va].
+  assert (GΣ : twf (Σ :: Γ)) by (eapply twf_cons; eauto).
+  assert (Hw : tty (Σ :: Γ) (tV 0) (tSig (Ele k (twk (Ev A))) (tSig (Elc k (twk (twk (Ev A))) (tV 0)) (Elv k (tren (plus 3) (Cv A)) (tV 1) (tV 0))))).
+  { eapply T_var'; [exact GΣ | cbn; unfold Σ; rn]. }
+  assert (He : tty (Σ :: Γ) (tFst (tV 0)) (Ele k (twk (Ev A)))) by (eapply T_fst'; [exact Hw | reflexivity]).
+  assert (Hsn : tty (Σ :: Γ) (tSnd (tV 0)) (tSig (Elc k (twk (Ev A)) (tFst (tV 0))) (Elv k (tren (plus 2) (Cv A)) (twk (tFst (tV 0))) (tV 0)))).
+  { eapply T_snd'; [exact Hw | sn]. }
+  assert (Hc : tty (Σ :: Γ) (tFst (tSnd (tV 0))) (Elc k (twk (Ev A)) (tFst (tV 0)))) by (eapply T_fst'; [exact Hsn | reflexivity]).
+  assert (Hv : tty (Σ :: Γ) (tSnd (tSnd (tV 0))) (Elv k (twk (Cv A)) (tFst (tV 0)) (tFst (tSnd (tV 0))))).
+  { eapply T_snd'; [exact Hsn | sn]. }
+  set (τ := sig3 (tFst (tV 0)) (tFst (tSnd (tV 0))) (tSnd (tSnd (tV 0))) 1).
+  assert (Hr1 : rok (plus 1) Γ (Σ :: Γ)) by (unfold rok; cond0).
+  assert (Hτ : sbs τ (Σ :: Γ) (ctxV (evar A k :: G))).
+  { cbn [ctxV]. apply sbs3; [exact GΣ | exact Hr1 | rewrite Ele_ren; exact He | |].
+    - replace (tsubst (scons (tFst (tV 0)) (fun n => tV (1 + n))) (Elc k (twk (Ev A)) (tV 0))) with (Elc k (twk (Ev A)) (tFst (tV 0))) by sn. exact Hc.
+    - replace (tsubst (scons (tFst (tSnd (tV 0))) (scons (tFst (tV 0)) (fun n => tV (1 + n)))) (Elv k (twk (twk (Cv A))) (tV 1) (tV 0)))
+        with (Elv k (twk (Cv A)) (tFst (tV 0)) (tFst (tSnd (tV 0)))) by sn. exact Hv. }
+  pose proof (subst_ty _ _ _ _ _ GΣ Hτ Vb) as Hsub. unfold Elv in Hsub at 1.
+  replace (tsubst (scons (tSnd (tSnd (tV 0))) (scons (tFst (tSnd (tV 0))) (scons (tFst (tV 0)) (fun n => tV (S n))))) (V b))
+    with (tsubst τ (V b)) by (apply tsubst_ext; intros [|[|[|n]]]; reflexivity).
+  eapply (T_conv _ _ _ _ TS); [exact Hsub |].
+  rewrite Cv_boxinst_c, tsubst_tsubst.
+  set (pr := tSqI (tPair (tFst (tV 0)) (tPair (tFst (tSnd (tV 0))) (tSnd (tSnd (tV 0)))))).
+  set (σl := sig3 tTt tTt pr 1).
+  set (σr := sig3 (twk (Ev a)) (twk (Cv a)) (twk (V a)) 1).
+  replace (tsubst (fun n => tsubst τ (scons (tSqI (tPair (tV 2) (tPair (tV 1) (tV 0)))) (scons tTt (scons tTt (fun n => tV (S (S (S n)))))) n)) (Cv B))
+    with (tsubst σl (Cv B)) by (apply tsubst_ext; intros [|[|[|n]]]; reflexivity).
+  replace (twk (tsubst (scons (V a) (scons (Cv a) (scons (Ev a) tV))) (Cv B))) with (tsubst σr (Cv B))
+    by (unfold twk; rewrite tren_tsubst; apply tsubst_ext; intros [|[|[|n]]]; reflexivity).
+  assert (HCcl : tty Γ (Cv (tclosed Pc k A)) (tSort TS)) by (exact (vC_pred G (tclosed Pc k A) kP HwV (closed_C_ty G Pc k A HwC EA CA))).
+  assert (Hpr : tty (Σ :: Γ) pr (tren (plus 1) (Cv (tclosed Pc k A)))).
+  { rewrite Cv_closed_c. unfold closedCc. fold Σ. cbn [tren]. eapply T_sqI with (i := lvl k).
+    - replace (tren (plus 1) Σ) with (Sig3 k (twk (Ev A)) (twk (Cv A))) by (unfold Σ, Sig3; rn).
+      apply ty_eta3; [exact GΣ | eapply ty_wkcode; [exact EvA | exact HΣ] |
+        eapply T_wk'; [exact CvA | exact HΣ | unfold twk; rewrite PredTy_ren; reflexivity] |].
+      eapply T_var'; [exact GΣ | cbn; unfold Σ, Sig3; rn].
+    - replace (tren (plus 1) Σ) with (twk Σ) by (unfold twk; apply tren_ext; reflexivity).
+      eapply T_wk'; [exact HΣ | exact HΣ | reflexivity]. }
+  assert (Hwk : forall t T, tty Γ t T -> tty (Σ :: Γ) (twk t) (twk T)) by (intros; eapply T_wk; eauto).
+  assert (Eva : tty Γ (Ev a) tUnit) by (change tUnit with (Ele kP (Ev (tclosed Pc k A))); apply eV_ty; auto).
+  assert (Cva : tty Γ (Cv a) tUnit) by (change tUnit with (Elc kP (Ev (tclosed Pc k A)) (Ev a)); apply vC_ty; auto).
+  assert (HDV : ctxV (evar (tclosed Pc k A) kP :: G) = Elv kP (twk (twk (Cv (tclosed Pc k A)))) (tV 1) (tV 0) ::
+                  Elc kP (twk (Ev (tclosed Pc k A))) (tV 0) :: Ele kP (Ev (tclosed Pc k A)) :: Γ) by reflexivity.
+  assert (Hl : sbs σl (Σ :: Γ) (ctxV (evar (tclosed Pc k A) kP :: G))).
+  { rewrite HDV. apply sbs3; [exact GΣ | exact Hr1 | unfold Ele; apply T_tt, GΣ | unfold Elc; apply T_tt, GΣ |].
+    unfold Elv. sn. rewrite <- !(tren_as_tsubst (fun n => 1 + n)). exact Hpr. }
+  assert (Hr : sbs σr (Σ :: Γ) (ctxV (evar (tclosed Pc k A) kP :: G))).
+  { rewrite HDV. apply sbs3; [exact GΣ | exact Hr1 | unfold Ele; apply (Hwk _ _ Eva) | unfold Elc; apply (Hwk _ _ Cva) |].
+    unfold Elv. sn. rewrite <- !(tren_as_tsubst (fun n => 1 + n)).
+    change (tty (Σ :: Γ) (twk (V a)) (twk (Cv (tclosed Pc k A)))).
+    apply Hwk. unfold Elv in Va. rewrite Cv_closed_c. unfold closedCc. fold Σ. exact Va. }
+  assert (Hq' : seqs σl σr (Σ :: Γ) (ctxV (evar (tclosed Pc k A) kP :: G))).
+  { rewrite HDV. apply seqs3; [exact GΣ | exact Hr1 | unfold Ele; apply unit_eq; [apply T_tt, GΣ | apply (Hwk _ _ Eva)] |
+      unfold Elc; apply unit_eq; [apply T_tt, GΣ | apply (Hwk _ _ Cva)] |].
+    unfold Elv. sn. rewrite <- !(tren_as_tsubst (fun n => 1 + n)). apply E_irr; [| exact Hpr |].
+    - eapply ty_ren'; [exact GΣ | exact Hr1 | exact HCcl | reflexivity].
+    - change (tty (Σ :: Γ) (twk (V a)) (twk (Cv (tclosed Pc k A)))).
+      apply Hwk. unfold Elv in Va. rewrite Cv_closed_c. unfold closedCc. fold Σ. exact Va. }
+  assert (CvB : tty (ctxV (evar (tclosed Pc k A) kP :: G)) (Cv B) (tSort TS)).
+  { change (tSort TS) with (PredTy kP (Ev B)). apply vC_pred; [exact HwVB | exact CB]. }
+  exact (func_ty _ _ _ _ _ _ GΣ Hl Hr Hq' CvB).
+Qed.
