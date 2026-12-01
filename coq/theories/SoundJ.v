@@ -1418,3 +1418,95 @@ Proof.
   apply (kP_branch kB _ (tV 17) (tV 16) (tV 15) (tV 14) (tV 7) (tV 3) (tV 2) (tV 13) (tV 12) (tV 10) (tV 9) (tV 8) (tV 6) (tV 5) (tV 1) (tV 0));
     [exact G2 | vt G2 ..].
 Qed.
+
+(** Extending a well-formed context by a binder whose type is typed by a
+    hypothesis. *)
+Tactic Notation "ext" constr(H) ident(G) := match goal with |- context [tty (?A :: ?Γ) _ _] =>
+  assert (G : twf (A :: Γ)) by (eapply twf_cons; [exact H | eassumption]) end.
+
+Lemma ty_JVL_G i kB : tty (EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB) (JVL (kG i) kB) (tsubst sinl (JVM (kG i) kB)).
+Proof.
+  destruct (wf_inl (kG i) kB) as [G1 HD]. rewrite JVM_inl. unfold JVL.
+  eapply T_lam; [exact HD |]. ext G1 G2.
+  assert (HAt : tty (Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7)
+                     :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB)
+                  (tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9)) (tSort (TU i))).
+  { eapply T_id; [apply (ty_Elc _ (kG i)); [exact G2 | vt G2 | apply T_tt, G2] | vt G2 | vt G2]. }
+  assert (Hu : tty (Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7)
+                     :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB) (tV 1) tUnit) by vt G2.
+  assert (Hpv : tty (Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7)
+                     :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB)
+                  (tV 0) (tSq (tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9)))).
+  { eapply T_conv; [vt G2 |]. sj. change (tSq (tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9))) with (okI (kG i) (tV 17) (tV 12) (tV 10) (tV 9) (tV 1)).
+    apply (idC_inl _ (kG i) (tV 17) (tV 13) (tV 12) (tV 10) (tV 9) (tV 8)); [exact G2 | vt G2 .. | exact Hu]. }
+  eapply T_sqE with (A := tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9)) (i := i); [exact HAt | | | exact Hpv].
+  { apply (ty_Elv _ _ (tApp3 (tV 15) (tV 13) (tV 12) (tInl (tV 1)))); [exact G2 | | | |].
+    - apply (ty_fapp (kG i) kB _ (tV 17)); [vt G2 | vt G2 | vt G2 | cbn; eapply (T_inl _ _ _ _ 0); [exact Hu | apply T_unit, G2]].
+    - apply (ty_Fapp _ (kG i) kB (tV 17) (tV 16) (tV 15)); [vt G2 .. | cbn; eapply (T_inl _ _ _ _ 0); [exact Hu | apply T_unit, G2] | vt G2 | vt G2].
+    - apply (ty_JE (kG i) kB _ (tV 17)); [exact G2 | vt G2 .. | cbn; eapply (T_inl _ _ _ _ 0); [exact Hu | apply T_unit, G2]].
+    - apply (ty_JC (kG i) kB _ (tV 17)); [exact G2 | vt G2 .. | cbn; eapply (T_inl _ _ _ _ 0); [exact Hu | apply T_unit, G2]]. }
+  (* the body of the truncation eliminator: J on the contracted path *)
+  ext G2 G3.
+  assert (Hr : forall Z, twf Z -> True) by auto.
+  eapply T_conv with (A := Elv kB (tApp9 (tV 4) (tV 14) (tV 11) (tV 7) (tV 13) (tV 10) (tV 6) (tInl (tV 2)) (tV 9) (tSqI (tV 0)))
+                         (JE (kG i) kB (tV 16) (tV 15) (tV 14) (tV 13) (tInl (tV 2)))
+                         (JC (kG i) kB (tV 16) (tV 15) (tV 14) (tV 13) (tInl (tV 2)) (tV 11) (tV 8))) (s := TS).
+  2: { sj. assert (Hu3 : tty (tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9) :: Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7)
+                     :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB) (tInl (tV 2)) (EIdTy (kG i) (tV 18) (tV 14) (tV 13))).
+       { cbn. eapply (T_inl _ _ _ _ 0); [vt G3 | apply T_unit, G3]. }
+       apply (eq_Elv _ _ (tApp3 (tV 16) (tV 14) (tV 13) (tInl (tV 2)))).
+       - apply (eq_Fapp _ (kG i) kB (tV 18) (tV 17) (tV 16)); [vt G3 | apply E_refl; vt G3 .. | apply E_refl, Hu3 | apply E_refl; vt G3 |].
+         apply E_irr; [apply ty_idV; [exact G3 | vt G3 .. | exact Hu3 | vt G3] | | vt G3].
+         eapply T_conv; [eapply T_sqI with (i := i); [vt G3 | eapply T_id; [apply (ty_Elc _ (kG i)); [exact G3 | vt G3 | apply T_tt, G3] | vt G3 | vt G3]] |].
+         apply E_sym. change (tSq (tId (Elc (kG i) (tV 18) tTt) (tV 11) (tV 10))) with (okI (kG i) (tV 18) (tV 13) (tV 11) (tV 10) (tV 2)).
+         apply (idC_inl _ (kG i) (tV 18) (tV 14) (tV 13) (tV 11) (tV 10) (tV 9)); [exact G3 | vt G3 ..].
+       - apply E_refl. apply (ty_JE (kG i) kB _ (tV 18)); [exact G3 | vt G3 .. | exact Hu3].
+       - apply E_refl. apply (ty_JC (kG i) kB _ (tV 18)); [exact G3 | vt G3 .. | exact Hu3]. }
+  assert (HAJ : tty (tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9) :: Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7)
+                     :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB) (Elc (kG i) (tV 18) tTt) (tSort (TU i))).
+  { apply (ty_Elc _ (kG i)); [exact G3 | vt G3 | apply T_tt, G3]. }
+  assert (Hca3 : tty (tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9) :: Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7)
+                     :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB) (tV 11) (Elc (kG i) (tV 18) tTt)) by vt G3.
+  eapply T_app' with (A := Elv (kG i) (tV 17) (tV 13) (tV 10))
+    (B := Elv kB (tApp9 (tV 5) (tV 15) (tV 12) (tV 8) (tV 14) (tV 11) (tV 0) (tInl (tV 3)) (tV 10) (tSqI (tV 1)))
+              (JE (kG i) kB (tV 17) (tV 16) (tV 15) (tV 14) (tInl (tV 3)))
+              (JC (kG i) kB (tV 17) (tV 16) (tV 15) (tV 14) (tInl (tV 3)) (tV 12) (tV 9))); [| vt G3 | sj].
+  eapply T_J' with (A := Elc (kG i) (tV 18) tTt) (a := tV 11) (b := tV 10) (s := TS) (i := i); [exact HAJ | exact Hca3 | | | vt G3 | sj].
+  - (* the motive *)
+    assert (G4 : twf (Elc (kG i) (tV 18) tTt :: tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9) :: Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB)) by (eapply twf_cons; [exact G3 | exact HAJ]).
+    assert (HId : tty (Elc (kG i) (tV 18) tTt :: tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9) :: Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7)
+                     :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB) (tId (twk (Elc (kG i) (tV 18) tTt)) (twk (tV 11)) (tV 0)) (tSort (TU i))).
+    { eapply T_id; [eapply T_wk'; [exact HAJ | exact HAJ | reflexivity] | eapply T_wk'; [exact Hca3 | exact HAJ | reflexivity] | vt G4]. }
+    assert (G5 : twf (tId (twk (Elc (kG i) (tV 18) tTt)) (twk (tV 11)) (tV 0) :: Elc (kG i) (tV 18) tTt :: tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9) :: Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB)) by (eapply twf_cons; [exact G4 | exact HId]).
+    assert (HDQ : tty (tId (twk (Elc (kG i) (tV 18) tTt)) (twk (tV 11)) (tV 0) :: Elc (kG i) (tV 18) tTt :: tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9) :: Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7)
+                     :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB) (Elv (kG i) (tV 19) (tV 15) (tV 1)) (tSort TS)).
+    { apply (ty_Elv _ _ (tV 20)); [exact G5 | vt G5 ..]. }
+    eapply T_piS; [exact HDQ |].
+    assert (G6 : twf (Elv (kG i) (tV 19) (tV 15) (tV 1) :: tId (twk (Elc (kG i) (tV 18) tTt)) (twk (tV 11)) (tV 0) :: Elc (kG i) (tV 18) tTt :: tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9) :: Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB)) by (eapply twf_cons; [exact G5 | exact HDQ]).
+    assert (Hu6 : tty (Elv (kG i) (tV 19) (tV 15) (tV 1) :: tId (twk (Elc (kG i) (tV 18) tTt)) (twk (tV 11)) (tV 0) :: Elc (kG i) (tV 18) tTt :: tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9) :: Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7)
+                     :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB) (tInl (tV 5)) (EIdTy (kG i) (tV 21) (tV 17) (tV 16))).
+    { cbn. eapply (T_inl _ _ _ _ 0); [vt G6 | apply T_unit, G6]. }
+    apply (ty_Elv _ _ (tApp3 (tV 19) (tV 17) (tV 16) (tInl (tV 5)))); [exact G6 | | | |].
+    + apply (ty_fapp (kG i) kB _ (tV 21)); [vt G6 | vt G6 | vt G6 | exact Hu6].
+    + apply (ty_Fapp _ (kG i) kB (tV 21) (tV 20) (tV 19)); [vt G6 .. | exact Hu6 | vt G6 |].
+      eapply T_conv; [eapply T_sqI with (i := i); [vt G6 | eapply T_id; [apply (ty_Elc _ (kG i)); [exact G6 | vt G6 | apply T_tt, G6] | vt G6 | vt G6]] |].
+      apply E_sym. change (tSq (tId (Elc (kG i) (tV 21) tTt) (tV 14) (tV 2))) with (okI (kG i) (tV 21) (tV 16) (tV 14) (tV 2) (tV 5)).
+      apply (idC_inl _ (kG i) (tV 21) (tV 17) (tV 16) (tV 14) (tV 2) (tV 12)); [exact G6 | vt G6 ..].
+    + apply (ty_JE (kG i) kB _ (tV 21)); [exact G6 | vt G6 .. | exact Hu6].
+    + apply (ty_JC (kG i) kB _ (tV 21)); [exact G6 | vt G6 .. | exact Hu6].
+  - (* the base case *)
+    sj. assert (HDd : tty (tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9) :: Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB) (Elv (kG i) (tV 17) (tV 13) (tV 11)) (tSort TS)) by (apply (ty_Elv _ _ (tV 18)); [exact G3 | vt G3 ..]).
+    eapply T_lam; [exact HDd |].
+    assert (G4 : twf (Elv (kG i) (tV 17) (tV 13) (tV 11) :: tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9) :: Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB)) by (eapply twf_cons; [exact G3 | exact HDd]).
+    assert (Hu4 : tty (Elv (kG i) (tV 17) (tV 13) (tV 11) :: tId (Elc (kG i) (tV 17) tTt) (tV 10) (tV 9) :: Elv (kT (lvl (kG i))) (idC (kG i) (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7) :: EIdA (kG i) (tV 15) (tV 11) (tV 10) :: DV (kG i) kB) (tV 3) tUnit) by vt G4.
+    eapply T_conv; [apply (ty_kapp (kG i) kB _ (tV 19) (tV 18) (tV 16) (tV 9) (tV 5)); vt G4 |].
+    apply (eq_Elv _ _ (tApp3 (tV 17) (tV 15) (tV 15) (tInl tTt))).
+    + apply (eq_Fapp _ (kG i) kB (tV 19) (tV 18) (tV 17)); [vt G4 | apply E_refl; vt G4 | apply E_refl; vt G4 | | | apply E_refl; vt G4 | apply E_refl; vt G4 | | | ].
+      * apply E_irr; [apply (ty_Elv _ _ (tV 19)); [exact G4 | vt G4 ..] | vt G4 | vt G4].
+      * apply unit_eq; vt G4.
+      * cbn. eapply (C_inl _ _ _ _ _ 0); [apply unit_eq; [apply T_tt, G4 | exact Hu4] | apply T_unit, G4].
+      * apply unit_eq; [apply T_tt, G4 | vt G4].
+      * apply E_refl. refine (ty_REFLV (kG i) _ (tV 19) (tV 15) (tV 12) G4 _ _ _); vt G4.
+    + eapply nt_JE with (X := tV 19) (h := tV 9); [reflexivity | exact G4 | vt G4 .. | exact Hu4].
+    + eapply nt_JC with (X := tV 19); [reflexivity | exact G4 | vt G4 .. | exact Hu4 | vt G4].
+Qed.
