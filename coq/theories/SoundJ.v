@@ -521,3 +521,151 @@ Proof.
   - sjx. exact Hd.
   - sjx. apply E_refl, ty_Elc; [exact HG | exact Hcode | eapply ty_JE; eauto].
 Qed.
+
+(** ** Iterated β *)
+
+Ltac sub_pw := rewrite ?tsubst_tsubst; apply tsubst_ext;
+  intros [|[|[|n]]]; cbn; try reflexivity; unfold twk; rewrite ?tsubst_tren; cbn;
+  rewrite ?tsubst_tren; cbn; rewrite ?tsubst_tren; cbn; rewrite ?tsubst_id; try reflexivity;
+  rewrite ?tsubst_tren, ?tren_tren; cbn; first [reflexivity | apply tsubst_id_ext; intros; reflexivity | symmetry; apply tsubst_id_ext; intros; reflexivity].
+
+Lemma sbs_one Γ A x : twf Γ -> tty Γ x A -> sbs (scons x tV) Γ (A :: Γ).
+Proof. intros HG Hx. apply sbs_scons; [exact HG | apply sbs_id, HG | rewrite tsubst_id; exact Hx]. Qed.
+
+Lemma eq_beta2 Γ A B t D x y s1 s2 :
+  twf Γ -> tty Γ A (tSort s1) -> tty (A :: Γ) B (tSort s2) -> tty (B :: A :: Γ) t D ->
+  tty Γ x A -> tty Γ y (tinst B x) ->
+  teq Γ (tApp2 (tLam (tLam t)) x y) (tinst2 t x y) (tinst2 D x y).
+Proof.
+  intros HG HA HB Ht Hx Hy.
+  pose proof (sbs_one _ _ _ HG Hx) as S1.
+  pose proof (subst_ty _ _ _ _ _ HG S1 HB) as HB1. cbn in HB1.
+  assert (G1 : twf (tsubst (scons x tV) B :: Γ)) by (eapply twf_cons; eauto).
+  pose proof (subst_ty _ _ _ _ _ G1 (sbs_up _ _ _ _ _ HG S1 HB1) Ht) as Ht1.
+  assert (HG1 : twf (A :: Γ)) by (eapply twf_cons; eauto).
+  assert (E1 : teq Γ (tApp (tLam (tLam t)) x) (tLam (tsubst (ups (scons x tV)) t)) (tPi (tsubst (scons x tV) B) (tsubst (ups (scons x tV)) D))).
+  { change (tLam (tsubst (ups (scons x tV)) t)) with (tinst (tLam t) x).
+    change (tPi (tsubst (scons x tV) B) (tsubst (ups (scons x tV)) D)) with (tinst (tPi B D) x).
+    eapply E_beta; [exact HA | eapply T_lam; [exact HB | exact Ht] | exact Hx]. }
+  unfold tApp2. eapply E_trans; [eapply C_app'; [exact E1 | apply E_refl, Hy | reflexivity] |].
+  replace (tinst2 t x y) with (tinst (tsubst (ups (scons x tV)) t) y) by (unfold tinst, tinst2; sub_pw).
+  replace (tinst2 D x y) with (tinst (tsubst (ups (scons x tV)) D) y) by (unfold tinst, tinst2; sub_pw).
+  eapply E_beta; [exact HB1 | exact Ht1 | exact Hy].
+Qed.
+
+Lemma eq_beta3 Γ A B C' t D x y z s1 s2 s3 :
+  twf Γ -> tty Γ A (tSort s1) -> tty (A :: Γ) B (tSort s2) -> tty (B :: A :: Γ) C' (tSort s3) -> tty (C' :: B :: A :: Γ) t D ->
+  tty Γ x A -> tty Γ y (tinst B x) -> tty Γ z (tinst2 C' x y) ->
+  teq Γ (tApp3 (tLam (tLam (tLam t))) x y z) (tinst3 t x y z) (tinst3 D x y z).
+Proof.
+  intros HG HA HB HC Ht Hx Hy Hz.
+  pose proof (sbs_one _ _ _ HG Hx) as S1.
+  pose proof (subst_ty _ _ _ _ _ HG S1 HB) as HB1. cbn in HB1.
+  assert (G1 : twf (tsubst (scons x tV) B :: Γ)) by (eapply twf_cons; eauto).
+  pose proof (sbs_up _ _ _ _ _ HG S1 HB1) as S2.
+  pose proof (subst_ty _ _ _ _ _ G1 S2 HC) as HC1.
+  assert (G2 : twf (tsubst (ups (scons x tV)) C' :: tsubst (scons x tV) B :: Γ)) by (eapply twf_cons; eauto).
+  pose proof (subst_ty _ _ _ _ _ G2 (sbs_up _ _ _ _ _ G1 S2 HC1) Ht) as Ht1.
+  assert (HG1 : twf (A :: Γ)) by (eapply twf_cons; eauto).
+  assert (HG2 : twf (B :: A :: Γ)) by (eapply twf_cons; eauto).
+  assert (E1 : teq Γ (tApp (tLam (tLam (tLam t))) x) (tLam (tLam (tsubst (ups (ups (scons x tV))) t)))
+                 (tPi (tsubst (scons x tV) B) (tPi (tsubst (ups (scons x tV)) C') (tsubst (ups (ups (scons x tV))) D)))).
+  { change (tLam (tLam (tsubst (ups (ups (scons x tV))) t))) with (tinst (tLam (tLam t)) x).
+    change (tPi (tsubst (scons x tV) B) (tPi (tsubst (ups (scons x tV)) C') (tsubst (ups (ups (scons x tV))) D)))
+      with (tinst (tPi B (tPi C' D)) x).
+    eapply E_beta; [exact HA | eapply T_lam; [exact HB | eapply T_lam; [exact HC | exact Ht]] | exact Hx]. }
+  unfold tApp3. eapply E_trans; [eapply C_app'; [| apply E_refl | reflexivity] |].
+  - unfold tApp2. eapply C_app'; [exact E1 | apply E_refl, Hy | reflexivity].
+  - replace (tinst (tsubst (ups (scons x tV)) C') y) with (tinst2 C' x y) by (unfold tinst, tinst2; sub_pw). exact Hz.
+  - pose proof (eq_beta2 _ _ _ _ _ y z _ _ HG HB1 HC1 Ht1 Hy) as H.
+    unfold tApp2 in H.
+    replace (tinst3 t x y z) with (tinst2 (tsubst (ups (ups (scons x tV))) t) y z) by (unfold tinst3, tinst2; sub_pw).
+    replace (tinst3 D x y z) with (tinst2 (tsubst (ups (ups (scons x tV))) D) y z) by (unfold tinst3, tinst2; sub_pw).
+    apply H. replace (tinst (tsubst (ups (scons x tV)) C') y) with (tinst2 C' x y) by (unfold tinst, tinst2; sub_pw). exact Hz.
+Qed.
+
+Lemma eq_beta3_ren r Γ Δ X1 X2 X3 t T x y z s1 s2 s3 : twf Δ -> rok r Γ Δ ->
+  tty Γ X1 (tSort s1) -> tty (X1 :: Γ) X2 (tSort s2) -> tty (X2 :: X1 :: Γ) X3 (tSort s3) -> tty (X3 :: X2 :: X1 :: Γ) t T ->
+  tty Δ x (tren r X1) -> tty Δ y (tinst (tren (upr r) X2) x) -> tty Δ z (tinst2 (tren (upr (upr r)) X3) x y) ->
+  teq Δ (tApp3 (tren r (tLam (tLam (tLam t)))) x y z) (tinst3 (tren (upr (upr (upr r))) t) x y z)
+        (tinst3 (tren (upr (upr (upr r))) T) x y z).
+Proof.
+  intros HD Hr H1 H2 H3 Ht Hx Hy Hz.
+  assert (R1 := rok_up _ _ _ X1 Hr). assert (R2 := rok_up _ _ _ X2 R1). assert (R3 := rok_up _ _ _ X3 R2).
+  assert (K1 : tty Δ (tren r X1) (tSort s1)) by (eapply ty_ren'; [exact HD | exact Hr | exact H1 | reflexivity]).
+  assert (D1 : twf (tren r X1 :: Δ)) by (eapply twf_cons; eauto).
+  assert (K2 : tty (tren r X1 :: Δ) (tren (upr r) X2) (tSort s2)) by (eapply ty_ren'; [exact D1 | exact R1 | exact H2 | reflexivity]).
+  assert (D2 : twf (tren (upr r) X2 :: tren r X1 :: Δ)) by (eapply twf_cons; eauto).
+  assert (K3 : tty (tren (upr r) X2 :: tren r X1 :: Δ) (tren (upr (upr r)) X3) (tSort s3))
+    by (eapply ty_ren'; [exact D2 | exact R2 | exact H3 | reflexivity]).
+  assert (D3 : twf (tren (upr (upr r)) X3 :: tren (upr r) X2 :: tren r X1 :: Δ)) by (eapply twf_cons; eauto).
+  cbn [tren]. eapply eq_beta3; [exact HD | exact K1 | exact K2 | exact K3 | | exact Hx | exact Hy | exact Hz].
+  eapply ty_ren'; [exact D3 | exact R3 | exact Ht | reflexivity].
+Qed.
+
+Lemma FT_ren kA kB X r : tren r (FT kA kB X) = FT kA kB (tren r X).
+Proof. unfold FT. cbn [tren]. rewrite !Ele_ren, EIdTy_ren, codeTy_ren. cbn [tren]. rewrite !sh_wk. reflexivity. Qed.
+Lemma GT_ren kA kB X f r : tren r (GT kA kB X f) = GT kA kB (tren r X) (tren r f).
+Proof. unfold GT. cbn [tren]. rewrite !Ele_ren, ifT_ren. unfold tApp3, tApp2. cbn [tren]. rewrite !sh_wk. reflexivity. Qed.
+Lemma HT_ren kA kB X f g r : tren r (HT kA kB X f g) = HT kA kB (tren r X) (tren r f) (tren r g).
+Proof.
+  unfold HT. cbn [tren]. rewrite !Ele_ren, !Elc_ren, ifT_ren. unfold tApp3, tApp2. cbn [tren].
+  rewrite !sh_wk. reflexivity.
+Qed.
+
+(** ** The erased layer of [J] at an instance *)
+
+Definition IdCtx kA EA := EIdTy kA (twk (twk EA)) (tV 1) (tV 0) :: Ele kA (twk EA) :: Ele kA EA :: nil.
+Definition reflsub kA : nat -> ttm := scons (tInl (REFL kA)) (scons (tV 0) (scons (tV 0) (fun n => tV (S n)))).
+
+Section JInstE.
+  Context (Γ : list ttm) (kA kB : kind) (EA EB Ed : ttm) (HG : twf Γ) (HA : tty Γ EA (codeTy kA))
+    (HB : tty (Ele (kT (lvl kA)) (idE kA (twk (twk EA)) (tV 1) (tV 0)) :: Ele kA (twk EA) :: Ele kA EA :: Γ) EB (codeTy kB))
+    (Hd : tty (Ele kA EA :: Γ) Ed (Ele kB (tsubst (reflsub kA) EB))).
+
+  Let G1 := Ele kA EA :: Γ.
+  Let G2 := Ele kA (twk EA) :: G1.
+  Lemma ji_G1 : twf G1. Proof. apply twf_extE; auto. Qed.
+  Lemma ji_A1 : tty G1 (twk EA) (codeTy kA). Proof. eapply ty_wkcode; [exact HA | apply ty_Ele; auto]. Qed.
+  Lemma ji_G2 : twf G2. Proof. apply twf_extE; [exact ji_G1 | exact ji_A1]. Qed.
+  Lemma ji_A2 : tty G2 (twk (twk EA)) (codeTy kA). Proof. eapply ty_wkcode; [exact ji_A1 | apply ty_Ele; [exact ji_G1 | exact ji_A1]]. Qed.
+  Lemma ji_x : tty G2 (tV 1) (Ele kA (twk (twk EA))). Proof. eapply T_var'; [exact ji_G2 | sj]. Qed.
+  Lemma ji_y : tty G2 (tV 0) (Ele kA (twk (twk EA))). Proof. eapply T_var'; [exact ji_G2 | sj]. Qed.
+  Lemma ji_Id : tty G2 (EIdTy kA (twk (twk EA)) (tV 1) (tV 0)) (tSort (TU (lvl kA))).
+  Proof. apply ty_EIdTy; [exact ji_G2 | exact ji_A2 | exact ji_x | exact ji_y]. Qed.
+  Lemma ji_G3 : twf (EIdTy kA (twk (twk EA)) (tV 1) (tV 0) :: G2). Proof. eapply twf_cons; [exact ji_G2 | exact ji_Id]. Qed.
+
+  Lemma ji_B : tty (EIdTy kA (twk (twk EA)) (tV 1) (tV 0) :: G2) EB (codeTy kB).
+  Proof.
+    eapply ctx_conv1; [exact ji_G3 | exact ji_Id | | exact HB].
+    apply E_sym, eq_Ele_idE; [exact ji_G2 | exact ji_A2 | exact ji_x | exact ji_y].
+  Qed.
+
+  Lemma ji_f : tty Γ (tLam (tLam (tLam EB))) (FT kA kB EA).
+  Proof.
+    unfold FT. eapply T_lam; [apply ty_Ele; auto |]. eapply T_lam; [apply ty_Ele; [exact ji_G1 | exact ji_A1] |].
+    eapply T_lam; [exact ji_Id | exact ji_B].
+  Qed.
+
+  (** β for the motive, after a renaming. *)
+  Lemma ji_beta r Δ x y z : twf Δ -> rok r Γ Δ -> tty Δ x (Ele kA (tren r EA)) -> tty Δ y (Ele kA (tren r EA)) ->
+    tty Δ z (EIdTy kA (tren r EA) x y) ->
+    teq Δ (tApp3 (tren r (tLam (tLam (tLam EB)))) x y z) (tinst3 (tren (upr (upr (upr r))) EB) x y z) (codeTy kB).
+  Proof.
+    intros HD Hr Hx Hy Hz. rewrite <- (codeTy_ren (upr (upr (upr r)))), <- (codeTy_sub (scons z (scons y (scons x tV)))).
+    eapply eq_beta3_ren; [exact HD | exact Hr | apply ty_Ele; auto | apply ty_Ele; [exact ji_G1 | exact ji_A1] | exact ji_Id | exact ji_B | | |].
+    - rewrite Ele_ren. exact Hx.
+    - unfold tinst. rewrite Ele_ren, Ele_sub. unfold twk. rewrite sh_wk. sj. exact Hy.
+    - unfold tinst2. rewrite EIdTy_ren, EIdTy_sub. unfold twk. rewrite !sh_wk. sj. exact Hz.
+  Qed.
+
+  Lemma ji_g : tty Γ (tLam Ed) (GT kA kB EA (tLam (tLam (tLam EB)))).
+  Proof.
+    unfold GT. eapply T_lam; [apply ty_Ele; auto |]. eapply T_conv; [exact Hd |].
+    apply eq_Ele; [exact ji_G1 |]. apply E_sym.
+    replace (tsubst (reflsub kA) EB) with (tinst3 (tren (upr (upr (upr S))) EB) (tV 0) (tV 0) (tInl (REFL kA))).
+    - apply ji_beta; [exact ji_G1 | apply rok_wk | eapply T_var'; [exact ji_G1 | sj] | eapply T_var'; [exact ji_G1 | sj] |].
+      apply ty_refl_E; [exact ji_G1 | eapply ty_wkcode; [exact HA | apply ty_Ele; auto] | eapply T_var'; [exact ji_G1 | sj]].
+    - unfold tinst3, reflsub. rewrite tsubst_tren. apply tsubst_ext. intros [|[|[|n]]]; reflexivity.
+  Qed.
+End JInstE.
