@@ -1779,3 +1779,94 @@ Proof.
       * rewrite appv_wk. f_equal. unfold twk. rewrite tren_tren. apply tren_ext. intros; reflexivity.
     + apply sc_up_wk.
 Qed.
+
+(** ** Abstractions over telescopes *)
+
+Fixpoint pis (Δ : list ttm) (T : ttm) : ttm := match Δ with [] => T | A :: Δ => pis Δ (tPi A T) end.
+
+Lemma lams_ty Δ G t T : twf (Δ ++ G) -> tty (Δ ++ G) t T -> tty G (lams (length Δ) t) (pis Δ T).
+Proof.
+  revert t T. induction Δ as [|A Δ IH]; intros t T HG Ht; cbn [length lams pis app] in *; [exact Ht |].
+  pose proof (twf_inv _ _ HG) as [HG' [s HA]]. apply IH; [exact HG' | eapply T_lam; eauto].
+Qed.
+
+Lemma Ev_tvar n : Ev (tvar n) = tV (eve n). Proof. reflexivity. Qed.
+Lemma Cv_tvar n : Cv (tvar n) = tV (evc (n + n)). Proof. reflexivity. Qed.
+
+(** Domain equalities in telescopes: [A] and [A'] agree up to composing renamings. *)
+Ltac domeq := lazymatch goal with |- teq _ ?A ?A' _ =>
+  replace A' with A by (rewrite ?Ev_wk, ?Cv_wk; unfold twk; rewrite ?Ele_ren, ?Elc_ren, ?Elv_ren, ?tren_tren; reflexivity);
+  apply E_refl; assumption end.
+
+Lemma J_V_F G A B kA kB : twf (ctxE G) -> twf (ctxV (Jctx G A kA)) -> tty (ctxE G) (E A) (codeTy kA) ->
+  tty (ctxE (Jctx G A kA)) (E B) (codeTy kB) -> tty (ctxV (Jctx G A kA)) (Cv B) (PredTy kB (Ev B)) ->
+  tty (ctxV G) (lams 9 (Cv B)) (FvT kA kB (Ev A) (Cv A) (tren eve (tLam (tLam (tLam (E B)))))).
+Proof.
+  intros HGE HJ HA HB HCv. pose proof (eV_code (Jctx G A kA) B kB HJ HB) as HEvB.
+  pose proof HB as HB'. rewrite ctxE_Jctx in HB'. unfold Jctx in HJ, HCv, HEvB. cbn [ctxV] in HEvB. cbn [ctxV] in HJ, HCv.
+  lazymatch type of HJ with twf (?e0 :: ?e1 :: ?e2 :: ?e3 :: ?e4 :: ?e5 :: ?e6 :: ?e7 :: ?e8 :: ctxV G) =>
+    pose proof (lams_ty [e0; e1; e2; e3; e4; e5; e6; e7; e8] (ctxV G) (Cv B) _ HJ HCv) as HL end.
+  pose proof (twf_inv _ _ HJ) as [J1 [s0 T0]]. pose proof (twf_inv _ _ J1) as [J2 [s1 T1]].
+  pose proof (twf_inv _ _ J2) as [J3 [s2 T2]]. pose proof (twf_inv _ _ J3) as [J4 [s3 T3]].
+  pose proof (twf_inv _ _ J4) as [J5 [s4 T4]]. pose proof (twf_inv _ _ J5) as [J6 [s5 T5]].
+  pose proof (twf_inv _ _ J6) as [J7 [s6 T6]]. pose proof (twf_inv _ _ J7) as [J8 [s7 T7]].
+  pose proof (twf_inv _ _ J8) as [J9 [s8 T8]].
+  cbn [length pis] in HL. eapply T_conv; [exact HL |]. unfold FvT.
+  eapply C_pi; [exact T8 | domeq |].
+  eapply C_pi; [exact T7 | domeq |].
+  eapply C_pi; [exact T6 | domeq |].
+  eapply C_pi; [exact T5 | domeq |].
+  eapply C_pi; [exact T4 | domeq |].
+  eapply C_pi; [exact T3 | domeq |].
+  assert (X6 : tty (ctxV (evar (wk A) kA :: evar A kA :: G)) (tren (plus 6) (Ev A)) (codeTy kA)).
+  { rewrite <- (codeTy_ren (plus 6)). eapply ty_ren; [exact J3 | | apply eV_code; [exact J9 | exact HA]]. cbn [ctxV]. rokp. }
+  cbn [ctxV] in X6.
+  assert (Hev : Ev (tid kA (wk (wk A)) (tvar 1) (tvar 0)) = idE kA (tren (plus 6) (Ev A)) (tV 5) (tV 2)).
+  { rewrite Ev_id, !Ev_wk. cbn [Ev E tren]. f_equal. unfold twk. rewrite !tren_tren. reflexivity. }
+  assert (Hx5 : tty (Elv kA (twk (twk (Cv (wk A)))) (tV 1) (tV 0) :: Elc kA (twk (Ev (wk A))) (tV 0) :: Ele kA (Ev (wk A)) :: Elv kA (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: ctxV G) (tV 5) (Ele kA (tren (plus 6) (Ev A)))) by (eapply T_var'; [exact J3 | sjy]).
+  assert (Hx2 : tty (Elv kA (twk (twk (Cv (wk A)))) (tV 1) (tV 0) :: Elc kA (twk (Ev (wk A))) (tV 0) :: Ele kA (Ev (wk A)) :: Elv kA (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: ctxV G) (tV 2) (Ele kA (tren (plus 6) (Ev A)))) by (eapply T_var'; [exact J3 | rewrite ?Ev_wk; sjy]).
+  assert (HIdE : teq (Elv kA (twk (twk (Cv (wk A)))) (tV 1) (tV 0) :: Elc kA (twk (Ev (wk A))) (tV 0) :: Ele kA (Ev (wk A)) :: Elv kA (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: ctxV G) (Ele (kT (lvl kA)) (Ev (tid kA (wk (wk A)) (tvar 1) (tvar 0)))) (EIdTy kA (tren (plus 6) (Ev A)) (tV 5) (tV 2))
+            (tSort (TU (lvl kA)))) by (rewrite Hev; apply eq_Ele_idE; auto).
+  assert (HD2 : tty (Elv kA (twk (twk (Cv (wk A)))) (tV 1) (tV 0) :: Elc kA (twk (Ev (wk A))) (tV 0) :: Ele kA (Ev (wk A)) :: Elv kA (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: ctxV G) (Ele (kT (lvl kA)) (Ev (tid kA (wk (wk A)) (tvar 1) (tvar 0)))) (tSort (TU (lvl kA))))
+    by (rewrite Hev; apply (ty_Ele _ (kT (lvl kA))); [exact J3 | apply ty_idE; auto]).
+  eapply (C_pi _ _ _ _ _ (TU (lvl kA))); [exact HD2 | exact HIdE |].
+  (* the contracted component of the identity proof *)
+  assert (X7 : tty (Ele (kT (lvl kA)) (Ev (tid kA (wk (wk A)) (tvar 1) (tvar 0))) :: Elv kA (twk (twk (Cv (wk A)))) (tV 1) (tV 0) :: Elc kA (twk (Ev (wk A))) (tV 0) :: Ele kA (Ev (wk A)) :: Elv kA (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: ctxV G) (tren S (tren (plus 6) (Ev A))) (codeTy kA)) by (eapply ty_wkcode; [exact X6 | exact HD2]).
+  assert (Hv0 : tty (Ele (kT (lvl kA)) (Ev (tid kA (wk (wk A)) (tvar 1) (tvar 0))) :: Elv kA (twk (twk (Cv (wk A)))) (tV 1) (tV 0) :: Elc kA (twk (Ev (wk A))) (tV 0) :: Ele kA (Ev (wk A)) :: Elv kA (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: ctxV G) (tV 0) (EIdTy kA (tren S (tren (plus 6) (Ev A))) (tV 6) (tV 3))).
+  { eapply T_conv; [eapply T_var'; [exact J2 | reflexivity] |]. replace (EIdTy kA (tren S (tren (plus 6) (Ev A))) (tV 6) (tV 3)) with (twk (EIdTy kA (tren (plus 6) (Ev A)) (tV 5) (tV 2)))
+      by (unfold twk; rewrite EIdTy_ren; reflexivity).
+    eapply E_wk'; [exact HIdE | exact HD2 | reflexivity]. }
+  assert (Hc1 : teq (Ele (kT (lvl kA)) (Ev (tid kA (wk (wk A)) (tvar 1) (tvar 0))) :: Elv kA (twk (twk (Cv (wk A)))) (tV 1) (tV 0) :: Elc kA (twk (Ev (wk A))) (tV 0) :: Ele kA (Ev (wk A)) :: Elv kA (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: ctxV G) (Elc (kT (lvl kA)) (twk (Ev (tid kA (wk (wk A)) (tvar 1) (tvar 0)))) (tV 0)) tUnit (tSort (TU (lvl kA)))).
+  { replace (twk (Ev (tid kA (wk (wk A)) (tvar 1) (tvar 0)))) with (idE kA (tren S (tren (plus 6) (Ev A))) (tV 6) (tV 3))
+      by (rewrite Hev; unfold twk; rewrite idE_ren; reflexivity). apply eq_Elc_idE; first [exact J2 | exact X7 | exact Hv0 | eapply T_var'; [exact J2 | rewrite ?Ev_wk; sjy]]. }
+  assert (HD1 : tty (Ele (kT (lvl kA)) (Ev (tid kA (wk (wk A)) (tvar 1) (tvar 0))) :: Elv kA (twk (twk (Cv (wk A)))) (tV 1) (tV 0) :: Elc kA (twk (Ev (wk A))) (tV 0) :: Ele kA (Ev (wk A)) :: Elv kA (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: ctxV G) (Elc (kT (lvl kA)) (twk (Ev (tid kA (wk (wk A)) (tvar 1) (tvar 0)))) (tV 0)) (tSort (TU (lvl kA)))).
+  { replace (twk (Ev (tid kA (wk (wk A)) (tvar 1) (tvar 0)))) with (idE kA (tren S (tren (plus 6) (Ev A))) (tV 6) (tV 3))
+      by (rewrite Hev; unfold twk; rewrite idE_ren; reflexivity). apply (ty_Elc _ (kT (lvl kA))); [exact J2 | apply ty_idE; [exact J2 | exact X7 | eapply T_var'; [exact J2 | rewrite ?Ev_wk; sjy] ..] |].
+    eapply T_conv; [exact Hv0 | apply E_sym, eq_Ele_idE; first [exact J2 | exact X7 | eapply T_var'; [exact J2 | rewrite ?Ev_wk; sjy]]]. }
+  eapply (C_pi _ _ _ _ _ (TU (lvl kA))); [exact HD1 | exact Hc1 |].
+  (* the validity component *)
+  eapply C_pi; [exact T0 | |].
+  { replace (Elv (kT (lvl kA)) (idC kA (tren (plus 8) (Ev A)) (tV 7) (tV 4) (tV 6) (tV 3)) (tV 1) (tV 0))
+      with (Elv (kT (lvl kA)) (twk (twk (Cv (tid kA (wk (wk A)) (tvar 1) (tvar 0))))) (tV 1) (tV 0)); [apply E_refl, T0 |].
+    rewrite Cv_id, !Ev_wk. unfold twk. rewrite !idC_ren. cbn [Ev Cv E C tren]. f_equal. f_equal. rewrite !tren_tren. reflexivity. }
+  (* the codomain: the predicate of [B] is a β-reduct *)
+  apply eq_PredTy; [exact HJ | exact HEvB |]. apply E_sym.
+  assert (Hr : rok (fun n => plus 9 (eve n)) (ctxE G) (ctxV (evar (tid kA (wk (wk A)) (tvar 1) (tvar 0)) (kT (lvl kA)) :: evar (wk A) kA :: evar A kA :: G))).
+  { exact (rok_comp eve (plus 9) _ _ _ (rok_eve G) ltac:(cbn [ctxV]; rokp)). }
+  cbn [ctxV] in Hr.
+  replace (tren (plus 9) (tren eve (tLam (tLam (tLam (E B)))))) with (tren (fun n => plus 9 (eve n)) (tLam (tLam (tLam (E B)))))
+    by (rewrite tren_tren; reflexivity).
+  replace (Ev B) with (tinst3 (tren (upr (upr (upr (fun n => plus 9 (eve n))))) (E B)) (tV 8) (tV 5) (tV 2)).
+  2: { unfold Ev, tinst3. rewrite tsubst_tren, tren_as_tsubst. apply tsubst_ext.
+       intros [|[|[|n]]]; cbn; try reflexivity. unfold eve, plus. f_equal. lia. }
+  apply (ji_beta (ctxE G) kA kB (E A) (E B) HGE HA HB' (fun n => plus 9 (eve n)) _ (tV 8) (tV 5) (tV 2) HJ Hr).
+  - eapply T_var'; [exact HJ | unfold Ev; sjy].
+  - eapply T_var'; [exact HJ | rewrite ?Ev_wk; unfold Ev; sjy].
+  - pose proof (E_wk' _ _ _ _ _ _ _ HIdE HD2 eq_refl) as W1.
+    pose proof (E_wk' _ _ _ _ _ _ _ W1 HD1 eq_refl) as W2.
+    pose proof (E_wk' _ _ _ _ _ _ _ W2 T0 eq_refl) as W3.
+    eapply T_conv; [eapply T_var'; [exact HJ | reflexivity] |].
+    replace (EIdTy kA (tren (fun n => plus 9 (eve n)) (E A)) (tV 8) (tV 5))
+      with (twk (twk (twk (EIdTy kA (tren (plus 6) (Ev A)) (tV 5) (tV 2))))) by (unfold twk, Ev; rewrite !EIdTy_ren, !tren_tren; reflexivity).
+    exact W3.
+Qed.
