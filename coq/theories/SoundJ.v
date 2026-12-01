@@ -669,3 +669,105 @@ Section JInstE.
     - unfold tinst3, reflsub. rewrite tsubst_tren. apply tsubst_ext. intros [|[|[|n]]]; reflexivity.
   Qed.
 End JInstE.
+
+Lemma tren_id' t : tren (fun n => n) t = t. Proof. rewrite tren_as_tsubst. apply tsubst_id. Qed.
+Lemma rok_id Γ : rok (fun n => n) Γ Γ. Proof. intros n B E'. rewrite tren_id'. exact E'. Qed.
+
+(** ** Translation facts about [J] *)
+
+Lemma E_inst3 B a b e : E (inst3 B a b e) = tinst3 (E B) (E a) (E b) (E e).
+Proof. unfold inst3. rewrite E_subst. apply tsubst_ext. intros [|[|[|n]]]; reflexivity. Qed.
+
+Lemma E_reflinst kA B : E (reflinst kA B) = tsubst (reflsub kA) (E B).
+Proof. unfold reflinst. rewrite E_subst. apply tsubst_ext. intros [|[|[|n]]]; reflexivity. Qed.
+
+Lemma ctxE_Jctx G A kA : ctxE (Jctx G A kA) =
+  Ele (kT (lvl kA)) (idE kA (twk (twk (E A))) (tV 1) (tV 0)) :: Ele kA (twk (E A)) :: Ele kA (E A) :: ctxE G.
+Proof. unfold Jctx. cbn [ctxE]. rewrite E_id, !E_wk. reflexivity. Qed.
+
+Lemma E_J kA kB A B d a b e :
+  E (Syntax.tJ kA kB A B d a b e) = JE kA kB (tLam (tLam (tLam (E B)))) (tLam (E d)) (E a) (E b) (E e).
+Proof. reflexivity. Qed.
+
+(** The erased layer of [J] and of its β-rule. *)
+Lemma J_E G A B d a b e kA kB : twf (ctxE G) -> tty (ctxE G) (E A) (codeTy kA) ->
+  tty (ctxE (Jctx G A kA)) (E B) (codeTy kB) -> tty (ctxE (evar A kA :: G)) (E d) (Ele kB (E (reflinst kA B))) ->
+  tty (ctxE G) (E a) (Ele kA (E A)) -> tty (ctxE G) (E b) (Ele kA (E A)) ->
+  tty (ctxE G) (E e) (Ele (kT (lvl kA)) (E (tid kA A a b))) ->
+  tty (ctxE G) (E (Syntax.tJ kA kB A B d a b e)) (Ele kB (E (inst3 B a b e))).
+Proof.
+  intros HG HA HB Hd Ha Hb He. rewrite ctxE_Jctx in HB. cbn [ctxE] in Hd. rewrite E_reflinst in Hd.
+  rewrite E_id in He.
+  assert (He' : tty (ctxE G) (E e) (EIdTy kA (E A) (E a) (E b))) by (eapply T_conv; [exact He | apply eq_Ele_idE; auto]).
+  rewrite E_J, E_inst3. eapply T_conv; [eapply ty_JE; [exact HG | exact HA | apply ji_f | apply ji_g | exact Ha | exact Hb | exact He']; auto |].
+  apply eq_Ele; [exact HG |].
+  pose proof (ji_beta (ctxE G) kA kB (E A) (E B) HG HA HB (fun n => n) (ctxE G) (E a) (E b) (E e) HG (rok_id _)) as H.
+  rewrite !tren_id' in H. replace (tren (upr (upr (upr (fun n => n)))) (E B)) with (E B) in H
+    by (symmetry; rewrite <- (tren_id' (E B)) at 2; apply tren_ext; intros [|[|[|n]]]; reflexivity).
+  apply H; auto.
+Qed.
+
+Lemma C_J kA kB A B d a b e :
+  C (Syntax.tJ kA kB A B d a b e) =
+  JC kA kB (tren ece (tLam (tLam (tLam (E B))))) (tren ece (tLam (E d))) (Ec a) (Ec b) (Ec e) (C a) (tLam (tLam (C d))).
+Proof. reflexivity. Qed.
+
+Lemma Ec_J kA kB A B d a b e :
+  Ec (Syntax.tJ kA kB A B d a b e) = JE kA kB (tren ece (tLam (tLam (tLam (E B))))) (tren ece (tLam (E d))) (Ec a) (Ec b) (Ec e).
+Proof. unfold Ec at 1. rewrite E_J, JE_ren. reflexivity. Qed.
+
+Lemma Ec_inst3 B a b e : Ec (inst3 B a b e) = tinst3 (tren (upr (upr (upr ece))) (E B)) (Ec a) (Ec b) (Ec e).
+Proof.
+  unfold Ec at 1. rewrite E_inst3. unfold tinst3. rewrite tren_tsubst, tsubst_tren. apply tsubst_ext.
+  intros [|[|[|n]]]; reflexivity.
+Qed.
+
+(** The contracted layer of [J]. *)
+Lemma J_C G A B d a b e kA kB : twf (ctxE G) -> twf (ctxC (evar A kA :: G)) -> tty (ctxE G) (E A) (codeTy kA) ->
+  tty (ctxE (Jctx G A kA)) (E B) (codeTy kB) -> tty (ctxE (evar A kA :: G)) (E d) (Ele kB (E (reflinst kA B))) ->
+  tty (ctxC (evar A kA :: G)) (C d) (Elc kB (Ec (reflinst kA B)) (Ec d)) ->
+  tty (ctxE G) (E a) (Ele kA (E A)) -> tty (ctxE G) (E b) (Ele kA (E A)) ->
+  tty (ctxE G) (E e) (Ele (kT (lvl kA)) (E (tid kA A a b))) -> tty (ctxC G) (C a) (Elc kA (Ec A) (Ec a)) ->
+  tty (ctxC G) (C (Syntax.tJ kA kB A B d a b e)) (Elc kB (Ec (inst3 B a b e)) (Ec (Syntax.tJ kA kB A B d a b e))).
+Proof.
+  intros HGE HGC1 HA HB Hd Hcd Ha Hb He Hca.
+  pose proof (proj1 (twf_inv _ _ HGC1)) as HG1. pose proof (proj1 (twf_inv _ _ HG1)) as HG. cbn [ctxC] in HGC1, HG1, HG.
+  rewrite ctxE_Jctx in HB. cbn [ctxE] in Hd. rewrite E_reflinst in Hd.
+  pose proof (ji_f _ _ _ _ _ HGE HA HB) as Hf. pose proof (ji_g _ _ _ _ _ _ HGE HA HB Hd) as Hg.
+  assert (HcA : tty (ctxC G) (Ec A) (codeTy kA)) by (apply eC_code; auto).
+  assert (Hcf : tty (ctxC G) (tren ece (tLam (tLam (tLam (E B))))) (FT kA kB (Ec A))).
+  { unfold Ec. rewrite <- FT_ren. eapply ty_ren; [exact HG | apply rok_ece | exact Hf]. }
+  assert (Hcg : tty (ctxC G) (tren ece (tLam (E d))) (GT kA kB (Ec A) (tren ece (tLam (tLam (tLam (E B))))))).
+  { unfold Ec. rewrite <- GT_ren. eapply ty_ren; [exact HG | apply rok_ece | exact Hg]. }
+  assert (Hcea : tty (ctxC G) (Ec a) (Ele kA (Ec A))) by (apply eC_ty; auto).
+  assert (Hceb : tty (ctxC G) (Ec b) (Ele kA (Ec A))) by (apply eC_ty; auto).
+  assert (Hcee : tty (ctxC G) (Ec e) (EIdTy kA (Ec A) (Ec a) (Ec b))).
+  { eapply T_conv; [apply (eC_ty G e (tid kA A a b) (kT (lvl kA))); auto |]. rewrite Ec_id. apply eq_Ele_idE; auto. }
+  (* the contracted base case *)
+  set (D2 := Elc kA (twk (Ec A)) (tV 0) :: Ele kA (Ec A) :: ctxC G).
+  assert (Hr2 : rok (fun n => S (S (ece n))) (ctxE G) D2).
+  { eapply rok_comp; [apply rok_ece | eapply rok_comp; apply rok_wk]. }
+  assert (Hch : tty (ctxC G) (tLam (tLam (C d))) (HT kA kB (Ec A) (tren ece (tLam (tLam (tLam (E B))))) (tren ece (tLam (E d))))).
+  { unfold HT. eapply T_lam; [apply ty_Ele; auto |]. eapply T_lam; [eapply twf_inv in HGC1; destruct HGC1 as [_ [s Hs]]; exact Hs |].
+    cbn [ctxC] in Hcd. fold D2. eapply T_conv; [exact Hcd |]. apply eq_Elc; [exact HGC1 | |].
+    - apply E_sym. unfold twk. rewrite !tren_tren.
+      replace (Ec (reflinst kA B)) with (tinst3 (tren (upr (upr (upr (fun n => S (S (ece n)))))) (E B)) (tV 1) (tV 1) (tInl (REFL kA))).
+      + apply ji_beta; [exact HGE | exact HA | exact HB | exact HGC1 | exact Hr2 | eapply T_var'; [exact HGC1 | sj] .. |].
+        apply ty_refl_E; [exact HGC1 | | eapply T_var'; [exact HGC1 | sj]].
+        rewrite <- (codeTy_ren (fun n => S (S (ece n)))). eapply ty_ren; [exact HGC1 | exact Hr2 | exact HA].
+      + unfold Ec. rewrite E_reflinst. unfold tinst3, reflsub. rewrite tren_tsubst, tsubst_tren. apply tsubst_ext.
+        intros [|[|[|n]]]; reflexivity.
+    - apply E_sym. unfold twk. rewrite !tren_tren.
+      replace (Ec d) with (tinst (tren (upr (fun n => S (S (ece n)))) (E d)) (tV 1)).
+      2: { unfold Ec, tinst. rewrite tsubst_tren, tren_as_tsubst. apply tsubst_ext. intros [|n]; reflexivity. }
+      replace (Ele kB (Ec (reflinst kA B))) with (tinst (tren (upr (fun n => S (S (ece n)))) (Ele kB (tsubst (reflsub kA) (E B)))) (tV 1)).
+      2: { unfold Ec, tinst. rewrite E_reflinst, Ele_ren, Ele_sub, Ele_ren. f_equal.
+           rewrite tsubst_tren, !tren_tsubst, tsubst_tsubst. apply tsubst_ext. intros [|[|[|n]]]; reflexivity. }
+      eapply (eq_beta_ren _ (ctxE G) D2 (Ele kA (E A)) (E d) _ 1 (TU (lvl kA))); [exact HGC1 | exact Hr2 | apply ty_Ele; auto | exact Hd |].
+      eapply T_var'; [exact HGC1 |]. cbn [tnth option_map D2]. unfold twk, Ec. rewrite !Ele_ren, !tren_tren. reflexivity. }
+  rewrite C_J, Ec_J, Ec_inst3.
+  eapply T_conv; [eapply ty_JC; [exact HG | exact HcA | exact Hcf | exact Hcg | exact Hcea | exact Hceb | exact Hca | exact Hch | exact Hcee] |].
+  apply eq_Elc; [exact HG | | apply E_refl; eapply ty_JE; eauto].
+  pose proof (ji_beta (ctxE G) kA kB (E A) (E B) HGE HA HB ece (ctxC G) (Ec a) (Ec b) (Ec e) HG (rok_ece G) Hcea Hceb Hcee) as H.
+  exact H.
+Qed.
