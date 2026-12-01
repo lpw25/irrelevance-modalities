@@ -986,7 +986,7 @@ Proof.
 Qed.
 
 Definition DV kA kB :=
-  [KT kA kB (tV 14) (tV 13) (tV 11) (tV 5) (tV 0);
+  [KT kA kB (tV 14) (tV 13) (tV 11) (tV 4) (tV 0);
    FvT kA kB (tV 13) (tV 12) (tV 11);
    Elv (kT (lvl kA)) (idC kA (tV 12) (tV 8) (tV 7) (tV 5) (tV 4)) (tV 6) (tV 3);
    Elv kA (tV 10) (tV 6) (tV 3);
@@ -1163,4 +1163,40 @@ Proof.
     apply ty_REFLV; auto.
   - eapply T_app'; [exact g3 | exact z | unfold GT; sjy].
   - eapply T_app2; [exact h3 | exact z | | unfold HT; sjy]. unfold tinst. rewrite Elc_sub. sjy. exact zc.
+Qed.
+
+Lemma wfDV kA kB : twf (DV kA kB).
+Proof.
+  assert (H0 : twf [codeTy kA]) by (exact (twf_cons [] (codeTy kA) _ twf_nil (ty_codeTy [] kA twf_nil))).
+  assert (H1 : twf [PredTy kA (tV 0); codeTy kA]).
+  { eapply twf_cons; [exact H0 |]. apply ty_PredTy; [exact H0 | eapply T_var'; [exact H0 | sjy]]. }
+  assert (H2 : twf [FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA]).
+  { destruct (ty_FT kA kB [PredTy kA (tV 0); codeTy kA] (tV 1) H1 ltac:(eapply T_var'; [exact H1 | sjy])) as [s Hs]. eapply twf_cons; [exact H1 | exact Hs]. }
+  assert (H3 : twf [GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA]).
+  { destruct (ty_GT kA kB [FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA] (tV 2) (tV 0) H2 ltac:(eapply T_var'; [exact H2 | sjy]) ltac:(eapply T_var'; [exact H2 | sjy])) as [s Hs]. eapply twf_cons; [exact H2 | exact Hs]. }
+  assert (H4 : twf [Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA]).
+  { eapply twf_cons; [exact H3 |]. apply ty_Ele; [exact H3 | eapply T_var'; [exact H3 | sjy]]. }
+  assert (H5 : twf [Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA]).
+  { eapply twf_cons; [exact H4 |]. apply ty_Ele; [exact H4 | eapply T_var'; [exact H4 | sjy]]. }
+  assert (H6 : twf [EIdTy kA (tV 5) (tV 1) (tV 0); Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA]).
+  { eapply twf_cons; [exact H5 |]. apply ty_EIdTy; [exact H5 | eapply T_var'; [exact H5 | sjy] ..]. }
+  assert (H7 : twf [Elc kA (tV 6) (tV 2); EIdTy kA (tV 5) (tV 1) (tV 0); Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA]).
+  { eapply twf_cons; [exact H6 |]. apply ty_Elc; [exact H6 | eapply T_var'; [exact H6 | sjy] ..]. }
+  assert (H8 : twf [Elc kA (tV 7) (tV 2); Elc kA (tV 6) (tV 2); EIdTy kA (tV 5) (tV 1) (tV 0); Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA]).
+  { eapply twf_cons; [exact H7 |]. apply ty_Elc; [exact H7 | eapply T_var'; [exact H7 | sjy] ..]. }
+  assert (H9 : twf [tUnit; Elc kA (tV 7) (tV 2); Elc kA (tV 6) (tV 2); EIdTy kA (tV 5) (tV 1) (tV 0); Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA]).
+  { eapply twf_cons; [exact H8 |]. apply T_unit, H8. }
+  assert (H10 : twf [HT kA kB (tV 9) (tV 7) (tV 6); tUnit; Elc kA (tV 7) (tV 2); Elc kA (tV 6) (tV 2); EIdTy kA (tV 5) (tV 1) (tV 0); Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA]).
+  { destruct (ty_HT kA kB [tUnit; Elc kA (tV 7) (tV 2); Elc kA (tV 6) (tV 2); EIdTy kA (tV 5) (tV 1) (tV 0); Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA] (tV 9) (tV 7) (tV 6) H9 ltac:(eapply T_var'; [exact H9 | sjy]) ltac:(eapply T_var'; [exact H9 | sjy]) ltac:(eapply T_var'; [exact H9 | sjy])) as [s Hs]. eapply twf_cons; [exact H9 | exact Hs]. }
+  assert (H11 : twf [Elv kA (tV 9) (tV 6) (tV 3); HT kA kB (tV 9) (tV 7) (tV 6); tUnit; Elc kA (tV 7) (tV 2); Elc kA (tV 6) (tV 2); EIdTy kA (tV 5) (tV 1) (tV 0); Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA]).
+  { eapply twf_cons; [exact H10 |]. apply (ty_Elv _ _ (tV 10)); [exact H10 | eapply T_var'; [exact H10 | sjy] ..]. }
+  assert (H12 : twf [Elv kA (tV 10) (tV 6) (tV 3); Elv kA (tV 9) (tV 6) (tV 3); HT kA kB (tV 9) (tV 7) (tV 6); tUnit; Elc kA (tV 7) (tV 2); Elc kA (tV 6) (tV 2); EIdTy kA (tV 5) (tV 1) (tV 0); Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA]).
+  { eapply twf_cons; [exact H11 |]. apply (ty_Elv _ _ (tV 11)); [exact H11 | eapply T_var'; [exact H11 | sjy] ..]. }
+  assert (H13 : twf [Elv (kT (lvl kA)) (idC kA (tV 12) (tV 8) (tV 7) (tV 5) (tV 4)) (tV 6) (tV 3); Elv kA (tV 10) (tV 6) (tV 3); Elv kA (tV 9) (tV 6) (tV 3); HT kA kB (tV 9) (tV 7) (tV 6); tUnit; Elc kA (tV 7) (tV 2); Elc kA (tV 6) (tV 2); EIdTy kA (tV 5) (tV 1) (tV 0); Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA]).
+  { eapply twf_cons; [exact H12 |]. apply ty_idV; [exact H12 | eapply T_var'; [exact H12 | sjy] ..]. }
+  assert (H14 : twf [FvT kA kB (tV 13) (tV 12) (tV 11); Elv (kT (lvl kA)) (idC kA (tV 12) (tV 8) (tV 7) (tV 5) (tV 4)) (tV 6) (tV 3); Elv kA (tV 10) (tV 6) (tV 3); Elv kA (tV 9) (tV 6) (tV 3); HT kA kB (tV 9) (tV 7) (tV 6); tUnit; Elc kA (tV 7) (tV 2); Elc kA (tV 6) (tV 2); EIdTy kA (tV 5) (tV 1) (tV 0); Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA]).
+  { destruct (ty_FvT kA kB [Elv (kT (lvl kA)) (idC kA (tV 12) (tV 8) (tV 7) (tV 5) (tV 4)) (tV 6) (tV 3); Elv kA (tV 10) (tV 6) (tV 3); Elv kA (tV 9) (tV 6) (tV 3); HT kA kB (tV 9) (tV 7) (tV 6); tUnit; Elc kA (tV 7) (tV 2); Elc kA (tV 6) (tV 2); EIdTy kA (tV 5) (tV 1) (tV 0); Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA] (tV 13) (tV 12) (tV 11) H13 ltac:(eapply T_var'; [exact H13 | sjy]) ltac:(eapply T_var'; [exact H13 | sjy]) ltac:(eapply T_var'; [exact H13 | sjy])) as [s Hs]. eapply twf_cons; [exact H13 | exact Hs]. }
+  assert (H15 : twf [KT kA kB (tV 14) (tV 13) (tV 11) (tV 4) (tV 0); FvT kA kB (tV 13) (tV 12) (tV 11); Elv (kT (lvl kA)) (idC kA (tV 12) (tV 8) (tV 7) (tV 5) (tV 4)) (tV 6) (tV 3); Elv kA (tV 10) (tV 6) (tV 3); Elv kA (tV 9) (tV 6) (tV 3); HT kA kB (tV 9) (tV 7) (tV 6); tUnit; Elc kA (tV 7) (tV 2); Elc kA (tV 6) (tV 2); EIdTy kA (tV 5) (tV 1) (tV 0); Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA]).
+  { destruct (ty_KT kA kB [FvT kA kB (tV 13) (tV 12) (tV 11); Elv (kT (lvl kA)) (idC kA (tV 12) (tV 8) (tV 7) (tV 5) (tV 4)) (tV 6) (tV 3); Elv kA (tV 10) (tV 6) (tV 3); Elv kA (tV 9) (tV 6) (tV 3); HT kA kB (tV 9) (tV 7) (tV 6); tUnit; Elc kA (tV 7) (tV 2); Elc kA (tV 6) (tV 2); EIdTy kA (tV 5) (tV 1) (tV 0); Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA] (tV 14) (tV 13) (tV 12) (tV 11) (tV 4) (tV 0) H14 ltac:(eapply T_var'; [exact H14 | sjy]) ltac:(eapply T_var'; [exact H14 | sjy]) ltac:(eapply T_var'; [exact H14 | sjy]) ltac:(eapply T_var'; [exact H14 | sjy]) ltac:(eapply T_var'; [exact H14 | sjy]) ltac:(eapply T_var'; [exact H14 | sjy])) as [s Hs]. eapply twf_cons; [exact H14 | exact Hs]. }
+  exact H15.
 Qed.
