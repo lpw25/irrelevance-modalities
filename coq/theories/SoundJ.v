@@ -1368,3 +1368,53 @@ Section NonT.
     apply E_sym. eapply E_conv; [exact H |]. apply E_sym, eq_Elc; [exact HG | exact nt_code | exact nt_JE].
   Qed.
 End NonT.
+
+Lemma kP_branch kB Γ X PA f g h F k a b ca cb ce va vb q pv : twf Γ -> tty Γ X (codeTy kP) -> tty Γ PA (PredTy kP X) ->
+  tty Γ f (FT kP kB X) -> tty Γ g (GT kP kB X f) -> tty Γ h (HT kP kB X f g) -> tty Γ F (FvT kP kB X PA f) ->
+  tty Γ k (KT kP kB X PA g h F) -> tty Γ a (Ele kP X) -> tty Γ b (Ele kP X) -> tty Γ ca (Elc kP X a) -> tty Γ cb (Elc kP X b) ->
+  tty Γ ce tUnit -> tty Γ va (Elv kP PA a ca) -> tty Γ vb (Elv kP PA b cb) -> tty Γ q tUnit ->
+  tty Γ pv (Elv (kT (lvl kP)) (idC kP X a b ca cb) (tInl q) ce) ->
+  tty Γ (tApp3 k a ca va) (Elv kB (tApp9 F a ca va b cb vb (tInl q) ce pv) (JE kP kB f g a b (tInl q)) (JC kP kB f g a b (tInl q) ca h)).
+Proof.
+  intros HG HX HP Hf Hg Hh HF Hk Ha Hb Hca Hcb Hce Hva Hvb Hq Hpv.
+  eapply T_conv; [apply (ty_kapp kP kB Γ X PA g h F); auto |].
+  apply (eq_Elv _ _ (tApp3 f a a (tInl tTt))).
+  - apply (eq_Fapp _ kP kB X PA f F); [exact HF | apply E_refl, Ha | apply E_refl, Hca | apply E_refl, Hva | | | | | | ].
+    + apply unit_eq; auto.
+    + apply unit_eq; auto.
+    + apply E_irr; [exact HP | exact Hva | exact Hvb].
+    + cbn. eapply (C_inl _ _ _ _ _ 0); [apply unit_eq; [apply T_tt, HG | exact Hq] | apply T_unit, HG].
+    + apply unit_eq; [apply T_tt, HG | exact Hce].
+    + apply E_irr; [apply ty_idV; auto; [exact (ty_refl_E Γ kP X a HG HX Ha) | apply T_tt, HG] | apply (ty_REFLV kP); auto |].
+      eapply T_conv; [exact Hpv |]. eapply E_trans; [apply idC_inl; auto |].
+      apply E_sym. apply (idC_inl Γ kP X a a ca ca tTt); auto; apply T_tt, HG.
+  - eapply nt_JE with (Γ := Γ) (X := X) (h := h); auto.
+  - eapply nt_JC with (Γ := Γ) (X := X); auto.
+Qed.
+
+Lemma JVM_inl kA kB : tsubst sinl (JVM kA kB) =
+  tPi (Elv (kT (lvl kA)) (idC kA (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7))
+    (Elv kB (tApp9 (tV 3) (tV 13) (tV 10) (tV 6) (tV 12) (tV 9) (tV 5) (tInl (tV 1)) (tV 8) (tV 0))
+            (JE kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInl (tV 1)))
+            (JC kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInl (tV 1)) (tV 10) (tV 7))).
+Proof. unfold JVM. sj. Qed.
+
+Lemma wf_inl kA kB : twf (EIdA kA (tV 15) (tV 11) (tV 10) :: DV kA kB) /\
+  tty (EIdA kA (tV 15) (tV 11) (tV 10) :: DV kA kB) (Elv (kT (lvl kA)) (idC kA (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7)) (tSort TS).
+Proof.
+  pose proof (wfDV kA kB) as H16.
+  assert (HA : tty (DV kA kB) (EIdA kA (tV 15) (tV 11) (tV 10)) (tSort (TU (lvl kA)))) by (apply ty_EIdA; [exact H16 | vt H16 ..]).
+  assert (G1 : twf (EIdA kA (tV 15) (tV 11) (tV 10) :: DV kA kB)) by (eapply twf_cons; eauto).
+  split; [exact G1 |]. apply ty_idV; [exact G1 | vt G1 | vt G1 | vt G1 | vt G1 | vt G1 | | vt G1].
+  rewrite EIdTy_A. eapply (T_inl _ _ _ _ (lvl kA)); [vt G1 | apply T_unitU, G1].
+Qed.
+
+Lemma ty_JVL_P kB : tty (EIdA kP (tV 15) (tV 11) (tV 10) :: DV kP kB) (JVL kP kB) (tsubst sinl (JVM kP kB)).
+Proof.
+  destruct (wf_inl kP kB) as [G1 HD]. rewrite JVM_inl. unfold JVL.
+  eapply T_lam; [exact HD |].
+  assert (G2 : twf (Elv (kT (lvl kP)) (idC kP (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tInl (tV 0)) (tV 7)
+                    :: EIdA kP (tV 15) (tV 11) (tV 10) :: DV kP kB)) by (eapply twf_cons; eauto).
+  apply (kP_branch kB _ (tV 17) (tV 16) (tV 15) (tV 14) (tV 7) (tV 3) (tV 2) (tV 13) (tV 12) (tV 10) (tV 9) (tV 8) (tV 6) (tV 5) (tV 1) (tV 0));
+    [exact G2 | vt G2 ..].
+Qed.
