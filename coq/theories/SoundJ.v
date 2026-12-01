@@ -1870,3 +1870,90 @@ Proof.
       with (twk (twk (twk (EIdTy kA (tren (plus 6) (Ev A)) (tV 5) (tV 2))))) by (unfold twk, Ev; rewrite !EIdTy_ren, !tren_tren; reflexivity).
     exact W3.
 Qed.
+
+Lemma sbs_ren r Γ Δ : twf Δ -> rok r Γ Δ -> sbs (fun n => tV (r n)) Δ Γ.
+Proof. intros HD Hr n B E'. rewrite <- tren_as_tsubst. apply T_var; [exact HD | apply Hr, E']. Qed.
+
+Definition rsigV kA : nat -> ttm := scons (REFLV kA) (scons tTt (scons (tInl (REFL kA)) (scons (tV 0) (scons (tV 1) (scons (tV 2)
+  (scons (tV 0) (scons (tV 1) (scons (tV 2) (fun n => tV (plus 3 n)))))))))).
+
+Lemma rsigV_s3 kA m : rsigV kA m = s3 (scons (trefl kA (tvar 0)) (scons (tvar 0) (scons (tvar 0) (fun n => tvar (S n))))) m.
+Proof.
+  unfold rsigV. do 9 (destruct m as [|m]; [destruct kA; reflexivity |]). change (tV (plus 3 m) = s3 (fun n => tvar (S n)) m).
+  destruct (split3 m) as [n [->|[->| ->]]]; [rewrite s3_0 | rewrite s3_1 | rewrite s3_2]; cbn [V Cv Ev E C tren].
+  - unfold Translation.plus. f_equal. lia.
+  - rewrite ?Cv_tvar, ?evc_even. unfold Translation.plus. f_equal. lia.
+  - rewrite ?Ev_tvar. unfold eve, Translation.plus. f_equal. lia.
+Qed.
+
+Lemma J_V_k G A B d kA kB : twf (ctxE G) -> twf (ctxV (Jctx G A kA)) -> twf (ctxV (evar A kA :: G)) ->
+  twf (ctxC (evar A kA :: G)) -> tty (ctxE G) (E A) (codeTy kA) ->
+  tty (ctxE (Jctx G A kA)) (E B) (codeTy kB) -> tty (ctxE (evar A kA :: G)) (E d) (Ele kB (E (reflinst kA B))) ->
+  tty (ctxC (evar A kA :: G)) (C d) (Elc kB (Ec (reflinst kA B)) (Ec d)) ->
+  tty (ctxV (Jctx G A kA)) (Cv B) (PredTy kB (Ev B)) ->
+  tty (ctxV (evar A kA :: G)) (V d) (Elv kB (Cv (reflinst kA B)) (Ev d) (Cv d)) ->
+  tty (ctxV G) (lams 3 (V d)) (KT kA kB (Ev A) (Cv A) (tren eve (tLam (E d))) (tren evc (tLam (tLam (C d)))) (lams 9 (Cv B))).
+Proof.
+  intros HGE HJ HV1 HC1 HA HB Hd Hcd HCv HVd.
+  pose proof HV1 as HV1'. cbn [ctxV] in HV1'.
+  pose proof (lams_ty [Elv kA (twk (twk (Cv A))) (tV 1) (tV 0); Elc kA (twk (Ev A)) (tV 0); Ele kA (Ev A)] (ctxV G) (V d) _ HV1' HVd) as HL.
+  pose proof (twf_inv _ _ HV1') as [J1 [s0 T0]]. pose proof (twf_inv _ _ J1) as [J2 [s1 T1]]. pose proof (twf_inv _ _ J2) as [J3 [s2 T2]].
+  cbn [length pis] in HL. eapply T_conv; [exact HL |]. unfold KT.
+  eapply C_pi; [exact T2 | domeq |].
+  eapply C_pi; [exact T1 | domeq |].
+  eapply C_pi; [exact T0 | domeq |].
+  apply (eq_Elv _ _ (Ev (reflinst kA B))).
+  - apply E_sym.
+    pose proof HJ as HJ'. unfold Jctx in HJ'. cbn [ctxV] in HJ'.
+    pose proof HCv as HCv'. unfold Jctx in HCv'. cbn [ctxV] in HCv'.
+    lazymatch type of HJ' with twf (?e0 :: ?e1 :: ?e2 :: ?e3 :: ?e4 :: ?e5 :: ?e6 :: ?e7 :: ?e8 :: ctxV G) =>
+      pose proof (beta_vars [e0; e1; e2; e3; e4; e5; e6; e7; e8] (ctxV G) (Cv B) _ HJ' HCv') as Hb end.
+    assert (Hs : sbs (rsigV kA) (ctxV (evar A kA :: G)) (ctxV (Jctx G A kA))).
+    { unfold rsigV. assert (HX3 : tty (ctxV (evar A kA :: G)) (tren (plus 3) (Ev A)) (codeTy kA))
+        by (rewrite <- (codeTy_ren (plus 3)); eapply ty_renp; [exact HV1 | cbn [ctxV]; rokp | apply eV_code; [exact J3 | exact HA]]).
+      assert (Ha2 : tty (ctxV (evar A kA :: G)) (tV 2) (Ele kA (tren (plus 3) (Ev A)))) by (eapply T_var'; [exact HV1 | cbn [ctxV]; sjy]).
+      assert (Hc1 : tty (ctxV (evar A kA :: G)) (tV 1) (Elc kA (tren (plus 3) (Ev A)) (tV 2))) by (eapply T_var'; [exact HV1 | cbn [ctxV]; sjy]).
+      set (D3 := ctxV (evar A kA :: G)) in *.
+      unfold Jctx. cbn [ctxV]. repeat apply sbs_scons; try exact HV1; [apply sbs_ren; [exact HV1 | subst D3; cbn [ctxV]; rokp] | ..].
+      all: rewrite ?Cv_id, ?Ev_id, ?Ev_wk, ?Cv_wk; nrm.
+      all: rewrite ?idE_sub, ?idC_sub; cbn [Ev Cv E C tren]; unfold eve; cbn [evc Nat.add tsubst scons]; nrm.
+      all: rewrite <- ?(tren_as_tsubst (plus 3)).
+      all: cbn [evc scons Nat.add].
+      all: first [exact Ha2 | exact Hc1 | subst D3; cbn [ctxV]; eapply T_var'; [exact HV1' | sjy]
+        | eapply T_conv; [unfold REFL; apply ty_refl_E; [exact HV1 | exact HX3 | exact Ha2] | apply E_sym, (eq_Ele_idE _ _ _ _ _ HV1 HX3 Ha2 Ha2)]
+        | eapply T_conv; [apply T_tt, HV1 | apply E_sym, (eq_Elc_idE _ _ _ _ _ HV1 HX3 Ha2 Ha2); unfold REFL; apply ty_refl_E; [exact HV1 | exact HX3 | exact Ha2]]
+        | apply ty_REFLV; [exact HV1 | exact HX3 | exact Ha2 | exact Hc1] ]. }
+    pose proof (subst_eq _ _ _ _ _ _ HV1 Hs Hb) as Hb'. cbn [length] in Hb'.
+    replace (Cv (reflinst kA B)) with (tsubst (rsigV kA) (Cv B))
+      by (unfold reflinst; rewrite Cv_subst; apply tsubst_ext; intros m; apply rsigV_s3).
+    replace (PredTy kB (Ev (reflinst kA B))) with (tsubst (rsigV kA) (PredTy kB (Ev B)))
+      by (unfold reflinst; rewrite PredTy_sub, Ev_subst; f_equal; apply tsubst_ext; intros m; apply rsigV_s3).
+    replace (tApp9 (tren (plus 3) (lams 9 (Cv B))) (tV 2) (tV 1) (tV 0) (tV 2) (tV 1) (tV 0) (tInl (REFL kA)) tTt (REFLV kA))
+      with (tsubst (rsigV kA) (appv (tren (plus 9) (lams 9 (Cv B))) 9 0)); [exact Hb' |].
+    cbn [appv tsubst]. unfold tApp9. rewrite tsubst_tren. f_equal. do 8 f_equal.
+    rewrite tren_as_tsubst. apply tsubst_ext. intros n. reflexivity.
+  - apply E_sym.
+    assert (Hr : rok (fun n => plus 3 (eve n)) (ctxE G) (ctxV (evar A kA :: G))).
+    { exact (rok_comp eve (plus 3) _ _ _ (rok_eve G) ltac:(cbn [ctxV]; rokp)). }
+    cbn [ctxV] in Hr. cbn [ctxE] in Hd.
+    replace (tren (plus 3) (tren eve (tLam (E d)))) with (tren (fun n => plus 3 (eve n)) (tLam (E d))) by (rewrite tren_tren; reflexivity).
+    replace (Ev d) with (tinst (tren (upr (fun n => plus 3 (eve n))) (E d)) (tV 2)).
+    2: { unfold Ev, tinst. rewrite tsubst_tren, tren_as_tsubst. apply tsubst_ext. intros [|n]; cbn; try reflexivity. unfold eve, plus. f_equal. lia. }
+    replace (Ele kB (Ev (reflinst kA B))) with (tinst (tren (upr (fun n => plus 3 (eve n))) (Ele kB (E (reflinst kA B)))) (tV 2)).
+    2: { unfold Ev, tinst. rewrite Ele_ren, Ele_sub. f_equal. rewrite tsubst_tren, tren_as_tsubst. apply tsubst_ext.
+         intros [|n]; cbn; try reflexivity. unfold eve, plus. f_equal. lia. }
+    apply (eq_beta_ren _ (ctxE G) _ (Ele kA (E A)) (E d) _ 2 (TU (lvl kA))); [exact HV1' | exact Hr | apply ty_Ele; auto | exact Hd |].
+    eapply T_var'; [exact HV1' | unfold Ev; sjy].
+  - apply E_sym. pose proof HC1 as HC1'. cbn [ctxC] in HC1'.
+    pose proof (beta_vars [Elc kA (twk (Ec A)) (tV 0); Ele kA (Ec A)] (ctxC G) (C d) _ HC1' Hcd) as Hb.
+    pose proof (proj2 (embV (evar A kA :: G) HV1) _ _ _ Hb) as Hb'. cbn [ctxV] in Hb'.
+    replace (Cv d) with (tren evc (C d)) by reflexivity.
+    replace (Elc kB (Ev (reflinst kA B)) (Ev d)) with (tren evc (Elc kB (Ec (reflinst kA B)) (Ec d)))
+      by (rewrite Elc_ren, !Cv_Ec; reflexivity).
+    replace (tApp2 (tren (plus 3) (tren evc (tLam (tLam (C d))))) (tV 2) (tV 1))
+      with (tren evc (appv (tren (plus (length [Elc kA (twk (Ec A)) (tV 0); Ele kA (Ec A)])) (lams 2 (C d))) 2 0)).
+    + exact Hb'.
+    + cbn [length appv lams tren]. unfold tApp2. rewrite !tren_tren. cbn [tren].
+      repeat (lazymatch goal with |- tren _ _ = tren _ _ => fail | _ => f_equal end).
+      apply tren_ext. intros [|[|n]]; cbn; try reflexivity.
+Qed.
