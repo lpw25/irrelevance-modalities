@@ -93,3 +93,17 @@ Proof.
 Qed.
 
 Print Assumptions soundness.
+
+(** ** Relative consistency
+
+    A closed IGTT proof of [𝟎] translates to a closed target term of
+    type [⊥] (the validity layer of [𝟎] is the empty proposition). So
+    IGTT is consistent if MLTT + SProp + unit-η is. *)
+Corollary relative_consistency t : typ [] t tempty kP -> tty [] (V t) tBot.
+Proof.
+  intros H. destruct soundness as (_ & _ & S & _).
+  destruct (S _ _ _ _ H 2 (le_n _) s_wf_nil) as (_ & _ & _ & HV).
+  exact (HV (le_n 2)).
+Qed.
+
+Print Assumptions relative_consistency.
