@@ -1200,3 +1200,91 @@ Proof.
   { destruct (ty_KT kA kB [FvT kA kB (tV 13) (tV 12) (tV 11); Elv (kT (lvl kA)) (idC kA (tV 12) (tV 8) (tV 7) (tV 5) (tV 4)) (tV 6) (tV 3); Elv kA (tV 10) (tV 6) (tV 3); Elv kA (tV 9) (tV 6) (tV 3); HT kA kB (tV 9) (tV 7) (tV 6); tUnit; Elc kA (tV 7) (tV 2); Elc kA (tV 6) (tV 2); EIdTy kA (tV 5) (tV 1) (tV 0); Ele kA (tV 4); Ele kA (tV 3); GT kA kB (tV 2) (tV 0); FT kA kB (tV 1); PredTy kA (tV 0); codeTy kA] (tV 14) (tV 13) (tV 12) (tV 11) (tV 4) (tV 0) H14 ltac:(eapply T_var'; [exact H14 | sjy]) ltac:(eapply T_var'; [exact H14 | sjy]) ltac:(eapply T_var'; [exact H14 | sjy]) ltac:(eapply T_var'; [exact H14 | sjy]) ltac:(eapply T_var'; [exact H14 | sjy]) ltac:(eapply T_var'; [exact H14 | sjy])) as [s Hs]. eapply twf_cons; [exact H14 | exact Hs]. }
   exact H15.
 Qed.
+
+(** ** The generic validity term, in parts *)
+
+Definition JVM (kA kB : kind) : ttm :=
+  (tPi (Elv (kT (lvl kA)) (idC kA (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tV 0) (tV 7))
+          (Elv kB (tApp9 (tV 3) (tV 13) (tV 10) (tV 6) (tV 12) (tV 9) (tV 5) (tV 1) (tV 8) (tV 0))
+                  (JE kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tV 1))
+                  (JC kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tV 1) (tV 10) (tV 7)))).
+Definition JVL (kA kB : kind) : ttm :=
+  (match kA with
+        | kT _ =>
+          tLam (tSqE
+            (Elv kB (tApp9 (tV 3) (tV 13) (tV 10) (tV 6) (tV 12) (tV 9) (tV 5) (tInl (tV 1)) (tV 8) (tV 0))
+                    (JE kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInl (tV 1)))
+                    (JC kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInl (tV 1)) (tV 10) (tV 7)))
+            (tApp3
+               (tJ (tPi (Elc kA (tV 20) (tV 1))
+                     (tPi (tId (Elc kA (tV 21) (tV 2)) (transp (Elc kA (tV 22) (tV 0)) (tV 1) (tV 14)) (tV 0))
+                       (tPi (Elv kA (tV 21) (tV 3) (tV 1))
+                         (Elv kB (tApp9 (tV 9) (tV 19) (tV 16) (tV 12) (tV 4) (tV 2) (tV 0) (tInl (tV 3)) (tV 14) (tSqI (tV 1)))
+                                 (JE kA kB (tV 21) (tV 20) (tV 19) (tV 4) (tInl (tV 3)))
+                                 (JC kA kB (tV 21) (tV 20) (tV 19) (tV 4) (tInl (tV 3)) (tV 16) (tV 13))))))
+                   (tLam (tLam (tJ
+                      (tPi (Elv kA (tV 21) (tV 18) (tV 1))
+                         (Elv kB (tApp9 (tV 9) (tV 19) (tV 16) (tV 12) (tV 19) (tV 2) (tV 0) (tInl tRefl) (tV 14) (tSqI (tV 1)))
+                                 (JE kA kB (tV 21) (tV 20) (tV 19) (tV 19) (tInl tRefl))
+                                 (JC kA kB (tV 21) (tV 20) (tV 19) (tV 19) (tInl tRefl) (tV 16) (tV 13))))
+                      (tLam (tApp3 (tV 6) (tV 17) (tV 14) (tV 0)))
+                      (tV 0))))
+                   (tV 2))
+               (tV 10) (tV 0) (tV 6))
+            (tV 0))
+        | kG _ =>
+          tLam (tSqE
+            (Elv kB (tApp9 (tV 3) (tV 13) (tV 10) (tV 6) (tV 12) (tV 9) (tV 5) (tInl (tV 1)) (tV 8) (tV 0))
+                    (JE kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInl (tV 1)))
+                    (JC kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInl (tV 1)) (tV 10) (tV 7)))
+            (tApp
+               (tJ (tPi (Elv kA (tV 19) (tV 15) (tV 1))
+                     (Elv kB (tApp9 (tV 7) (tV 17) (tV 14) (tV 10) (tV 16) (tV 2) (tV 0) (tInl (tV 5)) (tV 12) (tSqI (tV 1)))
+                             (JE kA kB (tV 19) (tV 18) (tV 17) (tV 16) (tInl (tV 5)))
+                             (JC kA kB (tV 19) (tV 18) (tV 17) (tV 16) (tInl (tV 5)) (tV 14) (tV 11))))
+                   (tLam (tApp3 (tV 4) (tV 15) (tV 12) (tV 0)))
+                   (tV 0))
+               (tV 6))
+            (tV 0))
+        | kP => tLam (tApp3 (tV 2) (tV 13) (tV 10) (tV 6))
+        end).
+Definition JVR (kA kB : kind) : ttm :=
+  (tLam (tBotE
+          (Elv kB (tApp9 (tV 3) (tV 13) (tV 10) (tV 6) (tV 12) (tV 9) (tV 5) (tInr (tV 1)) (tV 8) (tV 0))
+                  (JE kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInr (tV 1)))
+                  (JC kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInr (tV 1)) (tV 10) (tV 7)))
+          (tV 0))).
+Lemma JVgen_eq kA kB : JVgen kA kB = tApp (tCase (JVM kA kB) (JVL kA kB) (JVR kA kB) (tV 9)) (tV 2).
+Proof. reflexivity. Qed.
+
+Lemma EIdA_ren kA X a b r : tren r (EIdA kA X a b) = EIdA kA (tren r X) (tren r a) (tren r b).
+Proof. destruct kA; reflexivity. Qed.
+
+Ltac sj_extra ::= unfold DE, DC, DV, fT, gT, FT, GT, HT, FvT, KT, REFL; rewrite ?EIdA_sub, ?EIdA_ren.
+
+Ltac vt G := eapply T_var'; [exact G | sj].
+
+Lemma ty_JVM kA kB : tty (tSum (EIdA kA (tV 15) (tV 11) (tV 10)) tUnit :: DV kA kB) (JVM kA kB) (tSort TS).
+Proof.
+  pose proof (wfDV kA kB) as H16.
+  assert (HA : tty (DV kA kB) (EIdA kA (tV 15) (tV 11) (tV 10)) (tSort (TU (lvl kA)))) by (apply ty_EIdA; [exact H16 | vt H16 ..]).
+  assert (G1 : twf (tSum (EIdA kA (tV 15) (tV 11) (tV 10)) tUnit :: DV kA kB))
+    by (eapply twf_cons; [exact H16 | apply T_sumU; [exact HA | apply T_unitU, H16]]).
+  assert (Hz : tty (tSum (EIdA kA (tV 15) (tV 11) (tV 10)) tUnit :: DV kA kB) (tV 0) (EIdTy kA (tV 16) (tV 12) (tV 11))).
+  { rewrite EIdTy_A. vt G1. }
+  assert (HD : tty (tSum (EIdA kA (tV 15) (tV 11) (tV 10)) tUnit :: DV kA kB)
+                 (Elv (kT (lvl kA)) (idC kA (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tV 0) (tV 7)) (tSort TS)).
+  { apply ty_idV; [exact G1 | vt G1 | vt G1 | vt G1 | vt G1 | vt G1 | exact Hz | vt G1]. }
+  assert (G2 : twf (Elv (kT (lvl kA)) (idC kA (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tV 0) (tV 7)
+                    :: tSum (EIdA kA (tV 15) (tV 11) (tV 10)) tUnit :: DV kA kB)) by (eapply twf_cons; eauto).
+  assert (Hz2 : tty (Elv (kT (lvl kA)) (idC kA (tV 16) (tV 12) (tV 11) (tV 9) (tV 8)) (tV 0) (tV 7)
+                    :: tSum (EIdA kA (tV 15) (tV 11) (tV 10)) tUnit :: DV kA kB) (tV 1) (EIdTy kA (tV 17) (tV 13) (tV 12))).
+  { rewrite EIdTy_A. vt G2. }
+  unfold JVM. eapply T_piS; [exact HD |].
+  apply (ty_Elv _ _ (tApp3 (tV 15) (tV 13) (tV 12) (tV 1))).
+  - exact G2.
+  - apply (ty_fapp kA kB _ (tV 17)); [vt G2 | vt G2 | vt G2 | exact Hz2].
+  - apply (ty_Fapp _ kA kB (tV 17) (tV 16) (tV 15)); [vt G2 | vt G2 | vt G2 | vt G2 | vt G2 | vt G2 | vt G2 | exact Hz2 | vt G2 | vt G2].
+  - apply (ty_JE kA kB _ (tV 17)); [exact G2 | vt G2 .. | exact Hz2].
+  - apply (ty_JC kA kB _ (tV 17)); [exact G2 | vt G2 .. | exact Hz2].
+Qed.
