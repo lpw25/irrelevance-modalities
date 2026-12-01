@@ -771,3 +771,110 @@ Proof.
   pose proof (ji_beta (ctxE G) kA kB (E A) (E B) HGE HA HB ece (ctxC G) (Ec a) (Ec b) (Ec e) HG (rok_ece G) Hcea Hceb Hcee) as H.
   exact H.
 Qed.
+
+(** ** The validity layer *)
+
+Lemma ty_transp Γ kA X a y q ca : twf Γ -> tty Γ X (codeTy kA) -> tty Γ a (Ele kA X) -> tty Γ y (Ele kA X) ->
+  tty Γ q (tId (Ele kA X) a y) -> tty Γ ca (Elc kA X a) -> tty Γ (transp (Elc kA (twk X) (tV 0)) q ca) (Elc kA X y).
+Proof.
+  intros HG HX Ha Hy Hq Hca. unfold transp.
+  assert (HAs : tty Γ (Ele kA X) (tSort (TU (lvl kA)))) by (apply ty_Ele; auto).
+  assert (G1 : twf (Ele kA X :: Γ)) by (eapply twf_cons; eauto).
+  assert (GD : twf (tId (twk (Ele kA X)) (twk a) (tV 0) :: Ele kA X :: Γ)).
+  { eapply twf_cons; [exact G1 |]. eapply T_id; [eapply T_wk'; [exact HAs | exact HAs | reflexivity] |
+      eapply T_wk'; [exact Ha | exact HAs | reflexivity] | eapply T_var'; [exact G1 | reflexivity]]. }
+  eapply T_J' with (A := Ele kA X) (a := a) (b := y) (s := TU (lvl kA)) (i := lvl kA); [exact HAs | exact Ha | | | exact Hq |].
+  - rewrite Elc_ren. cbn [tren]. apply ty_Elc; [exact GD | | eapply T_var'; [exact GD | sj]].
+    unfold twk. rewrite tren_tren. rewrite <- (codeTy_ren (fun n => S (S n))). eapply ty_ren; [exact GD | | exact HX].
+    eapply rok_comp; apply rok_wk.
+  - unfold tinst2. rewrite Elc_ren, Elc_sub. sjx. exact Hca.
+  - unfold tinst2. rewrite Elc_ren, Elc_sub. sjx.
+Qed.
+
+(** The validity of an identity proof, on [inl] and on [inr]. *)
+Definition okI kA X b ca cb q :=
+  match kA with
+  | kT _ => tSq (tId (Elc kA X b) (transp (Elc kA (twk X) (tV 0)) q ca) cb)
+  | kG _ => tSq (tId (Elc kA X tTt) ca cb)
+  | kP => tTop
+  end.
+
+Ltac pw_sub := rewrite ?tren_as_tsubst, ?tsubst_tsubst; apply tsubst_ext; intros; reflexivity.
+
+Lemma okC_inst kA X b ca cb c x :
+  tsubst (ups (scons c (scons x tV))) (okC kA X b ca cb) = okI kA (twk X) (twk b) (twk ca) (twk cb) (tV 0).
+Proof.
+  destruct kA; cbn [okC okI tsubst]; [| | reflexivity];
+    unfold transp, twk; cbn [tsubst tren]; rewrite ?Elc_sub, ?Elc_ren; cbn [tsubst tren];
+    rewrite ?Elc_sub, ?Elc_ren; repeat f_equal; pw_sub.
+Qed.
+
+Lemma okI_inst kA X b ca cb q :
+  tinst (okI kA (twk X) (twk b) (twk ca) (twk cb) (tV 0)) q = okI kA X b ca cb q.
+Proof.
+  destruct kA; cbn [okI]; [| | reflexivity]; unfold tinst, transp, twk; cbn [tsubst tren];
+    rewrite ?Elc_sub, ?Elc_ren; cbn [tsubst tren]; rewrite ?Elc_sub, ?Elc_ren; repeat f_equal; try reflexivity; pw_sub.
+Qed.
+
+Lemma ty_okI Γ kA X a b ca cb q : twf Γ -> tty Γ X (codeTy kA) -> tty Γ a (Ele kA X) -> tty Γ b (Ele kA X) ->
+  tty Γ ca (Elc kA X a) -> tty Γ cb (Elc kA X b) -> tty Γ q (EIdA kA X a b) -> tty Γ (okI kA X b ca cb q) (tSort TS).
+Proof.
+  intros HG HX Ha Hb Hca Hcb Hq. destruct kA as [i|i|]; cbn [okI EIdA] in *.
+  - eapply (T_sq _ _ i). eapply T_id; [apply (ty_Elc _ (kT i)); auto | eapply ty_transp; eauto | exact Hcb].
+  - eapply (T_sq _ _ i). eapply T_id; [apply (ty_Elc _ (kG i)); [auto | auto | apply T_tt, HG] | exact Hca | exact Hcb].
+  - apply T_top, HG.
+Qed.
+
+Section IdCases.
+  Context (Γ : list ttm) (kA : kind) (X a b ca cb c : ttm) (HG : twf Γ) (HX : tty Γ X (codeTy kA))
+    (Ha : tty Γ a (Ele kA X)) (Hb : tty Γ b (Ele kA X)) (Hca : tty Γ ca (Elc kA X a)) (Hcb : tty Γ cb (Elc kA X b))
+    (Hc : tty Γ c tUnit).
+
+  Lemma idC_beta x : tty Γ x (EIdTy kA X a b) ->
+    teq Γ (Elv (kT (lvl kA)) (idC kA X a b ca cb) x c)
+          (tCase (tSort TS) (okI kA (twk X) (twk b) (twk ca) (twk cb) (tV 0)) tBot x) (tSort TS).
+  Proof.
+    intros Hx. unfold Elv. rewrite idC_okC.
+    assert (H := eq_beta2 _ _ _ _ _ x c _ _ HG (ty_EIdTy Γ kA X a b HG HX Ha Hb)
+                  (T_unit _ (id_G1 Γ kA X a b HG HX Ha Hb)) (ty_idC_body Γ kA X a b ca cb HG HX Ha Hb Hca Hcb) Hx Hc).
+    unfold tinst2 in H at 2. cbn [tsubst] in H. unfold tinst2 in H. cbn [tsubst ups scons] in H.
+    rewrite okC_inst in H. exact H.
+  Qed.
+
+  Lemma EIdA_ren' r : tren r (EIdA kA X a b) = EIdA kA (tren r X) (tren r a) (tren r b).
+  Proof. destruct kA; reflexivity. Qed.
+
+  Lemma ty_okI_body : tty (EIdA kA X a b :: Γ) (okI kA (twk X) (twk b) (twk ca) (twk cb) (tV 0)) (tSort TS).
+  Proof.
+    assert (HI := ty_EIdA Γ kA X a b HG HX Ha Hb).
+    assert (G1 : twf (EIdA kA X a b :: Γ)) by (eapply twf_cons; eauto).
+    apply ty_okI with (a := twk a); [exact G1 | eapply ty_wkcode; eauto | | | | |].
+    - eapply T_wk'; [exact Ha | exact HI | unfold twk; apply Ele_ren].
+    - eapply T_wk'; [exact Hb | exact HI | unfold twk; apply Ele_ren].
+    - eapply T_wk'; [exact Hca | exact HI | unfold twk; apply Elc_ren].
+    - eapply T_wk'; [exact Hcb | exact HI | unfold twk; apply Elc_ren].
+    - eapply T_var'; [exact G1 | cbn; unfold twk; rewrite EIdA_ren'; reflexivity].
+  Qed.
+
+  Lemma idC_inl q : tty Γ q (EIdA kA X a b) ->
+    teq Γ (Elv (kT (lvl kA)) (idC kA X a b ca cb) (tInl q) c) (okI kA X b ca cb q) (tSort TS).
+  Proof.
+    intros Hq. assert (HI := ty_EIdA Γ kA X a b HG HX Ha Hb).
+    eapply E_trans; [apply idC_beta; rewrite EIdTy_A; eapply (T_inl _ _ _ _ (lvl kA)); [exact Hq | apply T_unitU, HG] |].
+    rewrite <- (okI_inst kA X b ca cb q). change (tSort TS) with (tinst (tSort TS) (tInl q)) at 2.
+    eapply E_case_inl with (s := TU 0) (i := lvl kA); [exact HI | | exact ty_okI_body | | exact Hq | apply T_unitU, HG].
+    - apply T_sortS. eapply twf_cons; [exact HG | apply T_sumU; [exact HI | apply T_unitU, HG]].
+    - apply T_bot. eapply twf_cons; [exact HG | apply T_unit, HG].
+  Qed.
+
+  Lemma idC_inr u : tty Γ u tUnit ->
+    teq Γ (Elv (kT (lvl kA)) (idC kA X a b ca cb) (tInr u) c) tBot (tSort TS).
+  Proof.
+    intros Hu. assert (HI := ty_EIdA Γ kA X a b HG HX Ha Hb).
+    eapply E_trans; [apply idC_beta; rewrite EIdTy_A; eapply (T_inr _ _ _ _ (lvl kA)); [exact Hu | exact HI] |].
+    change tBot with (tinst tBot u) at 2. change (tSort TS) with (tinst (tSort TS) (tInr u)) at 2.
+    eapply E_case_inr with (s := TU 0) (i := lvl kA); [apply T_unitU, HG | | exact ty_okI_body | | exact Hu | exact HI].
+    - apply T_sortS. eapply twf_cons; [exact HG | apply T_sumU; [exact HI | apply T_unitU, HG]].
+    - apply T_bot. eapply twf_cons; [exact HG | apply T_unit, HG].
+  Qed.
+End IdCases.
