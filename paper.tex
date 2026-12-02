@@ -1058,28 +1058,13 @@ The model has three layers, one for each phase:
   proof, in $\SProp$, that the contracted data is valid. Validity
   rules out error points, and it is where proofs live.
 \end{description}
-The interpretation is directed by sorts. A relevant variable has a
-component in every layer, a ghost variable has no erased component,
-and a proof has only a validity component. So, in this presentation,
-\textsc{Ghost-Irr} and \textsc{Prop-Irr} hold structurally: in the
-relevant layers there is nothing to compare.
-
-\paragraph{Sparse and uniform presentations.}  We present the model
-\emph{sparsely}, giving each term only the components its sort has.  The
-mechanised translation (Section~\ref{sec:model-coq}) is \emph{uniform}:
-every variable and term has a component in every layer, which is $\unit :
-\tyunit$ where the sort has no data, and binders over ghost or
-propositional domains keep their $\tyunit$-typed parameters.  For
-example, the uniform erased code of $\tyfall{x}{A}{B}$ is
-$\rec{\Pi(\_ : \tyunit).\,B_{\mathsf{e}}.\mathsf{E}, \ldots}$, the erased
-component of $\fall{x}{A}{b}$ is $\lambda\_.\,b_{\mathsf{e}}$, and
-instantiation applies it to $\unit$; a context of the uniform translation
-has one, two or three target variables per IGTT variable in layers
-$\mathsf{e}$, $\mathsf{c}$, $\mathsf{v}$ whatever its sort.  The two
-presentations agree up to $\eta$ for $\tyunit$ and for functions.  In
-the uniform one, \textsc{Ghost-Irr} and \textsc{Prop-Irr} follow from
-unit-$\eta$ instead of holding structurally, and a translation is
-directed by the annotations in the syntax alone.
+The interpretation is directed by the sort annotations in the syntax.
+Every variable and every term has a component in each layer.  Where its
+sort has no data in a layer, the component lives in the unit type
+$\tyunit$: a ghost term has erased component $\unit$, and a proof has
+erased and contracted components $\unit$.  So \textsc{Ghost-Irr} and
+\textsc{Prop-Irr} hold by $\eta$ for $\tyunit$: in the layers where
+the data is irrelevant, all components are equal to $\unit$.
 
 Both steps between layers are gluings, but neither needs a coherence
 equation.
@@ -1181,10 +1166,19 @@ $\typel{i}$ & $\codes{\typel{i}}$ & $\Pred{A_{\mathsf{e}}}$ &
   carrier $A_{\mathsf{e}}.\mathsf{E}$, family $A_{\mathsf{e}}.\mathsf{C}$, validity $A_{\mathsf{c}}$ \\
 $\ghostl{i}$ & $\codes{\ghostl{i}}$ & $\Pred{A_{\mathsf{e}}}$ &
   contracted type $A_{\mathsf{e}}.\mathsf{C}$, validity $A_{\mathsf{c}}$ \\
-$\prop$ & none & $\SProp$ & validity $A_{\mathsf{c}}$
+$\prop$ & $\tyunit$ (the code is $\unit$) & $\SProp$ & validity $A_{\mathsf{c}}$
 \end{tabular}
 \end{center}
-A code's own validity is always trivial, so it is omitted. The points
+A code's own validity is always trivial, so it is omitted.  Decoding
+gives, for each sort, the types of the three components of an element:
+\begin{center}
+\begin{tabular}{l|l|l|l}
+sort of $A$ & erased & contracted, over $e$ & validity, over $e$ and $c$ \\ \hline
+$\typel{i}$ & $A_{\mathsf{e}}.\mathsf{E}$ & $A_{\mathsf{e}}.\mathsf{C}\,e$ & $A_{\mathsf{c}}\,e\,c$ \\
+$\ghostl{i}$ & $\tyunit$ & $A_{\mathsf{e}}.\mathsf{C}$ & $A_{\mathsf{c}}\,c$ \\
+$\prop$ & $\tyunit$ & $\tyunit$ & $A_{\mathsf{c}}$
+\end{tabular}
+\end{center} The points
 $\mathsf{e}_0$ and $\mathsf{c}_0$ are the error points, which
 interpret $\exfalsoname$ in the erased and contracted layers.
 
@@ -1197,22 +1191,22 @@ sort of $A$ & to $\Gamma_{\mathsf{e}}$ & to $\Gamma_{\mathsf{c}}$ & to $\Gamma_{
 $\typel{i}$ & $x_{\mathsf{e}} : A_{\mathsf{e}}.\mathsf{E}$ &
   $x_{\mathsf{c}} : A_{\mathsf{e}}.\mathsf{C}\,x_{\mathsf{e}}$ &
   $x_{\mathsf{v}} : A_{\mathsf{c}}\,x_{\mathsf{e}}\,x_{\mathsf{c}}$ \\
-$\ghostl{i}$ & --- & $x_{\mathsf{c}} : A_{\mathsf{e}}.\mathsf{C}$ &
+$\ghostl{i}$ & $x_{\mathsf{e}} : \tyunit$ & $x_{\mathsf{c}} : A_{\mathsf{e}}.\mathsf{C}$ &
   $x_{\mathsf{v}} : A_{\mathsf{c}}\,x_{\mathsf{c}}$ \\
-$\prop$ & --- & --- & $x_{\mathsf{v}} : A_{\mathsf{c}}$
+$\prop$ & $x_{\mathsf{e}} : \tyunit$ & $x_{\mathsf{c}} : \tyunit$ & $x_{\mathsf{v}} : A_{\mathsf{c}}$
 \end{tabular}
 \end{center}
 Each layer also contains the variables of the layers below it. A
 restriction $\PP{\pred}$ adds nothing. It only lowers the phase, so
-later bindings omit the layers that no longer exist. Erased codes live
+the layers above it are not used. Erased codes live
 over $\Gamma_{\mathsf{e}}$ and validity predicates over
 $\Gamma_{\mathsf{c}}$.
 
-\paragraph{Terms and equality.} A term $t : A$ has one component for
-each layer in which its sort has data, typed as the variable in the
-table above. A relevant term has $t_{\mathsf{e}}$, $t_{\mathsf{c}}$
-and $t_{\mathsf{v}}$; a ghost term has $t_{\mathsf{c}}$ and
-$t_{\mathsf{v}}$; a proof has only $t_{\mathsf{v}}$.
+\paragraph{Terms and equality.} A term $t : A$ has components
+$t_{\mathsf{e}}$, $t_{\mathsf{c}}$ and $t_{\mathsf{v}}$, typed as the
+variable in the table above.  For a ghost term $t_{\mathsf{e}} = \unit$,
+and for a proof $t_{\mathsf{e}} = t_{\mathsf{c}} = \unit$; the figures
+below list only the other components.
 
 Term equality $t \termeq u$ is judgemental equality of the components
 in every layer of the phase. In layer $\mathsf{v}$ this is automatic,
@@ -1243,8 +1237,8 @@ variables.
   \begin{itemize}
   \item $\vect{A}{4}$ and $\vect{A}{7}$, with a ghost index, have
     the same erased code but different validity predicates;
-  \item the propositions $\tyunit$ and $\tyempty$ have no erased
-    code at all, and validity predicates $\top$ and $\bot$.
+  \item the propositions $\tyunit$ and $\tyempty$ have the same,
+    trivial, erased code $\unit$, and validity predicates $\top$ and $\bot$.
   \end{itemize}
 \item In phase $\mathsf{v}$ the two notions coincide.
 \end{itemize}
@@ -1268,48 +1262,51 @@ variables.
   \llbracket \unit \rrbracket_{\mathsf{v}} \defn \mathsf{tt} \\
 \llbracket \exfalso{B}{a} \rrbracket &\defn&
   (\mathsf{e}_0,\; \mathsf{c}_0\,\mathsf{e}_0,\; \exfalsoname_{\bot}(a_{\mathsf{v}}))
-  \quad \text{(only the components that } B\text{'s sort has)} \\[0.8em]
+  \quad \text{(} \unit \text{ for the components } B\text{'s sort lacks)} \\[0.8em]
 \multicolumn{3}{l}{\textbf{Telescopes of a domain } A} \\
 \multicolumn{3}{l}{\quad
   \begin{array}{l|l|l|l}
   \text{sort of } A & \Theta^{\mathsf{e}}_A & \Theta^{\mathsf{c}}_A & \Theta^{\mathsf{v}}_A \\ \hline
   \typel{i} & a : A_{\mathsf{e}}.\mathsf{E} & c : A_{\mathsf{e}}.\mathsf{C}\,a & v : A_{\mathsf{c}}\,a\,c \\
-  \ghostl{i} & \cdot & c : A_{\mathsf{e}}.\mathsf{C} & v : A_{\mathsf{c}}\,c \\
-  \prop & \cdot & \cdot & v : A_{\mathsf{c}}
+  \ghostl{i} & a : \tyunit & c : A_{\mathsf{e}}.\mathsf{C} & v : A_{\mathsf{c}}\,c \\
+  \prop & a : \tyunit & c : \tyunit & v : A_{\mathsf{c}}
   \end{array}
-  \qquad \vec{a},\ \vec{c},\ \vec{v}: \text{the variables of the telescopes}} \\[2.5em]
-\multicolumn{3}{l}{\textbf{Dependent products} \quad (B_{\mathsf{e}}[\vec a] \text{ and } B_{\mathsf{c}}[\vec a, \vec c]
+  \qquad a,\ c,\ v: \text{the variables of the telescopes}} \\[2.5em]
+\multicolumn{3}{l}{\textbf{Dependent products} \quad (B_{\mathsf{e}}[a] \text{ and } B_{\mathsf{c}}[a, c]
   \text{ substitute the domain's components)}} \\
 \multicolumn{3}{l}{\quad B \types \typel{j}:} \\
-\de{\typi{x}{A}{B}} &\defn& \langle \Pi \Theta^{\mathsf{e}}_A.\,B_{\mathsf{e}}[\vec a].\mathsf{E},\;
-  \lambda \vec a.\, B_{\mathsf{e}}[\vec a].\mathsf{e}_0,\;
-  \lambda f.\, \Pi \Theta^{\mathsf{e}}_A\,\Theta^{\mathsf{c}}_A.\, B_{\mathsf{e}}[\vec a].\mathsf{C}\,(f\,\vec a),\;
-  \lambda f\,\vec a\,\vec c.\, B_{\mathsf{e}}[\vec a].\mathsf{c}_0\,(f\,\vec a) \rangle \\
+\de{\typi{x}{A}{B}} &\defn& \langle \Pi \Theta^{\mathsf{e}}_A.\,B_{\mathsf{e}}[a].\mathsf{E},\;
+  \lambda a.\, B_{\mathsf{e}}[a].\mathsf{e}_0,\;
+  \lambda f.\, \Pi \Theta^{\mathsf{e}}_A\,\Theta^{\mathsf{c}}_A.\, B_{\mathsf{e}}[a].\mathsf{C}\,(f\,a),\;
+  \lambda f\,a\,c.\, B_{\mathsf{e}}[a].\mathsf{c}_0\,(f\,a) \rangle \\
 \dc{\typi{x}{A}{B}} &\defn& \lambda f\,g.\; \Pi \Theta^{\mathsf{e}}_A\,\Theta^{\mathsf{c}}_A\,\Theta^{\mathsf{v}}_A.\;
-  B_{\mathsf{c}}[\vec a,\vec c]\,(f\,\vec a)\,(g\,\vec a\,\vec c) \\
+  B_{\mathsf{c}}[a,c]\,(f\,a)\,(g\,a\,c) \\
 \multicolumn{3}{l}{\quad B \types \ghostl{j}:} \\
-\de{\typi{x}{A}{B}} &\defn& \rec{\Pi \Theta^{\mathsf{e}}_A\,\Theta^{\mathsf{c}}_A.\,B_{\mathsf{e}}[\vec a].\mathsf{C},\;
-  \lambda \vec a\,\vec c.\,B_{\mathsf{e}}[\vec a].\mathsf{c}_0} \\
+\de{\typi{x}{A}{B}} &\defn& \rec{\Pi \Theta^{\mathsf{e}}_A\,\Theta^{\mathsf{c}}_A.\,B_{\mathsf{e}}[a].\mathsf{C},\;
+  \lambda a\,c.\,B_{\mathsf{e}}[a].\mathsf{c}_0} \\
 \dc{\typi{x}{A}{B}} &\defn& \lambda g.\; \Pi \Theta^{\mathsf{e}}_A\,\Theta^{\mathsf{c}}_A\,\Theta^{\mathsf{v}}_A.\;
-  B_{\mathsf{c}}[\vec a,\vec c]\,(g\,\vec a\,\vec c) \\
+  B_{\mathsf{c}}[a,c]\,(g\,a\,c) \\
 \multicolumn{3}{l}{\quad B \types \prop:\quad
-  \dc{\typi{x}{A}{B}} \defn \Pi \Theta^{\mathsf{e}}_A\,\Theta^{\mathsf{c}}_A\,\Theta^{\mathsf{v}}_A.\; B_{\mathsf{c}}[\vec a,\vec c]} \\
-\llbracket \lam{x}{A}{b} \rrbracket &\defn& (\lambda \vec a.\, b_{\mathsf{e}}[\vec a],\;
-  \lambda \vec a\,\vec c.\, b_{\mathsf{c}}[\vec a,\vec c],\;
-  \lambda \vec a\,\vec c\,\vec v.\, b_{\mathsf{v}}[\vec a,\vec c,\vec v]) \\
-\llbracket \app{f}{t} \rrbracket &\defn& (f_{\mathsf{e}}\,\vec t_{\mathsf{e}},\;
-  f_{\mathsf{c}}\,\vec t_{\mathsf{e}}\,\vec t_{\mathsf{c}},\;
-  f_{\mathsf{v}}\,\vec t_{\mathsf{e}}\,\vec t_{\mathsf{c}}\,\vec t_{\mathsf{v}})
-  \quad \text{(}\vec t_{\mathsf{e}}, \vec t_{\mathsf{c}}\text{: the components } t \text{ has)} \\[0.8em]
+  \dc{\typi{x}{A}{B}} \defn \Pi \Theta^{\mathsf{e}}_A\,\Theta^{\mathsf{c}}_A\,\Theta^{\mathsf{v}}_A.\; B_{\mathsf{c}}[a,c]} \\
+\llbracket \lam{x}{A}{b} \rrbracket &\defn& (\lambda a.\, b_{\mathsf{e}}[a],\;
+  \lambda a\,c.\, b_{\mathsf{c}}[a,c],\;
+  \lambda a\,c\,v.\, b_{\mathsf{v}}[a,c,v]) \\
+\llbracket \app{f}{t} \rrbracket &\defn& (f_{\mathsf{e}}\,t_{\mathsf{e}},\;
+  f_{\mathsf{c}}\,t_{\mathsf{e}}\,t_{\mathsf{c}},\;
+  f_{\mathsf{v}}\,t_{\mathsf{e}}\,t_{\mathsf{c}}\,t_{\mathsf{v}}) \\[0.8em]
 \multicolumn{3}{l}{\textbf{Irrelevant functions, } A \types \ghostl{i}
-  \quad \text{as } \Pi \text{, but the contracted layer omits } \Theta^{\mathsf{c}}_A\text{:}} \\
-\de{\tyfall{x}{A}{B}} &\defn& B_{\mathsf{e}} \quad \text{(uniformly: } \rec{\Pi(\_ \types \tyunit).\,B_{\mathsf{e}}.\mathsf{E}, \ldots}\text{)} \\
-\dc{\tyfall{x}{A}{B}} &\defn& \lambda f\,g.\; \Pi\,(c : A_{\mathsf{e}}.\mathsf{C})\,(v : A_{\mathsf{c}}\,c).\; B_{\mathsf{c}}[c]\,f\,g
-  \quad (B \types \typel{j}\text{; similarly for } \ghostl{j}, \prop) \\
-\llbracket \fall{x}{A}{b} \rrbracket &\defn& (b_{\mathsf{e}},\;
-  b_{\mathsf{c}}[A_{\mathsf{e}}.\mathsf{c}_0],\;
-  \lambda c\,v.\, b_{\mathsf{v}}[c,v]) \\
-\llbracket \inst{f}{t} \rrbracket &\defn& (f_{\mathsf{e}},\; f_{\mathsf{c}},\; f_{\mathsf{v}}\,t_{\mathsf{c}}\,t_{\mathsf{v}})
+  \quad \text{as } \Pi \text{, but the contracted layer does not take } c\text{ (here } B \types \typel{j}\text{; similarly for } \ghostl{j}, \prop\text{):}} \\
+\de{\tyfall{x}{A}{B}} &\defn& \rec{\Pi (u : \tyunit).\, B_{\mathsf{e}}[u].\mathsf{E},\;
+  \lambda u.\,B_{\mathsf{e}}[u].\mathsf{e}_0,\;
+  \lambda f.\,\Pi (u : \tyunit).\, B_{\mathsf{e}}[u].\mathsf{C}\,(f\,u),\;
+  \lambda f\,u.\,B_{\mathsf{e}}[u].\mathsf{c}_0\,(f\,u)} \\
+\dc{\tyfall{x}{A}{B}} &\defn& \lambda f\,g.\; \Pi\,(u : \tyunit)\,(c : A_{\mathsf{e}}.\mathsf{C})\,(v : A_{\mathsf{c}}\,c).\;
+  B_{\mathsf{c}}[u,c]\,(f\,u)\,(g\,u) \\
+\llbracket \fall{x}{A}{b} \rrbracket &\defn& (\lambda u.\,b_{\mathsf{e}}[u],\;
+  \lambda u.\,b_{\mathsf{c}}[u, A_{\mathsf{e}}.\mathsf{c}_0],\;
+  \lambda u\,c\,v.\, b_{\mathsf{v}}[u,c,v]) \\
+\llbracket \inst{f}{t} \rrbracket &\defn& (f_{\mathsf{e}}\,t_{\mathsf{e}},\; f_{\mathsf{c}}\,t_{\mathsf{e}},\;
+  f_{\mathsf{v}}\,t_{\mathsf{e}}\,t_{\mathsf{c}}\,t_{\mathsf{v}})
 \end{array}
 \]
 \caption{The model: universes, unit, empty, dependent products and irrelevant functions.}
@@ -1361,8 +1358,8 @@ variables.
 \dc{\openm{\erase} A} \defn \lambda\_\,\_.\,\top \\
 \llbracket \boxo{\erase}{a} \rrbracket &\defn& (a_{\mathsf{e}}, \unit, \mathsf{tt}) \qquad
 \llbracket \unboxo{\erase}{t} \rrbracket \defn t_{\mathsf{e}} \\
-\multicolumn{3}{l}{\quad \text{for ghost } A\text{, } \de{\openm{\erase} A} \defn \rec{\tyunit, \unit}\text{; for a proposition it has no erased code}} \\[0.8em]
-\multicolumn{3}{l}{\textbf{Closed modalities} \quad (A \types \typel{i}\text{; for the other sorts the components } A \text{ lacks are omitted})} \\
+\multicolumn{3}{l}{\quad \text{for ghost } A\text{, } \de{\openm{\erase} A} \defn \rec{\tyunit, \unit}\text{; for a proposition it is } \unit} \\[0.8em]
+\multicolumn{3}{l}{\textbf{Closed modalities} \quad (A \types \typel{i}\text{; for the other sorts the components } A \text{ lacks are } \unit)} \\
 \dc{\closedm{\contract} A} &\defn& \exists (e : A_{\mathsf{e}}.\mathsf{E})\,(c : A_{\mathsf{e}}.\mathsf{C}\,e).\, A_{\mathsf{c}}\,e\,c
   \qquad \llbracket \boxc{\contract}{a} \rrbracket \defn (a_{\mathsf{e}}, a_{\mathsf{c}}, a_{\mathsf{v}}) \\
 \llbracket \letboxc{y}{B}{\contract}{x}{t}{b} \rrbracket &\defn&
@@ -1373,7 +1370,7 @@ variables.
 \llbracket \boxc{\erase}{a} \rrbracket &\defn& ((a_{\mathsf{e}}, a_{\mathsf{c}}),\; a_{\mathsf{v}}) \\
 \llbracket \letboxc{y}{B}{\erase}{x}{t}{b} \rrbracket &\defn&
   (b_{\mathsf{c}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2],\; b_{\mathsf{v}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2, t_{\mathsf{v}}]) \\[0.8em]
-\multicolumn{3}{l}{\textbf{Extension types} \quad (A \types \typel{i}\text{; for the other sorts the components } A \text{ lacks are omitted})} \\
+\multicolumn{3}{l}{\textbf{Extension types} \quad (A \types \typel{i}\text{; for the other sorts the components } A \text{ lacks are } \unit)} \\
 \dc{\ext{A}{\contract}{a}} &\defn& A_{\mathsf{c}}\,a_{\mathsf{e}}\,a_{\mathsf{c}} \qquad
 \llbracket \inext{\contract}{t} \rrbracket \defn t_{\mathsf{v}} \qquad
 \llbracket \outext{\contract}{s} \rrbracket \defn (a_{\mathsf{e}}, a_{\mathsf{c}}, s_{\mathsf{v}}) \\
@@ -1382,11 +1379,11 @@ variables.
 \llbracket \inext{\erase}{t} \rrbracket &\defn& (t_{\mathsf{c}}, t_{\mathsf{v}}) \qquad
 \llbracket \outext{\erase}{s} \rrbracket \defn (a_{\mathsf{e}}, s_{\mathsf{c}}, s_{\mathsf{v}}) \\[0.8em]
 \multicolumn{3}{l}{\textbf{Erased value}} \\
-\llbracket \dummy{B} \rrbracket && \text{has no components (a ghost term in phase } \mathsf{e}\text{)}
+\llbracket \dummy{B} \rrbracket &\defn& (\unit, \ldots) \quad \text{(a ghost term in phase } \mathsf{e}\text{: only its erased component } \unit \text{ is used)}
 \end{array}
 \]
 \caption{The model: identity types, modalities, extension types and erased values.
-  Each term is listed by the components its sort has.}
+  Components a term's sort lacks are $\unit$ and not listed.}
 \label{fig:model-modal}
 \end{figure}
 
@@ -1422,7 +1419,7 @@ variables.
 \llbracket \inl{a} \rrbracket &\defn& (\inl{a_{\mathsf{e}}},\; a_{\mathsf{c}},\; a_{\mathsf{v}})
   \quad \text{(no injection in layer } \mathsf{c}\text{: the family already chose } A\text{)} \\
 \llbracket \case{C}{s}{x}{l}{y}{r} \rrbracket_{\mathsf{e}} &\defn& \casename(s_{\mathsf{e}};\, x.\,l_{\mathsf{e}};\, y.\,r_{\mathsf{e}})
-  \quad (C \text{ relevant; otherwise no erased part}) \\
+  \quad (C \text{ relevant; otherwise } \unit) \\
 \llbracket \case{C}{s}{x}{l}{y}{r} \rrbracket_{\mathsf{c}} &\defn&
   \casename(s_{\mathsf{e}};\, x.\,\lambda c.\,l_{\mathsf{c}};\, y.\,\lambda c.\,r_{\mathsf{c}})\;s_{\mathsf{c}}
   \quad (\text{motive } \Pi (c \types \text{the sum's family at } z).\, C_{\mathsf{e}}.\mathsf{C}\,(\text{the case at } z)) \\
@@ -1435,8 +1432,8 @@ variables.
   code $\rec{A_{\mathsf{e}}.\mathsf{C} + B_{\mathsf{e}}.\mathsf{C}, \inl{A_{\mathsf{e}}.\mathsf{c}_0}}$,
   validity by cases on the contracted part, injections $(\inl{a_{\mathsf{c}}}, a_{\mathsf{v}})$,
   and case analysis on the contracted part (its motive is ghost or a
-  proposition).  A case into a proposition has only a validity
-  component.  The error point of a sum need not be invalid.}
+  proposition).  A case into a proposition has erased and contracted
+  components $\unit$.  The error point of a sum need not be invalid.}
 \label{fig:model-pairs}
 \end{figure}
 
@@ -1444,7 +1441,7 @@ variables.
 
 Figures~\ref{fig:model-core} and~\ref{fig:model-modal} give the
 interpretation. Codes are listed by their erased code and validity
-predicate. Terms are listed by the components their sort has. We now
+predicate. Terms are listed by the components their sort has data in. We now
 walk through the main clauses.
 
 \paragraph{Universes and propositions.}
@@ -1458,8 +1455,8 @@ walk through the main clauses.
   in $\ghostl{i}$ are relevant, since $\ghostl{i} \types
   \typel{i+1}$.
 \item $\prop$ is a ghost type whose contracted values are strict
-  propositions. A proposition therefore has no erased component, and
-  its contracted component is the proposition itself.
+  propositions. A proposition therefore has trivial erased code $\unit$,
+  and its contracted component is the proposition itself.
 \end{itemize}
 So in layer $\mathsf{e}$ propositions are invisible, while in layer
 $\mathsf{c}$ they are distinct codes, none of whose types have any
@@ -1481,9 +1478,9 @@ for each sort of domain.
 \item A function is valid if it maps valid arguments to valid
   results. The real function is not stored separately: it is the
   contracted function restricted to valid inputs.
-\item A function out of a proposition takes no argument in layers
-  $\mathsf{e}$ and $\mathsf{c}$. Its body is used whether or not the
-  domain is inhabited.
+\item A function out of a proposition takes only $\unit$ arguments in
+  layers $\mathsf{e}$ and $\mathsf{c}$. Its body is used whether or not
+  the domain is inhabited.
 \item This is where function extensionality fails. The functions
   $\lam{x}{\tyempty}{\tyunit}$ and $\lam{x}{\tyempty}{\tyempty}$
   have contracted components $\top$ and $\bot$. They differ,
@@ -1492,12 +1489,12 @@ for each sort of domain.
 
 \paragraph{Irrelevant functions.}
 \begin{itemize}
-\item The domain $A$ is ghost, so it has no erased component.
+\item The domain $A$ is ghost, so its erased component is $\unit$.
 \item By Lemma~\ref{lem:types-erased}, the erased and contracted
-  layers of $B$ do not depend on $x$ at all.
-\item So $\tyfall{x}{A}{B}$ has the same erased code as $B$, and its
-  contracted component does not take the ghost argument. Only
-  validity quantifies over the argument.
+  layers of $B$ depend on $x$ only through $x_{\mathsf{e}} : \tyunit$.
+\item So $\tyfall{x}{A}{B}$ has the erased code of $B$ behind a
+  $\tyunit$-binder, and its contracted component does not take the
+  ghost argument's contracted part. Only validity quantifies over it.
 \item The introduction rule's premise says that $b_{\mathsf{c}}$
   does not depend on $x_{\mathsf{c}}$. We use that to instantiate
   $x_{\mathsf{c}}$ with the error point.
@@ -1542,14 +1539,12 @@ for each sort of domain.
   contracted parts are fixed to those of the boundary.
 \end{itemize}
 
-\paragraph{Unit-$\eta$.} The contracted data of identity types and of
-$\openm{\erase} A$ is trivial. The model needs it to be trivial
-definitionally: for \textsc{$\openname$-$\eta$} at $\erase$, and to
-avoid case analysis in the validity of $\JJname$. Hence the
-requirement that $\tyunit$ have definitional $\eta$. Everywhere else
-the sparse interpretation avoids needing a definitionally trivial type;
-the uniform, mechanised one uses unit-$\eta$ throughout, for the missing
-components of ghost and propositional data.  Unit-$\eta$ is standard (Agda and Lean have it); Rocq
+\paragraph{Unit-$\eta$.} The model needs $\tyunit$ to have
+definitional $\eta$: the components that ghost and propositional data
+lack are $\unit$ and must be equal (\textsc{Ghost-Irr},
+\textsc{Prop-Irr}); the contracted data of identity types and of
+$\openm{\erase} A$ is $\unit$, which \textsc{$\openname$-$\eta$} at
+$\erase$ and the validity of $\JJname$ need to be trivial definitionally.  Unit-$\eta$ is standard (Agda and Lean have it); Rocq
 lacks a unit with $\eta$ only because its conversion checker is untyped,
 and obtains the same effect from a record over a strict proposition.  The
 relevant unit $\tyunitT$ of IGTT is interpreted by this unit.
@@ -1581,11 +1576,9 @@ rules.
   premises provide that code, or the equation between two such codes
   (Lemma~\ref{lem:types-erased}).
 \item[\textsc{Prop-Irr}, \textsc{Ghost-Irr}, \textsc{Dummy}] In
-  phase $\mathsf{c}$ a proof has no components. In phase
-  $\mathsf{e}$ neither a proof nor a ghost term has components. So
-  there is nothing to compare, and $\dummy{B}$ needs nothing.  (In the
-  uniform presentation those components are $\unit$, equal by
-  unit-$\eta$.)
+  phase $\mathsf{c}$ the components of a proof are $\unit$, and in phase
+  $\mathsf{e}$ so is the erased component of a ghost term. They are
+  equal by unit-$\eta$, and $\dummy{B}$ is $\unit$.
 \item[$\tyfallname$] The irrelevance premise of
   \textsc{$\tyfallname$-Intro} and \textsc{$\tyfallname$-$\beta$} is
   interpreted in phase $\mathsf{c}$, with both $x_{\mathsf{c}}$ and
