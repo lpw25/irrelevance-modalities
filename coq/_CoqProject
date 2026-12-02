@@ -43,4 +43,5 @@ theories/SoundCongFun.v
 theories/SoundUnit.v
 theories/SoundSig.v
 theories/SoundSum.v
+theories/SoundSumCase.v
 theories/SoundMain.v
