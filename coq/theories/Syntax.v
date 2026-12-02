@@ -25,6 +25,17 @@ Definition kpi (k1 k2 : kind) : kind :=
 (** [𝕂(P)]: the sort of closed modalities and extension types. *)
 Definition kpred (P : pred) (i : nat) : kind := match P with Pc => kP | Pe => kG i end.
 
+(** The sort of a [Σ] type: the larger of its components' sorts
+    ([ℙ] < [𝔾] < [𝕋]), at the maximum level. *)
+Definition ksig (k1 k2 : kind) : kind :=
+  match k1, k2 with
+  | kT i, _ => kT (max i (lvl k2))
+  | _, kT j => kT (max (lvl k1) j)
+  | kG i, _ => kG (max i (lvl k2))
+  | _, kG j => kG (max (lvl k1) j)
+  | kP, kP => kP
+  end.
+
 (** The sort of the universe [tsort k] itself. *)
 Definition usort (k : kind) : kind :=
   match k with kT i => kT (S i) | kG i => kT (S i) | kP => kG 0 end.
@@ -56,7 +67,19 @@ Inductive tm : Type :=
 | tdummy (B : tm)
 | tfall (kB : kind) (A B : tm)                (* B binds 1 *)
 | tLam (kB : kind) (A b : tm)                 (* b binds 1 *)
-| tinst (kB : kind) (f a : tm).
+| tinst (kB : kind) (f a : tm)
+(* the relevant unit, with η *)
+| tunitT | tstarT
+(* dependent pairs, with components of any sorts *)
+| tsig (kA kB : kind) (A B : tm)              (* B binds 1 *)
+| tpair (kA kB : kind) (a b : tm)
+| tfst (kA kB : kind) (p : tm)
+| tsnd (kA kB : kind) (p : tm)
+(* sums of relevant or ghost types; [kC] is the sort of the motive *)
+| tsum (k : kind) (A B : tm)
+| tinl (k : kind) (a : tm)
+| tinr (k : kind) (b : tm)
+| tcase (k kC : kind) (A B C l r s : tm).    (* C binds 1 (z), l binds 1 (x), r binds 1 (y) *)
 
 (** ** Renaming and substitution *)
 
@@ -91,6 +114,15 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
   | tfall kB A B => tfall kB (ren r A) (ren (upr r) B)
   | tLam kB A b => tLam kB (ren r A) (ren (upr r) b)
   | tinst kB f a => tinst kB (ren r f) (ren r a)
+  | tunitT => tunitT | tstarT => tstarT
+  | tsig kA kB A B => tsig kA kB (ren r A) (ren (upr r) B)
+  | tpair kA kB a b => tpair kA kB (ren r a) (ren r b)
+  | tfst kA kB p => tfst kA kB (ren r p)
+  | tsnd kA kB p => tsnd kA kB (ren r p)
+  | tsum k A B => tsum k (ren r A) (ren r B)
+  | tinl k a => tinl k (ren r a)
+  | tinr k b => tinr k (ren r b)
+  | tcase k kC A B C l rr s => tcase k kC (ren r A) (ren r B) (ren (upr r) C) (ren (upr r) l) (ren (upr r) rr) (ren r s)
   end.
 
 Definition wk (t : tm) : tm := ren S t.
@@ -128,6 +160,15 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
   | tfall kB A B => tfall kB (subst s A) (subst (ups s) B)
   | tLam kB A b => tLam kB (subst s A) (subst (ups s) b)
   | tinst kB f a => tinst kB (subst s f) (subst s a)
+  | tunitT => tunitT | tstarT => tstarT
+  | tsig kA kB A B => tsig kA kB (subst s A) (subst (ups s) B)
+  | tpair kA kB a b => tpair kA kB (subst s a) (subst s b)
+  | tfst kA kB p => tfst kA kB (subst s p)
+  | tsnd kA kB p => tsnd kA kB (subst s p)
+  | tsum k A B => tsum k (subst s A) (subst s B)
+  | tinl k a => tinl k (subst s a)
+  | tinr k b => tinr k (subst s b)
+  | tcase k kC A B C l r x => tcase k kC (subst s A) (subst s B) (subst (ups s) C) (subst (ups s) l) (subst (ups s) r) (subst s x)
   end.
 
 Definition scons (a : tm) (s : nat -> tm) : nat -> tm :=
@@ -138,6 +179,10 @@ Definition inst1 (t a : tm) : tm := subst (scons a tvar) t.
 
 (** [t[c/2, b/1, e/0]]: instantiate the three variables bound by a [J] motive. *)
 Definition inst3 (t a b e : tm) : tm := subst (scons e (scons b (scons a tvar))) t.
+
+(** [C[inl x / z]] and [C[inr y / z]], for the branches of [case]. *)
+Definition sinlI (k : kind) : nat -> tm := scons (tinl k (tvar 0)) (fun n => tvar (S n)).
+Definition sinrI (k : kind) : nat -> tm := scons (tinr k (tvar 0)) (fun n => tvar (S n)).
 
 (** Non-dependent function type. *)
 Definition arrow (kA kB : kind) (A B : tm) : tm := tpi kA kB A (wk B).

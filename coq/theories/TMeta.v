@@ -176,6 +176,8 @@ Proof.
   - eapply T_app; go2.
   - eapply T_sig; go2.
   - eapply T_pair; go2.
+  - eapply T_sigS; go2.
+  - eapply T_pairS; go2.
   - eapply T_fst; go2.
   - eapply T_snd; go2.
   - eapply T_unit; go2.
@@ -218,6 +220,7 @@ Proof.
   - eapply C_app; go2.
   - eapply C_sig; go2.
   - eapply C_pair; go2.
+  - eapply C_sigS; go2.
   - eapply C_fst; go2.
   - eapply C_snd; go2.
   - eapply C_sum; go2.

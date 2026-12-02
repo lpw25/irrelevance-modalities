@@ -5,7 +5,8 @@
       (as in Rocq: [U_i ≤ U_j], covariant in Σ and Π-codomains), and an
       impredicative universe [tSort TS] of definitionally proof-irrelevant
       propositions;
-    - Π (also into [TS]), Σ with η, a unit type with η, binary sums,
+    - Π (also into [TS]), Σ with η (also in [TS], for conjunctions of
+      strict propositions), a unit type with η, binary sums,
       identity types with based [J], [⊤], [⊥] (eliminating into every
       sort), and the truncation [‖A‖] (eliminating into [TS]).
 
@@ -57,6 +58,9 @@ with tty : list ttm -> ttm -> ttm -> Prop :=
 | T_sig G A B i s : tty G A (tSort (TU i)) -> tty (A :: G) B (tSort s) ->
     tty G (tSig A B) (tSort (TU (max i (slvl s))))
 | T_pair G A B a b i s : tty G A (tSort (TU i)) -> tty (A :: G) B (tSort s) -> tty G a A -> tty G b (tinst B a) ->
+    tty G (tPair a b) (tSig A B)
+| T_sigS G A B : tty G A (tSort TS) -> tty (A :: G) B (tSort TS) -> tty G (tSig A B) (tSort TS)
+| T_pairS G A B a b : tty G A (tSort TS) -> tty (A :: G) B (tSort TS) -> tty G a A -> tty G b (tinst B a) ->
     tty G (tPair a b) (tSig A B)
 | T_fst G p A B : tty G p (tSig A B) -> tty G (tFst p) A
 | T_snd G p A B : tty G p (tSig A B) -> tty G (tSnd p) (tinst B (tFst p))
@@ -131,6 +135,8 @@ with teq : list ttm -> ttm -> ttm -> ttm -> Prop :=
 | C_pair G A B a a' b b' i s : tty G A (tSort (TU i)) -> tty (A :: G) B (tSort s) -> teq G a a' A ->
     teq G b b' (tinst B a) ->
     teq G (tPair a b) (tPair a' b') (tSig A B)
+| C_sigS G A A' B B' : tty G A (tSort TS) -> teq G A A' (tSort TS) -> teq (A :: G) B B' (tSort TS) ->
+    teq G (tSig A B) (tSig A' B') (tSort TS)
 | C_fst G p p' A B : teq G p p' (tSig A B) -> teq G (tFst p) (tFst p') A
 | C_snd G p p' A B : teq G p p' (tSig A B) -> teq G (tSnd p) (tSnd p') (tinst B (tFst p))
 | C_sum G A A' B B' i : teq G A A' (tSort (TU i)) -> teq G B B' (tSort (TU i)) ->

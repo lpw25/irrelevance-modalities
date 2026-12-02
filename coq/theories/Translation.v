@@ -146,6 +146,43 @@ Definition JEgen (kA kB : kind) : ttm :=
         (tV 0).
 Definition JE kA kB f g a b e := tsubst (sl [e; b; a; g; f]) (JEgen kA kB).
 
+(** ** Dependent pairs and sums in the erased layer
+
+    A [Σ] keeps only its relevant components in the erased layer; its
+    contracted family is the [Σ] of its components' contracted families.
+    The erased carrier of a relevant sum is the target sum, whose error
+    point is [inl] of the left error point (the error point need not be
+    invalid); the contracted family is defined by cases. *)
+
+Definition sigE (kA kB : kind) (EA EB : ttm) : ttm :=
+  match ksig kA kB with
+  | kT _ =>
+      mkT (tSig (Ele kA EA) (Ele kB EB))
+          (tPair (erre kA EA) (erre kB (tinst EB (erre kA EA))))
+          (tLam (tSig (Elc kA (twk EA) (tFst (tV 0)))
+                      (Elc kB (tsubst (scons (tFst (tV 1)) (fun n => tV (S (S n)))) EB) (tSnd (tV 1)))))
+          (tLam (tPair (errc kA (twk EA) (tFst (tV 0)))
+                       (errc kB (tsubst (scons (tFst (tV 0)) (fun n => tV (S n))) EB) (tSnd (tV 0)))))
+  | kG _ =>
+      mkG (tSig (Elc kA EA tTt) (Elc kB (tsubst (scons tTt (fun n => tV (S n))) EB) tTt))
+          (tPair (errc kA EA tTt) (errc kB (tinst EB tTt) tTt))
+  | kP => tTt
+  end.
+
+(** The contracted family of a relevant sum, over its erased carrier. *)
+Definition sumCF (k : kind) (EA EB : ttm) : ttm :=
+  tLam (tCase (tSort (TU (lvl k))) (Elc k (tren (plus 2) EA) (tV 0)) (Elc k (tren (plus 2) EB) (tV 0)) (tV 0)).
+
+Definition sumE (k : kind) (EA EB : ttm) : ttm :=
+  match k with
+  | kT _ =>
+      mkT (tSum (Ele k EA) (Ele k EB)) (tInl (erre k EA)) (sumCF k EA EB)
+          (tLam (tCase (tApp (tren (plus 2) (sumCF k EA EB)) (tV 0))
+                       (errc k (tren (plus 2) EA) (tV 0)) (errc k (tren (plus 2) EB) (tV 0)) (tV 0)))
+  | kG _ => mkG (tSum (Elc k EA tTt) (Elc k EB tTt)) (tInl (errc k EA tTt))
+  | kP => tTt
+  end.
+
 Fixpoint E (t : tm) : ttm :=
   match t with
   | tvar n => tV n
@@ -179,6 +216,16 @@ Fixpoint E (t : tm) : ttm :=
   | tfall kB A B => fallE kB (E B)
   | Syntax.tLam kB A b => if isT kB then tLam (E b) else tTt
   | Syntax.tinst kB f a => if isT kB then tApp (E f) (E a) else tTt
+  | tunitT => errT 0
+  | tstarT => tTt
+  | tsig kA kB A B => sigE kA kB (E A) (E B)
+  | tpair kA kB a b => if isT (ksig kA kB) then tPair (E a) (E b) else tTt
+  | tfst kA kB p => if isT kA then tFst (E p) else tTt
+  | tsnd kA kB p => if isT kB then tSnd (E p) else tTt
+  | tsum k A B => sumE k (E A) (E B)
+  | tinl k a => if isT k then tInl (E a) else tTt
+  | tinr k b => if isT k then tInr (E b) else tTt
+  | tcase k kC A B C' l r s => if isT kC then tCase (Ele kC (E C')) (E l) (E r) (E s) else tTt
   end.
 
 (** ** The contracted layer *)
@@ -263,6 +310,45 @@ Definition JCgen (kA kB : kind) : ttm :=
         (tV 2).
 Definition JC kA kB f g a b e ca h := tsubst (sl [h; ca; e; b; a; g; f]) (JCgen kA kB).
 
+(** The validity predicates of [Σ] and sums. [CB] lives in the context
+    extended by the first component's contracted and erased parts. A
+    conjunction of strict propositions is a [Σ] in [SProp]. *)
+Definition sigC (kA kB : kind) (CA CB : ttm) : ttm :=
+  match ksig kA kB with
+  | kT _ =>
+      tLam (tLam (tSig (Elv kA (tren (plus 2) CA) (tFst (tV 1)) (tFst (tV 0)))
+        (Elv kB (tsubst (scons (tFst (tV 1)) (scons (tFst (tV 2)) (fun n => tV (3 + n)))) CB) (tSnd (tV 2)) (tSnd (tV 1)))))
+  | kG _ =>
+      tLam (tSig (Elv kA (tren (plus 1) CA) tTt (tFst (tV 0)))
+        (Elv kB (tsubst (scons (tFst (tV 1)) (scons tTt (fun n => tV (2 + n)))) CB) tTt (tSnd (tV 1))))
+  | kP => tSig (Elv kA CA tTt tTt) (Elv kB (tsubst (scons tTt (scons tTt (fun n => tV (S n)))) CB) tTt tTt)
+  end.
+
+Definition sumC (k : kind) (EcA EcB CA CB : ttm) : ttm :=
+  match k with
+  | kT _ =>
+      tLam (tLam (tApp (tCase (tPi (tApp (tren (plus 3) (sumCF k EcA EcB)) (tV 0)) (tSort TS))
+                              (tLam (Elv k (tren (plus 4) CA) (tV 1) (tV 0)))
+                              (tLam (Elv k (tren (plus 4) CB) (tV 1) (tV 0))) (tV 1)) (tV 0)))
+  | kG _ => tLam (tCase (tSort TS) (Elv k (tren (plus 2) CA) tTt (tV 0)) (Elv k (tren (plus 2) CB) tTt (tV 0)) (tV 0))
+  | kP => tTop
+  end.
+
+(** [case] with the scrutinee a fresh variable [z]: the result's type in
+    the motive of the contracted and validity layers mentions it. *)
+Definition caseT0 (k kC : kind) (A B C' l r : tm) : tm :=
+  tcase k kC (Syntax.wk A) (Syntax.wk B) (ren (Syntax.upr S) C') (ren (Syntax.upr S) l) (ren (Syntax.upr S) r) (tvar 0).
+
+(** The contracted layer of [case] on a relevant sum, by cases on the
+    scrutinee's erased part; the branches take its contracted part. *)
+Definition caseCrel (k kC : kind) (EcA EcB EcC EcT0 Cl Cr Ecs Cs : ttm) : ttm :=
+  tApp (tCase (tPi (tApp (tren (plus 1) (sumCF k EcA EcB)) (tV 0)) (Elc kC EcC EcT0)) (tLam Cl) (tLam Cr) Ecs) Cs.
+
+(** On a ghost sum, by cases on the scrutinee's contracted part. *)
+Definition sg1 : nat -> ttm := scons (tV 0) (scons tTt (fun n => tV (S n))).
+Definition caseCghost (kC : kind) (EcC Cl Cr Cs : ttm) : ttm :=
+  tCase (tsubst sg1 (Elc kC EcC tTt)) (tsubst sg1 Cl) (tsubst sg1 Cr) Cs.
+
 Fixpoint C (t : tm) : ttm :=
   match t with
   | tvar n => tV (n + n)
@@ -304,6 +390,19 @@ Fixpoint C (t : tm) : ttm :=
       if isP kB then tTt
       else tLam (tsubst (errsub (Ec A)) (C b))
   | Syntax.tinst kB f a => if isP kB then tTt else tApp (C f) (Ec a)
+  | tunitT => tLam (tLam tTop)
+  | tstarT => tTt
+  | tsig kA kB A B => sigC kA kB (C A) (C B)
+  | tpair kA kB a b => if isP (ksig kA kB) then tTt else tPair (C a) (C b)
+  | tfst kA kB p => if isP kA then tTt else tFst (C p)
+  | tsnd kA kB p => if isP kB then tTt else tSnd (C p)
+  | tsum k A B => sumC k (Ec A) (Ec B) (C A) (C B)
+  | tinl k a => if isT k then C a else tInl (C a)
+  | tinr k b => if isT k then C b else tInr (C b)
+  | tcase k kC A B C' l r s =>
+      if isP kC then tTt
+      else if isT k then caseCrel k kC (Ec A) (Ec B) (Ec C') (Ec (caseT0 k kC A B C' l r)) (C l) (C r) (Ec s) (C s)
+      else caseCghost kC (Ec C') (C l) (C r) (C s)
   end.
 
 (** ** The validity layer *)
@@ -377,6 +476,18 @@ Definition JVgen (kA kB : kind) : ttm :=
 Definition JV kA kB X PA f g a b e ca cb ce h va vb ve F k :=
   tsubst (sl [k; F; ve; vb; va; h; ce; cb; ca; e; b; a; g; f; PA; X]) (JVgen kA kB).
 
+(** The validity layer of [case]: on a relevant sum, by cases on the
+    scrutinee's erased part, taking its contracted and validity parts; on a
+    ghost sum, by cases on its contracted part. [TyT0] is the validity
+    type of the result for a variable scrutinee [z]. *)
+Definition caseVrel (k : kind) (EvA EvB CvS TyT0 Vl Vr Evs Cvs Vs : ttm) : ttm :=
+  tApp2 (tCase (tPi (tApp (tren (plus 1) (sumCF k EvA EvB)) (tV 0)) (tPi (tApp2 (tren (plus 2) CvS) (tV 1) (tV 0)) TyT0))
+               (tLam (tLam Vl)) (tLam (tLam Vr)) Evs) Cvs Vs.
+
+Definition sg3 : nat -> ttm := scons (tV 0) (scons (tV 1) (scons tTt (fun n => tV (2 + n)))).
+Definition caseVghost (CvS TyT0 Vl Vr Cvs Vs : ttm) : ttm :=
+  tApp (tCase (tPi (tApp (tren (plus 1) CvS) (tV 0)) (tsubst sg3 TyT0)) (tLam (tsubst sg3 Vl)) (tLam (tsubst sg3 Vr)) Cvs) Vs.
+
 Fixpoint V (t : tm) : ttm :=
   match t with
   | tvar n => tV (n + n + n)
@@ -399,5 +510,17 @@ Fixpoint V (t : tm) : ttm :=
   | toutS P b s => V s
   | Syntax.tLam kB A b => tLam (tLam (tLam (V b)))
   | Syntax.tinst kB f a => tApp3 (V f) (Ev a) (Cv a) (V a)
+  | tpair kA kB a b => tPair (V a) (V b)
+  | tfst kA kB p => tFst (V p)
+  | tsnd kA kB p => tSnd (V p)
+  | tinl k a => V a
+  | tinr k b => V b
+  | tcase k kC A B C' l r s =>
+      if isT k then
+        caseVrel k (Ev A) (Ev B) (Cv (tsum k A B)) (Elv kC (Cv C') (Ev (caseT0 k kC A B C' l r)) (Cv (caseT0 k kC A B C' l r)))
+                 (V l) (V r) (Ev s) (Cv s) (V s)
+      else
+        caseVghost (Cv (tsum k A B)) (Elv kC (Cv C') (Ev (caseT0 k kC A B C' l r)) (Cv (caseT0 k kC A B C' l r)))
+                   (V l) (V r) (Cv s) (V s)
   | _ => tTtS
   end.

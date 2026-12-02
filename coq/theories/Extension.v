@@ -7,7 +7,9 @@
     propositions [⊤] and [⊥] with [⊥]-elimination into every sort, and
     identity types with [J]. Every judgement derivable in it is
     derivable in IGTT, so the embedding of MLTT + SProp into IGTT is the
-    identity on syntax.
+    identity on syntax. It also has a relevant unit type with η, Σ-types
+    (in [SProp] when both components are propositions) and binary sums
+    of relevant types.
 
     The only rule that is not literally an IGTT rule is proof
     irrelevance, which MLTT + SProp has unconditionally. IGTT has it
@@ -69,6 +71,26 @@ with mtyp : ctx -> tm -> tm -> kind -> Prop :=
     misty G A kA -> misty (Jctx G A kA) B kB -> mtyp (evar A kA :: G) d (reflinst kA B) kB ->
     mtyp G a A kA -> mtyp G b A kA -> mtyp G e (tid kA A a b) (kT (lvl kA)) ->
     mtyp G (tJ kA kB A B d a b e) (inst3 B a b e) kB
+(* the relevant unit, Σ and sums (of relevant types: there are no ghost codes) *)
+| m_ty_unitTform G : mwf G -> mtyp G tunitT (tsort (kT 0)) (usort (kT 0))
+| m_ty_starT G : mwf G -> mtyp G tstarT tunitT (kT 0)
+| m_ty_sigform G A B kA kB :
+    mtyp G A (tsort kA) (usort kA) -> mtyp (evar A kA :: G) B (tsort kB) (usort kB) ->
+    mtyp G (tsig kA kB A B) (tsort (ksig kA kB)) (usort (ksig kA kB))
+| m_ty_pair G A B a b kA kB : misty G A kA -> misty (evar A kA :: G) B kB -> mtyp G a A kA -> mtyp G b (inst1 B a) kB ->
+    mtyp G (tpair kA kB a b) (tsig kA kB A B) (ksig kA kB)
+| m_ty_fst G A B p kA kB : mtyp G p (tsig kA kB A B) (ksig kA kB) -> misty G A kA -> misty (evar A kA :: G) B kB ->
+    mtyp G (tfst kA kB p) A kA
+| m_ty_snd G A B p kA kB : mtyp G p (tsig kA kB A B) (ksig kA kB) -> misty G A kA -> misty (evar A kA :: G) B kB ->
+    mtyp G (tsnd kA kB p) (inst1 B (tfst kA kB p)) kB
+| m_ty_sumform G A B k : sumsort k -> mtyp G A (tsort k) (usort k) -> mtyp G B (tsort k) (usort k) ->
+    mtyp G (tsum k A B) (tsort k) (usort k)
+| m_ty_inl G A B a k : sumsort k -> misty G B k -> mtyp G a A k -> mtyp G (tinl k a) (tsum k A B) k
+| m_ty_inr G A B b k : sumsort k -> misty G A k -> mtyp G b B k -> mtyp G (tinr k b) (tsum k A B) k
+| m_ty_case G A B C l r s k kC : sumsort k -> elimok k kC -> misty G A k -> misty G B k ->
+    misty (evar (tsum k A B) k :: G) C kC ->
+    mtyp (evar A k :: G) l (subst (sinlI k) C) kC -> mtyp (evar B k :: G) r (subst (sinrI k) C) kC ->
+    mtyp G s (tsum k A B) k -> mtyp G (tcase k kC A B C l r s) (inst1 C s) kC
 | m_subst G A k t B k' a : mtyp (evar A k :: G) t B k' -> mtyp G a A k -> mtyp G (inst1 t a) (inst1 B a) k'
 (* the propositional truncation [‖A‖], as IGTT's [●_c A] *)
 | m_sqform G A k : msort k -> mtyp G A (tsort k) (usort k) ->
@@ -124,6 +146,40 @@ with mtmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     mtmeq G (tJ kA kB A B d a b e) (tJ kA kB A' B' d' a' b' e') (inst3 B a b e) kB
 | m_cong_sq G A A' k : mtmeq G A A' (tsort k) (usort k) ->
     mtmeq G (tclosed Pc k A) (tclosed Pc k A') (tsort (kpred Pc (lvl k))) (usort (kpred Pc (lvl k)))
+| m_unitT_eta G a : mtyp G a tunitT (kT 0) -> mtmeq G a tstarT tunitT (kT 0)
+| m_sig_beta1 G A B a b kA kB : misty G A kA -> misty (evar A kA :: G) B kB -> mtyp G a A kA -> mtyp G b (inst1 B a) kB ->
+    mtmeq G (tfst kA kB (tpair kA kB a b)) a A kA
+| m_sig_beta2 G A B a b kA kB : misty G A kA -> misty (evar A kA :: G) B kB -> mtyp G a A kA -> mtyp G b (inst1 B a) kB ->
+    mtmeq G (tsnd kA kB (tpair kA kB a b)) b (inst1 B a) kB
+| m_sig_eta G A B p kA kB : mtyp G p (tsig kA kB A B) (ksig kA kB) -> misty G A kA -> misty (evar A kA :: G) B kB ->
+    mtmeq G p (tpair kA kB (tfst kA kB p) (tsnd kA kB p)) (tsig kA kB A B) (ksig kA kB)
+| m_sum_beta_inl G A B C l r a k kC : sumsort k -> elimok k kC -> misty G A k -> misty G B k ->
+    misty (evar (tsum k A B) k :: G) C kC ->
+    mtyp (evar A k :: G) l (subst (sinlI k) C) kC -> mtyp (evar B k :: G) r (subst (sinrI k) C) kC -> mtyp G a A k ->
+    mtmeq G (tcase k kC A B C l r (tinl k a)) (inst1 l a) (inst1 C (tinl k a)) kC
+| m_sum_beta_inr G A B C l r b k kC : sumsort k -> elimok k kC -> misty G A k -> misty G B k ->
+    misty (evar (tsum k A B) k :: G) C kC ->
+    mtyp (evar A k :: G) l (subst (sinlI k) C) kC -> mtyp (evar B k :: G) r (subst (sinrI k) C) kC -> mtyp G b B k ->
+    mtmeq G (tcase k kC A B C l r (tinr k b)) (inst1 r b) (inst1 C (tinr k b)) kC
+| m_cong_sig G A A' B B' kA kB :
+    mtmeq G A A' (tsort kA) (usort kA) -> mtmeq (evar A kA :: G) B B' (tsort kB) (usort kB) ->
+    mtmeq G (tsig kA kB A B) (tsig kA kB A' B') (tsort (ksig kA kB)) (usort (ksig kA kB))
+| m_cong_pair G A B a a' b b' kA kB : misty G A kA -> misty (evar A kA :: G) B kB ->
+    mtmeq G a a' A kA -> mtmeq G b b' (inst1 B a) kB ->
+    mtmeq G (tpair kA kB a b) (tpair kA kB a' b') (tsig kA kB A B) (ksig kA kB)
+| m_cong_fst G A B p p' kA kB : mtmeq G p p' (tsig kA kB A B) (ksig kA kB) -> misty G A kA -> misty (evar A kA :: G) B kB ->
+    mtmeq G (tfst kA kB p) (tfst kA kB p') A kA
+| m_cong_snd G A B p p' kA kB : mtmeq G p p' (tsig kA kB A B) (ksig kA kB) -> misty G A kA -> misty (evar A kA :: G) B kB ->
+    mtmeq G (tsnd kA kB p) (tsnd kA kB p') (inst1 B (tfst kA kB p)) kB
+| m_cong_sum G A A' B B' k : sumsort k -> mtmeq G A A' (tsort k) (usort k) -> mtmeq G B B' (tsort k) (usort k) ->
+    mtmeq G (tsum k A B) (tsum k A' B') (tsort k) (usort k)
+| m_cong_inl G A B a a' k : sumsort k -> misty G B k -> mtmeq G a a' A k -> mtmeq G (tinl k a) (tinl k a') (tsum k A B) k
+| m_cong_inr G A B b b' k : sumsort k -> misty G A k -> mtmeq G b b' B k -> mtmeq G (tinr k b) (tinr k b') (tsum k A B) k
+| m_cong_case G A A' B B' C C' l l' r r' s s' k kC : sumsort k -> elimok k kC -> mtyeq G A A' k -> mtyeq G B B' k ->
+    mtyeq (evar (tsum k A B) k :: G) C C' kC ->
+    mtmeq (evar A k :: G) l l' (subst (sinlI k) C) kC -> mtmeq (evar B k :: G) r r' (subst (sinrI k) C) kC ->
+    mtmeq G s s' (tsum k A B) k ->
+    mtmeq G (tcase k kC A B C l r s) (tcase k kC A' B' C' l' r' s') (inst1 C s) kC
 | m_eq_subst G A k t u B k' a : mtmeq (evar A k :: G) t u B k' -> mtyp G a A k ->
     mtmeq G (inst1 t a) (inst1 u a) (inst1 B a) k'.
 

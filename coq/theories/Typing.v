@@ -46,6 +46,12 @@ Definition boxinst (P : pred) (B : tm) : tm :=
 Definition Jctx (G : ctx) (A : tm) (k : kind) : ctx :=
   evar (tid k (wk (wk A)) (tvar 1) (tvar 0)) (kT (lvl k)) :: evar (wk A) k :: evar A k :: G.
 
+(** Sums are of relevant or ghost types; a ghost sum eliminates only into
+    ghost types and propositions. *)
+Definition sumsort (k : kind) : Prop := match k with kT _ | kG _ => True | kP => False end.
+Definition elimok (k kC : kind) : Prop :=
+  match k, kC with kG _, kT _ => False | _, _ => True end.
+
 (** [typ G t A k]: [Γ ⊢ t : A] where [A] has sort [k]. A code of sort [k]
     is a term of type [tsort k], which has sort [usort k]. *)
 Inductive wf : ctx -> Prop :=
@@ -137,6 +143,28 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
     typ G (tLam k A b) (tfall k A B) (kpi (kG i) k)
 | ty_inst G f a A B i k : typ G f (tfall k A B) (kpi (kG i) k) -> typ G a A (kG i) -> isty (evar A (kG i) :: G) B k ->
     typ G (tinst k f a) (inst1 B a) k
+(* the relevant unit *)
+| ty_unitTform G : wf G -> typ G tunitT (tsort (kT 0)) (usort (kT 0))
+| ty_starT G : wf G -> typ G tstarT tunitT (kT 0)
+(* dependent pairs *)
+| ty_sigform G A B kA kB :
+    typ G A (tsort kA) (usort kA) -> typ (evar A kA :: G) B (tsort kB) (usort kB) ->
+    typ G (tsig kA kB A B) (tsort (ksig kA kB)) (usort (ksig kA kB))
+| ty_pair G A B a b kA kB : isty G A kA -> isty (evar A kA :: G) B kB -> typ G a A kA -> typ G b (inst1 B a) kB ->
+    typ G (tpair kA kB a b) (tsig kA kB A B) (ksig kA kB)
+| ty_fst G A B p kA kB : typ G p (tsig kA kB A B) (ksig kA kB) -> isty G A kA -> isty (evar A kA :: G) B kB ->
+    typ G (tfst kA kB p) A kA
+| ty_snd G A B p kA kB : typ G p (tsig kA kB A B) (ksig kA kB) -> isty G A kA -> isty (evar A kA :: G) B kB ->
+    typ G (tsnd kA kB p) (inst1 B (tfst kA kB p)) kB
+(* sums *)
+| ty_sumform G A B k : sumsort k -> typ G A (tsort k) (usort k) -> typ G B (tsort k) (usort k) ->
+    typ G (tsum k A B) (tsort k) (usort k)
+| ty_inl G A B a k : sumsort k -> isty G B k -> typ G a A k -> typ G (tinl k a) (tsum k A B) k
+| ty_inr G A B b k : sumsort k -> isty G A k -> typ G b B k -> typ G (tinr k b) (tsum k A B) k
+| ty_case G A B C l r s k kC : sumsort k -> elimok k kC -> isty G A k -> isty G B k ->
+    isty (evar (tsum k A B) k :: G) C kC ->
+    typ (evar A k :: G) l (subst (sinlI k) C) kC -> typ (evar B k :: G) r (subst (sinrI k) C) kC ->
+    typ G s (tsum k A B) k -> typ G (tcase k kC A B C l r s) (inst1 C s) kC
 (* substitution (admissible in the paper; primitive here, like weakening) *)
 | ty_subst G A k t B k' a : typ (evar A k :: G) t B k' -> typ G a A k -> typ G (inst1 t a) (inst1 B a) k'
 
@@ -258,5 +286,40 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     tmeq G (tLam k A b) (tLam k A' b') (tfall k A B) (kpi (kG i) k)
 | cong_inst G f f' a a' A B i k : tmeq G f f' (tfall k A B) (kpi (kG i) k) -> tmeq G a a' A (kG i) ->
     isty (evar A (kG i) :: G) B k -> tmeq G (tinst k f a) (tinst k f' a') (inst1 B a) k
+(* the relevant unit, dependent pairs and sums *)
+| unitT_eta G a : typ G a tunitT (kT 0) -> tmeq G a tstarT tunitT (kT 0)
+| sig_beta1 G A B a b kA kB : isty G A kA -> isty (evar A kA :: G) B kB -> typ G a A kA -> typ G b (inst1 B a) kB ->
+    tmeq G (tfst kA kB (tpair kA kB a b)) a A kA
+| sig_beta2 G A B a b kA kB : isty G A kA -> isty (evar A kA :: G) B kB -> typ G a A kA -> typ G b (inst1 B a) kB ->
+    tmeq G (tsnd kA kB (tpair kA kB a b)) b (inst1 B a) kB
+| sig_eta G A B p kA kB : typ G p (tsig kA kB A B) (ksig kA kB) -> isty G A kA -> isty (evar A kA :: G) B kB ->
+    tmeq G p (tpair kA kB (tfst kA kB p) (tsnd kA kB p)) (tsig kA kB A B) (ksig kA kB)
+| sum_beta_inl G A B C l r a k kC : sumsort k -> elimok k kC -> isty G A k -> isty G B k ->
+    isty (evar (tsum k A B) k :: G) C kC ->
+    typ (evar A k :: G) l (subst (sinlI k) C) kC -> typ (evar B k :: G) r (subst (sinrI k) C) kC -> typ G a A k ->
+    tmeq G (tcase k kC A B C l r (tinl k a)) (inst1 l a) (inst1 C (tinl k a)) kC
+| sum_beta_inr G A B C l r b k kC : sumsort k -> elimok k kC -> isty G A k -> isty G B k ->
+    isty (evar (tsum k A B) k :: G) C kC ->
+    typ (evar A k :: G) l (subst (sinlI k) C) kC -> typ (evar B k :: G) r (subst (sinrI k) C) kC -> typ G b B k ->
+    tmeq G (tcase k kC A B C l r (tinr k b)) (inst1 r b) (inst1 C (tinr k b)) kC
+| cong_sig G A A' B B' kA kB :
+    tmeq G A A' (tsort kA) (usort kA) -> tmeq (evar A kA :: G) B B' (tsort kB) (usort kB) ->
+    tmeq G (tsig kA kB A B) (tsig kA kB A' B') (tsort (ksig kA kB)) (usort (ksig kA kB))
+| cong_pair G A B a a' b b' kA kB : isty G A kA -> isty (evar A kA :: G) B kB ->
+    tmeq G a a' A kA -> tmeq G b b' (inst1 B a) kB ->
+    tmeq G (tpair kA kB a b) (tpair kA kB a' b') (tsig kA kB A B) (ksig kA kB)
+| cong_fst G A B p p' kA kB : tmeq G p p' (tsig kA kB A B) (ksig kA kB) -> isty G A kA -> isty (evar A kA :: G) B kB ->
+    tmeq G (tfst kA kB p) (tfst kA kB p') A kA
+| cong_snd G A B p p' kA kB : tmeq G p p' (tsig kA kB A B) (ksig kA kB) -> isty G A kA -> isty (evar A kA :: G) B kB ->
+    tmeq G (tsnd kA kB p) (tsnd kA kB p') (inst1 B (tfst kA kB p)) kB
+| cong_sum G A A' B B' k : sumsort k -> tmeq G A A' (tsort k) (usort k) -> tmeq G B B' (tsort k) (usort k) ->
+    tmeq G (tsum k A B) (tsum k A' B') (tsort k) (usort k)
+| cong_inl G A B a a' k : sumsort k -> isty G B k -> tmeq G a a' A k -> tmeq G (tinl k a) (tinl k a') (tsum k A B) k
+| cong_inr G A B b b' k : sumsort k -> isty G A k -> tmeq G b b' B k -> tmeq G (tinr k b) (tinr k b') (tsum k A B) k
+| cong_case G A A' B B' C C' l l' r r' s s' k kC : sumsort k -> elimok k kC -> tyeq G A A' k -> tyeq G B B' k ->
+    tyeq (evar (tsum k A B) k :: G) C C' kC ->
+    tmeq (evar A k :: G) l l' (subst (sinlI k) C) kC -> tmeq (evar B k :: G) r r' (subst (sinrI k) C) kC ->
+    tmeq G s s' (tsum k A B) k ->
+    tmeq G (tcase k kC A B C l r s) (tcase k kC A' B' C' l' r' s') (inst1 C s) kC
 (* substitution *)
 | eq_subst G A k t u B k' a : tmeq (evar A k :: G) t u B k' -> typ G a A k -> tmeq G (inst1 t a) (inst1 u a) (inst1 B a) k'.

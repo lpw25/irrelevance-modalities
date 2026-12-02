@@ -70,6 +70,19 @@
 \newcommand{\exfalsok}[3]{\exfalsoname^{#1}_{#2}(#3)}
 \newcommand{\tyunit}{\mathbf{1}}
 \newcommand{\unit}{\star}
+\newcommand{\tyunitT}{\mathbf{1}_{\type}}
+\newcommand{\unitT}{\star_{\type}}
+\newcommand{\tysigname}{\Sigma}
+\newcommand{\tysig}[3]{\tysigname (#1 \types #2).\,#3}
+\newcommand{\pair}[2]{(#1, #2)}
+\newcommand{\fst}[1]{\pi_1\,#1}
+\newcommand{\snd}[1]{\pi_2\,#1}
+\newcommand{\tysum}[2]{#1 + #2}
+\newcommand{\inl}[1]{\mathrm{inl}\,#1}
+\newcommand{\inr}[1]{\mathrm{inr}\,#1}
+\newcommand{\casename}{\mathrm{case}}
+\newcommand{\case}[6]{\casename_{#1}(#2;\, #3.\,#4;\, #5.\,#6)}
+\newcommand{\sortmax}{\sqcup}
 \newcommand{\tyidname}{\textrm{Id}}
 \newcommand{\tyid}[3]{\tyidname_{#1}(#2, #3)}
 \newcommand{\tyidk}[4]{\tyidname^{#1}_{#2}(#3, #4)}
@@ -423,8 +436,9 @@ Syntax in Fig.~\ref{fig:syntax}. Typing rules for the MLTT core
 Fig.~\ref{fig:mltt-core}. Rules for the extended universe hierarchy and
 irrelevance in Fig.~\ref{fig:universes}. Rules for open modalities in
 Fig.~\ref{fig:open}, closed modalities in Fig.~\ref{fig:closed},
-extension types in Fig.~\ref{fig:extension}, and irrelevant functions in
-Fig.~\ref{fig:irrelevant}.
+extension types in Fig.~\ref{fig:extension}, irrelevant functions in
+Fig.~\ref{fig:irrelevant}, and the relevant unit, dependent pairs and sums
+in Fig.~\ref{fig:pairs}.
 
 The judgements are $\Gamma \isctx$, $\Gamma \turn \PP{\pred}$ (the predicate
 $\PP{\pred}$ holds in $\Gamma$), $\Gamma \turn A \isty{\kind}$,
@@ -434,8 +448,15 @@ $\typel{i}$, $\ghostl{i}$ or $\prop$; since $\prop$ is impredicative it
 carries no level, and we treat $\prop_i$ as $\prop$ for every $i$.
 There is no cumulativity between sorts: a type in $\prop$ is not also
 in $\ghostl{i}$, and a type in $\ghostl{i}$ is not also in $\typel{i}$.
-This matters because the translations of
-Section~\ref{sec:model} are directed by the sort of each type.  The sort
+Downward cumulativity would be unsound: each smaller sort comes with an
+irrelevance rule (\textsc{Ghost-Irr}, \textsc{Prop-Irr}), which would
+then apply to relevant types.  Upward cumulativity is sound, since a
+type only loses its irrelevance rule and the eliminators keep their
+restrictions on motives; but the translations of
+Section~\ref{sec:model} are directed by the sort of each type and codes
+of different sorts are represented differently, so we make the
+embedding explicit: $\tysig{x}{A}{\tyunitT}$ is a relevant type for any
+$A$ (Fig.~\ref{fig:pairs}).  The sort
 associated with each predicate is
 \begin{equation*}
   \predkindl{\contract}{i} \defn \prop \qquad
@@ -458,6 +479,9 @@ congruence rules for $\termeq$, one for each term former.
   & & \mid & \typi{x}{A}{B} \mid \lam{x}{A}{b} \mid \app{f}{a} & \text{(dependent products)} \\
   & & \mid & \tyunit \mid \unit & \text{(unit)} \\
   & & \mid & \tyempty \mid \exfalso{B}{a} & \text{(empty)} \\
+  & & \mid & \tyunitT \mid \unitT & \text{(relevant unit)} \\
+  & & \mid & \tysig{x}{A}{B} \mid \pair{a}{b} \mid \fst{p} \mid \snd{p} & \text{(dependent pairs)} \\
+  & & \mid & \tysum{A}{B} \mid \inl{a} \mid \inr{b} \mid \case{C}{s}{x}{l}{y}{r} & \text{(sums)} \\
   & & \mid & \tyid{A}{a}{b} \mid \refl{a} \mid \JJ{B}{d}{a}{b}{e} \mid \HH{\pred}{a} & \text{(identity types)} \\
   & & \mid & \openm{\pred} A \mid \boxo{\pred}{a} \mid \unboxo{\pred}{a} & \text{(open modalities)} \\
   & & \mid & \closedm{\pred} A \mid \boxc{\pred}{a} \mid \letboxc{y}{A}{\pred}{x}{a}{b} & \text{(closed modalities)} \\
@@ -909,6 +933,82 @@ congruence rules for $\termeq$, one for each term former.
 \label{fig:irrelevant}
 \end{figure}
 
+\begin{figure}[t]
+\centering
+\ruleheader{Relevant Unit}
+\begin{mathpar}
+\inferrule*[right=$\tyunitT$-Form]
+  { }
+  {\Gamma \turn \tyunitT \types \typel{0}}
+\and
+\inferrule*[right=$\tyunitT$-Intro]
+  { }
+  {\Gamma \turn \unitT \types \tyunitT}
+\and
+\inferrule*[right=$\tyunitT$-$\eta$]
+  {\Gamma \turn a \types \tyunitT}
+  {\Gamma \turn a \termeq \unitT \types \tyunitT}
+\end{mathpar}
+
+\ruleheader{Dependent Pairs}
+\begin{mathpar}
+\inferrule*[right=$\tysigname$-Form]
+  {\Gamma \turn A \types \kindl{i} \\
+   \Gamma, x \types A \turn B \types \kindbl{j}}
+  {\Gamma \turn \tysig{x}{A}{B} \types (\kind \sortmax \kindb)_{\max(i,j)}}
+\and
+\inferrule*[right=$\tysigname$-Intro]
+  {\Gamma \turn a \types A \\
+   \Gamma \turn b \types \subst{B}{x}{a}}
+  {\Gamma \turn \pair{a}{b} \types \tysig{x}{A}{B}}
+\and
+\inferrule*[right=$\tysigname$-Elim]
+  {\Gamma \turn p \types \tysig{x}{A}{B}}
+  {\Gamma \turn \fst{p} \types A \\ \Gamma \turn \snd{p} \types \subst{B}{x}{\fst{p}}}
+\and
+\inferrule*[right=$\tysigname$-$\beta$]
+  {\Gamma \turn a \types A \\
+   \Gamma \turn b \types \subst{B}{x}{a}}
+  {\Gamma \turn \fst{\pair{a}{b}} \termeq a \types A \\
+   \Gamma \turn \snd{\pair{a}{b}} \termeq b \types \subst{B}{x}{a}}
+\and
+\inferrule*[right=$\tysigname$-$\eta$]
+  {\Gamma \turn p \types \tysig{x}{A}{B}}
+  {\Gamma \turn p \termeq \pair{\fst{p}}{\snd{p}} \types \tysig{x}{A}{B}}
+\end{mathpar}
+
+\ruleheader{Sums}
+\begin{mathpar}
+\inferrule*[right=$+$-Form]
+  {\Gamma \turn A \types \kindl{i} \\
+   \Gamma \turn B \types \kindl{i} \\
+   \kind \in \{\type, \ghost\}}
+  {\Gamma \turn \tysum{A}{B} \types \kindl{i}}
+\and
+\inferrule*[right=$+$-Intro]
+  {\Gamma \turn a \types A \\ \Gamma \turn b \types B}
+  {\Gamma \turn \inl{a} \types \tysum{A}{B} \\ \Gamma \turn \inr{b} \types \tysum{A}{B}}
+\and
+\inferrule*[right=$+$-Elim]
+  {\Gamma \turn A, B \types \kindl{i} \\
+   \Gamma, z \types \tysum{A}{B} \turn C \isty{\kindb} \\
+   \kind = \ghost \Rightarrow \kindb \neq \type \\\\
+   \Gamma, x \types A \turn l \types \subst{C}{z}{\inl{x}} \\
+   \Gamma, y \types B \turn r \types \subst{C}{z}{\inr{y}} \\
+   \Gamma \turn s \types \tysum{A}{B}}
+  {\Gamma \turn \case{C}{s}{x}{l}{y}{r} \types \subst{C}{z}{s}}
+\and
+\inferrule*[right=$+$-$\beta$]
+  {\Gamma \turn a \types A}
+  {\Gamma \turn \case{C}{\inl{a}}{x}{l}{y}{r} \termeq \subst{l}{x}{a} \types \subst{C}{z}{\inl{a}}}
+\end{mathpar}
+\caption{The relevant unit, dependent pairs and sums.  The sorts are
+  ordered $\prop < \ghost < \type$, and $\kind \sortmax \kindb$ is the
+  larger.  A sum of ghost types eliminates only into ghost types and
+  propositions; the rule for $\mathrm{inr}$ in $+$-$\beta$ is symmetric.}
+\label{fig:pairs}
+\end{figure}
+
 \section{A model of IGTT in MLTT with strict propositions}
 \label{sec:model}
 
@@ -1217,6 +1317,41 @@ variables.
 \caption{The model: identity types, modalities, extension types and erased values.
   Each term is listed by the components its sort has.}
 \label{fig:model-modal}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\small
+\[
+\begin{array}{r@{\;}c@{\;}l}
+\multicolumn{3}{l}{\textbf{Relevant unit}} \\
+\de{\tyunitT} &\defn& \rec{\tyunit, \unit, \lambda\_.\,\tyunit, \lambda\_.\,\unit} \qquad
+  \dc{\tyunitT} \defn \lambda e\,c.\,\top \\[0.8em]
+\multicolumn{3}{l}{\textbf{Dependent pairs} \quad (\text{relevant } \tysig{x}{A}{B};
+  \text{ the components of } A \text{ and } B \text{ that their sorts lack are } \tyunit)} \\
+\de{\tysig{x}{A}{B}} &\defn& \rec{\Sigma (a \types A_{\mathsf{e}}.\mathsf{E}).\,B_{\mathsf{e}}[a].\mathsf{E},\;
+  (\mathsf{e}_0, \mathsf{e}_0),\;
+  \lambda p.\,\Sigma (c \types A_{\mathsf{e}}.\mathsf{C}\,(\pi_1 p)).\,B_{\mathsf{e}}[\pi_1 p].\mathsf{C}\,(\pi_2 p),\;
+  \lambda p.\,(\mathsf{c}_0, \mathsf{c}_0)} \\
+\dc{\tysig{x}{A}{B}} &\defn& \lambda p\,c.\; A_{\mathsf{c}}\,(\pi_1 p)\,(\pi_1 c) \wedge
+  B_{\mathsf{c}}[\pi_1 p, \pi_1 c]\,(\pi_2 p)\,(\pi_2 c) \\
+\llbracket \pair{a}{b} \rrbracket &\defn& \text{componentwise} \qquad
+  \llbracket \pi_i\,p \rrbracket \defn \text{componentwise} \\[0.8em]
+\multicolumn{3}{l}{\textbf{Sums} \quad (\text{relevant } \tysum{A}{B})} \\
+\de{\tysum{A}{B}} &\defn& \rec{A_{\mathsf{e}}.\mathsf{E} + B_{\mathsf{e}}.\mathsf{E},\;
+  \inl{\mathsf{e}_0},\;
+  \lambda s.\,\casename(s;\, a.\,A_{\mathsf{e}}.\mathsf{C}\,a;\, b.\,B_{\mathsf{e}}.\mathsf{C}\,b),\; \ldots} \\
+\dc{\tysum{A}{B}} &\defn& \lambda s.\,\casename(s;\, a.\,\lambda c.\,A_{\mathsf{c}}\,a\,c;\, b.\,\lambda c.\,B_{\mathsf{c}}\,b\,c) \\
+\llbracket \case{C}{s}{x}{l}{y}{r} \rrbracket &\defn& \text{dependent case analysis on } s_{\mathsf{e}},
+  \text{ the branches taking } s_{\mathsf{c}} \text{ and } s_{\mathsf{v}}
+\end{array}
+\]
+\caption{The model: the relevant unit, dependent pairs and sums.  The
+  conjunction $\wedge$ is a $\Sigma$-type in $\SProp$.  A ghost sum has
+  contracted carrier $A_{\mathsf{e}}.\mathsf{C} + B_{\mathsf{e}}.\mathsf{C}$, and
+  its case analysis is on the contracted part.  The error point of a
+  sum, $\inl{\mathsf{e}_0}$, need not be invalid.}
+\label{fig:model-pairs}
 \end{figure}
 
 \subsection{Interpretation of the type formers}

@@ -3,7 +3,7 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TLemmas Translation TransSubst SoundBase SoundCodes
-  Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul SoundSubst SoundCongFall SoundCongJ SoundCongMisc SoundCongFun.
+  Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul SoundSubst SoundCongFall SoundCongJ SoundCongMisc SoundCongFun SoundUnit SoundSig SoundSum.
 
 Theorem soundness :
   (forall G, wf G -> Pwf G) /\
@@ -62,6 +62,16 @@ Proof.
   - eapply s_fallform; eassumption.
   - eapply s_Lam; eassumption.
   - eapply s_inst; eassumption.
+  - eapply sr_unitTform; eassumption.
+  - eapply sr_starT; eassumption.
+  - eapply sr_sigform; eassumption.
+  - eapply sr_pair; eassumption.
+  - eapply sr_fst; eassumption.
+  - eapply sr_snd; eassumption.
+  - eapply sr_sumform; eassumption.
+  - eapply sr_inl; eassumption.
+  - eapply sr_inr; eassumption.
+  - eapply sr_case; eassumption.
   - eapply sr_ty_subst; eassumption.
   (* tyeq *)
   - eapply s_tyeq_decode; eassumption.
@@ -123,6 +133,20 @@ Proof.
   - eapply sr_cong_fall; eassumption.
   - eapply sr_cong_Lam; eassumption.
   - eapply sr_cong_inst; eassumption.
+  - eapply sr_unitT_eta; eassumption.
+  - eapply sr_sig_beta1; eassumption.
+  - eapply sr_sig_beta2; eassumption.
+  - eapply sr_sig_eta; eassumption.
+  - eapply sr_sum_beta_inl; eassumption.
+  - eapply sr_sum_beta_inr; eassumption.
+  - eapply sr_cong_sig; eassumption.
+  - eapply sr_cong_pair; eassumption.
+  - eapply sr_cong_fst; eassumption.
+  - eapply sr_cong_snd; eassumption.
+  - eapply sr_cong_sum; eassumption.
+  - eapply sr_cong_inl; eassumption.
+  - eapply sr_cong_inr; eassumption.
+  - eapply sr_cong_case; eassumption.
   - eapply sr_eq_subst; eassumption.
 Qed.
 

@@ -135,6 +135,18 @@ Proof.
     destruct (up_all sg sg' G' D A (TU i) HG Hs Hs' Hq HA IHA) as (H1 & H2 & H3 & H4).
     eapply C_pair; [exact (subst_ty _ _ _ _ _ HG Hs HA) | exact (subst_ty _ _ _ _ _ H1 H2 HB) |
                     exact (IHa G' sg sg' HG Hs Hs' Hq) | rewrite <- tsubst_tinst; exact (IHb G' sg sg' HG Hs Hs' Hq)].
+  (* T_sigS *)
+  - intros D A B HA IHA HB IHB. fin.
+    destruct (up_all sg sg' G' D A TS HG Hs Hs' Hq HA IHA) as (H1 & H2 & H3 & H4).
+    apply C_sigS; [exact (subst_ty _ _ _ _ _ HG Hs HA) | exact (IHA G' sg sg' HG Hs Hs' Hq) | exact (IHB _ _ _ H1 H2 H3 H4)].
+  (* T_pairS *)
+  - intros D A B a b HA IHA HB IHB Ha IHa Hb IHb. fin.
+    destruct (up_all sg sg' G' D A TS HG Hs Hs' Hq HA IHA) as (H1 & H2 & H3 & H4).
+    assert (HP : tty D (tPair a b) (tSig A B)) by (eapply T_pairS; eauto).
+    assert (HS : teq G' (tsubst sg (tSig A B)) (tsubst sg' (tSig A B)) (tSort TS)).
+    { cbn [tsubst]. apply C_sigS; [exact (subst_ty _ _ _ _ _ HG Hs HA) | exact (IHA G' sg sg' HG Hs Hs' Hq) | exact (IHB _ _ _ H1 H2 H3 H4)]. }
+    apply E_irr; [exact (subst_ty _ _ _ _ _ HG Hs (T_sigS _ _ _ HA HB)) | exact (subst_ty _ _ _ _ _ HG Hs HP) |].
+    eapply T_conv; [exact (subst_ty _ _ _ _ _ HG Hs' HP) | apply E_sym, HS].
   (* T_fst *)
   - intros D p A B Hp IHp. fin. eapply C_fst. exact (IHp G' sg sg' HG Hs Hs' Hq).
   (* T_snd *)
