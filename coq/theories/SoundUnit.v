@@ -8,7 +8,7 @@ From IGTT Require Import Syntax SyntaxLemmas Typing TSyntax TTyping TMeta TFunc 
 (** The code of the relevant unit is the error code [errT 0]: carriers [𝟏]. *)
 Section ErrT.
   Context (G : list ttm) (HG : twf G).
-  Lemma errT_parts : twf (tUnit :: G) /\ tty G (tLam tUnit) (tPi tUnit (tSort (TU 0))) /                     tty G (tLam tTt) (tPi tUnit (tApp (twk (tLam tUnit)) (tV 0))).
+  Lemma errT_parts : twf (tUnit :: G) /\ tty G (tLam tUnit) (tPi tUnit (tSort (TU 0))) /\ tty G (tLam tTt) (tPi tUnit (tApp (twk (tLam tUnit)) (tV 0))).
   Proof.
     assert (HG1 : twf (tUnit :: G)) by (apply (twf_cons _ _ (TU 0)); [exact HG | apply T_unit, HG]).
     split; [exact HG1 | split].
@@ -47,23 +47,26 @@ Proof.
   apply ty_truePred; [apply HwC, Hq1 | unfold Ec; cbn [E tren]; apply ty_errT, HwC, Hq1].
 Qed.
 
-Lemma sr_starT G : Pwf G -> Ptyp G tstarT tunitT (kT 0).
+Lemma starT_body q G : Pwfq q G -> Tbody q G tstarT tunitT (kT 0).
 Proof.
-  intros _ q Hq HW. pose proof HW as (HwE & HwC & HwV & _).
+  intros HW. pose proof HW as (HwE & HwC & HwV & _).
   split; [apply Vty_unitT, HW | split; [| split]].
   - cbn [E]. eapply T_conv; [apply T_tt, HwE | apply E_sym, eq_Ele_errT, HwE].
   - intros Hq1. specialize (HwC Hq1). cbn [C]. unfold Ec; cbn [E tren].
     eapply T_conv; [apply T_tt, HwC | apply E_sym, eq_Elc_errT; [exact HwC | apply T_tt, HwC]].
   - intros Hq2. specialize (HwV Hq2). cbn [V]. unfold Cv, Ev; cbn [C E tren].
     change (tLam (tLam tTop)) with (truePred (kT 0)).
-    eapply T_conv; [apply T_ttS, HwV | apply E_sym, eq_Elv_true; [exact HwV | apply ty_errT, HwV | |]].
+    eapply T_conv; [apply T_ttS, HwV | apply E_sym, (eq_Elv_true _ (kT 0) (errT 0)); [exact HwV | apply ty_errT, HwV | |]].
     + eapply T_conv; [apply T_tt, HwV | apply E_sym, eq_Ele_errT, HwV].
     + eapply T_conv; [apply T_tt, HwV | apply E_sym, eq_Elc_errT; [exact HwV | apply T_tt, HwV]].
 Qed.
 
+Lemma sr_starT G : Pwf G -> Ptyp G tstarT tunitT (kT 0).
+Proof. intros _ q Hq HW. apply starT_body, HW. Qed.
+
 Lemma sr_unitT_eta G a : Ptyp G a tunitT (kT 0) -> Ptmeq G a tstarT tunitT (kT 0).
 Proof.
-  intros IH q Hq HW. destruct (IH q Hq HW) as (VU & Ea & Ca & _). destruct (sr_starT G ltac:(exact I) q Hq HW) as (_ & Es & Cs & _).
+  intros IH q Hq HW. destruct (IH q Hq HW) as (VU & Ea & Ca & _). destruct (starT_body q G HW) as (_ & Es & Cs & _).
   pose proof HW as (HwE & HwC & _). cbn [E] in Ea, Es.
   split; [exact VU | split; [split; [exact Ea | split; [exact Es |]] |]].
   - eapply E_conv; [apply E_unit_eta; eapply T_conv; [exact Ea | apply eq_Ele_errT, HwE] | apply E_sym, eq_Ele_errT, HwE].
