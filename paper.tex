@@ -467,6 +467,23 @@ $\PP{\erase}$ ghost types are trivial.  Weakening (including by a
 restriction $\PP{\pred}$) and substitution are admissible.  We omit the
 congruence rules for $\termeq$, one for each term former.
 
+\paragraph{Sort annotations.} The figures omit them, but terms carry the
+sorts of the types they involve: $\typik{\kind,\kindb}{x}{A}{B}$,
+$\lamk{\kindb}{x}{A}{b}$, $\appk{\kindb}{f}{a}$, $\tyidname^{\kind}$,
+$\reflname^{\kind}$, $\exfalsoname^{\kind}$, $\openm{\pred}^{\kind}$,
+$\closedm{\pred}^{\kind}$, extension types, $\tyfallname^{\kindb}$,
+$\Lambda^{\kindb}$ and instantiation, $\tysigname^{\kind,\kindb}$ with
+its pairs and projections, sums and $\casename^{\kind,\kindb}$, where
+$\kind$ is the sort of a domain (or of the type of an identity or a
+sum) and $\kindb$ that of a codomain or motive.  $\JJname^{\kind,\kindb}$
+also carries the type $A$ of its endpoints, and $\outext{\pred}{a}$
+carries the boundary of the extension type.  The annotations are
+determined by the typing derivation, and the interpretation of
+Section~\ref{sec:model} reads them: it is directed by syntax, not by
+derivations.  In the mechanisation each typing judgement also records the
+sort of its type, and cumulativity lifts that sort (a term whose type is
+in $\typel{i}$ is also one whose type is in $\typel{i+1}$).
+
 \begin{figure}[t]
 \centering
 \[
@@ -524,6 +541,10 @@ congruence rules for $\termeq$, one for each term former.
 \inferrule*[right=Type-Cumul]
   {\Gamma \turn A \types \typel{i}}
   {\Gamma \turn A \types \typel{i+1}}
+\and
+\inferrule*[right=Type-Cumul-Eq]
+  {\Gamma \turn A \termeq B \types \typel{i}}
+  {\Gamma \turn A \termeq B \types \typel{i+1}}
 \end{mathpar}
 
 \ruleheader{Conversion and Equality}
@@ -690,6 +711,10 @@ congruence rules for $\termeq$, one for each term former.
 \inferrule*[right=Ghost-Cumul]
   {\Gamma \turn A \types \ghostl{i}}
   {\Gamma \turn A \types \ghostl{i+1}}
+\and
+\inferrule*[right=Ghost-Cumul-Eq]
+  {\Gamma \turn A \termeq B \types \ghostl{i}}
+  {\Gamma \turn A \termeq B \types \ghostl{i+1}}
 \end{mathpar}
 
 \ruleheader{Contracted Equality}
@@ -1061,13 +1086,18 @@ following features of the target.
   ($\Uni{i} \le \Uni{j}$ for $i \le j$, covariant in $\Sigma$ and in
   the codomain of $\Pi$), so that code records are cumulative. And $\SProp$ as an
   impredicative universe of strict propositions. $\SProp$ contains
-  $\top$, $\bot$ (with elimination into every sort), the
-  $\SProp$-valued existential $\exists$, and the truncation
-  $\truncated{-}$ into $\SProp$.
+  $\top$, $\bot$ (with elimination into every sort), $\Sigma$-types of
+  strict propositions (the conjunctions $\wedge$ in the validity of
+  pairs), and the truncation $\truncated{-}$ into $\SProp$; the
+  $\SProp$-valued existential is $\exists x.\,P \defn \truncated{\Sigma x.\,P}$.
 \item $\Pi$-types and $\Sigma$-types with definitional $\eta$.
-\item A unit type $\tyunit$ with definitional $\eta$. It is only used
-  for the trivial contracted data of identity types and of
-  $\openm{\erase}$.
+\item Binary sums with dependent case analysis into every sort. They
+  give the erased identity type ($\tyid{}{}{} + \tyunit$ in the
+  mechanisation) and the erased carriers of sums.
+\item A unit type $\tyunit$ with definitional $\eta$. It is the erased
+  part of ghost and propositional data, the trivial contracted data of
+  identity types and of $\openm{\erase}$, and the carriers of
+  $\tyunitT$.
 \item Identity types $\tyidname$ with $\JJname$ eliminating into all
   sorts, including $\SProp$. We write $\trsp{q}{u}$ for transport
   along $q$.
@@ -1462,7 +1492,10 @@ definitionally: for \textsc{$\openname$-$\eta$} at $\erase$, and to
 avoid case analysis in the validity of $\JJname$. Hence the
 requirement that $\tyunit$ have definitional $\eta$. Everywhere else
 the sort-directed interpretation avoids needing a definitionally
-trivial type.
+trivial type.  Unit-$\eta$ is standard (Agda and Lean have it); Rocq
+lacks a unit with $\eta$ only because its conversion checker is untyped,
+and obtains the same effect from a record over a strict proposition.  The
+relevant unit $\tyunitT$ of IGTT is interpreted by this unit.
 
 \subsection{Soundness}
 
@@ -1580,6 +1613,13 @@ are taken as primitive rules and proved sound like the others. Because target ju
 coherence between different derivations of the same IGTT judgement is
 needed. Restriction is phase lowering, so \textsc{Eq-Contracted},
 \textsc{Decode-Erased} and discharge are proved like any other rule.
+Restricting a context by $\PP{\contract}$ leaves the erased and
+contracted layers unchanged and makes the validity layer vacuous; this
+is how the congruence rules reuse the typing cases (an equation only
+needs the erased and contracted layers).  Cumulativity of codes needs the
+target's subtyping to be covariant in $\Sigma$ and in $\Pi$-codomains:
+plain cumulativity of universes does not make a variable of type
+$\codes{\typel{i}}$ one of type $\codes{\typel{i+1}}$.
 The target's typing rules are exactly what the model relies on.
 Weakening, single substitution and functionality are primitive target
 rules; they are admissible in standard presentations. $\JJname$ is
@@ -1651,6 +1691,41 @@ $\PP{\contract}$, and \textsc{Eq-Contracted} removes the restriction.
 There is no code for $\SProp$ itself in a relevant universe, since
 $\prop$ is a ghost type in IGTT. The truncation $\truncated{A}$ is the closed modality
 $\closedm{\contract}{A}$.
+The extension also covers the relevant unit, $\Sigma$-types (in $\SProp$
+when both components are propositions) and sums of relevant types.
+
+\subsection{IGTT is not a conservative extension}
+
+IGTT proves $\tyid{\tyempty \to \prop}{\lambda\_.\,\tyunit}{\lambda\_.\,\tyempty}
+\to \tyempty$ (Theorem~\ref{thm:funext}), a statement in the common
+fragment.  MLTT with $\SProp$ does not prove it, since MLTT with $\SProp$
+and function extensionality proves its hypothesis (pointwise, by
+$\bot$-elimination) and is consistent.  So the extension is not
+conservative.  Conservativity can only be hoped for at positive types
+whose identity types are over data types, via a logical relation between
+MLTT terms and their interpretations; with inductive types this is future
+work.  Identity types over functions would need function extensionality
+on the MLTT side, and identity types over universes something close to
+univalence.
+
+\subsection{Decidability of type checking}
+
+Decidability of conversion and type checking is not yet proved.  The key
+observation for an algorithm is that, by weakening and
+\textsc{Eq-Contracted}, $\Gamma \turn a \termeq b \types A$ holds if and
+only if $\crestrict{\Gamma}{\contract} \turn a \termeq b \types A$: equality
+is decided in the contracted phase.  There, every proposition is
+definitionally irrelevant, and the sort annotations say where its
+inhabitants occur, as Rocq's relevance marks do for $\SProp$; type
+equality reduces, by \textsc{Decode-Eq-Erased}, to equality of codes under
+$\PP{\erase}$, where ghost subterms are irrelevant; and the arguments of
+irrelevant functions are ignored by \textsc{$\tyfallname$-Irr}.  We
+conjecture that conversion is decidable by comparing normal forms phase
+by phase with these irrelevance rules, and that a logical relation in the
+style of Abel et al.\ proves it, together with injectivity of type
+formers.  The interpretation does not help here: it is not known to
+reflect judgemental equality.  (Ghost type theory similarly leaves
+normalisation open and assumes injectivity of its $\Pi$-types.)
 
 
 \subsection{IGTT refutes function extensionality}
@@ -1717,7 +1792,8 @@ Coq, in a deep embedding of IGTT's rules
 \label{sec:target}
 
 The typing rules for Martin-Löf Type Theory with a universe of strict
-propositions are given in Figures~\ref{fig:mltt} and~\ref{fig:mltt-eq}.
+propositions are given in Figures~\ref{fig:mltt} and~\ref{fig:mltt-eq}; the
+further features the model uses are in Fig.~\ref{fig:mltt-extra}.
 
 \begin{figure}[p]
 \centering
@@ -1886,6 +1962,66 @@ propositions are given in Figures~\ref{fig:mltt} and~\ref{fig:mltt-eq}.
 
 \caption{Context and equality rules for MLTT with strict propositions}
 \label{fig:mltt-eq}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\ruleheader{Relevant unit}
+\begin{mathpar}
+\inferrule*{ }{\Gamma \turn \tyunit_{\type} \types \typel{0}}
+\and
+\inferrule*{ }{\Gamma \turn \unit \types \tyunit_{\type}}
+\and
+\inferrule*[right=$\eta$]{\Gamma \turn a \types \tyunit_{\type}}{\Gamma \turn a \termeq \unit \types \tyunit_{\type}}
+\end{mathpar}
+
+\ruleheader{Dependent pairs}
+\begin{mathpar}
+\inferrule*{\Gamma \turn A \types \typel{i} \\ \Gamma, x \types A \turn B \types \kindl{j}}
+  {\Gamma \turn \tysig{x}{A}{B} \types \typel{\max(i,j)}}
+\and
+\inferrule*{\Gamma \turn A \types \prop \\ \Gamma, x \types A \turn B \types \prop}
+  {\Gamma \turn \tysig{x}{A}{B} \types \prop}
+\and
+\inferrule*{\Gamma \turn a \types A \\ \Gamma \turn b \types \subst{B}{x}{a}}
+  {\Gamma \turn \pair{a}{b} \types \tysig{x}{A}{B}}
+\and
+\inferrule*{\Gamma \turn p \types \tysig{x}{A}{B}}
+  {\Gamma \turn \fst{p} \types A \\ \Gamma \turn \snd{p} \types \subst{B}{x}{\fst{p}}}
+\end{mathpar}
+with $\beta$ and $\eta$.
+
+\ruleheader{Sums}
+\begin{mathpar}
+\inferrule*{\Gamma \turn A, B \types \typel{i}}{\Gamma \turn \tysum{A}{B} \types \typel{i}}
+\and
+\inferrule*{\Gamma, z \types \tysum{A}{B} \turn C \types \kindl{j} \\
+  \Gamma, x \types A \turn l \types \subst{C}{z}{\inl{x}} \\
+  \Gamma, y \types B \turn r \types \subst{C}{z}{\inr{y}} \\
+  \Gamma \turn s \types \tysum{A}{B}}
+  {\Gamma \turn \case{C}{s}{x}{l}{y}{r} \types \subst{C}{z}{s}}
+\end{mathpar}
+with the injections and $\beta$.
+
+\ruleheader{Cumulative subtyping}
+\begin{mathpar}
+\inferrule*{\Gamma \turn a \types A \\ \Gamma \turn A \le B}{\Gamma \turn a \types B}
+\and
+\inferrule*{i \le j}{\Gamma \turn \typel{i} \le \typel{j}}
+\and
+\inferrule*{\Gamma \turn A \le A' \\ \Gamma, x \types A \turn B \le B'}
+  {\Gamma \turn \tysig{x}{A}{B} \le \tysig{x}{A'}{B'}}
+\and
+\inferrule*{\Gamma, x \types A \turn B \le B'}
+  {\Gamma \turn \typi{x}{A}{B} \le \typi{x}{A}{B'}}
+\end{mathpar}
+with $\le$ containing conversion and closed under transitivity, and the
+same subsumption rule for equations.
+\caption{Further features of the target used by the model (the
+  mechanised target, \texttt{TTyping.v}, has exactly these and the rules
+  of Figs.~\ref{fig:mltt}--\ref{fig:mltt-eq}; its universes are cumulative
+  only through subtyping).}
+\label{fig:mltt-extra}
 \end{figure}
 
 \end{document}
