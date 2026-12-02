@@ -188,7 +188,9 @@ For this paper, the plan is just a theorem and a discussion. Optionally, also co
   - **Conservativity: dropped.** IGTT is not conservative over MLTT + SProp, since it refutes funext. Conservativity for positive types over data is plausible via a logical relation, but only meaningful once IGTT has inductive types.
   - **Cumulativity (2026-12-01):** IGTT's `Type-Cumul`/`Ghost-Cumul` are in the deep embedding and proved sound, using Rocq-style cumulative subtyping in the target.
   - **Full rule set (2026-12-01):** the deep embedding now has every rule of the paper, a congruence rule for each term former, weakening and discharge for every judgement form, and single substitution (primitive, like weakening), all proved sound.
-  - **Still open:** consistency of the target itself (assumed), inductive types.
+  - **Unit, Σ and sums (2026-12-02):** a relevant unit with η, Σ over mixed sorts (sort = the larger component sort, P < G < T) and sums of relevant or ghost types (ghost sums eliminate into G and P only), with formation, intro/elim, β, η and congruences, all proved sound. The target gained Σ in SProp. Upward embeddings into T are explicit, Σ(x : A). 1_T.
+  - **Next: normalisation and decidability of type checking** for IGTT, by a logical relation (conversion reduces to the contracted phase via Eq-Contracted).
+  - **Still open:** consistency of the target itself (assumed), inductive types beyond Σ and sums.
 
 **What needs formalising**
 - (a) IGTT and target syntax and typing;

@@ -17,7 +17,7 @@ Two developments of the model in the paper's model section (`paper.tex`):
 
 The target (`TSyntax.v`, `TTyping.v`) is MLTT with Russell-style
 universes `U_i` with cumulative subtyping, an impredicative universe `SProp` of definitionally
-proof-irrelevant propositions, Π, Σ with η, a unit type with η, binary
+proof-irrelevant propositions, Π, Σ with η (also in SProp, for conjunctions), a unit type with η, binary
 sums, identity types with based `J`, `⊤`, `⊥` and the truncation `‖A‖`.
 `TTyping.v` is exactly what the model relies on. Weakening, single
 substitution and functionality are primitive target rules (they are
@@ -25,7 +25,9 @@ admissible in standard presentations). The general substitution lemma
 is proved (`TFunc.v`).
 
 IGTT (`Syntax.v`, `Typing.v`) is the paper's rule set with sort
-annotations on binders and eliminators. Every rule of the paper is
+annotations on binders and eliminators, including the relevant unit,
+Σ-types and sums. `SyntaxLemmas.v` has renaming and substitution
+lemmas for IGTT syntax. Every rule of the paper is
 included, and so is a congruence rule for each term former, which the
 paper omits. Weakening (by a variable or a restriction) and single
 substitution are primitive rules; the paper states they are admissible. Cumulativity
@@ -64,6 +66,9 @@ just phase lowering. Each case of the induction is a separate lemma:
 | `SoundCongFun.v` | Congruences for λ, Λ and ∀-instantiation |
 | `SoundCongFall.v` | Congruence for ∀-codes |
 | `SoundCongJ.v` | Congruence for `J` |
+| `SoundUnit.v` | The relevant unit with η |
+| `SoundSig.v` | Σ-types over components of any sorts: formation, pairs, projections, β, η, congruences |
+| `SoundSum.v`, `SoundSumCase.v` | Sums of relevant or ghost types: formation, injections, case analysis, β, congruences |
 | `SoundMain.v` | Assembly by mutual induction; relative consistency |
 
 `J` is translated through closed generic terms (`JEgen`, `JCgen`,
