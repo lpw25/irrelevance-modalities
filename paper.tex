@@ -1060,9 +1060,26 @@ The model has three layers, one for each phase:
 \end{description}
 The interpretation is directed by sorts. A relevant variable has a
 component in every layer, a ghost variable has no erased component,
-and a proof has only a validity component. So \textsc{Ghost-Irr} and
-\textsc{Prop-Irr} hold structurally: in the relevant layers there is
-nothing to compare.
+and a proof has only a validity component. So, in this presentation,
+\textsc{Ghost-Irr} and \textsc{Prop-Irr} hold structurally: in the
+relevant layers there is nothing to compare.
+
+\paragraph{Sparse and uniform presentations.}  We present the model
+\emph{sparsely}, giving each term only the components its sort has.  The
+mechanised translation (Section~\ref{sec:model-coq}) is \emph{uniform}:
+every variable and term has a component in every layer, which is $\unit :
+\tyunit$ where the sort has no data, and binders over ghost or
+propositional domains keep their $\tyunit$-typed parameters.  For
+example, the uniform erased code of $\tyfall{x}{A}{B}$ is
+$\rec{\Pi(\_ : \tyunit).\,B_{\mathsf{e}}.\mathsf{E}, \ldots}$, the erased
+component of $\fall{x}{A}{b}$ is $\lambda\_.\,b_{\mathsf{e}}$, and
+instantiation applies it to $\unit$; a context of the uniform translation
+has one, two or three target variables per IGTT variable in layers
+$\mathsf{e}$, $\mathsf{c}$, $\mathsf{v}$ whatever its sort.  The two
+presentations agree up to $\eta$ for $\tyunit$ and for functions.  In
+the uniform one, \textsc{Ghost-Irr} and \textsc{Prop-Irr} follow from
+unit-$\eta$ instead of holding structurally, and a translation is
+directed by the annotations in the syntax alone.
 
 Both steps between layers are gluings, but neither needs a coherence
 equation.
@@ -1102,7 +1119,9 @@ following features of the target.
   sorts, including $\SProp$. We write $\trsp{q}{u}$ for transport
   along $q$.
 \item The erased identity type of Fig.~\ref{fig:target-aux}: identity
-  plus an error point.
+  plus an error point.  The mechanisation takes it to be the sum
+  $\tyid{}{a}{b} + \tyunit$, with $\eidvalname = \mathrm{inl}$ and
+  $\eiderrname = \mathrm{inr}\,\unit$.
 \end{itemize}
 
 \begin{figure}[t]
@@ -1139,7 +1158,15 @@ interpreted in all three layers. In phase $\mathsf{c}$ it is
 interpreted only in layers $\mathsf{e}$ and $\mathsf{c}$, and in
 phase $\mathsf{e}$ only in layer $\mathsf{e}$. Each clause below is
 therefore given layer by layer, and a clause is only used where its
-layer exists.
+layer exists.  Soundness is stated for every phase $q$ at most the
+context's: a judgement in a context of phase $\mathsf{v}$ also holds in
+layers $\mathsf{e}$ and $\mathsf{c}$ alone, assuming only that the
+context's target layers up to $q$ are well formed and its types valid up
+to $q$.  This is what weakening by a restriction and discharge need.  A
+type's validity predicate is only needed in phase $\mathsf{v}$, a term's
+interpretation includes the validity of its type, and an equation is
+checked in layers $\mathsf{e}$ and $\mathsf{c}$ only (layer $\mathsf{v}$
+is automatic).
 
 \paragraph{Types and codes.} IGTT types are codes (via
 \textsc{Decode}), so we interpret codes and derive the interpretation
@@ -1190,10 +1217,12 @@ $t_{\mathsf{v}}$; a proof has only $t_{\mathsf{v}}$.
 Term equality $t \termeq u$ is judgemental equality of the components
 in every layer of the phase. In layer $\mathsf{v}$ this is automatic,
 because the components inhabit strict propositions. Type equality $A
-\tyeq B$ is equality of the decodings in every layer: in layers
-$\mathsf{e}$ and $\mathsf{c}$, equality of the parts of
-$A_{\mathsf{e}}$ and $B_{\mathsf{e}}$ that decoding uses; in layer
-$\mathsf{v}$, $A_{\mathsf{c}} \termeq B_{\mathsf{c}}$.
+\tyeq B$ is equality of the interpretations in every layer: in layers
+$\mathsf{e}$ and $\mathsf{c}$, equality of the whole erased codes
+$A_{\mathsf{e}} \termeq B_{\mathsf{e}}$, error points included (they
+interpret $\exfalsoname$ and the error branch of $\JJname$, so
+conversion must preserve them); in layer $\mathsf{v}$, $A_{\mathsf{c}}
+\termeq B_{\mathsf{c}}$.
 
 The following invariant holds by construction and drives the whole
 model.
@@ -1274,7 +1303,7 @@ variables.
   \quad \text{(}\vec t_{\mathsf{e}}, \vec t_{\mathsf{c}}\text{: the components } t \text{ has)} \\[0.8em]
 \multicolumn{3}{l}{\textbf{Irrelevant functions, } A \types \ghostl{i}
   \quad \text{as } \Pi \text{, but the contracted layer omits } \Theta^{\mathsf{c}}_A\text{:}} \\
-\de{\tyfall{x}{A}{B}} &\defn& B_{\mathsf{e}} \\
+\de{\tyfall{x}{A}{B}} &\defn& B_{\mathsf{e}} \quad \text{(uniformly: } \rec{\Pi(\_ \types \tyunit).\,B_{\mathsf{e}}.\mathsf{E}, \ldots}\text{)} \\
 \dc{\tyfall{x}{A}{B}} &\defn& \lambda f\,g.\; \Pi\,(c : A_{\mathsf{e}}.\mathsf{C})\,(v : A_{\mathsf{c}}\,c).\; B_{\mathsf{c}}[c]\,f\,g
   \quad (B \types \typel{j}\text{; similarly for } \ghostl{j}, \prop) \\
 \llbracket \fall{x}{A}{b} \rrbracket &\defn& (b_{\mathsf{e}},\;
@@ -1293,24 +1322,35 @@ variables.
 \[
 \begin{array}{r@{\;}c@{\;}l}
 \multicolumn{3}{l}{\textbf{Identity types, } A \types \typel{i}
-  \quad (\text{for ghost } A\text{: erased carrier } \tyunit + \mathsf{err}\text{, validity } \truncated{\tyid{}{a_{\mathsf{c}}}{b_{\mathsf{c}}}})} \\
+  \quad (\text{ghost } A\text{: erased carrier } \tyunit + \mathsf{err}\text{, validity }
+  \eidvalname \mapsto \truncated{\tyid{}{a_{\mathsf{c}}}{b_{\mathsf{c}}}} \mid \eiderrname \mapsto \bot\text{;}} \\
+\multicolumn{3}{l}{\quad \text{propositional } A\text{: erased carrier } \tyunit + \mathsf{err}\text{, validity }
+  \eidvalname \mapsto \top \mid \eiderrname \mapsto \bot\text{, and } \llbracket\refl{a}\rrbracket_{\mathsf{v}} = \mathsf{tt})} \\
 \de{\tyid{A}{a}{b}} &\defn& \rec{\eidname{}\,A_{\mathsf{e}}.\mathsf{E}\,a_{\mathsf{e}}\,b_{\mathsf{e}},\;
   \eiderrname,\; \lambda\_.\,\tyunit,\; \lambda\_.\,\unit} \\
 \dc{\tyid{A}{a}{b}} &\defn& \lambda p\,\_.\; \textbf{case } p \textbf{ of }
   \eidvalname\,q \mapsto \truncated{\tyid{}{\trsp{q}{a_{\mathsf{c}}}}{b_{\mathsf{c}}}}
   \mid \eiderrname \mapsto \bot \\
 \llbracket \refl{a} \rrbracket &\defn& (\eidvalname\,\refl{},\; \unit,\; \squash{\refl{}}) \\
-\multicolumn{3}{l}{\llbracket \JJ{B}{d}{a}{b}{p} \rrbracket_{\mathsf{e},\mathsf{c}} \defn
+\multicolumn{3}{l}{\llbracket \JJ{B}{d}{a}{b}{p} \rrbracket_{\mathsf{e}} \defn
   \textbf{case } p_{\mathsf{e}} \textbf{ of }
-  \eidvalname\,q \mapsto \trsp{q}{\rec{d_{\mathsf{e}}[a_{\mathsf{e}}],\, d_{\mathsf{c}}[a_{\mathsf{e}},a_{\mathsf{c}}]}}
-  \mid \eiderrname \mapsto \rec{\mathsf{e}_0,\, \mathsf{c}_0\,\mathsf{e}_0}} \\
-\multicolumn{3}{l}{\quad \text{where the transport is in } \lambda y\,q.\,\Sigma (u : B_{\mathsf{e}}[a_{\mathsf{e}},y,\eidvalname\,q].\mathsf{E}).\,
-  B_{\mathsf{e}}[a_{\mathsf{e}},y,\eidvalname\,q].\mathsf{C}\,u} \\
+  \eidvalname\,q \mapsto \trsp{q}{d_{\mathsf{e}}[a_{\mathsf{e}}]}
+  \mid \eiderrname \mapsto B_{\mathsf{e}}[a_{\mathsf{e}},b_{\mathsf{e}},\eiderrname].\mathsf{e}_0} \\
+\multicolumn{3}{l}{\quad \text{transporting in } \lambda y\,q.\,B_{\mathsf{e}}[a_{\mathsf{e}},y,\eidvalname\,q].\mathsf{E}
+  \text{; for ghost or propositional } A \text{ the } \eidvalname \text{ branch is } d_{\mathsf{e}}[a_{\mathsf{e}}]} \\
+\multicolumn{3}{l}{\llbracket \JJ{B}{d}{a}{b}{p} \rrbracket_{\mathsf{c}} \defn
+  \textbf{case } p_{\mathsf{e}} \textbf{ of }
+  \eidvalname\,q \mapsto \trsp{q}{d_{\mathsf{c}}[a_{\mathsf{e}},a_{\mathsf{c}}]}
+  \mid \eiderrname \mapsto B_{\mathsf{e}}[a_{\mathsf{e}},b_{\mathsf{e}},\eiderrname].\mathsf{c}_0\,J_{\mathsf{e}}} \\
+\multicolumn{3}{l}{\quad \text{transporting in } \lambda y\,q.\,B_{\mathsf{e}}[a_{\mathsf{e}},y,\eidvalname\,q].\mathsf{C}\,(J_{\mathsf{e}}[y,\eidvalname\,q])
+  \text{, a family over the erased } J_{\mathsf{e}}} \\
 \multicolumn{3}{l}{\llbracket \JJ{B}{d}{a}{b}{p} \rrbracket_{\mathsf{v}} \defn
-  \text{by cases on } p_{\mathsf{e}} \text{, then path induction in } \SProp
-  \text{ on } q \text{ and on the path in } p_{\mathsf{v}}\text{,}} \\
-\multicolumn{3}{l}{\quad \text{reducing to } d_{\mathsf{v}}[a_{\mathsf{e}}, a_{\mathsf{c}}, a_{\mathsf{v}}]
-  \text{ (see the proof of Theorem~\ref{thm:soundness})}} \\
+  \text{case on } p_{\mathsf{e}} \text{ under } \lambda p_{\mathsf{v}}\text{: for } \eidvalname\,q\text{, untruncate the
+  contracted path } h \text{ in } p_{\mathsf{v}}\text{,}} \\
+\multicolumn{3}{l}{\quad \text{then } \JJname \text{ on } q \text{ generalising } b_{\mathsf{c}}, h, b_{\mathsf{v}}\text{, then }
+  \JJname \text{ on } h \text{ generalising } b_{\mathsf{v}}\text{, ending at } d_{\mathsf{v}}[a_{\mathsf{e}}, a_{\mathsf{c}}, a_{\mathsf{v}}]
+  \text{; for } \eiderrname\text{, } \bot\text{-elimination on } p_{\mathsf{v}}} \\
+\multicolumn{3}{l}{\quad \text{(ghost } A\text{: one } \JJname \text{ on the contracted path; propositional } A\text{: } d_{\mathsf{v}} \text{ directly)}} \\
 \llbracket \HH{\pred}{e} \rrbracket &\defn& \llbracket e \rrbracket \\[0.8em]
 \multicolumn{3}{l}{\textbf{Open modalities} \quad (A \types \typel{i}\text{; similarly for the other sorts})} \\
 \de{\openm{\contract} A} &\defn& A_{\mathsf{e}} \qquad
@@ -1320,8 +1360,9 @@ variables.
 \de{\openm{\erase} A} &\defn& \rec{A_{\mathsf{e}}.\mathsf{E}, A_{\mathsf{e}}.\mathsf{e}_0, \lambda\_.\,\tyunit, \lambda\_.\,\unit} \qquad
 \dc{\openm{\erase} A} \defn \lambda\_\,\_.\,\top \\
 \llbracket \boxo{\erase}{a} \rrbracket &\defn& (a_{\mathsf{e}}, \unit, \mathsf{tt}) \qquad
-\llbracket \unboxo{\erase}{t} \rrbracket \defn t_{\mathsf{e}} \\[0.8em]
-\multicolumn{3}{l}{\textbf{Closed modalities} \quad (A \types \typel{i}\text{; similarly for the other sorts})} \\
+\llbracket \unboxo{\erase}{t} \rrbracket \defn t_{\mathsf{e}} \\
+\multicolumn{3}{l}{\quad \text{for ghost } A\text{, } \de{\openm{\erase} A} \defn \rec{\tyunit, \unit}\text{; for a proposition it has no erased code}} \\[0.8em]
+\multicolumn{3}{l}{\textbf{Closed modalities} \quad (A \types \typel{i}\text{; for the other sorts the components } A \text{ lacks are omitted})} \\
 \dc{\closedm{\contract} A} &\defn& \exists (e : A_{\mathsf{e}}.\mathsf{E})\,(c : A_{\mathsf{e}}.\mathsf{C}\,e).\, A_{\mathsf{c}}\,e\,c
   \qquad \llbracket \boxc{\contract}{a} \rrbracket \defn (a_{\mathsf{e}}, a_{\mathsf{c}}, a_{\mathsf{v}}) \\
 \llbracket \letboxc{y}{B}{\contract}{x}{t}{b} \rrbracket &\defn&
@@ -1332,7 +1373,7 @@ variables.
 \llbracket \boxc{\erase}{a} \rrbracket &\defn& ((a_{\mathsf{e}}, a_{\mathsf{c}}),\; a_{\mathsf{v}}) \\
 \llbracket \letboxc{y}{B}{\erase}{x}{t}{b} \rrbracket &\defn&
   (b_{\mathsf{c}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2],\; b_{\mathsf{v}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2, t_{\mathsf{v}}]) \\[0.8em]
-\multicolumn{3}{l}{\textbf{Extension types} \quad (A \types \typel{i})} \\
+\multicolumn{3}{l}{\textbf{Extension types} \quad (A \types \typel{i}\text{; for the other sorts the components } A \text{ lacks are omitted})} \\
 \dc{\ext{A}{\contract}{a}} &\defn& A_{\mathsf{c}}\,a_{\mathsf{e}}\,a_{\mathsf{c}} \qquad
 \llbracket \inext{\contract}{t} \rrbracket \defn t_{\mathsf{v}} \qquad
 \llbracket \outext{\contract}{s} \rrbracket \defn (a_{\mathsf{e}}, a_{\mathsf{c}}, s_{\mathsf{v}}) \\
@@ -1356,31 +1397,46 @@ variables.
 \begin{array}{r@{\;}c@{\;}l}
 \multicolumn{3}{l}{\textbf{Relevant unit}} \\
 \de{\tyunitT} &\defn& \rec{\tyunit, \unit, \lambda\_.\,\tyunit, \lambda\_.\,\unit} \qquad
-  \dc{\tyunitT} \defn \lambda e\,c.\,\top \\[0.8em]
+  \dc{\tyunitT} \defn \lambda e\,c.\,\top \qquad
+  \llbracket \unitT \rrbracket \defn (\unit, \unit, \mathsf{tt}) \\[0.8em]
 \multicolumn{3}{l}{\textbf{Dependent pairs} \quad (\text{relevant } \tysig{x}{A}{B};
   \text{ the components of } A \text{ and } B \text{ that their sorts lack are } \tyunit)} \\
 \de{\tysig{x}{A}{B}} &\defn& \rec{\Sigma (a \types A_{\mathsf{e}}.\mathsf{E}).\,B_{\mathsf{e}}[a].\mathsf{E},\;
-  (\mathsf{e}_0, \mathsf{e}_0),\;
+  (A_{\mathsf{e}}.\mathsf{e}_0, B_{\mathsf{e}}[A_{\mathsf{e}}.\mathsf{e}_0].\mathsf{e}_0),\;
   \lambda p.\,\Sigma (c \types A_{\mathsf{e}}.\mathsf{C}\,(\pi_1 p)).\,B_{\mathsf{e}}[\pi_1 p].\mathsf{C}\,(\pi_2 p),\;
   \lambda p.\,(\mathsf{c}_0, \mathsf{c}_0)} \\
 \dc{\tysig{x}{A}{B}} &\defn& \lambda p\,c.\; A_{\mathsf{c}}\,(\pi_1 p)\,(\pi_1 c) \wedge
   B_{\mathsf{c}}[\pi_1 p, \pi_1 c]\,(\pi_2 p)\,(\pi_2 c) \\
 \llbracket \pair{a}{b} \rrbracket &\defn& \text{componentwise} \qquad
-  \llbracket \pi_i\,p \rrbracket \defn \text{componentwise} \\[0.8em]
+  \llbracket \pi_i\,p \rrbracket \defn \text{componentwise} \\
+\multicolumn{3}{l}{\quad \text{ghost } \tysig{x}{A}{B}\text{: } \de{-} \defn
+  \rec{\Sigma(c \types A_{\mathsf{e}}.\mathsf{C}).\,B_{\mathsf{e}}.\mathsf{C},\; (A_{\mathsf{e}}.\mathsf{c}_0, B_{\mathsf{e}}.\mathsf{c}_0)}
+  \text{ and } \dc{-} \defn \lambda c.\,A_{\mathsf{c}}\,(\pi_1 c) \wedge B_{\mathsf{c}}[\pi_1 c]\,(\pi_2 c)\text{;}} \\
+\multicolumn{3}{l}{\quad \text{propositional } \tysig{x}{A}{B}\text{: } \dc{-} \defn A_{\mathsf{c}} \wedge B_{\mathsf{c}}} \\[0.8em]
 \multicolumn{3}{l}{\textbf{Sums} \quad (\text{relevant } \tysum{A}{B})} \\
 \de{\tysum{A}{B}} &\defn& \rec{A_{\mathsf{e}}.\mathsf{E} + B_{\mathsf{e}}.\mathsf{E},\;
-  \inl{\mathsf{e}_0},\;
-  \lambda s.\,\casename(s;\, a.\,A_{\mathsf{e}}.\mathsf{C}\,a;\, b.\,B_{\mathsf{e}}.\mathsf{C}\,b),\; \ldots} \\
+  \inl{A_{\mathsf{e}}.\mathsf{e}_0},\;
+  \lambda s.\,\casename(s;\, a.\,A_{\mathsf{e}}.\mathsf{C}\,a;\, b.\,B_{\mathsf{e}}.\mathsf{C}\,b),\;
+  \lambda s.\,\casename(s;\, a.\,A_{\mathsf{e}}.\mathsf{c}_0\,a;\, b.\,B_{\mathsf{e}}.\mathsf{c}_0\,b)} \\
 \dc{\tysum{A}{B}} &\defn& \lambda s.\,\casename(s;\, a.\,\lambda c.\,A_{\mathsf{c}}\,a\,c;\, b.\,\lambda c.\,B_{\mathsf{c}}\,b\,c) \\
-\llbracket \case{C}{s}{x}{l}{y}{r} \rrbracket &\defn& \text{dependent case analysis on } s_{\mathsf{e}},
-  \text{ the branches taking } s_{\mathsf{c}} \text{ and } s_{\mathsf{v}}
+\llbracket \inl{a} \rrbracket &\defn& (\inl{a_{\mathsf{e}}},\; a_{\mathsf{c}},\; a_{\mathsf{v}})
+  \quad \text{(no injection in layer } \mathsf{c}\text{: the family already chose } A\text{)} \\
+\llbracket \case{C}{s}{x}{l}{y}{r} \rrbracket_{\mathsf{e}} &\defn& \casename(s_{\mathsf{e}};\, x.\,l_{\mathsf{e}};\, y.\,r_{\mathsf{e}})
+  \quad (C \text{ relevant; otherwise no erased part}) \\
+\llbracket \case{C}{s}{x}{l}{y}{r} \rrbracket_{\mathsf{c}} &\defn&
+  \casename(s_{\mathsf{e}};\, x.\,\lambda c.\,l_{\mathsf{c}};\, y.\,\lambda c.\,r_{\mathsf{c}})\;s_{\mathsf{c}}
+  \quad (\text{motive } \Pi (c \types \text{the sum's family at } z).\, C_{\mathsf{e}}.\mathsf{C}\,(\text{the case at } z)) \\
+\llbracket \case{C}{s}{x}{l}{y}{r} \rrbracket_{\mathsf{v}} &\defn&
+  \casename(s_{\mathsf{e}};\, x.\,\lambda c\,v.\,l_{\mathsf{v}};\, y.\,\lambda c\,v.\,r_{\mathsf{v}})\;s_{\mathsf{c}}\;s_{\mathsf{v}}
 \end{array}
 \]
 \caption{The model: the relevant unit, dependent pairs and sums.  The
   conjunction $\wedge$ is a $\Sigma$-type in $\SProp$.  A ghost sum has
-  contracted carrier $A_{\mathsf{e}}.\mathsf{C} + B_{\mathsf{e}}.\mathsf{C}$, and
-  its case analysis is on the contracted part.  The error point of a
-  sum, $\inl{\mathsf{e}_0}$, need not be invalid.}
+  code $\rec{A_{\mathsf{e}}.\mathsf{C} + B_{\mathsf{e}}.\mathsf{C}, \inl{A_{\mathsf{e}}.\mathsf{c}_0}}$,
+  validity by cases on the contracted part, injections $(\inl{a_{\mathsf{c}}}, a_{\mathsf{v}})$,
+  and case analysis on the contracted part (its motive is ghost or a
+  proposition).  A case into a proposition has only a validity
+  component.  The error point of a sum need not be invalid.}
 \label{fig:model-pairs}
 \end{figure}
 
@@ -1491,8 +1547,9 @@ $\openm{\erase} A$ is trivial. The model needs it to be trivial
 definitionally: for \textsc{$\openname$-$\eta$} at $\erase$, and to
 avoid case analysis in the validity of $\JJname$. Hence the
 requirement that $\tyunit$ have definitional $\eta$. Everywhere else
-the sort-directed interpretation avoids needing a definitionally
-trivial type.  Unit-$\eta$ is standard (Agda and Lean have it); Rocq
+the sparse interpretation avoids needing a definitionally trivial type;
+the uniform, mechanised one uses unit-$\eta$ throughout, for the missing
+components of ghost and propositional data.  Unit-$\eta$ is standard (Agda and Lean have it); Rocq
 lacks a unit with $\eta$ only because its conversion checker is untyped,
 and obtains the same effect from a record over a strict proposition.  The
 relevant unit $\tyunitT$ of IGTT is interpreted by this unit.
@@ -1514,7 +1571,7 @@ rules.
 \begin{description}
 \item[\textsc{Pred-Hyp}, \textsc{Pred-Erase}, \textsc{Restrict-Discharge}]
   $\Gamma \turn \PP{\pred}$ holds exactly when the phase of $\Gamma$
-  is at most $\pred$. Restricting $\Gamma$ when it already proves
+  is at most $\pred$ (soundness uses only the left-to-right direction). Restricting $\Gamma$ when it already proves
   $\PP{\pred}$ does not change its phase.
 \item[\textsc{Eq-Contracted}] The premise gives equality of the
   $\mathsf{e}$ and $\mathsf{c}$ components. The $\mathsf{v}$
@@ -1526,7 +1583,9 @@ rules.
 \item[\textsc{Prop-Irr}, \textsc{Ghost-Irr}, \textsc{Dummy}] In
   phase $\mathsf{c}$ a proof has no components. In phase
   $\mathsf{e}$ neither a proof nor a ghost term has components. So
-  there is nothing to compare, and $\dummy{B}$ needs nothing.
+  there is nothing to compare, and $\dummy{B}$ needs nothing.  (In the
+  uniform presentation those components are $\unit$, equal by
+  unit-$\eta$.)
 \item[$\tyfallname$] The irrelevance premise of
   \textsc{$\tyfallname$-Intro} and \textsc{$\tyfallname$-$\beta$} is
   interpreted in phase $\mathsf{c}$, with both $x_{\mathsf{c}}$ and
