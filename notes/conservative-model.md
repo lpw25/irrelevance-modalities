@@ -515,3 +515,56 @@ consistent with funext, so this is not vacuous.
 2. Then show MLTT_ε is conservative over MLTT+SProp+funext(+UIP) for
    inhabitation. This is a Hofmann-style translation, but only for the
    small extension "propositions in annotations are irrelevant".
+
+## 19. Why two steps; funext; using extensional type theory
+
+### IGTT♭ does not validate funext
+
+The structural model, with ♭ interpreted as the identity, is still a
+model of IGTT♭, and it refutes funext. What IGTT♭ adds is:
+- new definitional equalities, i.e. propositions in annotations are
+  irrelevant;
+- hence new inhabitants of some Id types, such as `refl : Id(f, g)`
+  for the f and g of §17. These are particular funext *instances*, not
+  the principle;
+- new types.
+
+### Why the argument splits in two
+
+Phases need *strict* equality in the base.
+
+- **A Hofmann-style interpretation fails.** It would interpret
+  definitional equality by propositional equality. But under ¶_c
+  (`k : ⊥`) every propositional equality holds, so Eq-Contracted would
+  then identify everything.
+- **So the base must validate IGTT's extra equalities strictly.**
+  MLTT_ε is the minimal such base. The model over it is step 1.
+- **The rest is MLTT-only (step 2).** Strip the strict extras down to
+  propositional ones.
+
+### Extensional type theory handles step 2
+
+ETT is conservative over ITT+UIP+funext (Hofmann; Oury; and
+Winterhalter–Sozeau–Tabareau, "Eliminating reflection from type
+theory", CPP 2019, mechanised).
+
+- **MLTT_ε embeds in ETT(+SProp).** Each MLTT_ε conversion is
+  propositionally provable in MLTT+funext+UIP: pointwise by J or case,
+  then funext. Equality reflection makes it definitional.
+- **So MLTT_ε is conservative over ITT+SProp+UIP+funext.** Step 2 is a
+  citation plus this observation.
+
+### Why ETT cannot replace MLTT_ε in step 1
+
+In ETT, inconsistent contexts are degenerate: `k : ⊥` proves
+`Id(a, b)`, and reflection makes `a ≡ b`.
+
+- **The inconsistency model of ¶_c fails.** ⊥-strengthening is false in
+  ETT.
+- **So do the layered alternatives.** The meaning–raw link again needs
+  encoding at proposition-domain functions.
+
+### Result
+
+IGTT♭ is conservative, for inhabitation of all types, over
+ITT+SProp+UIP+funext. It is also full and faithful over MLTT_ε.
