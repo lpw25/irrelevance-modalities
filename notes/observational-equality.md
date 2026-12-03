@@ -595,3 +595,50 @@ extract the generic value from a non-crisp `ψ`. But that is unproved.
 2. Add quotients `A/R`: raw carrier `A`, PER `R`. Functions `A/R → B`
    respect `R`; functions `♭(A/R) → B` see representatives.
 3. Mechanise a fragment on top of the existing uniform model.
+
+## Funext and quotients without OTT's cast?
+
+Funext is itself an MLTT statement, so the conservative IGTT♭ cannot
+prove it. The question is about the step after it.
+
+### What the setup gives with no type-directed computation
+
+- **Eq : P.** Observational equality as a proposition. Funext, propext
+  and quotient soundness are plain P-axioms. P has no computational
+  content and transport never inspects proofs, so the axioms are
+  harmless.
+- **Transport along Eq is the identity on raw data** for
+  shape-irrelevant motives: `J_o(C,d,p) : {C[b] | ¶_c ↪ d}`.
+  - β and the computation of observations come from Eq-Contracted, so
+    there is no regularity problem.
+  - The shape-irrelevant motives include propositions, refinement and
+    subset families, and **every motive over a ghost endpoint**.
+- **Quotients A/R.** The raw carrier is A, and Eq is R.
+  - `lift f resp [a] ≡ f a` definitionally.
+  - Dependent elimination into shape-irrelevant motives is free.
+  - `♭(A/R) → B` sees representatives.
+- **Discrete (first-order) data.** Eq reflects to structural Id, so
+  raw-varying motives over ℕ, sums and so on go through structural J.
+
+### What is missing compared with OTT
+
+Transport in families whose *raw* structure depends on a function or
+quotient endpoint, e.g. `El(F f) → El(F g)`, or dependent quotient
+elimination into raw-varying families. OTT/Pujet's cast exists for
+exactly this. Lean gets it from Eq.rec plus definitional proof
+irrelevance, at the cost of stuck casts, i.e. no canonicity.
+
+### Interaction with MLTT's Id
+
+J_o's motives must respect Eq. MLTT's intensional Id breaks this, as
+the motive `¬Id(y, g)` shows. Two consistent options:
+
+- **Base the conservative model on N+funext (or N+quotients).** MLTT's
+  Id then agrees with Eq on functions, and J_o is cheap and computing
+  for shape-irrelevant motives. J along the funext axiom in raw-varying
+  motives is stuck, as in Lean.
+- **Full OTT for MLTT's Id.** Cast reduces on types, so everything
+  computes.
+
+The setup shrinks the need for cast to "data indexed *relevantly* by
+functions or quotients", but it does not remove it.
