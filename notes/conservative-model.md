@@ -322,3 +322,39 @@ MLTT conversion, which is the ⊥-strengthening fact again.
 
 It would also give decidability, and its logical relation over IGTT♭
 syntax would share much of the gluing proof.
+
+## 14. Correction: the term model fails at extension types, and both models need two lemmas
+
+**The term model fails for variables of extension type.** The type
+`{A | ¶_c ↪ a}` imposes a *definitional* equation on its elements: the
+contraction of the element must be `a`. In a term model, each IGTT
+variable becomes an MLTT variable `m : A_M`. A variable cannot satisfy
+`enc(m) ≡ a`, and no MLTT type has exactly the elements satisfying a
+definitional equation.
+
+∀ is derivable from Π and extension types, so it inherits the problem:
+a ∀-typed variable would need an MLTT type whose application is
+definitionally constant. The current (non-conservative) model avoids
+this because its elements *are* raw data: the raw part of an extension
+element is literally the boundary.
+
+**Why the presheaf (Kripke) model escapes.** Its stages are MLTT
+contexts, so IGTT-typed variables never become MLTT variables.
+Elements of an extension type at a stage are MLTT terms that do satisfy
+the equation. This is the actual reason for presheaves. ∀ is not
+special.
+
+**Both models need two facts about MLTT+SProp.** Both follow from its
+normalisation.
+
+- **(H1) ⊥-strengthening.** Restriction to inconsistent stages is mono.
+- **(H2) Injectivity of the collapse map `enc` on MLTT terms in
+  inconsistent contexts.**
+  - For Π, Σ, unit and propositions it follows from a definitional
+    retraction `dec ∘ enc ≡ id`.
+  - For sums and Id it is injectivity of `case`/J on neutral
+    scrutinees.
+
+§3's claim that realignment avoids H2 is wrong. Realignment needs an
+isomorphism, and for sums of types containing propositions the
+restriction map is only mono, and only if H2 holds.
