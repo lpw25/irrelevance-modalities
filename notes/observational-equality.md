@@ -521,6 +521,29 @@ that.
   - Extension types and ♭-types are constant in non-crisp variables.
     This is exactly where the ♭ discipline is used.
 
+### Why not a term-building model
+
+A translation that sends every IGTT♭ term to an MLTT term fails on ∀.
+
+- The meaning of `f : ∀(x:A). B` would be an MLTT function `φ`.
+- ∀-Irr outside the phase needs `φ a ≡ φ b` for a *variable* `φ`.
+  MLTT has no definitional irrelevance for relevant-but-ghost
+  arguments: that missing feature is the reason ghost and implicit
+  calculi exist in the first place.
+- The current model avoids the problem by never giving terms an MLTT
+  meaning: elements are raw data plus proofs. But then `Id` is
+  structural, which is exactly what conservativity rules out.
+
+So a conservative model needs an MLTT meaning for MLTT types, and a
+∀ whose meaning is "the unique MLTT term over this raw value". That
+link is a meta-level fact about syntax.
+
+**Presheaves are packaging, not the hard part.** The same model can be
+phrased as a Kripke logical relation over N's syntax (closed under
+substitution). That is the same infrastructure a normalisation proof
+needs. As I recall, Capriotti proves 2LTT conservative over MLTT in the
+same way, with presheaves over the syntactic category.
+
 ### Open
 
 1. **The injectivity lemma.** It needs normalisation-style metatheory
