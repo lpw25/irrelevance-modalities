@@ -462,3 +462,56 @@ This is the "conservative for positive types" intuition.
   annotations. This is the definitional theory IGTT actually extends.
 - **(ii)** Conservativity over plain MLTT+SProp for closed terms of
   first-order data types, as a corollary of (i) plus canonicity.
+
+## 18. Id-free types, remapping Id, and doing better than first order
+
+### Id-free statements still fail, given universes
+
+Take f, g from §17, of type `X → Bool` with `X := Id_𝟏(⋆,⋆)`, and
+consider Leibniz equality:
+
+    T := Π(F : (X → Bool) → U). F f → F g
+
+IGTT proves it with `λF x. x`, because `f ≡ g`. MLTT does not:
+instantiating `F := λh. Id(f, h)` would give `Id(f, g)`, which is
+refuted by canonicity as in §17.
+
+`Id` appears only in the domain X and in the *instantiation*. A version
+with sums instead of Id is fully Id-free: J becomes `case` on
+`s : Bool`, with motives `Bool × ⊤` and `Bool × (⊤∧⊤)`. So the problem
+is not Id. IGTT identifies MLTT terms that MLTT keeps apart, and with a
+universe any type can observe that.
+
+### Remapping MLTT's Id does not help
+
+Every IGTT type former respects IGTT's definitional equality. So
+whatever MLTT's Id is sent to, it is inhabited at `(f, g)` by refl, and
+Leibniz needs no Id at all. The only escape would be an embedding that
+is not the identity on terms. For example, MLTT's SProp could go to
+something whose codes do not collapse under ¶_e. But then MLTT's
+definitional proof irrelevance would be lost.
+
+### Doing better than first order
+
+**(a) Restrict what statements can observe.** Allow no universes, and
+Id only at function-free types. Observations are then pointwise, and
+the extra IGTT equalities hold pointwise in MLTT: eliminate the stuck
+variable by J or case. Conservativity is plausible there, but the
+fragment is weak.
+
+**(b) Strengthen the base (more useful).** Claim conservativity for
+inhabitation, for *all* types, over **MLTT+SProp+funext** (perhaps
+also UIP, as in Hofmann's conservativity of extensional over
+intensional type theory).
+
+The extra definitional equalities, i.e. annotation collapse, ghost
+irrelevance, ∀ and Eq-Contracted, should all be propositionally
+provable there: pointwise by J or case on the stuck variable, then
+funext under binders. That kills both §17 counterexamples. IGTT♭ is
+consistent with funext, so this is not vacuous.
+
+**Route for (b):**
+1. The planned model gives F1/F2 over MLTT_ε (§17).
+2. Then show MLTT_ε is conservative over MLTT+SProp+funext(+UIP) for
+   inhabitation. This is a Hofmann-style translation, but only for the
+   small extension "propositions in annotations are irrelevant".
