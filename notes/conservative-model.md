@@ -924,3 +924,21 @@ Theorem 2 supplies the transport.
    - the logical relation and fundamental lemma;
    - normalisation, injectivity and decidability.
 3. Coq: Theorems 2 and 3, then the corollary.
+
+### 22a. Funext lives only on the MLTT side
+
+- **IGTT♭ itself needs no funext.** Prove:
+  - IGTT♭ ⊢ t : T (T an MLTT type, MLTT context) ⇒ N+funext ⊢ t'' : T;
+  - IGTT♭ ⊢ a ≡ b ⇒ N+funext ⊢ Id(a, b).
+- **N needs funext.** Theorem 2 uses it under binders. Without it, §17's
+  `refl : Id(f, g)` is a counterexample.
+- **IGTT♭+funext is a corollary, not a separate proof.** An axiom with no
+  computation rules is a context variable. A derivation in IGTT♭+funext
+  uses finitely many funext instances, one per universe-level pair.
+  1. Put a variable `fe_ij : Funext_ij` in the (MLTT) context for each
+     instance used.
+  2. Apply the theorem.
+  3. Substitute N's funext constants for the variables.
+- **Consequence for Theorem 1.** Prove normalisation for IGTT♭ in
+  arbitrary contexts, without funext; open terms already cover it. In
+  Theorems 2 and 3, `fe` applications are just neutrals.
