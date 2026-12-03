@@ -729,3 +729,43 @@ inputs.
 
 **Conservativity over MLTT is lost by design.** MLTT embeds through the
 crisp/structural reading.
+
+## OTT-style cast on top of the PER model
+
+**Where OTT's model gets complicated.** Cast reduces on type formers,
+e.g.
+
+    cast(Π A B, Π A' B', e, f) ↦ λx. cast(B[..], B'[x], .., f (cast(A', A, .., x)))
+
+so cast needs equality of types to be *structural on codes*:
+`Π A B ~ Π A' B'` iff `A ~ A'` and `B ~ B'` over related arguments. A
+mere "raw types equal" relation would not do: `λh. Π n. Fin(h n)` must
+respect funext, but `Π n. Fin(n+0)` and `Π n. Fin n` are not raw-equal
+without funext in the target. With value-dependent shapes, the
+recursion on codes is inductive–recursive (B depends on x). That, and
+the reducibility relation, is what makes the model heavy.
+
+**General IGTT♭ on the PER model:** same problem. Raw shapes can
+depend on values, so cast's raw part must recurse over dependent codes:
+an IR universe in the target, as in OTT.
+
+**Ghost-only variant on the PER model:** much simpler.
+- Raw shapes never depend on values; validity carries the dependency.
+  So raw shapes are *simply typed*:
+  `τ ::= base | 1 | τ×τ | τ+τ | τ→τ | type variables`.
+- Codes are a *plain inductive type* in the target. El and raw cast are
+  defined by structural recursion on pairs of codes:
+  - `rawcast(pi a b, pi a' b', f) := λx. rawcast(b, b', f (rawcast(a', a, x)))`;
+  - mismatched heads are absurd from the SProp proof;
+  - variable codes stay stuck, as neutral types do in OTT.
+- The validity side (PERs, SProp) needs no computation.
+- The universe relation is "related codes" (structural) plus equivalence
+  of validity. This gives propext-like equalities for refinement types
+  and for quotients with equivalent relations. It gives no univalence:
+  different raw shapes are never equal.
+- J over values remains identity transport, so cast is needed only
+  along equalities of *types*.
+
+Needed target extension: a plain inductive type of simple codes, with
+large elimination. No induction-recursion, and no reducibility relation
+for the model itself. Normalisation would still need its own argument.
