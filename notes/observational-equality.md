@@ -130,11 +130,17 @@ equality is structural.
 
 ### What this gives for IGTT
 
-- **One identity type.** Write `Id` for full equality, and define
-  structural equality as `Id_s(A, a, b) := Id(♭A, a, b)`.
-  - J at ♭A is today's structural J with arbitrary motives. Every
-    family over a discrete type respects its equality, so this is safe.
-  - "Structural implies full" is `ap` of the counit `♭A → A`.
+- **Structural equality.** `Id_s(A, a, b)` is formed only for crisp
+  `a, b`, i.e. for `a, b : ♭A`. It stays a *relevant* type, interpreted
+  by the target's `Id` on the raw layers, with today's J into arbitrary
+  motives. Every family over a discrete type respects its equality, so
+  this is safe.
+  - Correction to an earlier draft: `Id(♭A, a, b)` is only the
+    propositional truncation `‖Id_s(a, b)‖`. Full equality is a
+    proposition, and the target cannot transport raw data along an
+    SProp equality. So the two identity types stay distinct.
+  - "Structural implies full" is J_s into `Id(A, ε a, ε b)`, where
+    `ε : ♭A → A` is the counit.
 - **Every family respects Id.** There is no second class of types. The
   restriction moves from outputs to inputs:
   - `♭`-introduction needs a crisp term;
@@ -194,6 +200,95 @@ But the problem here only needs (ii).
   of ♭. Shape-irrelevance is the condition identity transport needs.
 - **Open/closed/phase modalities** are already used for subsets, and
   cannot help, as shown above.
+
+## The coreflective side, and how ♭ meets the existing modalities
+
+### Adjoints of the phase modalities
+
+A phase φ (a subterminal) gives an open/closed pair of subtoposes. Each
+embedding carries adjoints, and so the phase has coreflective
+modalities as well as reflective ones.
+
+- **Open side: the comonad `φ × −`, left adjoint to `○_φ = φ → −`.**
+  In the gluing model, `φ × A` has A's raw part and empty validity: the
+  "error part" of A. IGTT cannot express it, because the phase is a
+  judgement, not a type.
+- **Closed side: extension types.** For a topos, `i_*` does not
+  preserve the initial object, so the closed embedding has no global
+  right adjoint `i^!`. Internally there is one *relative to a boundary*:
+
+      (●_c X → A)  ≃  Σ(a : ○_c A). (X → {A | ¶_c ↪ unbox a})
+
+  Here is why. A map out of `●_c X` has raw part constant at one raw
+  point of A, since `●_c X` has unit raw part, and it sends validity to
+  validity. That is the same data as on the right.
+
+  This is why Ext-Form lands in the same sort as the closed modality
+  (`predkind`).
+
+So IGTT already has a coreflective modality: extension types, the
+parametrised right adjoint of the closed modality. They are exactly
+where structural equality leaks out of the phase. ♭ is what tames them:
+in the PER model the Σ above only makes sense over crisp boundaries.
+
+### Cohesion
+
+♭ does not come from a subterminal. It comes from the string
+`Q ⊣ Δ ⊣ U ⊣ ∇` between setoids and raw types, giving the modalities
+`ʃ ⊣ ♭ ⊣ ♯`:
+
+- Discrete types are both reflective (via ʃ) and coreflective (via ♭).
+- Codiscrete types are reflective (via ♯).
+
+So the cohesive counterpart of the open/closed pair is the *adjoint*
+pair `♭ ⊣ ♯`, not a complementary pair. It also gives the two
+presentations of a structural arrow:
+
+    (♭A → B) ≃ (A → ♯B)
+
+taken externally, or under ♭ internally.
+
+### Two orthogonal axes
+
+The two kinds of modality act along different axes:
+
+- **Phases choose a layer:** raw data versus validity.
+- **♭ and ♯ act inside the validity layer:** they replace the PER by
+  its diagonal (structural, ♭) or by the total relation (♯).
+
+Consequences:
+
+- **Under a phase there is no validity layer, so ♭ and ♯ are
+  invisible.**
+  - `○_c ♭A ≃ ○_c A ≃ ○_c ♯A`, and the same for `○_e`.
+  - `Γ|¶_c ⊢ a : A` implies `Γ|¶_c ⊢ ♭a : ♭A`: every term is crisp
+    under the phase.
+  - But `♭ ○_c A` (raw data, *including error points*, with structural
+    equality) differs from `○_c A` (raw data, all related). ○_c-modal
+    types are codiscrete.
+- **The order of lock and phase matters.** `(Γ|¶_c)^♭ = Γ|¶_c`,
+  whereas `Γ^♭|¶_c` still lacks the non-crisp variables. Extension
+  boundaries must be typed in `Γ^♭|¶_c`: lock first, then phase.
+  Otherwise `T(h)` comes back.
+- **Propositions are discrete.** Their raw part is unit, so
+  `♭P ≃ P ≃ ♯P` for every P-sort type, including `●_c A`, extension
+  types and `Id`. Moreover `●_c ♭A ≃ ●_c A ≃ ●_c ♯A`.
+- **Ghosts.** For a ghost type, ♭ means structural equality of the
+  contracted layer. `●_e ♭A ≃ ♭ ●_e A`, since structural equality of
+  whole raw values projects to structural equality of their contracted
+  parts.
+- **Sorts.** ♭ and ♯ preserve the sort, since they leave the raw part
+  unchanged.
+- **Faithfulness.** `H_c` becomes "η : A → ○_c A is mono on crisp
+  elements": `Id_s(○_c A, η a, η b) → Id_s(A, a, b)` for `a, b : ♭A`.
+  Eq-Contracted and the ∀-Intro premise are judgemental and are
+  unaffected.
+- **♯ is new.** `♯A` is the valid elements of A with the total relation,
+  and it embeds in `○_c A` as the valid raw points.
+  `Σ(r : ○_c A). {A | ¶_c ↪ unbox r}` would define it, but needs an
+  extension type over a non-crisp boundary, so it is not derivable.
+  ♯ gives the other presentation of non-respecting functions:
+  `A → ♯B`.
 
 ## The frontier of ordinary J
 
