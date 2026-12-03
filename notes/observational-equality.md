@@ -353,7 +353,7 @@ can even be used crisply in the body.
 In MTT terms, irrelevance absorbs ♭ (`irr ∘ ♭ = irr`). A function that
 cannot observe its argument at all cannot observe it structurally, so
 for ∀ the structural/observational distinction disappears. This is the
-2015 draft's guess, "irrelevant functions … seem like they should still
+paper's "Problems" note's guess, "irrelevant functions … seem like they should still
 work", made precise.
 
 **Corollary: transport along a ghost equality is free.** If the
