@@ -827,3 +827,100 @@ by recursion on raw type syntax.
 2. In parallel, settle universes on paper: either option 1, possibly
    simpler for a "normalisation up to the phase" statement, or a
    canonical glued predicate.
+
+## 22. Plan: conservativity from normalisation of IGTT♭+funext
+
+Supersedes the plan in §21c. No hypotheses and no fragments.
+
+### Why a normalisation-strength theorem cannot be avoided
+
+**F2 (§16) is a fact about N, not about IGTT.** IGTT identifies N-terms
+that differ only in propositions in annotation positions. So any proof
+of faithfulness must show that N+funext proves such terms Id-equal. This
+holds by *uniformity* (generalise, then use based J; funext under
+binders) and is a statement about all open N-terms.
+
+**A strict model cannot supply it.**
+- A model that interprets MLTT types faithfully up to ≡ cannot validate
+  Eq-Contracted.
+- Quotienting terms by Id breaks dependent types without UIP.
+- A Kripke predicate over syntax needs canonical forms of types (§21c).
+- Gluing over the paper's model needs predicates fixed by codes, which
+  again needs canonical forms.
+
+So some normalisation-strength theorem is part of any proof. The clean
+choice is to prove it once, for IGTT♭+funext itself. That also settles
+the paper's open problem, decidability of conversion.
+
+### Theorem 1 — Normalisation of IGTT♭+funext
+
+Funext is a neutral constant. The theorem gives:
+- weak-head normalisation;
+- injectivity of type formers;
+- decidability of conversion, by comparing normal forms phase by phase.
+
+**Method.** A Kripke logical relation in the style of Abel–Öhman–Vezzosi,
+as mechanised in Coq by Adjedj et al.: reducibility defined by
+weak-head reduction, universes by levels.
+
+**Phase design.**
+- Reducible *typing* carries the real annotations.
+- Reducible *equality* is reducible equality in the contracted phase.
+  This is exactly the paper's observation that a ≡ b iff ¶_c ⊢ a ≡ b,
+  and it builds Eq-Contracted into the relation.
+- Under ¶_c, type comparison goes through codes under ¶_e
+  (Decode-Eq-Erased), with ghost/prop/∀-argument irrelevance.
+
+The relation covers ∀, extension types, ○/●, ♭/♯, Id/J and H.
+
+### Theorem 2 — Uniformity in annotations (about N; uses Theorem 1)
+
+Consider N-terms in normal form whose ¶_c-normal forms coincide. They
+are related in N+funext:
+- heterogeneously at their types, which agree under ¶_c;
+- by Id at types that are IGTT-equal outside the phase.
+
+The proof is by induction on normal forms:
+- J and case on a neutral: generalise, then based J. The motives are
+  related by a *relation*, not a path: total at SProp, Id at inductive
+  types.
+- Funext under binders.
+
+By §21b, outside the phase types differ only through embedded terms, so
+the relation at U is Id. No UIP is used.
+
+### Theorem 3 — Shadows (inhabitation; uses Theorems 1 and 2)
+
+Every IGTT normal form of an MLTT type in an MLTT context maps to an
+N-term of that type. The shadow is defined by recursion on normal forms:
+
+- `∀(y:G).B ↦ Π(y:shadow G). shadow B`, using the map from relevant
+  to ghost;
+- `{A | P ↪ a} ↦ shadow A`;
+- `♭A, ♯A ↦ shadow A`;
+- `○_P A ↦ (unit-like)`;
+- ghost codes go to their relevant counterparts.
+
+Where an inferred type and a checked type agree only under ¶_c,
+Theorem 2 supplies the transport.
+
+### Corollary — Conservativity over MLTT+SProp+funext
+
+- **Inhabitation.** Normalise, then apply Theorem 3.
+- **Faithfulness.** Suppose IGTT ⊢ a ≡ b for N-terms.
+  1. IGTT reduction of N-terms is N reduction, so a and b have N-normal
+     forms.
+  2. By Theorem 1's completeness these agree under ¶_c.
+  3. By Theorem 2, N+funext ⊢ Id(a, b).
+- **Consistency** of IGTT♭+funext follows.
+
+### Order of work
+
+1. A paper design of the phase-aware logical relation: the
+   reducibility clauses for each former, and how Eq-Contracted and
+   Decode-Eq-Erased enter.
+2. Coq:
+   - reduction and algorithmic conversion for IGTT♭;
+   - the logical relation and fundamental lemma;
+   - normalisation, injectivity and decidability.
+3. Coq: Theorems 2 and 3, then the corollary.
