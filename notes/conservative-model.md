@@ -695,3 +695,45 @@ transported to T in N.
 - The Kripke predicate for Id at IGTT-specific types.
 - L1's dependence on normalisation of N, which we would assume rather
   than prove.
+
+### 21a. Correction: L1 must use equivalences, not paths, at types
+
+As stated, L1 is false at the level of types. Take the motives of the
+§16 counterexample:
+
+- `Σ(z:Bool).⊤` and `Σ(z:Bool).(⊤∧⊤)` are IGTT-equal MLTT types, via
+  Decode-Eq-Erased.
+- N proves no `Id_U` between them, since that needs propext or
+  univalence.
+
+What N does prove is that they are *equivalent*. Note that funext
+*does* repair the term-level counterexample: `f p` and `g p` are each
+propositionally `true` by based J (generalising p), so `Id(f,g)` by
+funext.
+
+**Corrected L1.** A heterogeneous, parametricity-style translation of
+N's normal forms. Two IGTT-equal MLTT types A, A' are sent to an
+N-equivalence `e : A ≃ A'` that is identity-like:
+
+- Id at inductive types, built structurally for Π/Σ/Id.
+- Uses funext for Π, and the fact that `ap` of an equivalence is an
+  equivalence for Id. Neither needs UIP.
+- IGTT-equal terms `a : A`, `a' : A'` give `Id_{A'}(e a, a')`.
+- The J case is "transport commutes with fibrewise equivalences",
+  provable by J.
+- Needed side lemma: when A and A' are N-judgementally equal, `e` is
+  homotopic to the identity. This gives the faithfulness corollary.
+
+**Remaining question: terms of type U.** We need IGTT ⊢ X ≡ X' : U
+(as *codes*, outside the phase) to give `Id_U(X, X')` in N, not just
+`X ≃ X'`. Two cases:
+
+- **Fine.** Codes that differ only in term-level annotations (e.g. J
+  motives inside a code). Here the inner terms are Id-related and `ap`
+  gives `Id_U`.
+- **Would break faithfulness at U, not conservativity.** Ghost-Irr on
+  prop codes followed by a rule that turns decoded-type equality back
+  into *code* equality outside the phase. Then `⊤` and `⊤∧⊤` would be
+  equal codes. Check: in the current rules, `tyeq_decode_erased` yields
+  only `tyeq`, never `tmeq` at U, so this seems not to arise. It must
+  be confirmed for IGTT♭.
