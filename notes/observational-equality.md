@@ -416,7 +416,12 @@ This uses only rules that are core to IGTT:
 - Eq-Contracted;
 - Decode.
 
-### Consequence: consistency needs coercion in the model
+### Consequence (superseded): consistency needs coercion in a *computing* model
+
+**Correction.** The argument below assumes J must compute in the model.
+In a model built from the syntax of MLTT, J along an axiom (or a
+variable) can stay a neutral term, so no coercion is needed. See
+"A conservative model: gluing over the syntax of MLTT+SProp".
 
 The lemma applies both to consistency with funext and to
 conservativity. Conservativity needs `IGTT♭ ⊬ ¬Id(f, g)`, because MLTT
@@ -461,6 +466,76 @@ A proposed model design that keeps J's β definitional:
   - So full conservativity is open; a syntactic proof (normalisation)
     may be the realistic route.
 - **Model O is also the model for the OTT version (step 2).**
+
+## A conservative model: gluing over the syntax of MLTT+SProp
+
+Let N be MLTT+SProp, or any extension of it. Work in presheaves over
+N's category of contexts. This metatheory is extensional: it has
+quotients, funext and unique choice. N's own `Id` cannot see any of
+that.
+
+### The layers
+
+- **Full layer.** For an MLTT type T, this is the representable
+  presheaf of N-terms of T. N's Π, Σ and Id types are the internal ones
+  on representables, because terms are locally representable. So:
+  - **Conservativity** follows from Yoneda: a closed IGTT♭ term of type
+    T is a closed N-term of type T.
+  - **Id is N's Id.** The model therefore takes whatever stance N takes
+    on funext and quotients. Building it over N+funext gives a model of
+    IGTT♭+funext, with J along the funext axiom left neutral.
+- **Raw layers** (contracted, erased). These are the contraction and
+  erasure translations of N-syntax, viewed as presheaves.
+  - The restriction map from full to raw is *the translation itself*: a
+    natural map on syntax, not an internal N-function.
+  - This removes the old encode/decode obstruction. No N-function can
+    evaluate `ψ : ¬X → ℕ` at a generic proof, but the translation can,
+    because it acts on syntax, variables included.
+- **Validity:** being the contraction of a full element. Error points
+  exist only in the raw layers.
+
+### What the IGTT rules require
+
+- **Eq-Contracted** says every restriction map is mono. For MLTT types,
+  that is the lemma: *contraction is injective on N-terms up to
+  conversion.*
+  - Error points must be opaque constants. If `err_{A→B} = λ_. err_B`,
+    then `absurd_{ℕ→ℕ}(h) 5` and `absurd_ℕ(h)` contract to the same raw
+    term but are not convertible in N, and injectivity fails.
+  - With opaque errors the lemma is plausible from normal forms: proofs
+    are irrelevant in N already, and errors are fresh.
+- **Extension types** are subterminal presheaves: "some full element
+  contracts to the boundary". `out` comes from unique choice, using
+  mono.
+- **∀-types** are raw values that are valid at every instance.
+  Application comes from unique choice. ∀-Irr outside the phase follows
+  from uniqueness.
+- **○_c A** has the raw layer as its full part.
+- **♭A** is A with structural `Id` interpreted as equality in the
+  topos. Structural J is then trivial transport, and
+  `¬Id(♭(𝟎→ℙ), f, g)` holds.
+- **J along N-paths for families that are not MLTT types** is defined
+  compositionally:
+  - ∀ works because raw parts never depend on ghost arguments
+    (Decode-Eq-Erased).
+  - Extension types and ♭-types are constant in non-crisp variables.
+    This is exactly where the ♭ discipline is used.
+
+### Open
+
+1. **The injectivity lemma.** It needs normalisation-style metatheory
+   for N. Our deep target embedding is the natural place to prove it.
+2. **Universes.** IGTT's `Type_i` contains ∀-, ○- and ♭-types, so it
+   cannot be N's `U_i`.
+   - The model needs a universe of glued types that carry transport
+     along N-paths.
+   - Conservativity for statements that quantify over U is unclear:
+     U-elements map to N-codes by forgetting structure, but a statement
+     about an IGTT code `X` is evaluated on a subset of the elements of
+     its meaning.
+3. **Mechanisation.** This is a Kripke-style logical relation over the
+   target syntax, plus the injectivity lemma. It is heavier than the
+   current translation, but it reuses the deep target.
 
 ## Next steps
 
