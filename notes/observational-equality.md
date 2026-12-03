@@ -769,3 +769,34 @@ an IR universe in the target, as in OTT.
 Needed target extension: a plain inductive type of simple codes, with
 large elimination. No induction-recursion, and no reducibility relation
 for the model itself. Normalisation would still need its own argument.
+
+## Restricted J versus ghost-only: restricted J dominates
+
+The restricted-J theory is the ghost-only restriction, applied only at
+J.
+
+- **Ghost-only restricts which types exist.** No raw shape depends on a
+  relevant value. So every motive is shape-irrelevant, and J has no
+  premise.
+- **Restricted J allows any types.** It asks for shape-irrelevance only
+  of the motive of each J along an observational path. That premise is
+  judgemental, checked under ¶_c like ∀-Intro's, and stable under
+  substitution.
+- **Ghost-only is a fragment of it.** Every ghost-only derivation is a
+  restricted-J derivation, because its motives meet the premise. On
+  ghost endpoints the premise holds automatically.
+- **It is more expressive at no extra cost.** It keeps large
+  elimination from data and relevantly indexed families. They just
+  cannot be transported along observational equality: use structural J
+  at ♭, or reflection on discrete types. The PER model is the same.
+
+**Cast localises the same way.** Its raw part recurses on raw codes.
+When raw shapes depend on values (`pi a (b : El a → Code)`), the codes
+are inductive–recursive. So allow cast between types whose raw shapes
+are value-independent: plain inductive codes suffice, as in the
+ghost-only variant. Cast between value-dependent shapes is what needs
+OTT's machinery.
+
+So the design is **restricted J (and restricted cast) over the PER
+model**. Ghost-only is just the fragment where the restrictions are
+invisible.
