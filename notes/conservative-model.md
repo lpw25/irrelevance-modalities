@@ -795,3 +795,35 @@ derivations:
 The sticking point is the universe. Relevant codes must be related by
 `Id_U` (identity extension), but annotation motives can only be
 related by relations, not paths.
+
+### 21c. Gap found while planning the Coq development: universes
+
+§21 defines the relation "by structure" at IGTT-specific types. With
+universes and large elimination, a type in an N-context need not have a
+canonical head. For example, `case x of {∀(y:G).B ; Bool}` with
+`x : Bool` an N-variable is stuck.
+
+**Option 1: define the relation by recursion on type formers.** This
+needs canonical forms of IGTT types, i.e. weak-head normalisation of
+IGTT♭, in the reducibility style of Abel–Öhman–Vezzosi.
+
+**Option 2: a glued model.** Semantic codes then carry the chosen
+predicate structure for their El. Eq-Contracted at U forces two codes
+that are equal only under ¶_c to carry *equal* predicate structures, so
+the predicate on `El X` must be determined canonically by X. Candidate
+canonical predicates:
+- "has an N-preimage up to Id": fails at ∀ over ghost domains, which
+  have no N counterpart;
+- structural predicates: not canonical across large elimination.
+
+**Option 3: fragment first.** Without universes, outside the phase,
+type equality is congruence plus term-level annotation differences
+(§21b). So types have canonical formers and the relation is definable
+by recursion on raw type syntax.
+
+**Plan.**
+1. Do the fragment without universes in Coq first; it exercises
+   Eq-Contracted, ∀, extension types, ♭/♯, J and funext.
+2. In parallel, settle universes on paper: either option 1, possibly
+   simpler for a "normalisation up to the phase" statement, or a
+   canonical glued predicate.
