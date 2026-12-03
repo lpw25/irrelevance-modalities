@@ -568,3 +568,59 @@ In ETT, inconsistent contexts are degenerate: `k : ⊥` proves
 
 IGTT♭ is conservative, for inhabitation of all types, over
 ITT+SProp+UIP+funext. It is also full and faithful over MLTT_ε.
+
+## 20. No UIP, and what the base theory actually is
+
+### No ETT
+
+Hofmann-style elimination of reflection needs UIP, so we drop step 2.
+Whether the base below is conservative over plain MLTT+SProp+funext,
+without UIP, stays open.
+
+### "MLTT_ε" as first described is not a sensible typed theory
+
+"Ignore propositions in annotations" cannot be a rule about *types*:
+- **Type conversion can't collapse propositions.** `⊤ ≡ ⊥` as types
+  would retype `tt : ⊥`. In IGTT this collapse is only safe under ¶_c.
+- **The congruence would be heterogeneous.** For J, `d₁ : B₁[..]` and
+  `d₂ : B₂[..]` have different types, so J's congruence rule would have
+  to compare terms at different types.
+
+### The definable version: conversion modulo erasure
+
+This is in the style of ICC* (Barras–Bernardo, which defines conversion
+on extracted terms) and EPTS (Mishra-Linger–Sheard).
+
+    MLTT_⌊⌋:  Γ ⊢ a : A    Γ ⊢ b : A    ⌊Γ⌋ ⊢ ⌊a⌋ ≡ ⌊b⌋   (raw theory)
+              ─────────────────────────────────────────────
+                            Γ ⊢ a ≡ b : A
+
+- **⌊−⌋ is the contraction translation.** It erases propositions and
+  proofs to unit/tt and sends `absurd` to error points. It is
+  type-directed, using IGTT's sort annotations.
+- **The raw theory** is the typed contracted target we already have.
+- **This is IGTT's Eq-Contracted restricted to MLTT terms**, so the base
+  is exactly IGTT's MLTT fragment, and it is consistent by the existing
+  model.
+
+### Bonus: both model hypotheses become easy
+
+- **H1 (⊥-strengthening).** In the raw theory, `k : ⊥` becomes
+  `k : unit`. By unit-η and substitution of tt for k, which is the
+  target's own substitution rule, a k-free conversion holds without k.
+  No normalisation is needed.
+- **H2 (injectivity of the collapse map).** Equality in MLTT_⌊⌋ *is*
+  equality of contractions, so it holds by definition.
+
+### Result
+
+Step 1, F1/F2 over MLTT_⌊⌋, needs no metatheoretic assumptions. The
+statement reads: the modal and irrelevance machinery (∀, extension
+types, ○, ●, ♭, ♯, ghosts) adds nothing to MLTT types beyond
+erasure-based conversion.
+
+### Known facts relating MLTT_⌊⌋ to MLTT+SProp
+
+- They agree on closed terms of first-order data types, by canonicity.
+- They differ only by irrelevance of propositions in annotations.
+- MLTT_⌊⌋ is consistent with funext and with ¬funext.
