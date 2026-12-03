@@ -646,3 +646,44 @@ modality.
 | OTT version | full J | yes | PER model + cast on codes |
 
 MLTT embeds in PER IGTT♭ only via the crisp reading (Id ↦ Id at ♭).
+
+## Basing the design on ♯ instead of ♭
+
+In the setoid/PER model, `♯A` is A's valid elements with the total
+relation. Structural arrows can be written as `♭A → B` or `A → ♯B`
+(♭ ⊣ ♯; internally only under ♭).
+
+### What ♯ handles: structural *observation of anything*, with quarantined results
+
+- `rep : A/R → ♯A` picks a representative of a *non-crisp* element.
+  Similarly `hash : A/R → ♯ℕ`.
+- Any function into ♯B respects equality, so these are safe.
+- The results are codiscrete: observationally indistinguishable. They
+  can feed only other ♯-modal (codiscrete) types, unless one is in a
+  crisp context.
+- IGTT's ○_c is already codiscrete: "♯ plus error points".
+
+### What ♯ cannot handle: types that depend on structure
+
+- **Structural equality `Id_s(x, g)`** must not be a family over a
+  non-discrete x. Its *inhabitation* varies within an observational
+  class. Over ♯A that is still a family over a type whose elements are
+  all equal, so it is still non-respecting.
+- **Extension types are families over ○_c A.** That base is
+  codiscrete, so the same problem arises.
+- Also, ♯ is reflective and lex, so it can only coarsen equality. A
+  structural equality *type* cannot come from it.
+
+The leak in the funext refutation is through inhabitation of families,
+and only a discrete (♭) index controls that.
+
+### Conclusion
+
+Keep both, as the adjoint pair.
+- **♭** (crisp data, unrestricted results) is needed for `Id_s`,
+  extension boundaries, and dependent use of representatives.
+- **♯** (any data, quarantined results) adds non-crisp structural
+  observations, such as a representative or hash of a quotient element.
+
+Dropping ♭ would need some other way to say which variables a boundary
+may mention, which brings crispness back.
