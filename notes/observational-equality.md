@@ -380,6 +380,88 @@ Recoverable cases:
 What remains is exactly the territory where Pujet–Tabareau use cast
 reducing on types.
 
+## Step 1: IGTT♭ over MLTT with SProp (no Eq, no cast)
+
+### The theory
+
+Start from IGTT and change only the following.
+
+- **Add ♭**, presented with a lock (MTT style). ♭-introduction needs a
+  term in the locked context Γ^♭; elimination is by let.
+- **Id is MLTT's Id,** at every type, with J into every motive.
+  Structural equality is `Id` at `♭A`; no second former is needed.
+- **Extension types:** the boundary is typed in `Γ^♭|¶_c`, i.e. lock
+  first, then phase.
+- **H_c and H_e** are stated at ♭ types only.
+- **Everything else is unchanged:** ∀, phases, sorts, Eq-Contracted,
+  Prop-Irr, Ghost-Irr and Decode-Erased.
+
+The aim: an extension of MLTT+SProp that is consistent with funext
+(and with quotients) without proving them.
+
+### Lemma: the two functions are distinct under ¶_c in every model
+
+In every consistent model, `f := λx:𝟎. 𝟏` and `g := λx:𝟎. 𝟎` are not
+equal under ¶_c.
+
+Suppose `¶_c ⊢ f ≡ g`. Then:
+1. `¶_c ⊢ 𝟏 ≡ 𝟎 : ℙ`, by applying both sides to `⋆` and using β.
+2. `𝟏 ≡ 𝟎 : ℙ` globally, by Eq-Contracted.
+3. `𝟏 ≡ 𝟎` as types, by decoding.
+4. `⋆ : 𝟏` then inhabits `𝟎`, so the model is inconsistent.
+
+This uses only rules that are core to IGTT:
+- `⋆ : 𝟎` under ¶_c, which follows from Prop-Irr;
+- β;
+- Eq-Contracted;
+- Decode.
+
+### Consequence: consistency needs coercion in the model
+
+The lemma applies both to consistency with funext and to
+conservativity. Conservativity needs `IGTT♭ ⊬ ¬Id(f, g)`, because MLTT
+does not refute `Id(f, g)`; a semantic proof of that also needs a model
+inhabiting `Id(f, g)`.
+
+So any model inhabiting `Id(f, g)` must interpret J along a path
+between elements with different raw data. For a motive like `El(F h)`,
+with `F : (𝟎→ℙ) → U` a variable, that needs:
+
+- coercion defined by induction on types;
+- universe codes that carry a coercion, which means an inductive
+  universe of codes in the target.
+
+This is the core of the setoid/OTT model. Step 1 avoids Eq and cast in
+the *syntax*, but not in the *model*.
+
+A proposed model design that keeps J's β definitional:
+- the raw part of `Id(a, b)` is "a raw path, or an error token";
+- J on a raw path is the target's J, so β holds definitionally;
+- J on the error token uses type-directed coercion. Its validity
+  requires the error-blind relation (agreement on valid inputs).
+
+### Plan and metatheorems
+
+- **Model S (structural).** The existing model, with ♭ interpreted as
+  the identity. The new rules only restrict old ones, so it stays sound.
+  It refutes funext, so IGTT♭ + ¬funext is consistent. This should be
+  cheap in Coq.
+- **Model O (observational).**
+  - Validity is a PER, with coercion along it.
+  - ♭ is the diagonal of the PER.
+  - Codes form an inductive universe.
+  - It validates funext and quotients, so IGTT♭ + funext is consistent.
+- **Corollary of S and O:** IGTT♭ decides neither funext nor ¬funext.
+- **Full conservativity over MLTT+SProp** would need an IGTT♭ model
+  over an *arbitrary* MLTT model N whose MLTT part is N itself.
+  - The obvious candidate glues a meaning layer (N) to the raw layer.
+  - That breaks Eq-Contracted and ∀-Irr outside the phase: raw
+    equality no longer determines meaning, and the meaning of a
+    ∀-function need not be constant.
+  - So full conservativity is open; a syntactic proof (normalisation)
+    may be the realistic route.
+- **Model O is also the model for the OTT version (step 2).**
+
 ## Next steps
 
 1. Write the PER model with ♭ on paper. Check every IGTT rule, then
