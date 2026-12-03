@@ -521,28 +521,50 @@ that.
   - Extension types and ♭-types are constant in non-crisp variables.
     This is exactly where the ♭ discipline is used.
 
-### Why not a term-building model
+### Why not a term-building model (corrected)
 
-A translation that sends every IGTT♭ term to an MLTT term fails on ∀.
+The current model *is* a translation into MLTT: each IGTT type becomes
+an MLTT type (the layers), and each term an MLTT term of it. ∀ is not
+the problem; any issue there comes from Eq-Contracted. The real
+obstruction is the following.
 
-- The meaning of `f : ∀(x:A). B` would be an MLTT function `φ`.
-- ∀-Irr outside the phase needs `φ a ≡ φ b` for a *variable* `φ`.
-  MLTT has no definitional irrelevance for relevant-but-ghost
-  arguments: that missing feature is the reason ghost and implicit
-  calculi exist in the first place.
-- The current model avoids the problem by never giving terms an MLTT
-  meaning: elements are raw data plus proofs. But then `Id` is
-  structural, which is exactly what conservativity rules out.
+**Conservativity from a translation.** It needs, for every MLTT type T,
+a map `⟦T⟧ → T` in MLTT: decoding valid layered data back to T. Id needs
+the same decoding, since full `Id` must compare decoded meanings rather
+than raw data.
 
-So a conservative model needs an MLTT meaning for MLTT types, and a
-∀ whose meaning is "the unique MLTT term over this raw value". That
-link is a meta-level fact about syntax.
+**Decoding needs encoding at domains.**
+- `dec_{A→B}` needs `enc_A` and `dec_B`.
+- `enc_{A→B}` needs `dec_A` and `enc_B`.
+- `dec_{P→B}(r) := λh. dec_B(r tt)` is fine for a proposition `P`.
+- `enc_{P→B}` is impossible.
 
-**Presheaves are packaging, not the hard part.** The same model can be
-phrased as a Kripke logical relation over N's syntax (closed under
-substitution). That is the same infrastructure a normalisation proof
-needs. As I recall, Capriotti proves 2LTT conservative over MLTT in the
-same way, with presheaves over the syntactic category.
+**Why `enc_{P→B}` is impossible.** The raw layer must collapse every
+proposition to unit, since `¶_c ⊢ 𝟏 ≡ 𝟎` as types is what gives
+`⋆ : 𝟎`. So the raw part of `¬X → ℕ` is `unit → ℕ_raw`. It stores "the
+value at the generic proof", which an MLTT function `ψ : ¬X → ℕ`
+cannot supply without a proof of `¬X`.
+
+So decoding fails exactly at types with a function out of a
+proposition in a *negative* position, e.g. `(¬X → ℕ) → ℕ`. Elsewhere,
+both decoding and the decoded Id exist.
+
+**Adding T itself as a meaning layer** does not escape this.
+Eq-Contracted then requires the meaning to be definitionally determined
+by the raw layer, which needs the same decoding or a syntactic
+injectivity lemma.
+
+**The options:**
+- **(a)** A meaning layer plus a syntactic injectivity lemma. This keeps
+  the translation style; the lemma is an admissible fact about MLTT, not
+  an internal function.
+- **(b)** The presheaf (or logical-relation) packaging of the same.
+- **(c)** Conservativity only for the fragment with no proposition-domain
+  functions in negative positions. Id at the remaining types still needs
+  thought.
+
+I see no actual non-conservativity at `(¬X → ℕ) → ℕ`: IGTT♭ cannot
+extract the generic value from a non-crisp `ψ`. But that is unproved.
 
 ### Open
 
