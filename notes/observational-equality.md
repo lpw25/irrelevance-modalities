@@ -91,64 +91,109 @@ The boundary typechecks because of (a). Consequences:
   This is not yet proved, but it is the reason to prefer this over
   type-directed cast.
 
-## Enforcing (b) without two levels
+## Modal alternatives to 2LTT
 
-Recommended: **degrees on variables, not levels on types.**
+(An earlier draft proposed degrees on variables. It is superseded: a
+variable annotation is syntax, and semantically what is needed is a
+different arrow.)
 
-Each binder is either *structural* (`str`) or *observational* (`obs`):
+### Which modalities can give a structural arrow
 
-- **Structural variables** may be used anywhere. In a binary model
-  they are *shared*: related contexts carry the same raw value.
-- **Observational variables** may not reach a leak. That is, they may
-  not appear in an `Id_s` endpoint or an extension boundary, and they
-  may not be passed to a structural binder. They are *doubled* in the
-  binary model.
-- **J_o's motive** binds `y` and `q` as `obs`.
-- **Function types:** `Π_str` has the pointwise PER
-  `∀x. V_A(x, x) → V_B(f x, g x)`. `Π_obs` has the logical-relations
-  PER `∀x x'. V_A(x, x') → V_B(f x, g x')`. Both satisfy funext for
-  their own PER.
-- **Today's IGTT is the all-`str` fragment.** If `str` is the default,
-  the extension is conservative over the current theory. `obs` degrees
-  can be inferred, much as erasure is inferred: a binder is `obs` unless
-  the body uses it structurally.
+**Lex (reflective) modalities cannot.** This covers open, closed and
+phase modalities, ♯ and truncations. For a lex modality ○:
 
-**The quotient reading:**
-- A structural function out of `A/R` may inspect representatives.
-- An observational one must respect `R`.
+    Id_{○A}(η a, η b) ≃ ○ Id_A(a, b)
 
-Structural observations are confined because they cannot feed `J_o`,
-just as ghost data cannot feed relevant positions. This is the
-"erasure-like" device for non-respecting functions.
+so ○ can only make equality coarser. Structural equality is *finer*
+than observational equality, so it needs a coreflective (comonadic)
+modality. IGTT's ○_c is of the coarsening kind: in a PER model, ○_c A
+must be observationally trivial, because its elements live under
+`¶_c`, where every proposition holds.
 
-**Simplest model:** observational variables are also shape-irrelevant,
-so `Π_obs` needs a codomain whose raw part does not depend on the
-argument. The reason:
-- A heterogeneous relation between `B(x)` and `B(x')` for
-  extensionally equal `x, x'` would need either funext in the target or
-  a universe of codes defined by induction-recursion.
-- For `ℕ` and other first-order types, `obs` and `str` coincide on
-  valid elements, so nothing is lost there.
+**Cohesion supplies the comonad.** Take setoids (here: PERs) with
+strict morphisms, over raw types. They carry the cohesive adjunctions
 
-**Related work:**
-- Nuyts and Devriese, *Degrees of relatedness* (LICS 2018), and their
-  shape-irrelevance;
-- crisp/flat type theory (Shulman), where `Π_str` is roughly
-  `Π(x : ♭A)` and `♭`-introduction needs crisp (here, `str`) variables.
+    Q ⊣ Δ ⊣ U ⊣ ∇        Q: quotient,  Δ: discrete,  U: carrier,  ∇: codiscrete
 
-Alternatives considered:
+and hence the cohesive modalities `ʃ ⊣ ♭ ⊣ ♯` on setoids:
 
-- **Fibrancy as an internal proposition.** Define
-  `Resp(C) := Π y y'. Id_o(y, y') → Π(c : C y). {C y' | ¶_c ↪ c}`.
-  This is a `P`-type, well-typed by (a), and `J_o` becomes
-  `out (r a b p d)`. Proving `Resp` compositionally needs
-  `ap : Id_o(a, a') → Id_o(f a, f a')` for every function. That fails
-  for `λy. ¬Id_s(y, g)`, so function types must split in two anyway.
-  This collapses into the degree approach.
-- **Ban the leaks globally.** No internal `Id_s` at non-discrete types,
-  and no boundaries over non-discrete terms. This loses the extension
-  types that are IGTT's point.
-- **2LTT.** Deferred, as requested.
+- **♭A = ΔU A**: the valid elements of A with *structural* equality.
+- **♯A = ∇U A**: the same elements, all related. This is ○_c-like.
+- **ʃ** would quotient a type by its own equality. It needs quotients
+  in the target, which we don't have, and we don't need it.
+
+So the structural arrow is `♭A → B`, and the observational arrow is
+`A → B`. ♭ is a right adjoint, so a modal type theory (MTT) presents it
+with a lock on contexts. Shulman's spatial type theory presents it with
+crisp variables. Semantically, a crisp context is ♭Γ: a context whose
+equality is structural.
+
+### What this gives for IGTT
+
+- **One identity type.** Write `Id` for full equality, and define
+  structural equality as `Id_s(A, a, b) := Id(♭A, a, b)`.
+  - J at ♭A is today's structural J with arbitrary motives. Every
+    family over a discrete type respects its equality, so this is safe.
+  - "Structural implies full" is `ap` of the counit `♭A → A`.
+- **Every family respects Id.** There is no second class of types. The
+  restriction moves from outputs to inputs:
+  - `♭`-introduction needs a crisp term;
+  - an extension-type boundary must be typed in the locked (♭) context.
+- **The no-go above disappears.**
+  - The motive `¬Id_s(y, g)` needs `y : ♭A`, so J along `Id(A, f, g)`
+    cannot use it.
+  - The same goes for `T(h) = {ℙ | ¶_c ↪ h ⋆}`: it needs a crisp `h`.
+  - For crisp `f, g`, IGTT's theorem `¬Id(♭(𝟎→ℙ), f, g)` still holds,
+    alongside funext for `Id(𝟎→ℙ, f, g)`.
+- **Today's IGTT is the crisp fragment.** Make every variable crisp and
+  read every `Id` at ♭. The extension is then expected to be
+  conservative.
+- **Quotients:**
+  - `A/R → B` must respect `R`;
+  - `♭(A/R) → B` can inspect representatives.
+
+  This is the analogue of the ghost/erasure discipline. Subsets are
+  handled by a reflective, phase-based modality (○_c, error points);
+  quotients by a coreflective one (♭).
+- **Discrete types.** For ℕ and other first-order data, the counit
+  `♭ℕ → ℕ` is an equivalence: its inverse is defined by recursion. So
+  `Id` on ℕ reflects to `Id_s`.
+- **J for Id.** It is now *sound* for every motive. It *computes* by
+  identity transport for shape-irrelevant motives, as in the section
+  above. For motives whose raw structure varies, the model needs
+  coercions defined by induction on universe codes. That is the
+  Pujet–Tabareau setting.
+
+### What 2LTT has that ♭ lacks
+
+2LTT allows a structural equality `x =ˢ y` on *arbitrary* inner terms,
+including non-crisp ones. The price is that the resulting type is outer
+(non-fibrant).
+
+Semantically, a family like `x ↦ Id_s(x, g)` over a non-discrete type
+does not respect that type's equality. So any single class of types in
+which every family respects equality excludes it. There is a forced
+choice:
+
+- **(i) Non-respecting families exist.** Then a second class of types
+  is needed, which is 2LTT.
+- **(ii) Structural observation requires discrete inputs.** This is ♭.
+
+2LTT restricts outputs: outer types cannot become J motives. ♭
+restricts inputs: only crisp terms can be observed structurally, but
+their results flow anywhere. 2LTT cannot be recovered modally, since
+its inner/outer inclusion has no fibrant replacement in general. In
+that sense the prior "there is no modal alternative to 2LTT" is right.
+But the problem here only needs (ii).
+
+### Other modalities considered
+
+- **Pfenning–Davies □ (S4)** is the syntactic ancestor of ♭/crisp.
+- **Nuyts–Devriese degrees** (pointwise, parametric, irrelevant,
+  shape-irrelevant), read as MTT modalities: "pointwise" plays the role
+  of ♭. Shape-irrelevance is the condition identity transport needs.
+- **Open/closed/phase modalities** are already used for subsets, and
+  cannot help, as shown above.
 
 ## The frontier of ordinary J
 
@@ -171,12 +216,14 @@ reducing on types.
 
 ## Next steps
 
-1. Write the binary model on paper: `V` becomes a PER, `str` variables
-   are shared and `obs` variables doubled. Check every IGTT rule plus
-   `Id_o`, funext, `J_o`, `Π_obs` and `Π_str`.
-   - Expected work: extension types and `Id_s` need a "no `obs`
-     variables" premise.
-2. Add quotients `A/R`: raw carrier `A`, PER `R`, with `obs`
-   elimination into shape-irrelevant motives and `str` elimination
-   anywhere.
+1. Write the PER model with ♭ on paper. Check every IGTT rule, then
+   `Id`, funext, ♭ and J.
+   - Expected new premises:
+     - ♭-introduction needs a crisp term;
+     - extension boundaries are typed in the ♭-locked context;
+     - H_c is stated at ♭.
+   - Expected open problem: the universe's equality. Raw-varying
+     families need codes defined inductively in the target.
+2. Add quotients `A/R`: raw carrier `A`, PER `R`. Functions `A/R → B`
+   respect `R`; functions `♭(A/R) → B` see representatives.
 3. Mechanise a fragment on top of the existing uniform model.
