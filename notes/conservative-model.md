@@ -737,3 +737,61 @@ N-equivalence `e : A ≃ A'` that is identity-like:
   equal codes. Check: in the current rules, `tyeq_decode_erased` yields
   only `tyeq`, never `tmeq` at U, so this seems not to arise. It must
   be confirmed for IGTT♭.
+
+### 21b. Retraction of 21a, and propext
+
+**21a was wrong.** `Σ(z:Bool).⊤` and `Σ(z:Bool).(⊤∧⊤)` are IGTT-equal
+only *under ¶_c* (§16 step 2), not outside. Checking the rules in
+`Typing.v`:
+
+- Collapse of types modulo propositions happens only through
+  `tyeq_decode_erased`, which needs Pc in the context.
+- Code-level congruences (`cong_pi`, `cong_sig`, `cong_id`, `cong_sum`)
+  take `tmeq` premises, not `tyeq` premises.
+- `ghost_irr` needs Pe, and Pe implies Pc but not conversely
+  (`hp_erase`).
+
+So prop codes are never identified under Pc alone. As a result,
+`eq_contracted` cannot lift a ¶_c type collapse to a code equality
+outside the phase.
+
+Outside the phase, two MLTT types are IGTT-equal only through IGTT-equal
+*terms* embedded in them, for example annotations of J-terms inside an
+`Id` code. So L1 at types follows from L1 at terms by `ap`:
+
+- `Id_U` paths, with no equivalences;
+- no propext;
+- no worry about faithfulness at U.
+
+**Propext does not remove L1.** L1 at terms has to cover equalities
+such as
+
+    J_{λy q. Σ Bool (P y q)}(d, p)  vs  J_{λy q. Σ Bool (Q y q)}(d', p)
+
+(after projection), where P and Q are *arbitrary* proposition families.
+They agree at `(a, refl)`, where d and d' inhabit them, but are
+unrelated at generic `(y, q)`.
+
+- N proves the projections equal by *uniformity*: generalise p (and
+  anything depending on it), then use based J.
+- It does not prove them equal because `P = Q`, which is false.
+- So what is needed is a parametricity-style metatheorem: N-terms that
+  agree modulo propositions in annotation positions are Id-equal.
+  Propext does not supply it.
+
+**Why the bridge must be external.** Eq-Contracted imports equations
+from ¶_c, which is an inconsistent phase. Any relation that is an
+N-*type* becomes trivial under inconsistency, so the bridge has to be a
+fact *about* N's syntax.
+
+**Avoiding normalisation instead.** L1 might be proved by a binary,
+parametricity-style syntactic translation of N, by induction on
+derivations:
+
+- total relation at SProp;
+- Id-like relation at inductive types;
+- J handled by the usual parametricity of J.
+
+The sticking point is the universe. Relevant codes must be related by
+`Id_U` (identity extension), but annotation motives can only be
+related by relations, not paths.
