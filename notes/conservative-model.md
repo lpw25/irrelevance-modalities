@@ -1,0 +1,218 @@
+# A conservative model of IGTT♭ over MLTT+SProp
+
+Status: paper design, rule by rule, with the open points marked. Nothing
+is mechanised yet. The companion notes are in
+`observational-equality.md`.
+
+## The template
+
+This follows Annenkov, Capriotti, Kraus and Sattler, *Two-level type
+theory and applications* (arXiv:1705.03307), Section 2.6:
+
+- **Prop. 2.13:** presheaves over a model C of MLTT form a two-level
+  model whose inner level is C, embedded by Yoneda, which "acts
+  bijectively on types and terms".
+- **Prop. 2.18:** 2LTT is conservative over the inner theory, in the
+  weak sense of Def. 2.17: it *reflects inhabitation*.
+
+Take C = N, the syntax (initial model) of MLTT+SProp. A closed IGTT♭
+term of an MLTT type T is then a global element of `y(T)`, which is a
+closed N-term of T.
+
+Our situation differs from 2LTT in three places:
+
+1. **Eq-Contracted.** It forces every type to be separated with respect
+   to the contracted phase. For MLTT types, that is a property of N's
+   syntax (§3). 2LTT needs nothing similar.
+2. **J into every motive.** IGTT♭'s J, along N's Id, must eliminate into
+   *every* motive, including ∀-, extension and ○-types. In 2LTT, inner J
+   only targets inner types. So the IGTT-specific types must carry
+   transport along inner paths (§5).
+3. **Universes.** MLTT's `U_i` is read as IGTT's `T_i`, which also
+   contains IGTT-specific types. So "the inner universe is `y(U_i)`"
+   fails (§7).
+
+## 1. Base category and phases
+
+- **C:** contexts and substitutions of N.
+- **Base:** `B := C × {0 < 1}`, with stages `(Γ, i)`.
+- **Contracted phase:** `φ_c(Γ, i) := 1` if Γ is inconsistent (some
+  `Γ ⊢ e : ⊥`), and `∅` otherwise.
+  - This is a subterminal presheaf, since substitution preserves
+    inconsistency.
+- **Erased phase:** `φ_e(Γ, i) := φ_c(Γ, i) ∧ (i = 0)`.
+  - So `φ_e ≤ φ_c` strictly. Equality would be unsound: Eq-Contracted
+    would then collapse all ghosts, and with them the prop codes 𝟏 and 𝟎.
+
+**Reading.** The contracted phase *is* reasoning in an inconsistent
+context. Error points are just `absurd` terms there: `⋆ : 𝟎` under ¶_c
+is a proof of ⊥ that the stage has. No error constants and no
+exceptional translation are needed.
+
+## 2. Types in the model
+
+A type over a model context consists of:
+- a dependent presheaf, i.e. its elements at every stage;
+- a sort (T, G or P);
+- an **Id-structure** (§5);
+- **transport along inner paths** (§5).
+
+It must satisfy three conditions:
+
+- **Separated:** the unit `A → (φ_c → A)` is mono. This is
+  Eq-Contracted.
+- **Sorted:**
+  - a P-type is subterminal, and terminal on φ_c-stages;
+  - a G-type is terminal on φ_e-stages;
+  - a T-type has no extra condition.
+- **Realigned:** on φ_c-stages, all P-types are *equal* to 1. On
+  φ_e-stages, all G-types are equal to 1, and a type's φ_c-restriction
+  depends only on its code's φ_e-restriction (Decode-Erased).
+  - This uses strictification ("realignment") of universes in presheaf
+    toposes, as in Gratzer–Shulman–Sterling.
+  - The equalities hold up to isomorphism before realignment.
+
+## 3. MLTT types, and the one lemma about N
+
+An MLTT type T is interpreted as `y(T)` (pulled back along
+`B → C`), with N's own Π, Σ, Id, ⊤, ⊥, sums and truncation:
+- Π and Σ agree with the presheaf ones on representables, up to
+  isomorphism (local representability, as in 2LTT);
+- `Id` is `y(Id_N)`, with J as N's J.
+
+The model takes N's stance on funext and quotients. So over N+funext,
+or N+quotients, it is a model of IGTT♭ plus those.
+
+**Sorting.** SProps of N are subterminal. On inconsistent stages they
+have a proof (`absurd`), so they are terminal ✓.
+
+**Separation is the only obligation on N.** For `y(T)`, being separated
+is exactly:
+
+> **Lemma (⊥-strengthening).** If `Γ, k:⊥ ⊢ a ≡ b : T` and `k` occurs in
+> neither a nor b, then `Γ ⊢ a ≡ b : T`.
+
+Here is why. Two elements agree after restriction to every
+inconsistent extension; in particular they agree at `Γ.k:⊥`.
+
+Notes on the lemma:
+- It is standard for MLTT+SProp, and follows from normalisation (Abel
+  et al.; Gilbert et al. 2019).
+- It is much weaker than the "contraction is injective" lemma from the
+  earlier design, which this model no longer needs.
+- In a mechanisation it is the single metatheoretic assumption, in the
+  way GTT assumes Π-injectivity. A later normalisation proof would
+  discharge it.
+
+## 4. The IGTT-specific formers
+
+- **Open modality:** `○_π A := φ_π → A`, the internal exponential.
+  - It is separated, since `(φ → A) → (φ → φ → A)` is an iso.
+  - Intro, elim, β and η are the usual ones.
+- **Closed modality:** `●_c A` is the propositional truncation, sorted
+  P. `●_e A` is the closed modality of φ_e, sorted G. Both are joins
+  with φ.
+- **Extension type:** `{A | ¶_π ↪ a} := {x : A | η x = a}`.
+  - It is a subobject, and subterminal because η is mono, so it is
+    sorted P (for ¶_e: G).
+  - In / out / β / η are immediate, and Ext-Irr is the defining
+    equation.
+- **Irrelevant functions:**
+  `∀(x:A).B := {f : Π(x:A).B | φ_c ⊢ ∀x y. f x = f y}`.
+  - The condition typechecks because on φ_c-stages B does not depend on
+    the ghost x (realignment, Decode-Erased). This makes ∀ a *derived*
+    former.
+  - ∀-Irr holds under the phase by definition, and outside it by
+    separation.
+- **Prop-Irr and Ghost-Irr** follow from sorting. **Dummy** is the unique
+  element on φ_e-stages.
+- **H_c / H_e** (at ♭, §6): separation, i.e. η is mono.
+
+## 5. Id-structures and transport
+
+Every type carries an Id-structure: a family `Id_A`, `refl`, and J with
+strict β.
+
+- **For `y(T)`:** N's Id and J.
+- **For IGTT-specific types** (∀, extension types, ○, ●, ♭, and Π/Σ with
+  a non-N component), `Id_A` is the topos's equality. J is then
+  trivial, so β holds strictly.
+  - This makes funext *hold* for those types in this model. That is
+    fine: they are not MLTT types, and the theory does not prove it.
+
+IGTT's J along `Id_A` must work for every motive C. When `Id_A` is the
+topos equality, transport is trivial. When `A = y(T)`, transport along
+an N-path p — possibly a neutral term, or an axiom such as funext — is
+defined by recursion on the type former of the motive:
+
+- **N-types:** N's J (the term stays neutral if p is neutral).
+- **Π, Σ:** componentwise. Π needs inverse transport (symmetry of
+  N's Id).
+- **∀:** transport the underlying function componentwise. The ∀
+  condition is preserved because, on φ_c-stages, B does not depend on
+  ghost arguments, so the transported values stay constant.
+- **○_π:** transport under φ_π.
+- **●:** functorial action.
+- **Extension types and ♭-types:** these are constant in non-crisp
+  variables, so transport is trivial. **This is exactly where the ♭
+  discipline is used:** a boundary or ♭-introduction depending on a
+  non-crisp variable would need transport between different
+  subobjects, and none exists (the funext counterexample `T(h)`).
+- **El of a code:** by recursion on the code. This needs an inductive
+  universe of codes (§7).
+
+## 6. ♭ and crisp contexts
+
+- **♭A** has the same presheaf as A, with Id-structure the topos
+  equality. So `Id(♭A, a, b)` is structural, and `¬Id(♭(𝟎→ℙ), f, g)`
+  holds, since f and g are distinct elements.
+- **Counit** `♭A → A` is the identity on elements.
+- **The lock.** A crisp context forgets the N-transport structure of
+  its variables: every variable is treated as having topos-equality
+  paths. ♭-introduction is only sound in such a context, because a
+  family over ♭A need not transport along A's N-paths.
+
+## 7. Universes (open)
+
+IGTT's `T_i` must contain codes for ∀-, ○- and ♭-types, and El must
+support transport (§5). The plan:
+
+- **An inductive (inductive–recursive) universe of codes** in the topos.
+  - The leaves are N-codes, i.e. elements of `y(U_i)`.
+  - The nodes are the IGTT formers.
+  - El and transport are defined by recursion, and the result is
+    realigned for Decode-Erased.
+  - Ghost universes `G_i` and `ℙ` are built the same way, sorted G.
+- **Conservativity for statements that mention U is unclear.** The
+  embedding `y(U_i) ↪ T_i` is not a bijection, so the Yoneda argument
+  only covers MLTT types T *without* U. Two possible fixes:
+  - **(a)** A retraction `T_i → y(U_i)` that sends each IGTT code to an
+    N-code logically equivalent on elements (e.g. ∀ ↦ Π). But that is
+    only an injection of elements, not an equivalence.
+  - **(b)** Restrict the claim to the universe-free fragment, or to
+    MLTT types where U occurs only positively.
+
+## 8. Rule checklist
+
+| Rules | Status |
+|---|---|
+| MLTT fragment (Π, Σ, Id/J, sums, unit, ⊤, ⊥, truncation) on N-types | ✓ Yoneda |
+| Eq-Contracted | ✓ by separation; ⊥-strengthening for N-types |
+| Prop-Irr, Ghost-Irr, Dummy, Decode-Erased | ✓ by sorting and realignment |
+| ○, ●, Ext, ∀ (Form/Intro/Elim/β/η/Irr) | ✓ §4 |
+| J into IGTT-specific motives | ✓ §5, using the ♭ discipline |
+| ♭, structural Id, H_c / H_e | ✓ §6 |
+| Universes, cumulativity, codes for IGTT formers | open (§7) |
+| Conservativity, types without U | ✓ Yoneda + ⊥-strengthening |
+| Conservativity, types with U | open (§7) |
+
+## 9. Mechanisation route
+
+1. **Presheaves over the deep target syntax** (`TTyping.v`), with
+   setoid-valued presheaves to handle conversion. This is the heavy
+   part.
+2. **⊥-strengthening as a hypothesis** (a `Section` variable), to be
+   discharged by normalisation later.
+3. **The universe-free fragment first:** ○, ●, Ext, ∀, ♭, Id/J and
+   conservativity for universe-free MLTT types.
+4. **Universes** after that.
