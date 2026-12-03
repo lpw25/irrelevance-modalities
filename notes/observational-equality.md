@@ -290,6 +290,77 @@ Consequences:
   ♯ gives the other presentation of non-respecting functions:
   `A → ♯B`.
 
+## Relation to OTT, ♯-boundaries, and ∀
+
+### The two equalities are OTT's, with ♭
+
+- **Full equality is OTT's `Eq`:** a proposition that is observational
+  and has funext.
+- **Structural equality is OTT's inductive `Id`, taken at `♭A`.**
+
+In an observational theory, inductive `Id_A` is logically equivalent
+to `Eq_A` at every type:
+- `Eq → Id`: transport `refl` in the family `Id(a, −)`, which respects
+  `Eq` because every family does;
+- `Id → Eq`: by J.
+
+So OTT on its own cannot have an intensional equality. ♭ is what makes
+`Id` at `♭A` intensional: families over `♭A` only need to respect
+structural equality, and `¬Id(♭(𝟎→ℙ), f, g)` stays provable.
+- J at `♭A` is interpreted by the target's J, so it computes.
+- `Id` at a non-discrete type would need OTT/Pujet cast for motives
+  whose raw part varies, so we only form `Id` at `♭A` and at discrete
+  types.
+
+The system is roughly OTT (without cast), plus ♭, plus IGTT's phases.
+
+### No useful extension-like form of ♯
+
+An extension type is a fibre of the unit `A → ○_c A`. Those fibres are
+interesting because ○_c loses validity: a raw point can be invalid, so
+a fibre can be empty. ♯ loses only the relation. So the fibres of
+`A → ♯A` are always singletons, and the propositional version
+`Σ(x : A). Eq(♯A, η x, a)` is just A.
+
+The definitional version `{A | ♯ ↪ a} := {x : A | η x ≡ a}` is a
+definitional singleton, because judgemental equality is structural.
+That would give `♯A → A`, which collapses A's equality. It is sound
+only over crisp `a`, and there it is trivial, since `♭♯ = ♭`.
+
+Extension types belong to the subset (error-point) side. ♯ has no
+error points.
+
+### ∀ does not mention the new modalities
+
+The rules of ∀ are unchanged, and in the PER model its bound variable
+can even be used crisply in the body.
+
+1. **∀-functions have a constant raw part,** by the ¶_c premise. Its
+   codomain is automatically shape-irrelevant, since the domain is
+   ghost: this is the existing argument through Decode-Eq-Erased.
+2. **Respecting equality comes for free.** Every family respects full
+   equality, and transport along it is the identity on raw data for
+   shape-irrelevant families. So for `x ~ x'`, the results `f x` and
+   `f x'` are the same raw point, valid in related types. Hence the
+   pointwise relation `∀x. f x ~ g x` and the respecting relation
+   `∀x x'. x ~ x' → f x ~ g x'` coincide on ∀.
+3. **Crispness of the bound variable does not matter.** Quantifying
+   over valid points is the same whether or not the variable is crisp.
+   So ∀-Intro can bind `x` crisply in the body: the body may reason
+   structurally about `x` (for example, use `Id(♭A, x, …)`) as long as
+   `B` itself is formed over a non-crisp `x`.
+
+In MTT terms, irrelevance absorbs ♭ (`irr ∘ ♭ = irr`). A function that
+cannot observe its argument at all cannot observe it structurally, so
+for ∀ the structural/observational distinction disappears. This is the
+2015 draft's guess, "irrelevant functions … seem like they should still
+work", made precise.
+
+**Corollary: transport along a ghost equality is free.** If the
+endpoint type is ghost, every motive is shape-irrelevant (same
+argument as point 1). So J along full equality of ghost data always
+computes by the identity: `J(C, d, p) : {C[b] | ¶_c ↪ d}`.
+
 ## The frontier of ordinary J
 
 Not covered: motives whose *raw structure* depends on a non-discrete
