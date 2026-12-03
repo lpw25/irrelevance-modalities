@@ -624,3 +624,74 @@ erasure-based conversion.
 - They agree on closed terms of first-order data types, by canonicity.
 - They differ only by irrelevance of propositions in annotations.
 - MLTT_⌊⌋ is consistent with funext and with ¬funext.
+
+## 21. A direct approach to IGTT♭+funext conservative over MLTT+SProp+funext (no UIP)
+
+Let N = MLTT+SProp+funext. The target is conservativity for
+inhabitation, plus faithfulness up to Id: IGTT-equal MLTT terms are
+N-propositionally equal.
+
+### Idea
+
+Glue IGTT♭'s own syntax with N's syntax, using IGTT's *propositional*
+equality as the link rather than N's judgemental equality.
+
+- **A Kripke logical relation over IGTT♭+funext terms.** Worlds are N
+  contexts. At an MLTT type A, the predicate on an IGTT term t is
+
+      R_A(t) := ∃ N-type A', N-term t'' : A'  with
+                IGTT ⊢ A ≡ A'  and  IGTT ⊢ Id(t, t'')  (over A ≡ A')
+
+- **Invariant under IGTT conversion of t and of A**, because it is
+  stated via IGTT's own judgements. This absorbs Eq-Contracted,
+  annotation collapse and ∀-irrelevance, with no strict model of them
+  in N.
+- **The phase needs no model.** Predicates in ¶_c-restricted contexts
+  are trivial; boundaries and ⋆ are IGTT syntax and need no N
+  witnesses. Realignment, ⊥-strengthening and enc-injectivity all
+  disappear.
+- **IGTT-specific types get Kripke predicates by structure.**
+  - ∀: application preserves R.
+  - Extension types: `R_A(out e)`.
+  - ♭ and ♯: R of the underlying type.
+  - ○_c: trivial outside, since it is only eliminated under the phase.
+  - Id at a non-MLTT type: R of every MLTT-typed observation `ap o p`.
+  - This needs care, but it is standard logical-relation engineering.
+- **No coherence is needed.** R is a predicate; we only ever construct
+  witnesses, never interpret derivations as functions. This is why UIP
+  is not needed, unlike Hofmann's translation.
+
+### The one MLTT-level lemma
+
+> **L1.** If two MLTT types (or terms) are IGTT-equal, they are
+> propositionally equal in N.
+
+- **Proof route:**
+  1. IGTT-equal implies equal contractions, by soundness of the existing
+     model.
+  2. Normalise in N: contraction commutes with reduction, provided the
+     error points are opaque.
+  3. The normal forms then differ only in annotations, proofs and
+     `absurd` annotations.
+  4. Build `Id` by induction on normal forms: J or case on the stuck
+     variable (generalising it), and funext under binders.
+- **Assumption:** normalisation of MLTT+SProp with a funext axiom,
+  which is known. Funext is taken in equivalence form, derivable from
+  naive funext.
+- **No UIP:** the paths are built, never compared.
+
+The final step uses L1 at T: a witness of type `T' ≡_IGTT T` is
+transported to T in N.
+
+### Corollaries
+
+- IGTT♭+funext ⊢ t : T (T an MLTT type, MLTT context) gives
+  N ⊢ t'' : T.
+- IGTT♭ ⊢ a ≡ b for MLTT terms gives N ⊢ Id(a, b), by applying the first
+  corollary to `refl`.
+
+### Risks
+
+- The Kripke predicate for Id at IGTT-specific types.
+- L1's dependence on normalisation of N, which we would assume rather
+  than prove.
