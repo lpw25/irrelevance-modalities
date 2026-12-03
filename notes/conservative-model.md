@@ -216,3 +216,81 @@ support transport (§5). The plan:
 3. **The universe-free fragment first:** ○, ●, Ext, ∀, ♭, Id/J and
    conservativity for universe-free MLTT types.
 4. **Universes** after that.
+
+## 10. Strength of conservativity
+
+**Target.** The aim is that MLTT types keep their meaning: the embedding
+should be *fully faithful on terms*. For an MLTT context Γ and MLTT type
+T:
+
+- **(F1) Full:** every IGTT♭ term `t : T` is IGTT♭-equal to an MLTT term.
+- **(F2) Faithful:** if two MLTT terms are IGTT♭-equal, they are
+  MLTT-equal.
+
+Inhabitation (Def. 2.17 of the 2LTT paper) follows from F1, so it is
+not enough on its own.
+
+**F2 follows from the presheaf model.** Equal interpretations in `y(T)`
+are equal N-terms. That needs ⊥-strengthening for Eq-Contracted.
+
+**F1 needs more.** The model shows that t's interpretation is that of
+some MLTT term t', but not that `t ≡ t'` in IGTT♭. The standard route
+is gluing the model with IGTT♭'s own syntax (Kaposi–Huber–Sattler,
+"Gluing for type theory"):
+- at an MLTT type, the glued predicate on an IGTT♭ term t is
+  "`t ≡ ι(t')` for the MLTT term t' that the model assigns";
+- the fundamental lemma then gives F1.
+
+The alternative is normalisation of IGTT♭.
+
+## 11. A term (non-presheaf) model using the ⊥ view
+
+Interpret the contracted phase as extending the context with `k : ⊥`.
+The contracted layer of an MLTT type T is a type `⟦T⟧_c` in context
+`Γ, k:⊥`, with propositions collapsed to unit.
+
+Encoding and decoding are internal functions, in context `k:⊥`:
+- `enc_T : T → ⟦T⟧_c`
+- `dec_T : ⟦T⟧_c → T`
+
+The point is that `k` now supplies the missing proofs.
+
+| Type | enc | dec | `dec(enc x) ≡ x`? |
+|---|---|---|---|
+| prop P | `!` | `absurd_P(k)` | ✓ by SProp irrelevance |
+| `A → B` | `λr. enc_B(f (dec_A r))` | `λa. dec_B(g (enc_A a))` | ✓ by induction and η |
+| `P → B` (P a prop) | `λ_. enc_B(f (absurd k))` | `λp. dec_B(g tt)` | ✓, since `p ≡ absurd k` |
+| Σ, unit | componentwise | componentwise | ✓ |
+| ℕ and prop-free types | identity | identity | ✓ |
+
+The previous obstruction (encoding `¬X → ℕ`) is gone.
+
+**Eq-Contracted for negative types.** A definitional retraction makes
+`enc` injective, so this needs no metatheory at all.
+
+**Positive types with propositions or ghosts inside** (sums, Id, and
+later inductive types) still fail:
+- `enc` goes through `case`/J, so `dec(enc s)` is stuck on a neutral s.
+- Their layer cannot be left uncollapsed either: ¶_c-congruence
+  (`Id_{Σn.𝟏} ≡ Id_{Σn.𝟎}`) forces collapse inside.
+
+So the term model needs a lemma for those types: injectivity of neutral
+`case`/J. That is the same kind of fact as ⊥-strengthening. The
+presheaf model avoids it by realignment.
+
+## 12. Erasure as a hypothesis?
+
+The idea: ¶_e is a context with a proof that all propositions equal ⊥.
+This does not work as a hypothesis.
+
+- **Erasure is not more provable.** Under ¶_c we already have `k : ⊥`,
+  which proves *every* proposition, including "all propositions equal
+  ⊥". So any hypothesis-defined ¶_e coincides with ¶_c *propositionally*.
+- **It must not coincide.** ¶_e = ¶_c is unsound: it collapses the codes
+  𝟏 and 𝟎 by Eq-Contracted.
+- **What actually differs is definitional.** Under ¶_e, ghost terms are
+  definitionally equal (Ghost-Irr). Under ¶_c they are merely provably
+  equal. MLTT cannot make a hypothesis trigger definitional equalities.
+  - The presheaf model handles this with the extra base dimension `i`.
+  - A term model needs a separate erased layer, as the current model
+    has.
