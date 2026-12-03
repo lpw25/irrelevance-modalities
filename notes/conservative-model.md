@@ -294,3 +294,31 @@ This does not work as a hypothesis.
   - The presheaf model handles this with the extra base dimension `i`.
   - A term model needs a separate erased layer, as the current model
     has.
+
+## 13. Gluing versus normalisation of IGTT♭
+
+**Gluing (recommended now).** At MLTT types, the glued predicate is
+"IGTT♭-equal to some MLTT term". MLTT formers preserve it trivially.
+
+- It is canonicity-like: no normal or neutral forms, no decidability,
+  and no injectivity of type formers.
+- The work is in the IGTT-specific formers.
+- F2 also needs ⊥-strengthening for MLTT+SProp, which is a known
+  consequence of its normalisation.
+
+**Normalisation (later).** It is strictly harder, because it combines
+several research-level problems:
+- normalisation of MLTT+SProp;
+- conversion that depends on the phase (Eq-Contracted);
+- extension types and open/closed modalities, as in STC-based
+  normalisation for cubical type theory;
+- ♭, as in normalisation for MTT;
+- ghosts and ∀-irrelevance.
+
+F1 would also need an analysis of normal forms: `out`, ∀-instantiation
+and J with IGTT-typed motives can leave neutral non-MLTT terms at MLTT
+types. F2 still requires the comparison under the phase to agree with
+MLTT conversion, which is the ⊥-strengthening fact again.
+
+It would also give decidability, and its logical relation over IGTT♭
+syntax would share much of the gluing proof.
