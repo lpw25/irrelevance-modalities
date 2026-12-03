@@ -419,3 +419,46 @@ The failure needs *open* terms. With `p = refl`, J computes and
 - **(3) Fall back to inhabitation (F0) only.** Whether it survives is
   unclear. Pointwise, the gap is MLTT-provable by J, but under binders
   it may need funext.
+
+## 17. Closed terms, and inhabitation
+
+### Closed terms of function type: still fails
+
+Abstract over p:
+
+- `f := λp. fst(J_{B₁}((true, tt), p))`
+- `g := λp. fst(J_{B₂}((true, (tt, tt)), p))`
+
+Both are closed, of type `Id_𝟏(⋆,⋆) → Bool`. IGTT proves `f ≡ g`, by
+congruence under λ. In MLTT they are distinct normal forms: their
+bodies are stuck J terms with different motives.
+
+### Inhabitation: also fails
+
+- IGTT inhabits the closed MLTT type `Id_{Id_𝟏(⋆,⋆) → Bool}(f, g)` by
+  `refl`.
+- MLTT+SProp does not. By canonicity, a closed proof would reduce to
+  `refl`, forcing `f ≡ g`.
+
+So IGTT proves an instance of funext that MLTT doesn't, even without ♭.
+This is the familiar phenomenon that adding a definitional equality
+(unit-η, proof irrelevance, and here irrelevance of propositions in
+annotations) is never conservative for `Id` at function types.
+
+### Closed terms of first-order data types: fine
+
+For closed `a, b : Bool` (likewise ℕ, sums, Σ of data):
+1. MLTT canonicity reduces a and b to constructors.
+2. IGTT's model separates constructors.
+3. So `IGTT ⊢ a ≡ b` implies MLTT already has `a ≡ b`, and the same
+   holds for inhabitation of closed Id types over such data.
+
+This is the "conservative for positive types" intuition.
+
+### Revised target
+
+- **(i)** Full and faithful conservativity over **MLTT_ε**: MLTT+SProp
+  whose conversion ignores propositions, both proofs and propositions in
+  annotations. This is the definitional theory IGTT actually extends.
+- **(ii)** Conservativity over plain MLTT+SProp for closed terms of
+  first-order data types, as a corollary of (i) plus canonicity.
