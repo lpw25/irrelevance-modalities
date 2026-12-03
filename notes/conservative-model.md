@@ -367,3 +367,55 @@ Include **♯** from the start, alongside ♭:
 - ♯-introduction is unrestricted;
 - ♯-elimination is only into ♯-modal types, or in crisp contexts
   (♭ ⊣ ♯).
+
+## 16. F2 (faithfulness of judgemental equality) is false for IGTT as designed
+
+### Counterexample
+
+Work in an MLTT context with `p : Id_{𝟏}(⋆, ⋆)` (relevant unit), and
+let `Bool := 𝟏 + 𝟏`. Define two J motives and two refl-branches:
+
+- `B₁ := Σ(z:Bool). ⊤` with `d₁ := (true, tt)`;
+- `B₂ := Σ(z:Bool). (⊤ ∧ ⊤)` with `d₂ := (true, (tt, tt))`.
+
+Let `a := fst(J_{B₁}(d₁, p))` and `b := fst(J_{B₂}(d₂, p))`. Both are
+MLTT terms of type Bool.
+
+IGTT derives `a ≡ b`:
+1. Under ¶_e, the codes `⊤` and `⊤ ∧ ⊤` are equal: ℙ is ghost
+   (Ghost-Irr).
+2. So `B₁ ≡ B₂` *as types* under ¶_c (`tyeq_decode_erased`).
+3. `d₁ ≡ d₂` under ¶_c, by Prop-Irr on the second components.
+4. `cong_J` takes the motive up to *type* equality, so
+   `¶_c ⊢ J_{B₁}(d₁,p) ≡ J_{B₂}(d₂,p)`, hence `¶_c ⊢ a ≡ b : Bool`.
+5. Eq-Contracted gives `a ≡ b : Bool`.
+
+In MLTT+SProp, `a` and `b` are distinct neutral terms: their motives
+mention the non-convertible SProp types `⊤` and `⊤ ∧ ⊤`.
+
+### Diagnosis
+
+The culprit is the ¶_c-collapse of propositions in *type annotations*
+(J/case motives, `exfalso`'s type, λ domains), combined with
+Eq-Contracted. IGTT identifies MLTT terms that differ only in which
+propositions occur in annotations. This is deliberate: it is what makes
+annotations that mention ghosts irrelevant, which ∀ needs. The current
+model validates it because the translations erase propositions.
+
+The failure needs *open* terms. With `p = refl`, J computes and
+`a ≡ b` holds in MLTT too.
+
+### Options
+
+- **(1) Change the base.** Claim faithfulness over **MLTT_ε**: MLTT+SProp
+  whose conversion ignores propositions, both proof terms and
+  propositions appearing in annotations. That is arguably the natural
+  notion. Separately ask whether MLTT_ε is conservative over MLTT+SProp
+  for inhabitation (plausible).
+- **(2) Change IGTT.** Compare annotations as *codes* (`≡_tm`) rather
+  than as types. This blocks the counterexample, but weakens ∀: a ∀
+  body containing a J whose motive mentions the ghost argument would no
+  longer pass the ¶_c premise.
+- **(3) Fall back to inhabitation (F0) only.** Whether it survives is
+  unclear. Pointwise, the gap is MLTT-provable by J, but under binders
+  it may need funext.
