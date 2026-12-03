@@ -358,3 +358,12 @@ normalisation.
 §3's claim that realignment avoids H2 is wrong. Realignment needs an
 isomorphism, and for sums of types containing propositions the
 restriction map is only mono, and only if H2 holds.
+
+## 15. Scope decision
+
+Include **♯** from the start, alongside ♭:
+- `♯A` is A's elements with the total relation, and its Id-structure is
+  trivial (everything is equal);
+- ♯-introduction is unrestricted;
+- ♯-elimination is only into ♯-modal types, or in crisp contexts
+  (♭ ⊣ ♯).

@@ -687,3 +687,45 @@ Keep both, as the adjoint pair.
 
 Dropping ♭ would need some other way to say which variables a boundary
 may mention, which brings crispness back.
+
+## Variant: types depend on values only through ghosts
+
+**Restriction.** A type may depend on relevant, non-universe data only
+in its validity layer, never in its raw shape. So there is no large
+elimination from relevant data into `T_i`. Relevant variables may
+appear in propositions and refinements, and ghost variables anywhere.
+
+**Consequence.** Every J motive over a relevant (non-universe) endpoint
+is shape-irrelevant. So in the PER model:
+- J is the identity on raw data for *every* motive;
+- β and computation come from Eq-Contracted;
+- canonicity holds;
+- there is no cast.
+
+This gives full funext, and quotients with dependent elimination into
+every motive the restriction allows.
+
+**Universes.** Polymorphism means types depend on *type* variables in
+their raw shape (`El X`). Two options:
+
+- **(a) Structural Id on `T_i`** (Id at ♭U: raw paths, target J). Types
+  then vary in raw shape only with type codes, and transport along type
+  equalities uses ordinary J. There is no univalence or propext for
+  `T_i`.
+- **(b) Codes are ghost.** Then all types share one raw representation
+  (a universal untyped domain). This is Nuprl/CTT: PERs over untyped
+  computation, with intersection = ∀, quotient and set types, and
+  extensional equality. It needs a target with a reflexive domain.
+
+**♭ and ♯ are still needed.** Shape-irrelevance is not respect of
+validity: the extension family `T(h)` is shape-irrelevant but
+non-respecting. So extension boundaries and Id_s still need crisp
+inputs.
+
+**What is lost:**
+- large elimination from runtime data (`if b then ℕ else Bool`);
+- relevantly indexed families. Use ghost indices instead (`Vec A n`
+  with n ghost).
+
+**Conservativity over MLTT is lost by design.** MLTT embeds through the
+crisp/structural reading.
