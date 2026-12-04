@@ -882,7 +882,8 @@ Packs (`notP k` throughout; sort `ℙ` gets `propPack`):
   (`refl`'s typing gives `a ≡ x ≡ b` under `¶e`);
 - `Π`, `Σ`: Kripke over `wrenc`, with `elimOk`/`projOk` as in layer e;
   `∀`: domain elements only typed, applications related for any two
-  arguments (∀-Irr);
+  arguments (∀-Irr) — *superseded* (§31): the domain must be a family
+  of reducibility packs, as for `Π`;
 - `○_c A₀`: `unbox_c` in the pack of `A₀` (a type at the world by
   discharge); `○_e A₀`: purely declarative (`A₀` is a type only under
   `¶e`; normal forms come from phase-e completeness at `world, ¶e`);
@@ -956,6 +957,19 @@ are well formed and equal by layer e (`VSubEqC_e`, the bridge to layer-e
 validity at `(¶e, Δ)`) and have packs by packability. Premises in a
 context `¶e, Γ` (boxes, endpoints of `Id`, boundaries of extension types)
 are likewise handled by layer e.
+
+**∀ needs a reducible domain.** With a domain whose elements are only
+typed (`ghostDomC`), `Λ` cannot be validated: its body would have to be
+reducible at an arbitrary typed ghost argument, which is not a
+subderivation (at phase e any two typed ghosts are related, at phase c
+ghosts are relevant). The `∀` pack is therefore the `Π` pack with a
+family of `LRC` packs for the domain at `kG i` and `irr := True`:
+applications at any two reducible arguments are related (∀-Irr), and the
+codomain packs at any two domain elements agree (type equality is
+checked at `¶e`). Packability builds the domain family from layer e's
+domain packs. `Λ` at reducible `a, c`: the body's induction hypothesis
+at `a`, and the irrelevance premise at the substitution `(c, a, σ)`
+relates `b[a]` and `b[c]`.
 
 Structural rules and the helpers for binders are in `CFund0.v`; rule
 groups are in `CFundPi`, `CFundFall`, `CFundSig`, `CFundSum`, `CFundId`,
