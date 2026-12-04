@@ -34,8 +34,8 @@ Definition PackWk (r : nat -> nat) (P P' : Pack) : Prop :=
   (forall B, pEq P B -> pEq P' (ren r B)) /\ (forall t, pTm P t -> pTm P' (ren r t)) /\
   (forall t u, pTmEq P t u -> pTmEq P' (ren r t) (ren r u)).
 
-Definition LRwkProp (R : ctx -> tm -> kind -> Pack -> Type) : Type :=
-  forall G A k P, R G A k P -> forall D r, wren D r G -> {P' : Pack & (R D (ren r A) k P' * PackWk r P P')%type}.
+Definition LRwkProp (R : ctx -> tm -> kind -> Pack -> Prop) : Prop :=
+  forall G A k P, R G A k P -> forall D r, wren D r G -> exists P', R D (ren r A) k P' /\ PackWk r P P'.
 
 Lemma LR_rw l rec G A A' k P : A = A' -> LR l rec G A k P -> LR l rec G A' k P.
 Proof. intros ->; auto. Qed.
@@ -174,7 +174,7 @@ Ltac binder_wk_fields wr XF XG XE :=
         intros D' r' w' a b ha hb hab; cbn; rewrite ren_up_comp_eq; apply XE; assumption ].
 
 Section Wk.
-  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type).
+  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
   Hypothesis Hrec : LRwkProp rec.
 
   Theorem LR_wk : LRwkProp (LR l rec).
@@ -328,6 +328,10 @@ Section Wk.
         exists (ren r0 x), (ren r0 x0). splits; auto.
           match goal with H : redTy _ ?X _ _ |- redTy _ (ren _ ?X) _ _ =>
             pose proof (redTy_ren _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
+    (* conv *)
+    - match goal with IH : forall D r, wren D r _ -> exists P', _ |- _ => destruct (IH D0 r0 wr) as [P' [X' (W1 & W2 & W3)]] end.
+      exists P'. split; [exact X'|]. destruct E as (E1 & E2 & E3).
+      split; [|split]; intros; [apply W1, E1 | apply W2, E2 | apply W3, E3]; assumption.
   Qed.
 End Wk.
 

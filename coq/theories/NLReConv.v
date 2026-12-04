@@ -320,7 +320,7 @@ Proof.
 Qed.
 
 Section Conv.
-  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type).
+  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
   Hypothesis Hrec_refl : forall G X k P, rec G X k P -> pEq P X.
   Hypothesis Hrec_conv : forall G X k P, rec G X k P -> forall Y P', rec G Y k P' -> pEq P Y ->
     pEq P' X /\ (forall C, pEq P C <-> pEq P' C).
@@ -330,8 +330,16 @@ Section Conv.
     (forall t u v, pTmEq P t u -> pTmEq P u v -> pTmEq P t v) /\
     (forall B P', LR l rec G B k P' -> pEq P B -> pEq P' A /\ PackEq P P').
 
-  Ltac start := split; [|split]; [intros ?t ?u ?Htu | intros ?t ?u ?v ?Htu ?Huv | intros ?B ?P' ?X ?HB].
-  Ltac inv_second := match goal with X : LR _ _ _ _ _ _ |- _ => inversion X; subst; clear X end;
+  Lemma conv_LR0 G A B k P P' : (forall P0, LR0 l rec G B k P0 -> pEq P B -> pEq P0 A /\ PackEq P P0) ->
+    LR l rec G B k P' -> pEq P B -> pEq P' A /\ PackEq P P'.
+  Proof.
+    intros H X HB. destruct (LR_LR0 _ _ _ _ _ _ X) as [P0 [X0 E0]]. destruct (H P0 X0 HB) as [H1 H2].
+    split; [exact (PE_eq1 _ _ _ E0 H1) | eapply PackEq_trans; eassumption].
+  Qed.
+
+  Ltac start := split; [|split]; [intros ?t ?u ?Htu | intros ?t ?u ?v ?Htu ?Huv
+    | intros ?B ?P' ?X ?HB; refine (conv_LR0 _ _ _ _ _ _ _ X HB); clear X HB; intros ?P' ?X ?HB].
+  Ltac inv_second := match goal with X : LR0 _ _ _ _ _ _ |- _ => inversion X; subst; clear X end;
                      destr; kill; try (same_whnf; kill).
 
   Lemma props_prop G A : isty G A kP -> LRprops G A kP (propPack G A kP).
@@ -515,17 +523,17 @@ Section Conv.
         XF' : forall D r w, LR _ _ D (ren r ?F0) ?ka (?PF' D r w),
         XG' : forall D r w a h, LR _ _ D (inst1 (ren (upr r) ?G0) a) ?kc (?PG' D r w a h) |- _ =>
           assert (CF : forall D r w, pEq (PF' D r w) (ren r F) /\ PackEq (PF D r w) (PF' D r w))
-            by (intros; eapply (proj2 (proj2 (IF D r w))); [apply XF' | apply H1]);
+            by (intros D' r' w'; eapply (proj2 (proj2 (IF D' r' w'))); [apply XF' | apply H1]);
           assert (CG : forall D r w a h h', pEq (PG' D r w a h') (inst1 (ren (upr r) Gc) a) /\
                                             PackEq (PG D r w a h) (PG' D r w a h'))
-            by (intros; eapply (proj2 (proj2 (IG D r w a h))); [apply XG' | apply H2]);
+            by (intros D' r' w' a' h1 h1'; eapply (proj2 (proj2 (IG D' r' w' a' h1))); [apply XG' | apply H2]);
           assert (HC : forall D r w a (h : pTm (PF D r w) a), tyeq D (codT Gc r a) (codT G0 r a) kc)
-            by (intros D r w a h; unfold codT; eapply LR_pEq; [apply (XG D r w a h) | apply H2])
+            by (intros D' r' w' a' h1; unfold codT; eapply LR_pEq; [apply (XG D' r' w' a' h1) | apply H2])
       end.
       split.
       + split; [apply tyeq_sym; assumption|]. exists F, Gc. splits; [assumption | intros; apply (proj1 (CF _ _ _)) |].
-        intros D0 r0 w0 a0 h'. assert (h : pTm (PF D0 r0 w0) a0) by (apply (proj1 (proj2 (proj2 (CF D0 r0 w0)))); exact h').
-        apply (proj1 (CG D0 r0 w0 a0 h h')).
+        intros D0 r0 w0 a0 h'. assert (hh : pTm (PF D0 r0 w0) a0) by (apply (proj1 (proj2 (proj2 (CF D0 r0 w0)))); exact h').
+        apply (proj1 (CG D0 r0 w0 a0 hh h')).
       + apply binder_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | intros | intros].
         * apply funTm_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | exact HC].
         * apply funTmEq_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | exact HC].
@@ -556,18 +564,18 @@ Section Conv.
         XG' : forall D r w a h, LR _ _ D (inst1 (ren (upr r) ?G0) a) ?kc (?PG' D r w a h) |- _ =>
           assert (CF : forall D r w, pEq (ghostDom G F0 D r w) (ren r F) /\
                                      PackEq (ghostDom G F D r w) (ghostDom G F0 D r w))
-            by (intros; apply ghost_conv; apply H1);
+            by (intros D' r' w'; apply ghost_conv; apply H1);
           assert (CG : forall D r w a h h', pEq (PG' D r w a h') (inst1 (ren (upr r) Gc) a) /\
                                             PackEq (PG D r w a h) (PG' D r w a h'))
-            by (intros; eapply (proj2 (proj2 (IG D r w a h))); [apply XG' | apply H2]);
+            by (intros D' r' w' a' h1 h1'; eapply (proj2 (proj2 (IG D' r' w' a' h1))); [apply XG' | apply H2]);
           assert (HC : forall D r w a (h : pTm (ghostDom G F D r w) a), tyeq D (codT Gc r a) (codT G0 r a) kc)
-            by (intros D r w a h; unfold codT; eapply LR_pEq; [apply (XG D r w a h) | apply H2])
+            by (intros D' r' w' a' h1; unfold codT; eapply LR_pEq; [apply (XG D' r' w' a' h1) | apply H2])
       end.
       split.
       + split; [apply tyeq_sym; assumption|]. exists F, Gc. splits; [assumption | intros; apply (proj1 (CF _ _ _)) |].
-        intros D0 r0 w0 a0 h'. assert (h : pTm (ghostDom G F D0 r0 w0) a0)
+        intros D0 r0 w0 a0 h'. assert (hh : pTm (ghostDom G F D0 r0 w0) a0)
           by (apply (proj1 (proj2 (proj2 (CF D0 r0 w0)))); exact h').
-        apply (proj1 (CG D0 r0 w0 a0 h h')).
+        apply (proj1 (CG D0 r0 w0 a0 hh h')).
       + apply binder_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | intros | intros].
         * apply funTm_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | exact HC].
         * apply funTmEq_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | exact HC].
@@ -606,23 +614,32 @@ Section Conv.
         XF' : forall D r w, LR _ _ D (ren r ?F0) ?ka (?PF' D r w),
         XG' : forall D r w a h, LR _ _ D (inst1 (ren (upr r) ?G0) a) ?kc (?PG' D r w a h) |- _ =>
           assert (CF : forall D r w, pEq (PF' D r w) (ren r F) /\ PackEq (PF D r w) (PF' D r w))
-            by (intros; eapply (proj2 (proj2 (IF D r w))); [apply XF' | apply H1]);
+            by (intros D' r' w'; eapply (proj2 (proj2 (IF D' r' w'))); [apply XF' | apply H1]);
           assert (CG : forall D r w a h h', pEq (PG' D r w a h') (inst1 (ren (upr r) Gc) a) /\
                                             PackEq (PG D r w a h) (PG' D r w a h'))
-            by (intros; eapply (proj2 (proj2 (IG D r w a h))); [apply XG' | apply H2]);
+            by (intros D' r' w' a' h1 h1'; eapply (proj2 (proj2 (IG D' r' w' a' h1))); [apply XG' | apply H2]);
           assert (HC : forall D r w a (h : pTm (PF D r w) a), tyeq D (codT Gc r a) (codT G0 r a) kc)
-            by (intros D r w a h; unfold codT; eapply LR_pEq; [apply (XG D r w a h) | apply H2]);
+            by (intros D' r' w' a' h1; unfold codT; eapply LR_pEq; [apply (XG D' r' w' a' h1) | apply H2]);
           assert (HD : forall D r (w : wren D r G), tyeq D (ren r F) (ren r F0) ka)
-            by (intros D r w; eapply LR_pEq; [apply (XF D r w) | apply H1])
+            by (intros D' r' w'; eapply LR_pEq; [apply (XF D' r' w') | apply H1])
       end.
       split.
       + split; [apply tyeq_sym; assumption|]. exists F, Gc. splits; [assumption | intros; apply (proj1 (CF _ _ _)) |].
-        intros D0 r0 w0 a0 h'. assert (h : pTm (PF D0 r0 w0) a0)
+        intros D0 r0 w0 a0 h'. assert (hh : pTm (PF D0 r0 w0) a0)
           by (apply (proj1 (proj2 (proj2 (CF D0 r0 w0)))); exact h').
-        apply (proj1 (CG D0 r0 w0 a0 h h')).
+        apply (proj1 (CG D0 r0 w0 a0 hh h')).
       + apply binder_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | intros | intros].
         * apply sigTm_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | exact HC | exact HD].
         * apply sigTmEq_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | exact HC | exact HD].
+  Qed.
+
+  Lemma props_conv G A k P Q : LRprops G A k P -> PackEq P Q -> LRprops G A k Q.
+  Proof.
+    intros (S & T & C) E. split; [|split].
+    - intros t u H. apply (PE_tmeq1 _ _ _ _ E), S, (PE_tmeq2 _ _ _ _ E), H.
+    - intros t u v H1 H2. apply (PE_tmeq1 _ _ _ _ E). eapply T; apply (PE_tmeq2 _ _ _ _ E); eassumption.
+    - intros B P' X HB. destruct (C B P' X (PE_eq2 _ _ _ E HB)) as [H1 H2].
+      split; [exact H1 | eapply PackEq_trans; [apply PackEq_sym; exact E | exact H2]].
   Qed.
 
   Theorem LR_props G A k P : LR l rec G A k P -> LRprops G A k P.
@@ -640,6 +657,7 @@ Section Conv.
     - eapply props_open; eassumption.
     - eapply props_closed; eassumption.
     - eapply props_ext; eassumption.
+    - eapply props_conv; eassumption.
   Qed.
 End Conv.
 

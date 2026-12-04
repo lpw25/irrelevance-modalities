@@ -20,12 +20,15 @@ Lemma redTy_refl_whnf G A B k : redTy G A B k -> redTy G B B k.
 Proof. intros (_ & _ & H & _). repeat split; [constructor | exact H | exact H | apply tyeq_refl; exact H]. Qed.
 
 Section Refl.
-  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type).
+  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
   Hypothesis Hrec : forall G X k P, rec G X k P -> pEq P X.
 
   Theorem LR_tmrefl G A k P : LR l rec G A k P -> forall t, pTm P t -> pTmEq P t t.
   Proof.
-    induction 1; intros t Ht; cbn in *; unfold irrTm, irrTmEq, funTmEq, sigTmEq in *; destr;
+    induction 1; intros t Ht;
+      try (match goal with E : PackEq ?P0 ?Q, IH : forall t, pTm ?P0 t -> pTmEq ?P0 t t |- _ =>
+             apply (PE_tmeq1 _ _ _ _ E), IH, (PE_tm2 _ _ _ E), Ht end; fail);
+      cbn in *; unfold irrTm, irrTmEq, funTmEq, sigTmEq in *; destr;
       splits; try assumption; try (apply eq_refl'; assumption).
     all: try (apply eq_refl'; apply Ht).
     all: try (unfold funTm, sigTm in Ht); destr; intros Hk;
@@ -75,7 +78,9 @@ Section Refl.
 
   Theorem LR_tyrefl G A k P : LR l rec G A k P -> pEq P A.
   Proof.
-    induction 1; cbn; unfold binderEq; splits;
+    induction 1;
+      try (match goal with E : PackEq ?P0 ?Q, IH : pEq ?P0 _ |- pEq ?Q _ => exact (PE_eq1 _ _ _ E IH) end; fail);
+      cbn; unfold binderEq; splits;
       try (apply tyeq_refl; first [assumption | eapply redTy_isty_l; eassumption]);
       try assumption.
     all: try (eexists; splits; [eassumption | assumption | apply tyeq_refl; eapply redTy_isty_r; eassumption]).

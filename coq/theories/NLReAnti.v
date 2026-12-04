@@ -47,7 +47,7 @@ Proof. intros H [w [Hw Hn]]. exists w. split; [eapply reds_trans; eassumption | 
 (** ** Reducibly equal terms are reducible *)
 
 Section TmEqTm.
-  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type).
+  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
 
   Theorem LR_pTmEq_pTm G A k P : LR l rec G A k P -> forall t u, pTmEq P t u -> pTm P t /\ pTm P u.
   Proof.
@@ -84,21 +84,24 @@ Section TmEqTm.
         match goal with H : rel k -> _ |- _ => destruct (H Hk) as (Hw1 & Hw2 & Hu) end;
         (split; [assumption|]); intros Ek;
         match goal with IH : forall t u, pTmEq _ t u -> _ |- _ => destruct (IH _ _ (Hu Ek)); assumption end.
+    (* conv *)
+    - match goal with IH : forall t u, pTmEq _ t u -> _ |- _ =>
+        destruct (IH _ _ (PE_tmeq2 _ _ _ _ E Htu)) as [H1 H2] end.
+      split; apply (PE_tm1 _ _ _ E); assumption.
   Qed.
 End TmEqTm.
 
 (** ** Types *)
 
 Section AntiTy.
-  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type).
+  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
   Hypothesis Hrec_refl : forall G X k P, rec G X k P -> pEq P X.
 
   Theorem LR_antired_ty G A k P : LR l rec G A k P -> forall A', redTy G A' A k ->
-    {P' : Pack & (LR l rec G A' k P' * pEq P A')%type}.
+    exists P', LR l rec G A' k P' /\ pEq P A'.
   Proof.
-    intros X A' HA'. pose proof HA' as (_ & HiA' & _ & HeA').
-    assert (HeAA' : tyeq G A A' k) by (apply tyeq_sym; exact HeA').
-    destruct X.
+    induction 1; intros A' HA'; pose proof HA' as (_ & HiA' & _ & HeA');
+      pose proof (tyeq_sym _ _ _ _ HeA') as HeAA'.
     - exists (propPack G A' kP). split; [apply LRprop; assumption | cbn; split; assumption].
     - exists (uPack G A' k rec k'). split; [apply LRU; try assumption; eapply redTy_trans; eassumption|].
       cbn. split; [assumption | eapply redTy_trans; eassumption].
@@ -135,6 +138,8 @@ Section AntiTy.
       cbn. split; [assumption|]. do 2 eexists. splits; [eapply redTy_trans; eassumption | |].
       + eapply LR_tyrefl; eassumption.
       + eapply LR_tmrefl; eassumption.
+    - match goal with IH : forall A', redTy _ A' _ _ -> exists P', _ |- _ => destruct (IH A' HA') as [P' [X' E']] end.
+      exists P'. split; [exact X' | exact (PE_eq1 _ _ _ E E')].
   Qed.
 End AntiTy.
 
@@ -144,7 +149,7 @@ Definition AntiProp G A k P : Prop :=
   forall t u, redTm G t u A k -> pTm P u -> pTm P t /\ pTmEq P t u.
 
 Section FunAnti.
-  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type).
+  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
   Hypothesis Hrec_refl : forall G X k P, rec G X k P -> pEq P X.
   Hypothesis Hrec_conv : forall G X k P, rec G X k P -> forall Y P', rec G Y k P' -> pEq P Y ->
     pEq P' X /\ (forall C, pEq P C <-> pEq P' C).
@@ -194,12 +199,12 @@ Section FunAnti.
 End FunAnti.
 
 Section Anti.
-  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type).
+  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
   Hypothesis Hrec_refl : forall G X k P, rec G X k P -> pEq P X.
   Hypothesis Hrec_conv : forall G X k P, rec G X k P -> forall Y P', rec G Y k P' -> pEq P Y ->
     pEq P' X /\ (forall C, pEq P C <-> pEq P' C).
   Hypothesis Hrec_anti : forall G X k P, rec G X k P -> forall X', redTy G X' X k ->
-    {P' : Pack & (rec G X' k P' * pEq P X')%type}.
+    exists P', rec G X' k P' /\ pEq P X'.
 
   Ltac start := intros ?t ?u ?Htu ?Hu; pose proof Htu as (?R & ?Ht & ?Hu' & ?Ee); cbn in *.
 
@@ -353,13 +358,15 @@ Section Anti.
     - eapply anti_open; eassumption.
     - start. unfold irrTm, irrTmEq. split; [exact Ht | splits; assumption].
     - start. unfold irrTm, irrTmEq. split; [exact Ht | splits; assumption].
+    - intros t u Htu Hu. match goal with IH : AntiProp _ _ _ _ |- _ => destruct (IH t u Htu (PE_tm2 _ _ _ E Hu)) as [H1 H2] end.
+      split; [exact (PE_tm1 _ _ _ E H1) | exact (PE_tmeq1 _ _ _ _ E H2)].
   Qed.
 End Anti.
 
 (** ** At every level *)
 
 Lemma LRl_antired_ty l G A k P : LRl l G A k P -> forall A', redTy G A' A k ->
-  {P' : Pack & (LRl l G A' k P' * pEq P A')%type}.
+  exists P', LRl l G A' k P' /\ pEq P A'.
 Proof.
   destruct l; cbn; apply LR_antired_ty; [intros; contradiction | apply LRl_tyrefl].
 Qed.

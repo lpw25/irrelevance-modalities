@@ -117,7 +117,7 @@ Lemma PackEq_Sub P P' : PackEq P P' -> PackSub P P'.
 Proof. intros (H1 & H2 & H3). split; [|split]; intros; [apply H1 | apply H2 | apply H3]; assumption. Qed.
 
 Section Cumul.
-  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type).
+  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
 
   Ltac lift := first [ eapply redTy_kle; eassumption | eapply redTm_kle; eassumption | eapply wnf_kle; eassumption
                      | eapply typ_kleq; [apply kle_kleq; eassumption | eassumption]
@@ -125,35 +125,35 @@ Section Cumul.
                      | eapply tyeq_kleq; [apply kle_kleq; eassumption | eassumption]
                      | eapply isty_kleq; [apply kle_kleq; eassumption | eassumption] ].
 
-  Theorem LR_cumul G A k P : LR l rec G A k P -> forall k', kle k k' ->
-    {P' : Pack & (LR l rec G A k' P' * PackSub P P')%type}.
+  Theorem LR_cumul G A k P : LR l rec G A k P -> forall kt, kle k kt ->
+    exists P', LR l rec G A kt P' /\ PackSub P P'.
   Proof.
-    intros X k' Hkk. destruct X.
+    induction 1; intros kt Hkk.
     (* prop *)
-    - destruct k'; cbn in Hkk; try contradiction.
+    - destruct kt; cbn in Hkk; try contradiction.
       exists (propPack G A kP). split; [apply LRprop; assumption | apply PackEq_Sub, PackEq_refl].
     (* universe *)
-    - exists (uPack G A k' rec k'0). split.
+    - exists (uPack G A kt rec k'). split.
       + apply LRU; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
       + split; [|split]; cbn; intros; destr; splits; try lift.
-        * intros Hk. destruct (H0 (kle_rel _ _ Hkk Hk)) as [Hn Hc]. split; [exact Hn|].
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as [Hn Hc]. split; [exact Hn|].
           intros Ek. apply Hc. eapply kle_squeeze; eassumption.
-        * intros Hk. destruct (H2 (kle_rel _ _ Hkk Hk)) as (Hn1 & Hn2 & Hc). split; [exact Hn1|]. split; [exact Hn2|].
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as (Hn1 & Hn2 & Hc). split; [exact Hn1|]. split; [exact Hn2|].
           intros Ek. apply Hc. eapply kle_squeeze; eassumption.
     (* neutral *)
-    - exists (nePack G A k' N). split.
+    - exists (nePack G A kt N). split.
       + apply LRne; try assumption; [eapply kle_notP; eassumption | lift].
       + split; [|split]; cbn; intros; destr; splits; try lift.
         * eexists; splits; [lift | assumption | lift].
-        * intros Hk. destruct (H0 (kle_rel _ _ Hkk Hk)) as [nn [R0 N0]]. exists nn. split; [lift | exact N0].
-        * intros Hk. destruct (H2 (kle_rel _ _ Hkk Hk)) as (nn & mm & R0 & R1 & N0 & N1).
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as [nn [R0 N0]]. exists nn. split; [lift | exact N0].
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as (nn & mm & R0 & R1 & N0 & N1).
           exists nn, mm. splits; [lift | lift | exact N0 | exact N1].
     (* unit *)
-    - exists (unitPack G A k'). split.
+    - exists (unitPack G A kt). split.
       + apply LRunit; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
       + split; [|split]; cbn; intros; destr; splits; try lift.
-        * intros Hk. eapply wnf_kle; [exact Hkk | apply H0, (kle_rel _ _ Hkk Hk)].
-        * intros Hk. destruct (H2 (kle_rel _ _ Hkk Hk)). split; eapply wnf_kle; eassumption.
+        * intros Hk. eapply wnf_kle; [exact Hkk | exact (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end))].
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)). split; eapply wnf_kle; eassumption.
     (* pi *)
     - eexists. split.
       + eapply LRpi; try eassumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
@@ -167,42 +167,46 @@ Section Cumul.
       + eapply LRsig; try eassumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
       + split; [|split]; cbn; intros; [eapply binderEq_kle | eapply sigTm_kle | eapply sigTmEq_kle]; eassumption.
     (* sum *)
-    - exists (sumPack G A k' P1 k0 P2 A1 A2). split.
+    - exists (sumPack G A kt P1 k0 P2 A1 A2). split.
       + apply LRsum; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
       + split; [|split]; cbn; intros; destr; splits; try lift.
         * do 2 eexists; splits; [lift | assumption | assumption].
-        * intros Hk. destruct (H0 (kle_rel _ _ Hkk Hk)) as [w0 [R0 C0]]. exists w0. split; [lift | exact C0].
-        * intros Hk. destruct (H2 (kle_rel _ _ Hkk Hk)) as (w0 & w1 & R0 & R1 & C0).
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as [w0 [R0 C0]]. exists w0. split; [lift | exact C0].
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as (w0 & w1 & R0 & R1 & C0).
           exists w0, w1. splits; [lift | lift | exact C0].
     (* id *)
-    - exists (idPack G A k' PA kA A0 a b). split.
+    - exists (idPack G A kt PA kA A0 a b). split.
       + apply LRid; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
       + split; [|split]; cbn; intros; destr; splits; try lift.
         * do 3 eexists; splits; [lift | assumption | assumption | assumption].
-        * intros Hk. destruct (H0 (kle_rel _ _ Hkk Hk)) as [w0 [R0 C0]]. exists w0. split; [lift | exact C0].
-        * intros Hk. destruct (H2 (kle_rel _ _ Hkk Hk)) as (w0 & w1 & R0 & R1 & C0).
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as [w0 [R0 C0]]. exists w0. split; [lift | exact C0].
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as (w0 & w1 & R0 & R1 & C0).
           exists w0, w1. splits; [lift | lift | exact C0].
     (* open *)
-    - exists (openPack G A k' PA k0 P A0). split.
+    - exists (openPack G A kt PA k0 P A0). split.
       + apply LRopen; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
       + split; [|split]; cbn; intros; destr; splits; try lift.
         * eexists; splits; [lift | assumption].
-        * intros Hk. destruct (H0 (kle_rel _ _ Hkk Hk)) as [Hw Hc]. split; [lift|].
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as [Hw Hc]. split; [lift|].
           intros Ek. apply Hc. eapply kle_squeeze; eassumption.
-        * intros Hk. destruct (H2 (kle_rel _ _ Hkk Hk)) as (Hw1 & Hw2 & Hc). split; [lift|]. split; [lift|].
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as (Hw1 & Hw2 & Hc). split; [lift|]. split; [lift|].
           intros Ek. apply Hc. eapply kle_squeeze; eassumption.
     (* closed *)
-    - exists (closedPack G A k' PA k0 P A0). split.
+    - exists (closedPack G A kt PA k0 P A0). split.
       + apply LRclosed; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
       + split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr; splits; try lift.
         eexists; splits; [lift | assumption].
     (* ext *)
-    - exists (extPack G A k' PA k0 P A0 b). split.
+    - exists (extPack G A kt PA k0 P A0 b). split.
       + apply LRext; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
       + split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr; splits; try lift.
         do 2 eexists; splits; [lift | assumption | assumption].
+    (* conv *)
+    - match goal with IH : forall kt, kle _ kt -> exists P', _ |- _ => destruct (IH kt Hkk) as [P' [X' (S1 & S2 & S3)]] end.
+      exists P'. split; [exact X'|]. split; [|split]; intros;
+        [apply S1, (PE_eq2 _ _ _ E) | apply S2, (PE_tm2 _ _ _ E) | apply S3, (PE_tmeq2 _ _ _ _ E)]; assumption.
   Qed.
 End Cumul.
 
-Corollary LRl_cumul l G A k P k' : LRl l G A k P -> kle k k' -> {P' : Pack & (LRl l G A k' P' * PackSub P P')%type}.
+Corollary LRl_cumul l G A k P k' : LRl l G A k P -> kle k k' -> exists P', LRl l G A k' P' /\ PackSub P P'.
 Proof. intros X H. destruct l; cbn in *; exact (LR_cumul _ _ _ _ _ _ X _ H). Qed.

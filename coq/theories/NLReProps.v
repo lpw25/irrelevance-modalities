@@ -20,47 +20,7 @@ Qed.
 Lemma redTy_det G A W W' k k' : redTy G A W k -> whnf phe W -> redTy G A W' k' -> whnf phe W' -> W = W'.
 Proof. intros [H _] Hw [H' _] Hw'. eapply reds_whnf_det; eassumption. Qed.
 
-(** ** Escape *)
-
-Section Escape.
-  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type).
-
-  Lemma LR_wf G A k P : LR l rec G A k P -> wf G /\ haspred G Pe /\ isty G A k.
-  Proof. intros H; destruct H; repeat split; try assumption; apply r. Qed.
-
-  Lemma LR_pTm G A k P t : LR l rec G A k P -> pTm P t -> typ G t A k.
-  Proof. intros H; destruct H; cbn; unfold funTm, sigTm, irrTm; intros Ht; apply Ht. Qed.
-
-  Lemma LR_pTmEq G A k P t u : LR l rec G A k P -> pTmEq P t u -> tmeq G t u A k.
-  Proof.
-    intros H; destruct H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq; intros Ht;
-      repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption.
-  Qed.
-
-  Lemma LR_pTmEq_l G A k P t u : LR l rec G A k P -> pTmEq P t u -> typ G t A k.
-  Proof.
-    intros H; destruct H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq; intros Ht;
-      repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption.
-  Qed.
-
-  Lemma LR_pTmEq_r G A k P t u : LR l rec G A k P -> pTmEq P t u -> typ G u A k.
-  Proof.
-    intros H; destruct H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq; intros Ht;
-      repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption.
-  Qed.
-
-  Lemma LR_pEq G A k P B : LR l rec G A k P -> pEq P B -> tyeq G A B k.
-  Proof.
-    intros H; destruct H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq; intros Ht;
-      repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption.
-  Qed.
-End Escape.
-
-(** ** Irrelevance: two reducibility proofs of a type have equivalent packs. *)
-
-Definition PackEq (P P' : Pack) : Prop :=
-  (forall B, pEq P B <-> pEq P' B) /\ (forall t, pTm P t <-> pTm P' t) /\
-  (forall t u, pTmEq P t u <-> pTmEq P' t u).
+(** ** Packs *)
 
 Lemma PackEq_refl P : PackEq P P.
 Proof. repeat split; auto. Qed.
@@ -78,6 +38,88 @@ Proof.
   - apply H3', H3; assumption.
   - apply H3, H3'; assumption.
 Qed.
+
+Lemma PE_eq1 P Q B : PackEq P Q -> pEq P B -> pEq Q B. Proof. intros E; apply E. Qed.
+Lemma PE_eq2 P Q B : PackEq P Q -> pEq Q B -> pEq P B. Proof. intros E; apply E. Qed.
+Lemma PE_tm1 P Q t : PackEq P Q -> pTm P t -> pTm Q t. Proof. intros E; apply E. Qed.
+Lemma PE_tm2 P Q t : PackEq P Q -> pTm Q t -> pTm P t. Proof. intros E; apply E. Qed.
+Lemma PE_tmeq1 P Q t u : PackEq P Q -> pTmEq P t u -> pTmEq Q t u. Proof. intros E; apply E. Qed.
+Lemma PE_tmeq2 P Q t u : PackEq P Q -> pTmEq Q t u -> pTmEq P t u. Proof. intros E; apply E. Qed.
+
+(** ** Escape *)
+
+Ltac conv_case :=
+  match goal with
+  | E : PackEq _ _, IH : _ |- _ => idtac
+  end.
+
+Section Escape.
+  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
+
+  Lemma LR_wf G A k P : LR l rec G A k P -> wf G /\ haspred G Pe /\ isty G A k.
+  Proof.
+    intros H; induction H; first [ assumption
+      | repeat split; try assumption; match goal with H : redTy _ _ _ _ |- _ => apply H end ].
+  Qed.
+
+  Lemma LR_pTm G A k P t : LR l rec G A k P -> pTm P t -> typ G t A k.
+  Proof.
+    intros H; induction H; cbn; unfold funTm, sigTm, irrTm; intros Ht; try apply Ht.
+    match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
+  Qed.
+
+  Lemma LR_pTmEq G A k P t u : LR l rec G A k P -> pTmEq P t u -> tmeq G t u A k.
+  Proof.
+    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq; intros Ht;
+      try (repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption).
+    match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
+  Qed.
+
+  Lemma LR_pTmEq_l G A k P t u : LR l rec G A k P -> pTmEq P t u -> typ G t A k.
+  Proof.
+    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq; intros Ht;
+      try (repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption).
+    match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
+  Qed.
+
+  Lemma LR_pTmEq_r G A k P t u : LR l rec G A k P -> pTmEq P t u -> typ G u A k.
+  Proof.
+    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq; intros Ht;
+      try (repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption).
+    match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
+  Qed.
+
+  Lemma LR_pEq G A k P B : LR l rec G A k P -> pEq P B -> tyeq G A B k.
+  Proof.
+    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq; intros Ht;
+      try (repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption).
+    match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
+  Qed.
+
+  (** Every derivation is equivalent to one whose root is not [LRconv]. *)
+  Lemma LR_LR0 G A k P : LR l rec G A k P -> exists P0, LR0 l rec G A k P0 /\ PackEq P0 P.
+  Proof.
+    induction 1;
+      try (eexists; split; [ first [ eapply LR0prop; eassumption | eapply LR0U; eassumption | eapply LR0ne; eassumption
+                                   | eapply LR0unit; eassumption | eapply LR0pi; eassumption
+                                   | eapply LR0fall; eassumption | eapply LR0sig; eassumption
+                                   | eapply LR0sum; eassumption | eapply LR0id; eassumption
+                                   | eapply LR0open; eassumption | eapply LR0closed; eassumption
+                                   | eapply LR0ext; eassumption ]
+                           | apply PackEq_refl ]).
+    match goal with IH : exists P0, _ /\ _ |- _ => destruct IH as [P0 [X0 E0]] end.
+    exists P0. split; [exact X0 | eapply PackEq_trans; eassumption].
+  Qed.
+
+  Lemma LR0_LR G A k P : LR0 l rec G A k P -> LR l rec G A k P.
+  Proof.
+    destruct 1; [ eapply LRprop | eapply LRU | eapply LRne | eapply LRunit | eapply LRpi | eapply LRfall
+                | eapply LRsig | eapply LRsum | eapply LRid | eapply LRopen | eapply LRclosed | eapply LRext ];
+      eassumption.
+  Qed.
+End Escape.
+
+(** ** Irrelevance: two reducibility proofs of a type have equivalent packs. *)
 
 Section Resp.
   Variables (G : ctx) (A : tm) (k : kind).
@@ -235,12 +277,41 @@ Ltac comp_case :=
          end; reflexivity.
 
 Section Irrel.
-  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type).
+  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
 
   Theorem LR_irrel G A k P : LR l rec G A k P -> forall P', LR l rec G A k P' -> PackEq P P'.
   Proof.
-    induction 1; intros P' H2; inversion H2; subst; kill;
+    induction 1; intros P' Y;
+      try (match goal with E : PackEq ?P0 ?Q, IH : forall P', LR _ _ _ _ _ P' -> PackEq ?P0 P' |- PackEq ?Q _ =>
+             eapply PackEq_trans; [apply PackEq_sym; exact E | apply IH; exact Y] end; fail);
+      (destruct (LR_LR0 _ _ _ _ _ _ Y) as [P0 [Y0 E0]]; eapply PackEq_trans; [|exact E0]); clear Y E0;
+      inversion Y0; subst; kill;
       try (same_whnf; subst; kill); try (apply PackEq_refl);
       first [binder_case | comp_case].
   Qed.
 End Irrel.
+
+(** ** Canonical packs
+
+    The pack of a reducible type, defined without choosing a derivation:
+    what every derivation says. It is equivalent to the pack of any
+    derivation, and by [LRconv] it is the pack of a derivation. *)
+
+Definition canon (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) (G : ctx) (A : tm) (k : kind) : Pack :=
+  mkPack (fun B => forall P, LR l rec G A k P -> pEq P B)
+         (fun t => forall P, LR l rec G A k P -> pTm P t)
+         (fun t u => forall P, LR l rec G A k P -> pTmEq P t u).
+
+Lemma canon_eq l rec G A k P : LR l rec G A k P -> PackEq P (canon l rec G A k).
+Proof.
+  intros X. split; [|split]; cbn; intros; split.
+  - intros H P' X'. apply (LR_irrel _ _ _ _ _ _ X _ X'). exact H.
+  - intros H. apply H. exact X.
+  - intros H P' X'. apply (LR_irrel _ _ _ _ _ _ X _ X'). exact H.
+  - intros H. apply H. exact X.
+  - intros H P' X'. apply (LR_irrel _ _ _ _ _ _ X _ X'). exact H.
+  - intros H. apply H. exact X.
+Qed.
+
+Lemma LR_canon l rec G A k P : LR l rec G A k P -> LR l rec G A k (canon l rec G A k).
+Proof. intros X. eapply LRconv; [exact X | apply canon_eq; exact X]. Qed.

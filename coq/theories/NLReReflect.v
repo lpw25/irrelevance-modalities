@@ -98,7 +98,7 @@ Section FunRefl.
 End FunRefl.
 
 Section Reflect.
-  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type).
+  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
   Hypothesis Hrec_ne : forall G X k, rank k < l -> wf G -> haspred G Pe -> isty G X k -> neutral phe X ->
     {P : Pack & (rec G X k P * (forall Y, isty G Y k -> neutral phe Y -> tyeq G X Y k -> pEq P Y))%type}.
 
@@ -192,6 +192,9 @@ Section Reflect.
     - auto.
     - auto.
     - auto.
+    (* conv *)
+    - ne_tm. apply (PE_tm1 _ _ _ E). match goal with IH : Reflects _ _ _ _ |- _ => apply (proj1 IH); assumption end.
+    - ne_eq. apply (PE_tmeq1 _ _ _ _ E). match goal with IH : Reflects _ _ _ _ |- _ => apply (proj2 IH); assumption end.
   Qed.
 End Reflect.
 

@@ -31,10 +31,10 @@ Proof. destruct P, k0, k; cbn; intros; try contradiction; lia. Qed.
 (** ** Transfer *)
 
 Section Transfer.
-  Variables (l l' N : nat) (rec rec' : ctx -> tm -> kind -> Pack -> Type).
+  Variables (l l' N : nat) (rec rec' : ctx -> tm -> kind -> Pack -> Prop).
   Hypothesis HN : N <= l'.
-  Hypothesis Hrr : forall G X k P, rank k < N -> rec G X k P -> {P' : Pack & (rec' G X k P' * PackEq P P')%type}.
-  Hypothesis Hrr' : forall G X k P', rank k < N -> rec' G X k P' -> {P : Pack & (rec G X k P * PackEq P P')%type}.
+  Hypothesis Hrr : forall G X k P, rank k < N -> rec G X k P -> exists P', rec' G X k P' /\ PackEq P P'.
+  Hypothesis Hrr' : forall G X k P', rank k < N -> rec' G X k P' -> exists P, rec G X k P /\ PackEq P P'.
 
   Lemma uPack_transfer G A k k' : rank k' < N -> PackEq (uPack G A k rec k') (uPack G A k rec' k').
   Proof.
@@ -55,7 +55,7 @@ Section Transfer.
   Qed.
 
   Theorem LR_transfer G A k P : LR l rec G A k P -> rank k <= N ->
-    {P' : Pack & (LR l' rec' G A k P' * PackEq P P')%type}.
+    exists P', LR l' rec' G A k P' /\ PackEq P P'.
   Proof.
     induction 1; intros Hr.
     (* prop *)
@@ -69,21 +69,24 @@ Section Transfer.
     - exists (unitPack G A k). split; [apply LRunit; assumption | apply PackEq_refl].
     (* pi *)
     - destruct (rank_pi _ _ _ n k0) as [HrA HrB].
-      pose (PF' := fun D r (w : wren D r G) => projT1 (X D r w ltac:(lia))).
-      assert (HF : forall D r w, PackEq (PF D r w) (PF' D r w)) by (intros D' r' w'; exact (snd (projT2 (X D' r' w' _)))).
-      pose (cast := fun D r (w : wren D r G) a (h : pTm (PF' D r w) a) => proj2 (proj1 (proj2 (HF D r w)) a) h).
-      pose (PG' := fun D r (w : wren D r G) a (h : pTm (PF' D r w) a) => projT1 (X0 D r w a (cast D r w a h) ltac:(lia))).
-      assert (HG0 : forall D r w a h', PackEq (PG D r w a (cast D r w a h')) (PG' D r w a h'))
-        by (intros D' r' w' a' h'; exact (snd (projT2 (X0 D' r' w' a' _ _)))).
+      pose (PF' := fun D r (w : wren D r G) => canon l' rec' D (ren r F) kA).
+      assert (HF : forall D r w, PackEq (PF D r w) (PF' D r w)).
+      { intros D' r' w'. destruct (H D' r' w' ltac:(lia)) as [Q [Y E]].
+        eapply PackEq_trans; [exact E | apply canon_eq; exact Y]. }
+      pose (PG' := fun D r (w : wren D r G) a (h : pTm (PF' D r w) a) =>
+                     canon l' rec' D (inst1 (ren (upr r) Gc) a) kB).
       assert (HG : forall D r w a h h', PackEq (PG D r w a h) (PG' D r w a h')).
-      { intros. eapply PackEq_trans; [|apply HG0]. eapply LR_irrel; apply l1. }
+      { intros D' r' w' a' h1 h1'. destruct (H0 D' r' w' a' h1 ltac:(lia)) as [Q [Y E]].
+        eapply PackEq_trans; [exact E | apply canon_eq; exact Y]. }
       exists (mkPack (fun B => binderEq G A k PF' PG' B (tpi kA kB))
                 (funTm G A k PF' PG' (tapp kB) Gc kB False) (funTmEq G A k PF' PG' (tapp kB) Gc kB False)).
       split.
       + apply (LRpi _ _ _ _ _ kA kB F Gc PF' PG'); try assumption.
-        * intros D' r' w'. exact (fst (projT2 (X D' r' w' _))).
-        * intros D' r' w' a' h'. exact (fst (projT2 (X0 D' r' w' a' _ _))).
-        * intros D' r' w' a' b' ha hb Hab. apply (HG0 D' r' w' a' ha). apply p; [apply (HF D' r' w'); exact hb|].
+        * intros D' r' w'. destruct (H D' r' w' ltac:(lia)) as [Q [Y _]]. exact (LR_canon _ _ _ _ _ _ Y).
+        * intros D' r' w' a' h'. assert (h1 : pTm (PF D' r' w') a') by (apply (HF D' r' w'); exact h').
+          destruct (H0 D' r' w' a' h1 ltac:(lia)) as [Q [Y _]]. exact (LR_canon _ _ _ _ _ _ Y).
+        * intros D' r' w' a' b' ha hb Hab. assert (h1 : pTm (PF D' r' w') a') by (apply (HF D' r' w'); exact ha).
+          apply (HG D' r' w' a' h1 ha). apply p; [apply (HF D' r' w'); exact hb|].
           apply (HF D' r' w'). exact Hab.
       + apply binder_PackEq; [exact HF | exact HG | | | |]; intros.
         * eapply funTm_resp; [exact HF | exact HG | assumption].
@@ -94,19 +97,19 @@ Section Transfer.
                    (fun D r w a h h' => PackEq_sym _ _ (HG D r w a h' h))); assumption.
     (* fall *)
     - destruct (rank_pi _ _ _ n k0) as [_ HrB].
-      pose (PG' := fun D r (w : wren D r G) a (h : pTm (ghostDom G F D r w) a) => projT1 (X D r w a h ltac:(lia))).
-      assert (HG0 : forall D r w a h, PackEq (PG D r w a h) (PG' D r w a h))
-        by (intros D' r' w' a' h'; exact (snd (projT2 (X D' r' w' a' _ _)))).
+      pose (PG' := fun D r (w : wren D r G) a (h : pTm (ghostDom G F D r w) a) =>
+                     canon l' rec' D (inst1 (ren (upr r) Gc) a) kB).
       assert (HG : forall D r w a h h', PackEq (PG D r w a h) (PG' D r w a h')).
-      { intros. eapply PackEq_trans; [|apply HG0]. eapply LR_irrel; apply l0. }
+      { intros D' r' w' a' h1 h1'. destruct (H D' r' w' a' h1 ltac:(lia)) as [Q [Y E]].
+        eapply PackEq_trans; [exact E | apply canon_eq; exact Y]. }
       assert (HF : forall D r w, PackEq (ghostDom G F D r w) (ghostDom G F D r w)) by (intros; apply PackEq_refl).
       exists (mkPack (fun B => binderEq G A k (ghostDom G F) PG' B (tfall kB))
                 (funTm G A k (ghostDom G F) PG' (tinst kB) Gc kB True)
                 (funTmEq G A k (ghostDom G F) PG' (tinst kB) Gc kB True)).
       split.
       + apply (LRfall _ _ _ _ _ i kB F Gc PG'); try assumption.
-        * intros D' r' w' a' h'. exact (fst (projT2 (X D' r' w' a' _ _))).
-        * intros D' r' w' a' b' ha hb. apply (HG0 D' r' w' a' ha). apply p; exact hb.
+        * intros D' r' w' a' h'. destruct (H D' r' w' a' h' ltac:(lia)) as [Q [Y _]]. exact (LR_canon _ _ _ _ _ _ Y).
+        * intros D' r' w' a' b' ha hb. apply (HG D' r' w' a' ha ha). apply p; exact hb.
       + apply binder_PackEq; [exact HF | exact HG | | | |]; intros.
         * eapply funTm_resp; [exact HF | exact HG | assumption].
         * eapply (funTm_resp _ _ _ _ _ _ _ (fun D r w => PackEq_sym _ _ (HF D r w))
@@ -116,21 +119,24 @@ Section Transfer.
                    (fun D r w a h h' => PackEq_sym _ _ (HG D r w a h' h))); assumption.
     (* sig *)
     - destruct (rank_sig _ _ _ n k0) as [HrA HrB].
-      pose (PF' := fun D r (w : wren D r G) => projT1 (X D r w ltac:(lia))).
-      assert (HF : forall D r w, PackEq (PF D r w) (PF' D r w)) by (intros D' r' w'; exact (snd (projT2 (X D' r' w' _)))).
-      pose (cast := fun D r (w : wren D r G) a (h : pTm (PF' D r w) a) => proj2 (proj1 (proj2 (HF D r w)) a) h).
-      pose (PG' := fun D r (w : wren D r G) a (h : pTm (PF' D r w) a) => projT1 (X0 D r w a (cast D r w a h) ltac:(lia))).
-      assert (HG0 : forall D r w a h', PackEq (PG D r w a (cast D r w a h')) (PG' D r w a h'))
-        by (intros D' r' w' a' h'; exact (snd (projT2 (X0 D' r' w' a' _ _)))).
+      pose (PF' := fun D r (w : wren D r G) => canon l' rec' D (ren r F) kA).
+      assert (HF : forall D r w, PackEq (PF D r w) (PF' D r w)).
+      { intros D' r' w'. destruct (H D' r' w' ltac:(lia)) as [Q [Y E]].
+        eapply PackEq_trans; [exact E | apply canon_eq; exact Y]. }
+      pose (PG' := fun D r (w : wren D r G) a (h : pTm (PF' D r w) a) =>
+                     canon l' rec' D (inst1 (ren (upr r) Gc) a) kB).
       assert (HG : forall D r w a h h', PackEq (PG D r w a h) (PG' D r w a h')).
-      { intros. eapply PackEq_trans; [|apply HG0]. eapply LR_irrel; apply l1. }
+      { intros D' r' w' a' h1 h1'. destruct (H0 D' r' w' a' h1 ltac:(lia)) as [Q [Y E]].
+        eapply PackEq_trans; [exact E | apply canon_eq; exact Y]. }
       exists (mkPack (fun B => binderEq G A k PF' PG' B (tsig kA kB))
                 (sigTm G A k PF' PG' Gc kB kA F) (sigTmEq G A k PF' PG' Gc kB kA F)).
       split.
       + apply (LRsig _ _ _ _ _ kA kB F Gc PF' PG'); try assumption.
-        * intros D' r' w'. exact (fst (projT2 (X D' r' w' _))).
-        * intros D' r' w' a' h'. exact (fst (projT2 (X0 D' r' w' a' _ _))).
-        * intros D' r' w' a' b' ha hb Hab. apply (HG0 D' r' w' a' ha). apply p; [apply (HF D' r' w'); exact hb|].
+        * intros D' r' w'. destruct (H D' r' w' ltac:(lia)) as [Q [Y _]]. exact (LR_canon _ _ _ _ _ _ Y).
+        * intros D' r' w' a' h'. assert (h1 : pTm (PF D' r' w') a') by (apply (HF D' r' w'); exact h').
+          destruct (H0 D' r' w' a' h1 ltac:(lia)) as [Q [Y _]]. exact (LR_canon _ _ _ _ _ _ Y).
+        * intros D' r' w' a' b' ha hb Hab. assert (h1 : pTm (PF D' r' w') a') by (apply (HF D' r' w'); exact ha).
+          apply (HG D' r' w' a' h1 ha). apply p; [apply (HF D' r' w'); exact hb|].
           apply (HF D' r' w'). exact Hab.
       + apply binder_PackEq; [exact HF | exact HG | | | |]; intros.
         * eapply sigTm_resp; [exact HF | exact HG | assumption].
@@ -141,41 +147,41 @@ Section Transfer.
                    (fun D r w a h h' => PackEq_sym _ _ (HG D r w a h' h))); assumption.
     (* sum *)
     - pose proof (rank_kle _ _ k1) as Hk0.
-      destruct (IHX1 ltac:(lia)) as [Q1 [Y1 E1]]. destruct (IHX2 ltac:(lia)) as [Q2 [Y2 E2]].
+      destruct (IHLR1 ltac:(lia)) as [Q1 [Y1 E1]]. destruct (IHLR2 ltac:(lia)) as [Q2 [Y2 E2]].
       exists (sumPack G A k Q1 k0 Q2 A1 A2). split; [apply LRsum; assumption|].
       destruct E1 as (E1a & E1b & E1c). destruct E2 as (E2a & E2b & E2c).
       split; [|split]; cbn; intros; [setoid_rewrite E1a; setoid_rewrite E2a
         | setoid_rewrite E1b; setoid_rewrite E2b | setoid_rewrite E1c; setoid_rewrite E2c]; reflexivity.
     (* id *)
     - pose proof (rank_id _ _ k0) as HkA.
-      destruct (IHX ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
+      destruct (IHLR ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
       exists (idPack G A k Q kA A0 a b). split; [apply LRid; try assumption; apply Eb; assumption|].
       split; [|split]; cbn; intros; [setoid_rewrite Ea; setoid_rewrite Ec
         | setoid_rewrite Eb; setoid_rewrite Ec | setoid_rewrite Ec]; reflexivity.
     (* open *)
     - pose proof (rank_kle _ _ k1) as Hk0.
-      destruct (IHX ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
+      destruct (IHLR ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
       exists (openPack G A k Q k0 P A0). split; [apply LRopen; assumption|].
       split; [|split]; cbn; intros; [setoid_rewrite Ea | setoid_rewrite Eb | setoid_rewrite Ec]; reflexivity.
     (* closed *)
     - pose proof (rank_pred _ _ _ n k1) as Hk0.
-      destruct (IHX ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
+      destruct (IHLR ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
       exists (closedPack G A k Q k0 P A0). split; [apply LRclosed; assumption|].
       split; [|split]; cbn; intros; [setoid_rewrite Ea | reflexivity | reflexivity]; reflexivity.
     (* ext *)
     - pose proof (rank_pred _ _ _ n k1) as Hk0.
-      destruct (IHX ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
+      destruct (IHLR ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
       exists (extPack G A k Q k0 P A0 b). split; [apply LRext; try assumption; apply Eb; assumption|].
       split; [|split]; cbn; intros; [setoid_rewrite Ea; setoid_rewrite Ec | reflexivity | reflexivity]; reflexivity.
+    (* conv *)
+    - destruct (IHLR Hr) as [Q' [Y E']]. exists Q'. split; [exact Y | eapply PackEq_trans; [apply PackEq_sym; exact E | exact E']].
   Qed.
 End Transfer.
 
 Theorem LRl_level N : forall l l' G A k P, rank k <= N -> N <= l -> N <= l' -> LRl l G A k P ->
-  {P' : Pack & (LRl l' G A k P' * PackEq P P')%type}.
+  exists P', LRl l' G A k P' /\ PackEq P P'.
 Proof.
   induction N; intros l l' G A k P Hk Hl Hl' X.
-  - assert (H0 : forall (rec rec' : ctx -> tm -> kind -> Pack -> Type) G X k P, rank k < 0 -> rec G X k P ->
-              {P' : Pack & (rec' G X k P' * PackEq P P')%type}) by (intros; lia).
     destruct l, l'; cbn in *; eapply (LR_transfer _ _ 0); try exact X; try exact Hk; try lia;
       intros; lia.
   - destruct l as [|l]; [lia|]. destruct l' as [|l']; [lia|]. cbn in X |- *.
@@ -187,9 +193,9 @@ Qed.
 
 (** The canonical level of a kind. *)
 Corollary LRl_canon l G A k P : rank k <= l -> LRl l G A k P ->
-  {P' : Pack & (LRl (rank k) G A k P' * PackEq P P')%type}.
+  exists P', LRl (rank k) G A k P' /\ PackEq P P'.
 Proof. intros H X. apply (LRl_level (rank k) l); [lia | exact H | lia | exact X]. Qed.
 
 Corollary LRl_up l l' G A k P : rank k <= l -> rank k <= l' -> LRl l G A k P ->
-  {P' : Pack & (LRl l' G A k P' * PackEq P P')%type}.
+  exists P', LRl l' G A k P' /\ PackEq P P'.
 Proof. intros H H' X. apply (LRl_level (rank k) l); [lia | exact H | exact H' | exact X]. Qed.
