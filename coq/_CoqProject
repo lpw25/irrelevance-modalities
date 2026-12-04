@@ -75,3 +75,4 @@ theories/NFund8.v
 theories/NFund9.v
 theories/NFundSig.v
 theories/NFundSum.v
+theories/NFund10.v
