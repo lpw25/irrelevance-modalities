@@ -384,14 +384,14 @@ Section Wk.
           -- intros D' r' w'. rewrite ren_comp_eq_g. subst PF'; cbn. apply H2.
         * splits_g; [wk_ty_g wr|]. intros Hk.
           match goal with H : rel _ -> _ |- _ => destruct (H Hk) as [Hw Hu] end.
-          split; [eapply wnf_ren_g; eassumption|]. intros Ek D' r' w' b' Hb' Ht. subst PF'; cbn.
-          rewrite !ren_comp_eq_g in Hb', Ht |- *. try rewrite (ren_comp_eq_g r' r0 A0) in Ht. exact (Hu Ek _ _ _ _ Hb' Ht).
+          split; [eapply wnf_ren_g; eassumption|]. intros Eh Ek D' r' w' b' Hb' Ht. subst PF'; cbn.
+          rewrite !ren_comp_eq_g in Hb', Ht |- *. try rewrite (ren_comp_eq_g r' r0 A0) in Ht. exact (Hu Eh Ek _ _ _ _ Hb' Ht).
         * splits_g; try wk_ty_g wr. intros Hk.
           match goal with H : rel _ -> _ |- _ => destruct (H Hk) as (Hw & Hw' & Hu) end.
           splits_g; [eapply wnf_ren_g; eassumption | eapply wnf_ren_g; eassumption |].
-          intros Ek D' r' w' b' Hb' Ht. subst PF'; cbn.
+          intros Eh Ek D' r' w' b' Hb' Ht. subst PF'; cbn.
           rewrite !ren_comp_eq_g in Hb', Ht |- *. try rewrite (ren_comp_eq_g r' r0 A0) in Ht.
-          rewrite (ren_comp_eq_g r' r0 u). exact (Hu Ek _ _ _ _ Hb' Ht).
+          rewrite (ren_comp_eq_g r' r0 u). exact (Hu Eh Ek _ _ _ _ Hb' Ht).
     (* conv *)
     - match goal with IH : forall D r, wren D r _ -> exists P', _ |- _ => destruct (IH D0 r0 wr) as [P' [X' (W1 & W2 & W3)]] end.
       exists P'. split; [exact X'|]. destruct E as (E1 & E2 & E3).

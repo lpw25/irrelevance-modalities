@@ -165,7 +165,9 @@ Section Gen.
 
   (** [{A₀ | P ↪ b}]: η through [outS], at its own (ghost) sort. The
       boundary of [outS] is any term equal to [b], at any world, so that the
-      clause is invariant under conversion of the boundary. *)
+      clause is invariant under conversion of the boundary. Where [P]
+      holds at the phase, [outS] reduces to its boundary whatever its
+      argument, so the clause is asked only where [P] does not hold. *)
   Section ExtPack.
     Variables (G : ctx) (A : tm) (k : kind) (PF : forall D r, wren D r G -> Pack) (kA : kind) (P : pred) (A0 b : tm).
 
@@ -174,11 +176,11 @@ Section Gen.
         (fun B => tyeq G A B k /\ exists A0' b', redTy G B (text P kA A0' b') k /\
            (forall D r w, pEq (PF D r w) (ren r A0')) /\ tmeq G b b' A0 kA)
         (fun t => typ G t A k /\ (notP k -> wnfg G t A k /\
-           (k = kpred P (lvl kA) -> forall D r (w : wren D r G) b',
+           (holds ph P = false -> k = kpred P (lvl kA) -> forall D r (w : wren D r G) b',
               typ D b' (ren r A0) kA -> tmeq D (ren r b) b' (ren r A0) kA -> pTm (PF D r w) (toutS P b' (ren r t)))))
         (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ (notP k ->
            wnfg G t A k /\ wnfg G u A k /\
-           (k = kpred P (lvl kA) -> forall D r (w : wren D r G) b',
+           (holds ph P = false -> k = kpred P (lvl kA) -> forall D r (w : wren D r G) b',
               typ D b' (ren r A0) kA -> tmeq D (ren r b) b' (ren r A0) kA ->
               pTmEq (PF D r w) (toutS P b' (ren r t)) (toutS P b' (ren r u))))).
   End ExtPack.

@@ -129,8 +129,8 @@ Section Refl.
         match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
       + right. split; assumption.
     (* ext *)
-    - splits_g; try assumption. intros Ek D0 r0 w0 b' Hb' Ht.
-      match goal with IH : forall D r w t, pTm _ t -> pTmEq _ t t, Hu : _ = _ -> forall D r w b', _ -> _ -> pTm _ _ |- _ =>
+    - splits_g; try assumption. intros Eh Ek D0 r0 w0 b' Hb' Ht.
+      match goal with IH : forall D r w t, pTm _ t -> pTmEq _ t t, Hu : _ = _ -> _ = _ -> forall D r w b', _ -> _ -> pTm _ _ |- _ =>
         apply IH; apply Hu; assumption end.
   Qed.
 
