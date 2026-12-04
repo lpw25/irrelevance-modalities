@@ -35,11 +35,12 @@ Lemma Fall_LR_pack D i kB F Gc F' Gc' : wf D -> haspred D Pe -> notP (kpi (kG i)
     exists Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc) b)) ->
   (forall E r (w : wren E r D) a, typ E a (ren r F) (kG i) ->
     exists Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc') a)) ->
+  (forall E r (w : wren E r D), exists P, LRl (rank (kG i)) E (ren r F) (kG i) P) ->
   LRl (rank (kpi (kG i) kB)) D (tfall i kB F Gc) (kpi (kG i) kB) (fallPack D i kB F Gc) /\
   pEq (fallPack D i kB F Gc) (tfall i kB F' Gc').
 Proof.
-  intros Hw Hp Hk HiF HiG Hi Hi' Heq HF HG HG'.
-  destruct (rank_pi (kG i) kB (kpi (kG i) kB) Hk (kle_refl _)) as [_ HrB].
+  intros Hw Hp Hk HiF HiG Hi Hi' Heq HF HG HG' HFd.
+  destruct (rank_pi (kG i) kB (kpi (kG i) kB) Hk (kle_refl _)) as [HrA HrB].
   set (l := rank (kpi (kG i) kB)) in *.
   pose (PG := fallPG D F Gc i kB l).
   assert (XG : forall E r a Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q ->
@@ -48,12 +49,14 @@ Proof.
   { intros E r a Q Y. exact (to_canonl l _ _ _ _ _ HrB Y). }
   unfold fallPack. fold l. fold PG.
   split.
-  - apply (LRl_fall l D (tfall i kB F Gc) (kpi (kG i) kB) i kB F Gc PG); try assumption.
+  - apply (LRl_fall l D (tfall i kB F Gc) (kpi (kG i) kB) i kB F Gc PG
+             (fun E r (w : wren E r D) => canonl l E (ren r F) (kG i))); try assumption.
     + apply redTy_refl; assumption.
     + apply kle_refl.
     + intros E r w a h. cbn in h. destruct (HG E r w a a h h) as [Q (Y & _)]. exact (proj1 (XG E r a Q Y)).
     + intros E r w a b ha hb. cbn in ha, hb. destruct (HG E r w a b ha hb) as [Q (Y & EQ)].
       exact (PE_eq1 _ _ _ (proj2 (XG E r a Q Y)) EQ).
+    + intros E r w. destruct (HFd E r w) as [P X]. exact (proj1 (to_canonl l _ _ _ _ _ HrA X)).
   - cbn. unfold binderEq. split; [exact Heq|]. exists F', Gc'. splits.
     + apply redTy_refl; exact Hi'.
     + intros E r w. cbn. exact (HF E r w).
@@ -80,7 +83,7 @@ Proof.
   pose proof (decode _ _ _ (ty_fallform _ _ _ _ _ (isty_code_e _ _ _ Hp HiA) (isty_code_e _ _ _ Hp1 HiB))) as Hi.
   assert (HFs : forall E r (w : wren E r D), exists P, LRl (rank (kG i)) E (ren r (subst s A)) (kG i) P).
   { intros E r w. destruct (VTy_ren _ _ _ _ _ _ E r VA Hw Hp V w) as [P (X & _)]. exists P; exact X. }
-  refine (proj1 (Fall_LR_pack D i k _ _ _ _ Hw Hp Hk HiA HiB Hi Hi (tyeq_refl _ _ _ Hi) _ _ _)).
+  refine (proj1 (Fall_LR_pack D i k _ _ _ _ Hw Hp Hk HiA HiB Hi Hi (tyeq_refl _ _ _ Hi) _ _ _ _)).
   - intros E r w. apply tyeq_refl. eapply ren_isty; [exact HiA | exact w].
   - intros E r w a b Ha Hb.
     destruct (V_gfam _ _ _ _ _ _ _ _ _ _ VA (f_tyeq_refl _ _ _ VB) Hw Hp V (HAF_refl _ _ _ _ _ _ VA Hw Hp V) HFs
@@ -88,6 +91,7 @@ Proof.
   - intros E r w a Ha.
     destruct (V_gfam _ _ _ _ _ _ _ _ _ _ VA (f_tyeq_refl _ _ _ VB) Hw Hp V (HAF_refl _ _ _ _ _ _ VA Hw Hp V) HFs
                 E r w a a Ha Ha) as [Q [_ (Y & _ & EQ)]]. exists Q. split; assumption.
+  - exact HFs.
 Qed.
 
 Lemma fall_comps G A i B k D s : notP (kpi (kG i) k) -> VTy G A (kG i) -> VTy (evar A (kG i) :: G) B k ->

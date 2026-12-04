@@ -12,16 +12,17 @@ Ltac destr := repeat match goal with
 Ltac splits := repeat match goal with |- _ /\ _ => split end.
 Ltac vstart := intros ?D ?s ?s' ?Hw ?Hp ?V.
 
-Lemma LRl_fall l G A k i kB F Gc PG : wf G -> haspred G Pe -> notP k -> redTy G A (tfall i kB F Gc) k ->
+Lemma LRl_fall l G A k i kB F Gc PG PF : wf G -> haspred G Pe -> notP k -> redTy G A (tfall i kB F Gc) k ->
   kle (kpi (kG i) kB) k -> isty G F (kG i) -> isty (evar F (kG i) :: G) Gc kB ->
   (forall D r (w : wren D r G) a (h : pTm (ghostDom G F i D r w) a),
      LRl l D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
   (forall D r (w : wren D r G) a b (ha : pTm (ghostDom G F i D r w) a), pTm (ghostDom G F i D r w) b ->
      pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) ->
+  (forall D r (w : wren D r G), LRl l D (ren r F) (kG i) (PF D r w)) ->
   LRl l G A k (mkPack (fun B => binderEq G A k (ghostDom G F i) PG B (tfall i kB))
               (funTm G A k (ghostDom G F i) PG (tinst kB) Gc kB True)
               (funTmEq G A k (ghostDom G F i) PG (tinst kB) Gc kB True)).
-Proof. intros. destruct l; cbn in *; apply (LRfall _ _ G A k i kB F Gc PG); assumption. Qed.
+Proof. intros. destruct l; cbn in *; apply (LRfall _ _ G A k i kB F Gc PG PF); assumption. Qed.
 
 Lemma ghost_pTmEq l E X i P a b : LRl l E X (kG i) P -> typ E a X (kG i) -> typ E b X (kG i) -> pTmEq P a b.
 Proof.
@@ -38,10 +39,11 @@ Lemma Fall_LR D i kB F Gc F' Gc' : wf D -> haspred D Pe -> notP (kpi (kG i) kB) 
     exists Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc) b)) ->
   (forall E r (w : wren E r D) a, typ E a (ren r F) (kG i) ->
     exists Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc') a)) ->
+  (forall E r (w : wren E r D), exists P, LRl (rank (kG i)) E (ren r F) (kG i) P) ->
   exists P, LRl (rank (kpi (kG i) kB)) D (tfall i kB F Gc) (kpi (kG i) kB) P /\ pEq P (tfall i kB F' Gc').
 Proof.
-  intros Hw Hp Hk HiF HiG Hi Hi' Heq HF HG HG'.
-  destruct (rank_pi (kG i) kB (kpi (kG i) kB) Hk (kle_refl _)) as [_ HrB].
+  intros Hw Hp Hk HiF HiG Hi Hi' Heq HF HG HG' HFd.
+  destruct (rank_pi (kG i) kB (kpi (kG i) kB) Hk (kle_refl _)) as [HrA HrB].
   set (l := rank (kpi (kG i) kB)) in *.
   pose (PG := fun E r (w : wren E r D) a (h : pTm (ghostDom D F i E r w) a) =>
                 canonl l E (inst1 (ren (upr r) Gc) a) kB).
@@ -53,12 +55,14 @@ Proof.
               (funTm D (tfall i kB F Gc) (kpi (kG i) kB) (ghostDom D F i) PG (tinst kB) Gc kB True)
               (funTmEq D (tfall i kB F Gc) (kpi (kG i) kB) (ghostDom D F i) PG (tinst kB) Gc kB True)).
   split.
-  - apply (LRl_fall l D (tfall i kB F Gc) (kpi (kG i) kB) i kB F Gc PG); try assumption.
+  - apply (LRl_fall l D (tfall i kB F Gc) (kpi (kG i) kB) i kB F Gc PG
+             (fun E r (w : wren E r D) => canonl l E (ren r F) (kG i))); try assumption.
     + apply redTy_refl; assumption.
     + apply kle_refl.
     + intros E r w a h. cbn in h. destruct (HG E r w a a h h) as [Q (Y & _)]. exact (proj1 (XG E r a Q Y)).
     + intros E r w a b ha hb. cbn in ha, hb. destruct (HG E r w a b ha hb) as [Q (Y & EQ)].
       exact (PE_eq1 _ _ _ (proj2 (XG E r a Q Y)) EQ).
+    + intros E r w. destruct (HFd E r w) as [P X]. exact (proj1 (to_canonl l _ _ _ _ _ HrA X)).
   - cbn. unfold binderEq. split; [exact Heq|]. exists F', Gc'. splits.
     + apply redTy_refl; exact Hi'.
     + intros E r w. cbn. exact (HF E r w).
@@ -75,10 +79,11 @@ Lemma Fall_LR' D i kB F Gc F' Gc' : wf D -> haspred D Pe ->
     exists Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc) b)) ->
   (forall E r (w : wren E r D) a, typ E a (ren r F) (kG i) ->
     exists Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc') a)) ->
+  (forall E r (w : wren E r D), exists P, LRl (rank (kG i)) E (ren r F) (kG i) P) ->
   exists P, LRl (rank (kpi (kG i) kB)) D (tfall i kB F Gc) (kpi (kG i) kB) P /\ pEq P (tfall i kB F' Gc').
 Proof.
-  intros Hw Hp HiF HiG Hi Hi' Heq HF HG HG'. destruct (notP_dec (kpi (kG i) kB)) as [Hk|Hk].
-  - exact (Fall_LR D i kB F Gc F' Gc' Hw Hp Hk HiF HiG Hi Hi' Heq HF HG HG').
+  intros Hw Hp HiF HiG Hi Hi' Heq HF HG HG' HFd. destruct (notP_dec (kpi (kG i) kB)) as [Hk|Hk].
+  - exact (Fall_LR D i kB F Gc F' Gc' Hw Hp Hk HiF HiG Hi Hi' Heq HF HG HG' HFd).
   - rewrite Hk in *. apply prop_LR; assumption.
 Qed.
 
@@ -123,6 +128,7 @@ Proof.
   - intros E r w a Ha.
     destruct (V_gfam _ _ _ _ _ _ _ _ _ _ VA1 VBe Hw Hp V (HAF_refl _ _ _ _ _ _ VA1 Hw Hp V) HFs E r w a a Ha Ha)
       as [Q [Q' (Y & _ & EQ)]]. exists Q. split; assumption.
+  - exact HFs.
   - destruct (Fall_LR' D i k (subst s' A') (subst (ups s') B') (subst s' A') (subst (ups s') B') Hw Hp
                 (decode _ _ _ HA2) (decode _ _ _ HB2) (decode _ _ _ TY) (decode _ _ _ TY)
                 (tyeq_refl _ _ _ (decode _ _ _ TY))) as [P1 (X1 & _)].
@@ -135,6 +141,7 @@ Proof.
       destruct (V_gfam _ _ _ _ _ _ _ _ _ _ VA1 VB2 Hw Hp Vr
                   (fun E r w P1 X1 => VTyEq_ren _ _ _ _ _ _ _ E r VAe Hw Hp Vr w P1 X1) HFs' E r w a a Ha Ha)
         as [Q [Q' (Y & _ & EQ)]]. exists Q. split; assumption.
+    + exact HFs'.
     + exact (univ_intro D (kpi (kG i) k) _ _ P0 P1 Hw Hp X0 X1 E0 TX TY TXY).
 Qed.
 

@@ -242,8 +242,8 @@ Section Wk.
                     (funTm D0 (ren r0 A) k (ghostDom D0 (ren r0 F) i) PG' (tinst kB) (ren (upr r0) Gc) kB True)
                     (funTmEq D0 (ren r0 A) k (ghostDom D0 (ren r0 F) i) PG' (tinst kB) (ren (upr r0) Gc) kB True)).
       split.
-      + apply (LRfall _ _ _ _ _ i kB (ren r0 F) (ren (upr r0) Gc) PG');
-          try (binder_wk_fields wr l0 l0 p).
+      + apply (LRfall _ _ _ _ _ i kB (ren r0 F) (ren (upr r0) Gc) PG' (fun D' r' w' => PF D' _ (wcomp w' wr)));
+          try (binder_wk_fields wr l2 l0 p).
         * intros D' r' w' a hh. rewrite ren_up_comp_eq. exact (l0 D' _ (wcomp w' wr) a _).
         * intros D' r' w' a b ha hb. cbn. rewrite ren_up_comp_eq. apply p. apply (Ha D' r' w'). exact hb.
       + split; [|split]; intros; cbn in *.

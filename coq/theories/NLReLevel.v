@@ -96,7 +96,7 @@ Section Transfer.
         * eapply (funTmEq_resp _ _ _ _ _ _ _ (fun D r w => PackEq_sym _ _ (HF D r w))
                    (fun D r w a h h' => PackEq_sym _ _ (HG D r w a h' h))); assumption.
     (* fall *)
-    - destruct (rank_pi _ _ _ n k0) as [_ HrB].
+    - destruct (rank_pi _ _ _ n k0) as [HrA HrB].
       pose (PG' := fun D r (w : wren D r G) a (h : pTm (ghostDom G F i D r w) a) =>
                      canon l' rec' D (inst1 (ren (upr r) Gc) a) kB).
       assert (HG : forall D r w a h h', PackEq (PG D r w a h) (PG' D r w a h')).
@@ -107,9 +107,10 @@ Section Transfer.
                 (funTm G A k (ghostDom G F i) PG' (tinst kB) Gc kB True)
                 (funTmEq G A k (ghostDom G F i) PG' (tinst kB) Gc kB True)).
       split.
-      + apply (LRfall _ _ _ _ _ i kB F Gc PG'); try assumption.
+      + apply (LRfall _ _ _ _ _ i kB F Gc PG' (fun D r (w : wren D r G) => canon l' rec' D (ren r F) (kG i))); try assumption.
         * intros D' r' w' a' h'. destruct (H D' r' w' a' h' ltac:(lia)) as [Q [Y _]]. exact (LR_canon _ _ _ _ _ _ Y).
         * intros D' r' w' a' b' ha hb. apply (HG D' r' w' a' ha ha). apply p; exact hb.
+        * intros D' r' w'. destruct (H0 D' r' w' ltac:(lia)) as [Q [Y _]]. exact (LR_canon _ _ _ _ _ _ Y).
       + apply binder_PackEq; [exact HF | exact HG | | | |]; intros.
         * eapply funTm_resp; [exact HF | exact HG | assumption].
         * eapply (funTm_resp _ _ _ _ _ _ _ (fun D r w => PackEq_sym _ _ (HF D r w))
