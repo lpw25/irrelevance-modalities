@@ -142,3 +142,125 @@ Lemma f_fallform G A B i k :
   VTm G A (tsort (kG i)) (usort (kG i)) -> VTm (evar A (kG i) :: G) B (tsort k) (usort k) ->
   VTm G (tfall i k A B) (tsort (kpi (kG i) k)) (usort (kpi (kG i) k)).
 Proof. apply f_cong_fall. Qed.
+
+(** ** [Σ] types *)
+
+Lemma LRl_sig l G A k kA kB F Gc PF PG : wf G -> haspred G Pe -> notP k -> redTy G A (tsig kA kB F Gc) k ->
+  kle (ksig kA kB) k -> isty G F kA -> isty (evar F kA :: G) Gc kB ->
+  (forall D r (w : wren D r G), LRl l D (ren r F) kA (PF D r w)) ->
+  (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRl l D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+  (forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+     pTmEq (PF D r w) a b -> pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) ->
+  LRl l G A k (mkPack (fun B => binderEq G A k PF PG B (tsig kA kB))
+              (sigTm G A k PF PG Gc kB kA F)
+              (sigTmEq G A k PF PG Gc kB kA F)).
+Proof. intros. destruct l; cbn in *; apply (LRsig _ _ G A k kA kB F Gc PF PG); assumption. Qed.
+
+Lemma Sig_LR D kA kB F Gc F' Gc' : wf D -> haspred D Pe -> notP (ksig kA kB) ->
+  isty D F kA -> isty (evar F kA :: D) Gc kB ->
+  isty D (tsig kA kB F Gc) (ksig kA kB) -> isty D (tsig kA kB F' Gc') (ksig kA kB) ->
+  tyeq D (tsig kA kB F Gc) (tsig kA kB F' Gc') (ksig kA kB) ->
+  (forall E r (w : wren E r D), exists P, LRl (rank kA) E (ren r F) kA P /\ pEq P (ren r F')) ->
+  (forall E r (w : wren E r D) a b P, LRl (rank kA) E (ren r F) kA P -> pTmEq P a b ->
+    exists Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc) b)) ->
+  (forall E r (w : wren E r D) a P, LRl (rank kA) E (ren r F) kA P -> pTm P a ->
+    exists Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc') a)) ->
+  exists P, LRl (rank (ksig kA kB)) D (tsig kA kB F Gc) (ksig kA kB) P /\ pEq P (tsig kA kB F' Gc').
+Proof.
+  intros Hw Hp Hk HiF HiG Hi Hi' Heq HF HG HG'.
+  destruct (rank_sig kA kB (ksig kA kB) Hk (kle_refl _)) as [HrA HrB].
+  set (l := rank (ksig kA kB)) in *.
+  pose (PF := fun E r (w : wren E r D) => canonl l E (ren r F) kA).
+  pose (PG := fun E r (w : wren E r D) a (h : pTm (PF E r w) a) => canonl l E (inst1 (ren (upr r) Gc) a) kB).
+  assert (XF : forall E r (w : wren E r D), LRl l E (ren r F) kA (PF E r w) /\
+     forall P, LRl (rank kA) E (ren r F) kA P -> PackEq P (PF E r w)).
+  { intros E r w. destruct (HF E r w) as [P0 (X0 & _)].
+    destruct (to_canonl l _ _ _ _ _ HrA X0) as [Y0 E0]. split; [exact Y0|].
+    intros P X. eapply PackEq_trans; [exact (LRl_irrel _ _ _ _ _ _ X X0) | exact E0]. }
+  assert (XG : forall E r a Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q ->
+     LRl l E (inst1 (ren (upr r) Gc) a) kB (canonl l E (inst1 (ren (upr r) Gc) a) kB) /\
+     PackEq Q (canonl l E (inst1 (ren (upr r) Gc) a) kB)).
+  { intros E r a Q Y. exact (to_canonl l _ _ _ _ _ HrB Y). }
+  exists (mkPack (fun B => binderEq D (tsig kA kB F Gc) (ksig kA kB) PF PG B (tsig kA kB))
+              (sigTm D (tsig kA kB F Gc) (ksig kA kB) PF PG Gc kB kA F)
+              (sigTmEq D (tsig kA kB F Gc) (ksig kA kB) PF PG Gc kB kA F)).
+  split.
+  - apply (LRl_sig l D (tsig kA kB F Gc) (ksig kA kB) kA kB F Gc PF PG); try assumption.
+    + apply redTy_refl; assumption.
+    + apply kle_refl.
+    + intros E r w. exact (proj1 (XF E r w)).
+    + intros E r w a h. destruct (HF E r w) as [P0 (X0 & _)].
+      pose proof (PE_tm2 _ _ _ (proj2 (XF E r w) P0 X0) h) as h0.
+      destruct (HG E r w a a P0 X0 (LRl_tmrefl _ _ _ _ _ _ X0 h0)) as [Q (Y & _)].
+      exact (proj1 (XG E r a Q Y)).
+    + intros E r w a b ha hb hab. destruct (HF E r w) as [P0 (X0 & _)].
+      pose proof (PE_tmeq2 _ _ _ _ (proj2 (XF E r w) P0 X0) hab) as hab0.
+      destruct (HG E r w a b P0 X0 hab0) as [Q (Y & EQ)].
+      exact (PE_eq1 _ _ _ (proj2 (XG E r a Q Y)) EQ).
+  - cbn. unfold binderEq. split; [exact Heq|]. exists F', Gc'. splits.
+    + apply redTy_refl; exact Hi'.
+    + intros E r w. destruct (HF E r w) as [P0 (X0 & E0)]. exact (PE_eq1 _ _ _ (proj2 (XF E r w) P0 X0) E0).
+    + intros E r w a h. destruct (HF E r w) as [P0 (X0 & _)].
+      pose proof (PE_tm2 _ _ _ (proj2 (XF E r w) P0 X0) h) as h0.
+      destruct (HG' E r w a P0 X0 h0) as [Q (Y & EQ)].
+      exact (PE_eq1 _ _ _ (proj2 (XG E r a Q Y)) EQ).
+Qed.
+
+Lemma Sig_LR' D kA kB F Gc F' Gc' : wf D -> haspred D Pe ->
+  isty D F kA -> isty (evar F kA :: D) Gc kB ->
+  isty D (tsig kA kB F Gc) (ksig kA kB) -> isty D (tsig kA kB F' Gc') (ksig kA kB) ->
+  tyeq D (tsig kA kB F Gc) (tsig kA kB F' Gc') (ksig kA kB) ->
+  (forall E r (w : wren E r D), exists P, LRl (rank kA) E (ren r F) kA P /\ pEq P (ren r F')) ->
+  (forall E r (w : wren E r D) a b P, LRl (rank kA) E (ren r F) kA P -> pTmEq P a b ->
+    exists Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc) b)) ->
+  (forall E r (w : wren E r D) a P, LRl (rank kA) E (ren r F) kA P -> pTm P a ->
+    exists Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc') a)) ->
+  exists P, LRl (rank (ksig kA kB)) D (tsig kA kB F Gc) (ksig kA kB) P /\ pEq P (tsig kA kB F' Gc').
+Proof.
+  intros Hw Hp HiF HiG Hi Hi' Heq HF HG HG'. destruct (notP_dec (ksig kA kB)) as [Hk|Hk].
+  - exact (Sig_LR D kA kB F Gc F' Gc' Hw Hp Hk HiF HiG Hi Hi' Heq HF HG HG').
+  - rewrite Hk in *. apply prop_LR; assumption.
+Qed.
+
+Lemma f_cong_sig G A A' B B' kA kB :
+  VTmEq G A A' (tsort kA) (usort kA) -> VTmEq (evar A kA :: G) B B' (tsort kB) (usort kB) ->
+  VTmEq G (tsig kA kB A B) (tsig kA kB A' B') (tsort (ksig kA kB)) (usort (ksig kA kB)).
+Proof.
+  intros VA VB. pose proof (mkBinderV _ _ _ _ _ _ _ VA VB) as BV. destruct BV as [VA1 VA2 VAe VBe VB1 VB2 _ _].
+  vstart. cbn [subst].
+  destruct (binder_typing _ _ _ _ _ _ _ _ _ _ (mkBinderV _ _ _ _ _ _ _ VA VB) Hw Hp V)
+    as (HA1 & HA2 & HA12 & HB1 & HB2 & HB12).
+  pose proof (ty_sigform _ _ _ _ _ HA1 HB1) as TX.
+  pose proof (ty_sigform _ _ _ _ _ HA2 HB2) as TY.
+  pose proof (cong_sig _ _ _ _ _ _ _ HA12 HB12) as TXY.
+  pose proof (VSubEq_refl_l _ _ _ _ V) as Vl. pose proof (VSubEq_refl_r _ _ _ _ V) as Vr.
+  destruct (Sig_LR' D kA kB (subst s A) (subst (ups s) B) (subst s' A') (subst (ups s') B') Hw Hp
+              (decode _ _ _ HA1) (decode _ _ _ HB1) (decode _ _ _ TX) (decode _ _ _ TY) (tyeq_decode _ _ _ _ TXY))
+    as [P0 (X0 & E0)].
+  - intros E r w. destruct (VTy_ren _ _ _ _ _ _ E r VA1 Hw Hp Vl w) as [P (X & _)].
+    exists P. split; [exact X | exact (VTyEq_ren _ _ _ _ _ _ _ E r VAe Hw Hp V w P X)].
+  - intros E r w a b P X H.
+    destruct (V_fam _ _ _ _ _ _ _ _ _ _ VA1 VB1 Hw Hp Vl (HAF_refl _ _ _ _ _ _ VA1 Hw Hp Vl) E r w a b P X H)
+      as [Q [Q' (Y & _ & EQ)]]. exists Q. split; assumption.
+  - intros E r w a P X h.
+    destruct (V_fam _ _ _ _ _ _ _ _ _ _ VA1 VBe Hw Hp V (HAF_refl _ _ _ _ _ _ VA1 Hw Hp V) E r w a a P X
+                (LRl_tmrefl _ _ _ _ _ _ X h)) as [Q [Q' (Y & _ & EQ)]]. exists Q. split; assumption.
+  - destruct (Sig_LR' D kA kB (subst s' A') (subst (ups s') B') (subst s' A') (subst (ups s') B') Hw Hp
+                (decode _ _ _ HA2) (decode _ _ _ HB2) (decode _ _ _ TY) (decode _ _ _ TY)
+                (tyeq_refl _ _ _ (decode _ _ _ TY))) as [P1 (X1 & _)].
+    + intros E r w. exact (VTy_ren _ _ _ _ _ _ E r VA2 Hw Hp Vr w).
+    + intros E r w a b P X H.
+      destruct (V_fam _ _ _ _ _ _ _ _ _ _ VA1 VB2 Hw Hp Vr
+                  (fun E r w P1 X1 => VTyEq_ren _ _ _ _ _ _ _ E r VAe Hw Hp Vr w P1 X1) E r w a b P X H)
+        as [Q [Q' (Y & _ & EQ)]]. exists Q. split; assumption.
+    + intros E r w a P X h.
+      destruct (V_fam _ _ _ _ _ _ _ _ _ _ VA1 VB2 Hw Hp Vr
+                  (fun E r w P1 X1 => VTyEq_ren _ _ _ _ _ _ _ E r VAe Hw Hp Vr w P1 X1) E r w a a P X
+                  (LRl_tmrefl _ _ _ _ _ _ X h)) as [Q [Q' (Y & _ & EQ)]]. exists Q. split; assumption.
+    + exact (univ_intro D (ksig kA kB) _ _ P0 P1 Hw Hp X0 X1 E0 TX TY TXY).
+Qed.
+
+Lemma f_sigform G A B kA kB :
+  VTm G A (tsort kA) (usort kA) -> VTm (evar A kA :: G) B (tsort kB) (usort kB) ->
+  VTm G (tsig kA kB A B) (tsort (ksig kA kB)) (usort (ksig kA kB)).
+Proof. apply f_cong_sig. Qed.
