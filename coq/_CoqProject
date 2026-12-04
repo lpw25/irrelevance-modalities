@@ -90,3 +90,5 @@ theories/NLRgLevel.v
 theories/NLRgCumul.v
 theories/NLRgPack.v
 theories/NLRgSum.v
+theories/N0Valid.v
+theories/N0Fund1.v
