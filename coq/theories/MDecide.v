@@ -270,33 +270,132 @@ with nfne (n : nat) (G : ctx) (m : tm) {struct n} : option (tm * tm * kind) :=
 
 (** ** Monotonicity in the fuel *)
 
+Lemma wh_mono_le n m t W : n <= m -> wh n t = Some W -> wh m t = Some W.
+Proof. intros Hle Hw. induction Hle as [|m Hle IH]; [exact Hw | apply wh_mono, IH]. Qed.
+
 Theorem nf_mono n :
-  (forall G t A k v, nf n G t A k = Some v -> nf (S n) G t A k = Some v) /\
-  (forall G w k' v, nfc n G w k' = Some v -> nfc (S n) G w k' = Some v) /\
-  (forall G m r, nfne n G m = Some r -> nfne (S n) G m = Some r).
+  (forall m, n <= m -> forall G t A k v, nf n G t A k = Some v -> nf m G t A k = Some v) /\
+  (forall m, n <= m -> forall G w k' v, nfc n G w k' = Some v -> nfc m G w k' = Some v) /\
+  (forall m, n <= m -> forall G x r, nfne n G x = Some r -> nfne m G x = Some r).
 Proof.
   induction n as [|n IH]; [repeat split; intros; discriminate|]. destruct IH as (IH1 & IH2 & IH3).
-  split; [|split]; [intros G0 t0 A0 k0 v0 H | intros G0 w0 k0 v0 H | intros G0 m0 r0 H]; revert H;
+  split; [|split]; intros [|m] Hm; try lia; apply le_S_n in Hm;
+    [intros G0 t0 A0 k0 v0 H | intros G0 w0 k0 v0 H | intros G0 m0 r0 H]; revert H;
     [cbn [nf] | cbn [nfc] | cbn [nfne]]; intros H.
-  all: repeat (cbn beta iota zeta in H |- *; first
+  all: repeat (cbn beta match zeta in H |- *; first
          [ assumption
          | discriminate H
-         | match goal with
-           | H : context [wh ?N ?X] |- _ =>
-               let E := fresh "E" in destruct (wh N X) eqn:E; [rewrite (wh_mono _ _ _ E) | ]
-           | H : context [nf ?N ?G ?t ?A ?k] |- _ =>
-               let E := fresh "E" in destruct (nf N G t A k) eqn:E; [rewrite (IH1 _ _ _ _ _ E) | ]
-           | H : context [nfc ?N ?G ?w ?k] |- _ =>
-               let E := fresh "E" in destruct (nfc N G w k) eqn:E; [rewrite (IH2 _ _ _ _ E) | ]
-           | H : context [nfne ?N ?G ?m] |- _ =>
-               let E := fresh "E" in destruct (nfne N G m) eqn:E; [rewrite (IH3 _ _ _ E) | ]
-           | H : context [match ?x with _ => _ end] |- _ => destruct x
+         | match type of H with
+           | context [wh ?N ?X] =>
+               let E := fresh "E" in destruct (wh N X) eqn:E; [rewrite (wh_mono_le _ _ _ _ Hm E) | ]
+           | context [nf ?N ?G ?t ?A ?k] =>
+               let E := fresh "E" in destruct (nf N G t A k) eqn:E; [rewrite (IH1 _ Hm _ _ _ _ _ E) | ]
+           | context [nfc ?N ?G ?w ?k] =>
+               let E := fresh "E" in destruct (nfc N G w k) eqn:E; [rewrite (IH2 _ Hm _ _ _ _ E) | ]
+           | context [nfne ?N ?G ?x] =>
+               let E := fresh "E" in destruct (nfne N G x) eqn:E; [rewrite (IH3 _ Hm _ _ _ E) | ]
+           | context [match ?x with _ => _ end] => destruct x
            end ]).
 Qed.
 
 Lemma nf_mono_le n m : n <= m ->
   (forall G t A k v, nf n G t A k = Some v -> nf m G t A k = Some v).
+Proof. intros H. exact (proj1 (nf_mono n) m H). Qed.
+
+(** ** Completeness: every normal form is computed *)
+
+Ltac ev_close :=
+  let rec go acc :=
+    match goal with
+    | H : exists N, forall n, N <= n -> _ |- _ =>
+        let N := fresh "N" in let HN := fresh "HN" in destruct H as [N HN]; go (N + acc)
+    | _ => exists (S acc)
+    end in go 0.
+
+Ltac ev_run :=
+  repeat (cbn beta iota zeta; first
+    [ reflexivity
+    | match goal with HN : forall n, _ <= n -> _ = Some _ |- _ => rewrite HN by lia end ]).
+
+Ltac ev_start := ev_close; let n := fresh "n" in let Hn := fresh "Hn" in
+  intros n Hn; destruct n as [|n]; [lia|]; cbn [nf nfc nfne].
+
+Lemma whR G A W k : redTy G A W k -> whnf phe W -> exists N, forall n, N <= n -> wh n A = Some W.
+Proof. intros R HW. exact (wh_complete _ _ (proj1 R) HW). Qed.
+
+Lemma whT G t w A k : redTm G t w A k -> whnf phe w -> exists N, forall n, N <= n -> wh n t = Some w.
+Proof. intros R HW. exact (wh_complete _ _ (proj1 R) HW). Qed.
+
+Ltac whall :=
+  repeat match goal with
+  | R : redTm _ _ ?w _ _, Hc : nfcE _ ?w _ _ |- _ => pose proof (whT _ _ _ _ _ R (nfcE_whnf _ _ _ _ Hc)); clear R
+  | R : redTy _ _ _ _ |- _ => pose proof (whR _ _ _ _ R I); clear R
+  | R : redTm _ _ _ _ _ |- _ => pose proof (whT _ _ _ _ _ R I); clear R
+  end.
+
+Theorem nf_complete :
+  (forall G t A k v, nfE G t A k v -> exists N, forall n, N <= n -> nf n G t A k = Some v) /\
+  (forall G w k' v, nfcE G w k' v -> exists N, forall n, N <= n -> nfc n G w k' = Some v) /\
+  (forall G m v T kn, nfneE G m v T kn -> exists N, forall n, N <= n -> nfne n G m = Some (v, T, kn)).
 Proof.
-  induction 1 as [|m Hm IH]; intros G t A k v H; [exact H|].
-  apply (proj1 (nf_mono m)). apply IH. exact H.
+  apply nfE_ind3; intros.
+  all: first
+    [ solve [exists 1; intros [|fu] Hfu; [lia|]; cbn; rewrite relb_false by assumption; reflexivity]
+    | solve [match goal with
+      HD : neData ?X, R0 : redTy _ _ ?X _, R1 : redTm _ ?t ?m _ _, Nm : neutral phe ?m |- _ =>
+        assert (HX : whnf phe X) by (destruct HD as [? NX | | ]; [exact (proj1 NX) | exact I | exact I]);
+        pose proof (whR _ _ _ _ R0 HX); pose proof (whT _ _ _ _ _ R1 (proj1 Nm));
+        ev_start; rewrite relb_true by assumption;
+        match goal with HN : forall n, _ <= n -> wh n _ = Some X |- _ => rewrite HN by lia end; cbn beta match zeta;
+        destruct HD as [X' NX | k1 A1 A2 | kA A0 a b];
+        [ destruct X'; try (exfalso; exact (proj2 NX I)); ev_run
+        | match goal with HN : forall n, _ <= n -> wh n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;
+          destruct m; try (exfalso; exact (proj2 Nm I)); ev_run
+        | match goal with HN : forall n, _ <= n -> wh n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;
+          destruct m; try (exfalso; exact (proj2 Nm I)); ev_run ]
+    end]
+    | solve [whall; ev_start; rewrite relb_true by assumption; ev_run]
+    | solve [ev_start; ev_run]
+    | solve [match goal with Nw : neutral phe ?w |- _ => ev_start; destruct w; try (exfalso; exact (proj2 Nw I)); ev_run end]
+    | solve [exists 1; intros [|fu] Hfu; [lia|]; cbn; erewrite lookup_nth by eassumption; reflexivity]
+    | solve [whall; ev_start; ev_run]
+    | solve [whall; ev_start; ev_run; match goal with Hk : notP ?k |- _ => destruct k; [ev_run | ev_run | contradiction] end] ].
 Qed.
+
+(** ** Finding normal forms *)
+
+Definition nf_find G t A k (H : exists v, nfE G t A k v) : {v | nfE G t A k v}.
+Proof.
+  assert (Hex : exists n, nf n G t A k <> None).
+  { destruct H as [v Hv]. destruct (proj1 nf_complete _ _ _ _ _ Hv) as [N HN]. exists N. rewrite (HN N (le_n _)). discriminate. }
+  assert (Hdec : forall n, {nf n G t A k <> None} + {~ nf n G t A k <> None})
+    by (intros n; destruct (nf n G t A k); [left; discriminate | right; tauto]).
+  destruct (constructive_indefinite_ground_description_nat _ Hdec Hex) as [n Hn].
+  destruct (nf n G t A k) as [v'|] eqn:E; [|contradiction].
+  exists v'. destruct H as [v Hv]. destruct (proj1 nf_complete _ _ _ _ _ Hv) as [N HN].
+  pose proof (HN (max n N) (Nat.le_max_r _ _)) as E1.
+  pose proof (nf_mono_le _ _ (Nat.le_max_l n N) _ _ _ _ _ E) as E2.
+  rewrite E1 in E2. injection E2 as ->. exact Hv.
+Defined.
+
+(** ** Decidability of conversion at [¶e] *)
+
+Theorem tmeq_dec_e G t u A k : haspred G Pe -> typ G t A k -> typ G u A k ->
+  {tmeq G t u A k} + {~ tmeq G t u A k}.
+Proof.
+  intros Hp Ht Hu.
+  destruct (nf_find G t A k (normalise_e _ _ _ _ Hp Ht)) as [v Hv].
+  destruct (nf_find G u A k (normalise_e _ _ _ _ Hp Hu)) as [w Hw].
+  destruct (tm_eq_dec v w) as [<-|Hne].
+  - left. exact (nfE_sound _ _ _ _ _ _ Hp Hv Hw).
+  - right. intros E. apply Hne. destruct (complete_e _ _ _ _ _ Hp E) as (v' & H1 & H2).
+    rewrite (proj1 nf_det _ _ _ _ _ Hv _ H1). symmetry. exact (proj1 nf_det _ _ _ _ _ Hw _ H2).
+Defined.
+
+Theorem tyeq_dec_e G A B k : haspred G Pe -> isty G A k -> isty G B k -> {tyeq G A B k} + {~ tyeq G A B k}.
+Proof.
+  intros Hp HA HB.
+  destruct (tmeq_dec_e G A B (tsort k) (usort k) Hp (isty_code_e _ _ _ Hp HA) (isty_code_e _ _ _ Hp HB)) as [E|NE].
+  - left. exact (tyeq_decode _ _ _ _ E).
+  - right. intros E. apply NE. exact (tyeq_code_e _ _ _ _ Hp E).
+Defined.
