@@ -797,3 +797,44 @@ Model soundness (`SoundMod.s_cong_outS`): the erased component of
 boundary for `c` (equal by the premise at phase 1) and of the argument
 for `e` (its type converts along `Ec b ≡ Ec b'`). Layer e
 (`f_cong_outS`, both passes) needed only the new premise.
+
+## 28. Phase c: completeness and decidability (design)
+
+Every context either proves `¶e` (decided by §25) or has no `¶e`
+(`nope`). For `nope G`, `G ⊢ a ≡ b` iff `G, ¶c ⊢ a ≡ b` (weakening and
+Eq-Contracted), and type equality is code equality under `¶e`
+(Decode-Eq-Erased, decided by §25). So what remains is term equality at
+`¶c`-contexts without `¶e`.
+
+**Worlds** of the new relation are contexts with `¶c` (they may also
+have `¶e`); declarative facts are stated *at the world*, so soundness of
+normal forms gives equality at `G, ¶c`, then at `G`. Every world being
+`¶c` validates Eq-Contracted's premise directly. Types are still
+analysed by phase-e reduction; type facts at a world come from layer e
+at `world, ¶e` (`decode_erased` needs `¶c`, which worlds have).
+
+**Normal forms `nfC`** (phase c): props (sort `ℙ`, which includes
+`●_c` and `{A | c ↪ b}`) erased; ghosts relevant; η for Π, ∀, Σ, unit,
+`○_P`, `{A | e ↪ b}`; data (sums, `Id`, `●_e`, neutral types) by
+weak-head normalisation. Differences from `nfE`:
+- `refl x` keeps `nfC x` (refl's argument is relevant at phase c: there
+  is no rule identifying `refl a` and `refl b` for `a ≢c b`);
+- ∀ application erases its argument (∀-Irr);
+- `○_c`: `nfC (unbox_c t)`; `○_e`: `nfE` at `¶e` of `unbox_e t`;
+- `{A | e ↪ b}`: `nfC (outS_e b t)`; neutral `outS_e` erases the
+  boundary (determined by the type; congruence §27);
+- type annotations (motives of `case`, `J`, `letbox`, `exfalso`) by
+  `nfE` at `¶e`; codes in universes compared at phase c (`nfcC`), their
+  `¶P`-parts (`○_P A`, boundaries) at phase P;
+- neutral eliminators: var, app, inst, fst, snd, case, J, H, unbox_c,
+  exfalso, letbox_e, outS_e. Inferred sorts may be ghost; inferred and
+  used types are equal at some level of the same class.
+
+**Relation**: as `NLRg` at `phc` with `fi = True`, but worlds with `¶c`,
+neutral clauses carrying `nfC`, the universe pack = declarative + common
+`nfcC` (types themselves get packs by packability from layer e), `Id`
+endpoints and ext boundaries compared at `world, ¶e`, `○_e` purely
+declarative (its normal forms come from §25 completeness).
+
+**Fundamental lemma** for typing and equality derivations at `nope`
+contexts, with substitutions into worlds.
