@@ -115,9 +115,7 @@ Section BinderWkC.
   Qed.
 End BinderWkC.
 
-Lemma ghostDomC_wk G F i D r (wr : wren D r G) D' r' (w' : wren D' r' D) :
-  PackEq (ghostDomC D (ren r F) i D' r' w') (ghostDomC G F i D' _ (wcompc w' wr)).
-Proof. unfold ghostDomC. rewrite ren_comp_eq2. apply PackEq_refl2. Qed.
+
 
 (** ** The theorem *)
 
@@ -154,7 +152,10 @@ Ltac binder_wk_fieldsC wr XF XG XE :=
       | let D' := fresh "D'" in let r' := fresh "r'" in let w' := fresh "w'" in
         let a := fresh "a" in let b := fresh "b" in let ha := fresh "ha" in let hb := fresh "hb" in
         let hab := fresh "hab" in
-        intros D' r' w' a b ha hb hab; cbn; rewrite ren_up_comp_eq2; apply XE; assumption ].
+        intros D' r' w' a b ha hb hab; cbn; rewrite ren_up_comp_eq2; apply XE; assumption
+      | let D' := fresh "D'" in let r' := fresh "r'" in let w' := fresh "w'" in
+        let a := fresh "a" in let b := fresh "b" in let ha := fresh "ha" in let hb := fresh "hb" in
+        intros D' r' w' a b ha hb; cbn; rewrite ren_up_comp_eq2; apply XE; assumption ].
 
 Section Wk.
   Theorem LRC_wk : LRCwkProp (LRC).
@@ -202,21 +203,17 @@ Section Wk.
         * eapply funTmC_wk; [exact Ha | exact Hb | eassumption].
         * eapply funTmEqC_wk; [exact Ha | exact Hb | eassumption].
     (* fall *)
-    - pose (Ha := fun D' r' (w' : wren D' r' D0) => ghostDomC_wk G F i D0 r0 wr D' r' w').
-      pose (cast := fun D' r' (w' : wren D' r' D0) a (hh : pTm (ghostDomC D0 (ren r0 F) i D' r' w') a) =>
-                      proj1 (proj1 (proj2 (Ha D' r' w')) a) hh).
-      pose (PG' := fun D' r' (w' : wren D' r' D0) a (hh : pTm (ghostDomC D0 (ren r0 F) i D' r' w') a) =>
-                     PG D' _ (wcompc w' wr) a (cast D' r' w' a hh)).
-      assert (Hb : forall D' r' (w' : wren D' r' D0) a hh h0,
-                 PackEq (PG' D' r' w' a hh) (PG D' _ (wcompc w' wr) a h0))
-        by (intros; eapply LRC_irrel; apply l0).
-      exists (mkPack (fun B => binderEqC D0 (ren r0 A) k (ghostDomC D0 (ren r0 F) i) PG' B (tfall i kB))
-                    (funTmC D0 (ren r0 A) k (ghostDomC D0 (ren r0 F) i) PG' (tinst kB) (ren (upr r0) Gc) kB True)
-                    (funTmEqC D0 (ren r0 A) k (ghostDomC D0 (ren r0 F) i) PG' (tinst kB) (ren (upr r0) Gc) kB True)).
+    - pose (PF' := fun D' r' (w' : wren D' r' D0) => PF D' _ (wcompc w' wr)).
+      pose (PG' := fun D' r' (w' : wren D' r' D0) a (h : pTm (PF' D' r' w') a) => PG D' _ (wcompc w' wr) a h).
+      assert (Ha : forall D' r' (w' : wren D' r' D0), PackEq (PF' D' r' w') (PF D' _ (wcompc w' wr)))
+        by (intros; apply PackEq_refl2).
+      assert (Hb : forall D' r' (w' : wren D' r' D0) a h h0, PackEq (PG' D' r' w' a h) (PG D' _ (wcompc w' wr) a h0))
+        by (intros; eapply LRC_irrel; apply l1).
+      exists (mkPack (fun B => binderEqC D0 (ren r0 A) k PF' PG' B (tfall i kB))
+                    (funTmC D0 (ren r0 A) k PF' PG' (tinst kB) (ren (upr r0) Gc) kB True)
+                    (funTmEqC D0 (ren r0 A) k PF' PG' (tinst kB) (ren (upr r0) Gc) kB True)).
       split.
-      + apply (LRCfall _ _ _ i kB (ren r0 F) (ren (upr r0) Gc) PG'); try (binder_wk_fieldsC wr l0 l0 p).
-        * intros D' r' w' a hh. rewrite ren_up_comp_eq2. exact (l0 D' _ (wcompc w' wr) a _).
-        * intros D' r' w' a b ha hb. cbn. rewrite ren_up_comp_eq2. apply p. apply (Ha D' r' w'). exact hb.
+      + apply (LRCfall _ _ _ i kB (ren r0 F) (ren (upr r0) Gc) PF' PG'); binder_wk_fieldsC wr l0 l1 p.
       + split; [|split]; intros; cbn in *.
         * eapply binderEqC_wk; [exact Ha | exact Hb | reflexivity | eassumption].
         * eapply funTmC_wk; [exact Ha | exact Hb | eassumption].

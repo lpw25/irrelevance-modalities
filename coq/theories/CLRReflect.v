@@ -678,33 +678,36 @@ Section EscCases.
       exists (tlam kB tstar vb). split; (eapply nfC_pi; [exact Hk | first [exact (proj1 Hf) | exact (proj1 Hg)] | exact R | eassumption]).
   Qed.
 
-  Lemma escC_fall G A k i kB F Gc PG : wf G -> haspred G Pc -> notP k -> redTy G A (tfall i kB F Gc) k ->
+  Lemma escC_fall G A k i kB F Gc PF PG : wf G -> haspred G Pc -> notP k -> redTy G A (tfall i kB F Gc) k ->
     isty G F (kG i) -> isty (evar F (kG i) :: G) Gc kB ->
-    (forall D r (w : wren D r G) a (h : pTm (ghostDomC G F i D r w) a), LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-    (forall D r (w : wren D r G) a (h : pTm (ghostDomC G F i D r w) a), EscC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-    EscC G A k (mkPack (fun B => binderEqC G A k (ghostDomC G F i) PG B (tfall i kB))
-                       (funTmC G A k (ghostDomC G F i) PG (tinst kB) Gc kB True)
-                       (funTmEqC G A k (ghostDomC G F i) PG (tinst kB) Gc kB True)).
+    (forall D r (w : wren D r G), LRC D (ren r F) (kG i) (PF D r w)) ->
+    (forall D r (w : wren D r G), EscC D (ren r F) (kG i) (PF D r w)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), EscC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    EscC G A k (mkPack (fun B => binderEqC G A k (PF) PG B (tfall i kB))
+                       (funTmC G A k (PF) PG (tinst kB) Gc kB True)
+                       (funTmEqC G A k (PF) PG (tinst kB) Gc kB True)).
   Proof.
-    intros Hw Hp Hk R HF HGc XG IG.
+    intros Hw Hp Hk R HF HGc XF IF XG IG.
     pose proof (wf_var _ _ _ Hw HF) as Hw1. pose (w1 := wren_wk1 _ _ _ Hw1).
-    assert (h0 : pTm (ghostDomC G F i _ _ w1) (tvar 0)) by (exact (var0_typC _ _ _ Hw HF)).
-    assert (N1 : forall n D r0 (w : wren D r0 G) a (h : pTm (ghostDomC G F i D r0 w) a), neNfC G n A k ->
+    pose (h0 := proj1 (IF _ _ w1) (tvar 0) (var0_typC _ _ _ Hw HF) (neC_var 0) (var_neK _ _ _ _ Hw1 (look_here F (kG i) G))).
+    assert (N1 : forall n D r0 (w : wren D r0 G) a (h : pTm (PF D r0 w) a), neNfC G n A k ->
                neNfC D (tinst kB (ren r0 n) a) (codT Gc r0 a) kB)
-      by (intros n D r0 w a h Hn; exact (neK_inst _ _ _ Hp Hk _ _ _ _ _ _ w _ _ R Hn h)).
-    assert (N2 : forall n m D r0 (w : wren D r0 G) a b (h : pTm (ghostDomC G F i D r0 w) a), pTm (ghostDomC G F i D r0 w) b ->
-               (True \/ pTmEq (ghostDomC G F i D r0 w) a b) -> neNfC2 G n m A k ->
+      by (intros n D r0 w a h Hn; exact (neK_inst _ _ _ Hp Hk _ _ _ _ _ _ w _ _ R Hn (LRC_pTm _ _ _ _ _ (XF _ _ w) h))).
+    assert (N2 : forall n m D r0 (w : wren D r0 G) a b (h : pTm (PF D r0 w) a), pTm (PF D r0 w) b ->
+               (True \/ pTmEq (PF D r0 w) a b) -> neNfC2 G n m A k ->
                neNfC2 D (tinst kB (ren r0 n) a) (tinst kB (ren r0 m) b) (codT Gc r0 a) kB).
-    { intros n m D r0 w a b h hb _ Hn. cbn in h, hb.
+    { intros n m D r0 w a b h0' hb0 _ Hn.
+      pose proof (LRC_pTm _ _ _ _ _ (XF _ _ w) h0') as h. pose proof (LRC_pTm _ _ _ _ _ (XF _ _ w) hb0) as hb.
       pose proof (ren_isty _ _ _ _ _ HF w) as HFD.
       exact (neK2_inst _ _ _ Hp Hk _ _ _ _ _ _ w _ _ _ _ R Hn h hb
                (codT_eq_e _ Hp _ _ w _ _ _ _ _ _ HF HGc
                   (ghost_irr _ _ _ _ _ (hp_here _ _) (e_isty _ _ _ HFD) (e_typ _ _ _ _ hb) (e_typ _ _ _ _ h)))). }
-    assert (N3 : forall n m D r0 (w : wren D r0 G) a (h : pTm (ghostDomC G F i D r0 w) a), neNfC2 G n m A k ->
+    assert (N3 : forall n m D r0 (w : wren D r0 G) a (h : pTm (PF D r0 w) a), neNfC2 G n m A k ->
                neNfC2 D (tinst kB (ren r0 n) a) (tinst kB (ren r0 m) a) (codT Gc r0 a) kB).
-    { intros n m D r0 w a h Hn.
+    { intros n m D r0 w a h' Hn. pose proof (LRC_pTm _ _ _ _ _ (XF _ _ w) h') as h.
       exact (neK2_inst _ _ _ Hp Hk _ _ _ _ _ _ w _ _ _ _ R Hn h h
-               (tyeq_refl _ _ _ (proj2 (proj2 (LRC_wf _ _ _ _ (XG _ _ w _ h)))))). }
+               (tyeq_refl _ _ _ (proj2 (proj2 (LRC_wf _ _ _ _ (XG _ _ w _ h')))))). }
     assert (Eok : elimOk A k (tinst kB) Gc kB (evar F (kG i) :: G) S (tvar 0))
       by (exact (elimOk_fall_c _ _ _ Hp Hw Hk _ _ _ _ _ _ _ R w1 (var0_typC _ _ _ Hw HF))).
     cbn. split; [|split; [|split]].

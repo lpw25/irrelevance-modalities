@@ -91,14 +91,6 @@ Section PacksC.
         pTmEq (PG D r w _ h) (tsnd kA kC (ren r p)) (tsnd kA kC (ren r q)).
 End PacksC.
 
-(** The domain of [∀]: elements are only typed (∀-Irr). *)
-Definition ghostDomC (G : ctx) (F : tm) (i : nat) : forall D r, wren D r G -> Pack :=
-  fun D r _ =>
-    mkPack (fun B => tyeq D (ren r F) B (kG i))
-           (fun a => typ D a (ren r F) (kG i))
-           (fun a b => typ D a (ren r F) (kG i) /\ typ D b (ren r F) (kG i) /\
-                       tmeq D a b (ren r F) (kG i)).
-
 (** ** Other packs *)
 Section Packs2C.
   Variable G : ctx.
@@ -228,16 +220,17 @@ Inductive LRC : ctx -> tm -> kind -> Pack -> Prop :=
       (mkPack (fun B => binderEqC G A k PF PG B (tpi kA kB))
               (funTmC G A k PF PG (tapp kB) Gc kB False)
               (funTmEqC G A k PF PG (tapp kB) Gc kB False))
-| LRCfall G A k i kB F Gc PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tfall i kB F Gc) k)
+| LRCfall G A k i kB F Gc PF PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tfall i kB F Gc) k)
     (k0 : kle (kpi (kG i) kB) k) (i1 : isty G F (kG i)) (i0 : isty (evar F (kG i) :: G) Gc kB)
-    (l0 : forall D r (w : wren D r G) a (h : pTm (ghostDomC G F i D r w) a),
+    (l0 : forall D r (w : wren D r G), LRC D (ren r F) (kG i) (PF D r w))
+    (l1 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
        LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
-    (p : forall D r (w : wren D r G) a b (ha : pTm (ghostDomC G F i D r w) a), pTm (ghostDomC G F i D r w) b ->
+    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
        pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) :
     LRC G A k
-      (mkPack (fun B => binderEqC G A k (ghostDomC G F i) PG B (tfall i kB))
-              (funTmC G A k (ghostDomC G F i) PG (tinst kB) Gc kB True)
-              (funTmEqC G A k (ghostDomC G F i) PG (tinst kB) Gc kB True))
+      (mkPack (fun B => binderEqC G A k PF PG B (tfall i kB))
+              (funTmC G A k PF PG (tinst kB) Gc kB True)
+              (funTmEqC G A k PF PG (tinst kB) Gc kB True))
 | LRCsig G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tsig kA kB F Gc) k)
     (k0 : kle (ksig kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
     (l0 : forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w))
@@ -295,16 +288,17 @@ Inductive LRC0 : ctx -> tm -> kind -> Pack -> Prop :=
       (mkPack (fun B => binderEqC G A k PF PG B (tpi kA kB))
               (funTmC G A k PF PG (tapp kB) Gc kB False)
               (funTmEqC G A k PF PG (tapp kB) Gc kB False))
-| LRC0fall G A k i kB F Gc PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tfall i kB F Gc) k)
+| LRC0fall G A k i kB F Gc PF PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tfall i kB F Gc) k)
     (k0 : kle (kpi (kG i) kB) k) (i1 : isty G F (kG i)) (i0 : isty (evar F (kG i) :: G) Gc kB)
-    (l0 : forall D r (w : wren D r G) a (h : pTm (ghostDomC G F i D r w) a),
+    (l0 : forall D r (w : wren D r G), LRC D (ren r F) (kG i) (PF D r w))
+    (l1 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
        LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
-    (p : forall D r (w : wren D r G) a b (ha : pTm (ghostDomC G F i D r w) a), pTm (ghostDomC G F i D r w) b ->
+    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
        pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) :
     LRC0 G A k
-      (mkPack (fun B => binderEqC G A k (ghostDomC G F i) PG B (tfall i kB))
-              (funTmC G A k (ghostDomC G F i) PG (tinst kB) Gc kB True)
-              (funTmEqC G A k (ghostDomC G F i) PG (tinst kB) Gc kB True))
+      (mkPack (fun B => binderEqC G A k PF PG B (tfall i kB))
+              (funTmC G A k PF PG (tinst kB) Gc kB True)
+              (funTmEqC G A k PF PG (tinst kB) Gc kB True))
 | LRC0sig G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tsig kA kB F Gc) k)
     (k0 : kle (ksig kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
     (l0 : forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w))

@@ -160,3 +160,12 @@ theories/CInv.v
 theories/CValid.v
 theories/CFund0.v
 theories/CDecide.v
+theories/CFundSort.v
+theories/CFundFall.v
+theories/CFundPi.v
+theories/CFundSig.v
+theories/CFundSum.v
+theories/CFundId.v
+theories/CFundMod.v
+theories/CFundMain.v
+theories/CComplete.v

@@ -159,7 +159,6 @@ Section Refl.
     - split; [apply tyeq_refl; exact (redTy_isty_l2 _ _ _ _ r)|]. exists F, Gc. split; [exact r|]. split; auto.
     (* fall *)
     - split; [apply tyeq_refl; exact (redTy_isty_l2 _ _ _ _ r)|]. exists F, Gc. split; [exact r|]. split; auto.
-      intros D r0 w0. cbn. apply tyeq_refl. exact (ren_isty _ _ _ _ _ i1 w0).
     (* sig *)
     - split; [apply tyeq_refl; exact (redTy_isty_l2 _ _ _ _ r)|]. exists F, Gc. split; [exact r|]. split; auto.
     (* sum *)

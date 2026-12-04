@@ -251,17 +251,6 @@ Section BinderPERC.
   Qed.
 End BinderPERC.
 
-(** The domain of [∀]. *)
-Lemma ghost_convC G F F0 i D r (w : wren D r G) :
-  tyeq D (ren r F) (ren r F0) (kG i) -> PackEq (ghostDomC G F i D r w) (ghostDomC G F0 i D r w).
-Proof.
-  intros Hj. split; [|split]; cbn; intros.
-  - split; intros H; (eapply tyeq_trans; [|exact H]); [apply tyeq_sym; exact Hj | exact Hj].
-  - split; intros H; (eapply ty_conv; [exact H|]); [exact Hj | apply tyeq_sym; exact Hj].
-  - split; intros (H1 & H2 & H3); (split; [|split]);
-      first [ eapply ty_conv; [eassumption | first [exact Hj | apply tyeq_sym; exact Hj]]
-            | eapply eq_conv; [eassumption | first [exact Hj | apply tyeq_sym; exact Hj]] ].
-Qed.
 
 (** Extension packs, under conversion of the type and change of family. *)
 Lemma extPackC_conv G A B k PF PF' kk A0 A0' b b' :
@@ -586,16 +575,15 @@ Section ConvC.
         * apply funTmEqC_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | exact HC].
   Qed.
 
-  Lemma props_fallC G A k i kB F Gc PG : notP k -> redTy G A (tfall i kB F Gc) k ->
-    (forall D r (w : wren D r G) a (h : pTm (ghostDomC G F i D r w) a),
-       LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-    (forall D r (w : wren D r G) a (h : pTm (ghostDomC G F i D r w) a),
-       LRpropsC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-    LRpropsC G A k (mkPack (fun B => binderEqC G A k (ghostDomC G F i) PG B (tfall i kB))
-                          (funTmC G A k (ghostDomC G F i) PG (tinst kB) Gc kB True)
-                          (funTmEqC G A k (ghostDomC G F i) PG (tinst kB) Gc kB True)).
+  Lemma props_fallC G A k i kB F Gc PF PG : notP k -> redTy G A (tfall i kB F Gc) k ->
+    (forall D r (w : wren D r G), LRC D (ren r F) (kG i) (PF D r w)) ->
+    (forall D r (w : wren D r G), LRpropsC D (ren r F) (kG i) (PF D r w)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRpropsC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    LRpropsC G A k (mkPack (fun B => binderEqC G A k PF PG B (tfall i kB))
+                          (funTmC G A k PF PG (tinst kB) Gc kB True) (funTmEqC G A k PF PG (tinst kB) Gc kB True)).
   Proof.
-    intros Hk0 HA XG IG.
+    intros Hk0 HA XF IF XG IG.
     assert (SG : forall D r w a h t u, pTmEq (PG D r w a h) t u -> pTmEq (PG D r w a h) u t)
       by (intros; apply (proj1 (IG _ _ _ _ _)); assumption).
     assert (TG : forall D r w a h t u v, pTmEq (PG D r w a h) t u -> pTmEq (PG D r w a h) u v ->
@@ -606,23 +594,21 @@ Section ConvC.
     - eapply funTmEqC_trans; eauto.
     - unfold binderEqC in HB. inv_secondC.
       match goal with
-      | H1 : forall D r w, pEq (ghostDomC G F ?iG D r w) (ren r ?F0),
+      | H1 : forall D r w, pEq (PF D r w) (ren r ?F0),
         H2 : forall D r w a h, pEq (PG D r w a h) (inst1 (ren (upr r) ?G0) a),
+        XF' : forall D r w, LRC D (ren r ?F0) ?ka (?PF' D r w),
         XG' : forall D r w a h, LRC D (inst1 (ren (upr r) ?G0) a) ?kc (?PG' D r w a h) |- _ =>
-          assert (CF : forall D r w, pEq (ghostDomC G F0 iG D r w) (ren r F) /\
-                                     PackEq (ghostDomC G F iG D r w) (ghostDomC G F0 iG D r w))
-            by (intros D' r' w'; cbn in H1 |- *; split; [apply tyeq_sym; apply (H1 D' r' w') |
-                  apply ghost_convC; apply (H1 D' r' w')]);
+          assert (CF : forall D r w, pEq (PF' D r w) (ren r F) /\ PackEq (PF D r w) (PF' D r w))
+            by (intros D' r' w'; eapply (proj2 (proj2 (IF D' r' w'))); [apply XF' | apply H1]);
           assert (CG : forall D r w a h h', pEq (PG' D r w a h') (inst1 (ren (upr r) Gc) a) /\
                                             PackEq (PG D r w a h) (PG' D r w a h'))
             by (intros D' r' w' a' h1 h1'; eapply (proj2 (proj2 (IG D' r' w' a' h1))); [apply XG' | apply H2]);
-          assert (HC : forall D r w a (h : pTm (ghostDomC G F iG D r w) a), tyeq D (codT Gc r a) (codT G0 r a) kc)
+          assert (HC : forall D r w a (h : pTm (PF D r w) a), tyeq D (codT Gc r a) (codT G0 r a) kc)
             by (intros D' r' w' a' h1; unfold codT; eapply LRC_pEq; [apply (XG D' r' w' a' h1) | apply H2])
       end.
       split.
       + split; [apply tyeq_sym; assumption|]. exists F, Gc. split; [assumption|]. split; [intros; apply (proj1 (CF _ _ _)) |].
-        intros D0 r0 w0 a0 h'. assert (hh : pTm (ghostDomC G F _ D0 r0 w0) a0)
-          by (apply (proj1 (proj2 (proj2 (CF D0 r0 w0)))); exact h').
+        intros D0 r0 w0 a0 h'. assert (hh : pTm (PF D0 r0 w0) a0) by (apply (proj1 (proj2 (proj2 (CF D0 r0 w0)))); exact h').
         apply (proj1 (CG D0 r0 w0 a0 hh h')).
       + apply binderC_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | intros | intros].
         * apply funTmC_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | exact HC].
