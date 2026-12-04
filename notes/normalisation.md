@@ -933,8 +933,30 @@ boundary.
   a code comes from packability. Pack equality is complete for
   declarative type equality (`LRC A P → A ≡ B → pEq P B`, by injectivity
   through layer e), which gives Decode-congruence.
-- **Packability** (to do): for every layer-e derivation of `A` at
-  `(¶e, Γ)` and every weakening `D` of `Γ`, `ren r A` has an `LRC` pack
-  at `D`. Induction on the layer-e derivation; codomain arguments are in
-  layer-e packs by layer-e validity; `p`-components by completeness of
-  pack equality.
+- **Packability** (done, `CLRPack.v`): for every layer-e derivation of
+  `A` at `(¶e, Γ)` and every weakening `D` of `Γ`, `ren r A` has an `LRC`
+  pack at `D`. Induction on the layer-e derivation; codomain arguments are
+  in layer-e packs by layer-e validity (`LRl_typ_in`); `p`-components by
+  completeness of pack equality (`LRC_pEq_complete`). Hence every type at
+  a `¶c`-world has a pack (`packability`).
+- Also done: weakening (`CLRWk`), symmetry/transitivity/conversion
+  (`CLRConv`), reflection of neutrals and escape to normal forms
+  (`CLRReflect`), anti-reduction (`CLRAnti`), inversion of packs (`CInv`).
+
+## 31. Phase c: validity and the fundamental lemma (in progress)
+
+`VTmEqC Γ t u A k` holds vacuously when `Γ` proves `¶e`; otherwise every
+pair of reducibly equal substitutions `σ, σ'` into a `¶c`-world `Δ`
+(`VSubEqC`, one `LRC` pack per variable) gives `t[σ] ≡ u[σ']` in a pack
+of `A[σ]`. Contexts proving `¶e` must be excluded: there the equations
+include irrelevance rules (`ghost_irr`, `ext_irr` at `¶e`, …) that
+phase-c normal forms do not respect; such judgements are decided by
+layer e. Type judgements need no induction hypothesis: substituted types
+are well formed and equal by layer e (`VSubEqC_e`, the bridge to layer-e
+validity at `(¶e, Δ)`) and have packs by packability. Premises in a
+context `¶e, Γ` (boxes, endpoints of `Id`, boundaries of extension types)
+are likewise handled by layer e.
+
+Structural rules and the helpers for binders are in `CFund0.v`; rule
+groups are in `CFundPi`, `CFundFall`, `CFundSig`, `CFundSum`, `CFundId`,
+`CFundMod`, `CFundSort`.
