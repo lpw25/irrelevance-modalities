@@ -80,6 +80,54 @@ In MATT terms, ♯ in the PER model is a fibred operation on types over
 `Γ`, not a dependent right adjoint over `♯Γ`. The negative elimination
 and η survive unchanged.
 
+### Is ♯ still a lock modality?
+
+Yes, in a weaker sense than MTT's. In the PER model the lock for ♯ is
+`Γ/♯ := ♭Γ`: the same valid tuples, with the diagonal PER, so every
+variable is crisp. This is ♭ ⊣ ♯ at the level of contexts.
+
+- **Not a dependent right adjoint.** A DRA would send every type over
+  `♭Γ` to a type over `Γ`. That fails, as the counterexample in §2(a)
+  shows. ♯ is defined only on types pulled back along the counit
+  `ε : ♭Γ → Γ`.
+- **Still a right adjoint on terms.** For `A` over `Γ`:
+  ```
+  Tm(Γ, ♯A)  ≅  Tm(♭Γ, ε*A)
+  ```
+  naturally in `Γ`. Here is why. A section of `♯A` is a raw choice
+  of valid points, and the fibres of `♯A` are codiscrete, so it has to
+  respect nothing. That is exactly a section over the discrete `♭Γ`.
+- **This iso gives the rules.** ♯-Intro is the leftward map, with `A`
+  weakened along the 2-cell `1 ≤ ♯`. Elimination and η are its inverse.
+  The crisp form `Γ/♭ ⊢ M : ♯A ⟹ M♮ : A` instantiates that inverse at
+  `Γ/♭`.
+- **Substitution is stable.** `σ/♯ = ♭σ` is functorial, and `ε` is
+  natural. So `(♯A)[σ] = ♯(A[σ])` and `(a♯)[σ] = (a[σ/♯])♯`.
+- **A fragment of spatial type theory.** Our formation premise
+  `Γ ⊢ A` implies [S18]'s `Γ/♯ ⊢ A` by lock weakening. So every rule
+  here is an instance of [S18]'s rules, and the only change is that
+  ♯-Form has fewer instances. The fragment is closed under substitution,
+  because `A[σ]` is again a type over the substituted context.
+- **The same pattern elsewhere.** Types are checked in `Γ` while terms
+  are checked in a modified context. This is the shape of Pfenning's
+  irrelevance (terms in `Γ⊕`), of Abel–Scherer, and of IGTT's own
+  ∀-Intro (body premise under `¶_c`).
+- **What we lose.** [MATT]'s semantic theorems no longer apply as a
+  black box: its negative modalities are DRAs (Def. 5.22). We validate ♯
+  directly in the PER model instead. We also cannot cite MTT/MATT
+  metatheory for ♯, which matters little, since normalisation for
+  MATT is open anyway.
+
+♭ is unaffected:
+- Its lock `Γ/♭` is the crisp part of `Γ`, interpreted by projection
+  as in split-context semantics. It is not a left adjoint: that would be
+  ʃ, which needs quotients that the PER model lacks.
+- Positive modalities need only the comprehension map
+  `Γ/♭ ▷ A → Γ ▷ ♭A` ([MATT] Def. 3.4), and the PER model has it.
+- `Tm(Γ, ♭A) ≇ Tm(Γ/♭, A)` in general: a section can depend on a
+  cohesive variable of discrete type. That is why ♭ has a let-elimination
+  and no η.
+
 ### (b) Under a phase, the ♭-lock is invisible
 
 There is no validity layer under a phase, so there `♭A ≃ A ≃ ♯A`, and
