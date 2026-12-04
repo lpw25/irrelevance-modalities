@@ -109,6 +109,9 @@ Lemma tmeq_tyeqcT G t u T A kn i : isty G A (kT i) -> rel kn -> tmeq G t u T kn 
   tmeq G t u A (kT i).
 Proof. intros HA Hkn H Hc. exact (tmeq_tyeqc2 G t u T A kn (kT i) Hkn I H Hc HA). Qed.
 
+Lemma kle_notP k0 k : kle k0 k -> notP k -> notP k0.
+Proof. destruct k0, k; cbn; tauto. Qed.
+
 Lemma rel_kle_sumsort k0 k : rel k -> kle k0 k -> sumsort k0.
 Proof. destruct k0, k; cbn; tauto. Qed.
 
@@ -636,9 +639,10 @@ Proof.
   - intros G k' Hp Hk' w' Hw' T1 T2. inv2 Hw'. apply eq_refl'. exact T1.
   - intros G k' Hp Hk' w' Hw' T1 T2. inv2 Hw'. apply eq_refl'. exact T1.
   - intros G k' Hp Hk' w' Hw' T1 T2. inv2 Hw'. apply eq_refl'. exact T1.
-  - (* ne *) intros G n k' v T kn Hn Hnn IHn Hkn Hc Hp Hk' w' Hw' T1 T2. inv2 Hw'.
+  - (* ne *) intros G n k' v T kn k0 Hn Hnn IHn Hkn Hk0 Hc Hp Hk' w' Hw' T1 T2. inv2 Hw'.
     match goal with Hnn' : nfneE G w' _ _ _ |- _ => destruct (IHn Hp _ _ _ Hnn') as (_ & _ & E) end.
-    exact (tmeq_tyeqc2 _ _ _ _ _ _ _ Hkn (usort_rel _ Hk') E Hc (isty_usort _ _ (typ_wf _ _ _ _ T1))).
+    apply (code_up _ _ _ _ _ Hk0).
+    exact (tmeq_tyeqc2 _ _ _ _ _ _ _ Hkn (usort_rel _ (kle_notP _ _ Hk0 Hk')) E Hc (isty_usort _ _ (typ_wf _ _ _ _ T1))).
   (* neutrals *)
   - (* var *) intros G x T k Hw Hl Hp n' T' kn' Hn'. inv2 Hn'.
     split; [reflexivity|]. split; [apply tyeq_refl; exact (lookup_isty _ _ _ _ Hw Hl) | apply eq_refl', ty_var; assumption].

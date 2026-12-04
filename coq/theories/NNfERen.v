@@ -207,9 +207,9 @@ Proof.
   - intros. constructor.
   - intros. constructor.
   - intros. constructor.
-  - (* ne *) intros G n k' v T kn Hn Hnn IHn Hkn Hc Hp D r wr.
+  - (* ne *) intros G n k' v T kn k0 Hn Hnn IHn Hkn Hk0 Hc Hp D r wr.
     destruct (IHn Hp D r wr) as (T' & Hn' & ET).
-    eapply nfcE_ne; [apply ren_neutral; exact Hn | exact Hn' | exact Hkn |].
+    eapply nfcE_ne; [apply ren_neutral; exact Hn | exact Hn' | exact Hkn | exact Hk0 |].
     eapply tyeqc_trans; [exact (tyeqc_rel _ _ _ _ Hkn ET) | exact (tyeqc_renc _ _ _ _ _ Hc wr)].
   (* neutrals *)
   - (* var *) intros G x T k Hw Hl Hp D r wr.

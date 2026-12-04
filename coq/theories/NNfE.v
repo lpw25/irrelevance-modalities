@@ -47,7 +47,8 @@ Inductive nfE : ctx -> tm -> tm -> kind -> tm -> Prop :=
     nfneE G n v T kn -> rel kn -> tyeqc G T A -> nfE G t A k v
 
 (** Normal forms of codes in weak-head normal form, in the universe
-    [tsort k']. *)
+    [tsort k']. A neutral code may belong to a smaller universe, by
+    cumulativity. *)
 with nfcE : ctx -> tm -> kind -> tm -> Prop :=
 | nfcE_sort G k0 k' : nfcE G (tsort k0) k' (tsort k0)
 | nfcE_pi G kA kB F B k' vF vB : nfE G F (tsort kA) (usort kA) vF ->
@@ -67,7 +68,7 @@ with nfcE : ctx -> tm -> kind -> tm -> Prop :=
 | nfcE_unit G k' : nfcE G tunit k' tunit
 | nfcE_empty G k' : nfcE G tempty k' tempty
 | nfcE_unitT G k' : nfcE G tunitT k' tunitT
-| nfcE_ne G n k' v T kn : neutral phe n -> nfneE G n v T kn -> rel kn -> tyeqc G T (tsort k') ->
+| nfcE_ne G n k' v T kn k0 : neutral phe n -> nfneE G n v T kn -> rel kn -> kle k0 k' -> tyeqc G T (tsort k0) ->
     nfcE G n k' v
 
 (** Neutral normal forms, inferring the type and sort of the neutral. The
