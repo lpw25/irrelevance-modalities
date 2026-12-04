@@ -500,3 +500,25 @@ Order: layer e (done) → layer c (with code structure) → layer 0. The
 layer-0 files so far (`N0*.v`) treat props as irrelevant; their lemmas
 are true but the fundamental lemma cannot be closed (`outS_c`) until
 props are structured.
+
+## 19. Ways forward from §18
+
+(a) **Code relation (no change to IGTT♭).** Layer c's completeness
+(needed for decidability anyway) must compare codes structurally at
+phase c: `¶c`-equal codes c-reduce to the same head with `¶c`-equal
+components. The generic universe pack only records normal forms and
+compares the decoded types at `¶e`, which is too coarse (all prop codes
+are equal at `¶e`). So:
+- replace the universe's element relation by a *code relation*: codes
+  reduced at phase c, related head by head, Kripke at binders, lower
+  universes at universe codes; its packs come from validity (the
+  fundamental lemma for code formation), not from packability;
+- layer 0 then lives at `¶`-free contexts: relevant types e-structured
+  as now, prop types structured by the c-normal forms of their codes and
+  compared through the code relation; validity covers prop-type
+  formation as well as typing.
+
+(b) **Change IGTT♭.** Give `{A | c ↪ b}` a ghost sort (like
+`{A | e ↪ b}`), so that no prop carries relevant data at phase 0. Then
+layer 0 is the generic relation as it stands. But `{Id A a b | c ↪
+refl}` as an SProp-valued equality is part of the paper's design.
