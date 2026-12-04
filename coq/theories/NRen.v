@@ -204,6 +204,8 @@ Proof.
   - ren_case ty_cumulG.
   - ren_case ty_liftT.
   - ren_case ty_liftG.
+  - ren_case ty_lowerT.
+  - ren_case ty_lowerG.
   - ren_case ty_piform.
   - ren_case ty_lam.
   - ren_case ty_app.
@@ -260,6 +262,8 @@ Proof.
   - ren_case eq_cumulG.
   - ren_case eq_liftT.
   - ren_case eq_liftG.
+  - ren_case eq_lowerT.
+  - ren_case eq_lowerG.
   - ren_case eq_contracted.
   - ren_case prop_irr.
   - ren_case ghost_irr.

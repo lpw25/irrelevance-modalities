@@ -37,6 +37,8 @@ Proof.
   - exact (s_cumul G A (kG i) H).
   - exact (s_lift G t A (kT i) H).
   - exact (s_lift G t A (kG i) H).
+  - exact (s_lower G t A (kT i) H H0).
+  - exact (s_lower G t A (kG i) H H0).
   - eapply s_piform; eassumption.
   - eapply s_lam; eassumption.
   - eapply s_app; eassumption.
@@ -95,6 +97,8 @@ Proof.
   - exact (s_eq_cumul G A B (kG i) H).
   - exact (s_eq_lift G a b A (kT i) H).
   - exact (s_eq_lift G a b A (kG i) H).
+  - exact (s_eq_lower G a b A (kT i) H H0).
+  - exact (s_eq_lower G a b A (kG i) H H0).
   - eapply s_eq_contracted; eassumption.
   - eapply s_prop_irr; eassumption.
   - eapply s_ghost_irr; eassumption.

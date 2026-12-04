@@ -75,7 +75,7 @@ Proof.
   splits; [exact OP | exact (pEq_irr _ _ _ _ _ _ _ X0 OP E0) |].
   cbn. splits; try assumption. intros _.
   splits; [exact (wnf_whnf _ _ _ _ _ (redTm_refl _ _ _ _ TF) I) | exact (wnf_whnf _ _ _ _ _ (redTm_refl _ _ _ _ TG) I) |].
-  intros _. pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ Va Hw Hp Vr (le_n _) XA) as Haa.
+  pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ Va Hw Hp Vr (le_n _) XA) as Haa.
   pose proof (LRl_antired _ _ _ _ _ XA) as AR.
   destruct (elem_at _ _ _ _ _ _ _ XA Haa) as (_ & _ & _ & h1 & h2).
   destruct (AR _ _ (unbox_box_red _ P _ _ _ Hp Ta HiA) h1) as [_ H1].
@@ -101,7 +101,7 @@ Proof.
   pose proof (open_LR D P k _ _ (rel_notP _ Hr) Hw Hp XA) as OP.
   destruct (Va D s s' Hw Hp V) as [Pa (Xa & _ & Ha)]. cbn [subst] in Xa, Ha.
   pose proof (pTmEq_irr _ _ _ _ _ _ _ _ Xa OP Ha) as H. cbn in H.
-  destruct H as (_ & _ & _ & H). destruct (H Hr) as (_ & _ & H'). exact (H' eq_refl).
+  destruct H as (_ & _ & _ & H). destruct (H Hr) as (_ & _ & H'). exact H'.
 Qed.
 
 Lemma f_unbox G P a A k : VTm G a (topen P k A) k -> haspred G P -> VTy G A k -> VTm G (tunbox P a) A k.
@@ -139,7 +139,7 @@ Proof.
   cbn in Ha', Hb' |- *. destruct Ha' as (_ & _ & _ & Ha'). destruct Hb' as (_ & _ & _ & Hb').
   splits; [exact Ta | exact Tb | exact TFG |]. intros _.
   destruct (Ha' Hr) as (wa & _ & _). destruct (Hb' Hr) as (_ & wb & _).
-  splits; [exact wa | exact wb |]. intros _.
+  splits; [exact wa | exact wb |].
   destruct (Ve D s s' Hw Hp Vr) as [Pe (Xe & _ & He)]. cbn [subst] in He.
   exact (pTmEq_irr _ _ _ _ _ _ _ _ Xe XA He).
 Qed.

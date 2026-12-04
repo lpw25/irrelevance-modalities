@@ -190,12 +190,12 @@ Section Wk.
       + pw; try wk_ty wr; try wk_basic wr.
         * match goal with H : rel _ -> hasnf _ /\ _ |- _ =>
             intros Hk; destruct (H Hk) as [Hn Hu] end.
-          split; [eapply hasnf_ren; exact Hn|]. intros Ek. destruct (Hu Ek) as [P0 [X]].
+          split; [eapply hasnf_ren; exact Hn|]. destruct Hu as [P0 [X]].
           destruct (Hrec _ _ _ _ X _ _ wr) as [P1 [X1 _]]. exists P1; constructor; exact X1.
         * match goal with H : rel _ -> hasnf _ /\ _ |- _ =>
             intros Hk; destruct (H Hk) as [Hn1 [Hn2 Hu]] end.
           split; [eapply hasnf_ren; exact Hn1|]. split; [eapply hasnf_ren; exact Hn2|].
-          intros Ek. destruct (Hu Ek) as [P0 [[X] [[P1 [X1]] He]]].
+          destruct Hu as [P0 [[X] [[P1 [X1]] He]]].
           destruct (Hrec _ _ _ _ X _ _ wr) as [P0' [X0' [Hw _]]].
           destruct (Hrec _ _ _ _ X1 _ _ wr) as [P1' [X1' _]].
           exists P0'. split; [constructor; exact X0'|]. split; [exists P1'; constructor; exact X1'|].
@@ -310,10 +310,10 @@ Section Wk.
           match goal with H : redTy _ ?X _ _ |- redTy _ (ren _ ?X) _ _ =>
             pose proof (redTy_ren _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
         * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk.
-          destruct (Hrel Hk) as [Hw Hu]. split; [eapply wnf_ren; eassumption | intros Ek; apply (WAt _ (Hu Ek))].
+          destruct (Hrel Hk) as [Hw Hu]. split; [eapply wnf_ren; eassumption | apply (WAt _ Hu)].
         * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk.
           destruct (Hrel Hk) as [Hw [Hw' Hu]].
-          splits; [eapply wnf_ren; eassumption | eapply wnf_ren; eassumption | intros Ek; apply (WAq _ _ (Hu Ek))].
+          splits; [eapply wnf_ren; eassumption | eapply wnf_ren; eassumption | apply (WAq _ _ Hu)].
     - destruct (IHLR D0 r0 wr) as [PA' [RA (WAe & WAt & WAq)]].
       exists (closedPack D0 (ren r0 A) k PA' k0 P (ren r0 A0)). split.
       + apply LRclosed; try wk_basic wr; auto.

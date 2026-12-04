@@ -37,6 +37,8 @@ Proof.
   - (* ty_cumulG *) solve [eapply f_cumulG; eauto | eapply f_cumulG; unfold VIrr; eauto].
   - (* ty_liftT *) solve [eapply f_liftT; eauto | eapply f_liftT; unfold VIrr; eauto].
   - (* ty_liftG *) solve [eapply f_liftG; eauto | eapply f_liftG; unfold VIrr; eauto].
+  - (* ty_lowerT *) eapply f_lowerT; eassumption.
+  - (* ty_lowerG *) eapply f_lowerG; eassumption.
   - (* ty_piform *) solve [eapply f_piform; eauto | eapply f_piform; unfold VIrr; eauto].
   - (* ty_lam *) solve [eapply f_lam; eauto | eapply f_lam; unfold VIrr; eauto].
   - (* ty_app *) solve [eapply f_app; eauto | eapply f_app; unfold VIrr; eauto].
@@ -93,6 +95,8 @@ Proof.
   - (* eq_cumulG *) solve [eapply f_eq_cumulG; eauto | eapply f_eq_cumulG; unfold VIrr; eauto].
   - (* eq_liftT *) solve [eapply f_eq_liftT; eauto | eapply f_eq_liftT; unfold VIrr; eauto].
   - (* eq_liftG *) solve [eapply f_eq_liftG; eauto | eapply f_eq_liftG; unfold VIrr; eauto].
+  - (* eq_lowerT *) eapply f_eq_lowerT; eassumption.
+  - (* eq_lowerG *) eapply f_eq_lowerG; eassumption.
   - (* eq_contracted *) solve [eapply f_eq_contracted; eauto | eapply f_eq_contracted; unfold VIrr; eauto].
   - (* prop_irr *) solve [eapply f_prop_irr; eauto | eapply f_prop_irr; unfold VIrr; eauto].
   - (* ghost_irr *) solve [eapply f_ghost_irr; eauto | eapply f_ghost_irr; unfold VIrr; eauto].

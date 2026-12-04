@@ -354,15 +354,15 @@ Section Conv.
     intros Hk0 HA. start; cbn in *; destr.
     - splits; [assumption | assumption | apply Typing.eq_sym; assumption |].
       intros Hk. match goal with H : rel k -> _ |- _ => destruct (H Hk) as (Hn1 & Hn2 & Hu) end.
-      splits; [exact Hn2 | exact Hn1 |]. intros Ek. destruct (Hu Ek) as [P0 [[X1] [[P1 [X2]] HE]]].
+      splits; [exact Hn2 | exact Hn1 |]. destruct Hu as [P0 [[X1] [[P1 [X2]] HE]]].
       exists P1. splits; [constructor; exact X2 | exists P0; constructor; exact X1 |].
       exact (proj1 (Hrec_conv _ _ _ _ X1 _ _ X2 HE)).
     - splits; [assumption | assumption | eapply Typing.eq_trans; eassumption |].
       intros Hk.
       match goal with H1 : rel k -> hasnf t /\ _, H2 : rel k -> hasnf u /\ hasnf v /\ _ |- _ =>
         destruct (H1 Hk) as (Hn1 & _ & Hu1); destruct (H2 Hk) as (_ & Hn3 & Hu2) end.
-      splits; [exact Hn1 | exact Hn3 |]. intros Ek.
-      destruct (Hu1 Ek) as [Pt [[Xt] [[Pu [Xu]] E1]]]. destruct (Hu2 Ek) as [Pu' [[Xu'] [[Pv [Xv]] E2]]].
+      splits; [exact Hn1 | exact Hn3 |].
+      destruct Hu1 as [Pt [[Xt] [[Pu [Xu]] E1]]]. destruct Hu2 as [Pu' [[Xu'] [[Pv [Xv]] E2]]].
       exists Pt; splits; [constructor; exact Xt | exists Pv; constructor; exact Xv |].
       apply (proj2 (Hrec_conv _ _ _ _ Xt _ _ Xu E1)).
       apply (proj2 (Hrec_conv _ _ _ _ Xu' _ _ Xu (Hrec_refl _ _ _ _ Xu'))). exact E2.

@@ -535,7 +535,7 @@ Proof.
   destruct (rel_dec k) as [Hr|Hr].
   - destruct (idj_open_LR D P k F PA XA) as [PO' (XO' & EPO)]. specialize (EPO Hr). subst PO'.
     pose proof (pTmEq_irr _ _ _ _ _ _ _ _ XO XO' H) as H'. cbn [pTmEq openPack] in H'.
-    destruct H' as (_ & _ & _ & Hr'). destruct (Hr' Hr) as (_ & _ & Hu). exact (Hu eq_refl).
+    destruct H' as (_ & _ & _ & Hr'). destruct (Hr' Hr) as (_ & _ & Hu). exact Hu.
   - destruct (elem_at _ _ _ _ _ _ _ XO H) as (tx & ty & txy & _).
     apply (LRl_nonrel_tmeq _ _ _ _ _ _ _ Hr XA (idj_unbox_ty _ _ _ _ _ Hp Hi tx) (idj_unbox_ty _ _ _ _ _ Hp Hi ty)).
     exact (cong_unbox _ _ _ _ _ _ txy (haspred_any _ P Hp) Hi).
@@ -550,7 +550,7 @@ Proof.
     apply (pTmEq_irr _ _ _ _ _ _ _ _ XO' XO). cbn [pTmEq openPack].
     splits; [exact Tb | exact Tb | apply eq_refl'; exact Tb |]. intros _.
     splits; [exact (wnf_whnf _ _ _ _ _ (redTm_refl _ _ _ _ Tb) I) | exact (wnf_whnf _ _ _ _ _ (redTm_refl _ _ _ _ Tb) I) |].
-    intros _. pose proof (idj_unbox_box _ P _ _ _ _ XA ha) as Hu.
+    pose proof (idj_unbox_box _ P _ _ _ _ XA ha) as Hu.
     exact (LRl_tmrefl _ _ _ _ _ _ XA (proj1 (LRl_pTmEq_pTm _ _ _ _ _ _ _ XA Hu))).
   - exact (LRl_nonrel_tmeq _ _ _ _ _ _ _ Hr XO Tb Tb (eq_refl' _ _ _ _ Tb)).
 Qed.

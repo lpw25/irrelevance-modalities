@@ -112,3 +112,16 @@ Proof.
   - apply (code_up_C q G k HW); auto. apply eC_code; auto.
   - apply (code_up_C_eq q G k HW); auto. apply eC_code; auto.
 Qed.
+
+(** Lowering the recorded sort, where the type has the lower sort. *)
+Lemma s_lower G t A k : Ptyp G t A (kup k) -> Pisty G A k -> Ptyp G t A k.
+Proof.
+  intros IH HA q Hq HW. destruct (IH q Hq HW) as (_ & H1 & H2 & H3).
+  rewrite !Ele_up, !Elc_up, !Elv_up in *. split; [exact (HA q Hq HW) | auto].
+Qed.
+
+Lemma s_eq_lower G a b A k : Ptmeq G a b A (kup k) -> Pisty G A k -> Ptmeq G a b A k.
+Proof.
+  intros IH HA q Hq HW. destruct (IH q Hq HW) as (_ & H1 & H2).
+  rewrite !Ele_up, !Elc_up in *. split; [exact (HA q Hq HW) | split; [exact H1 | exact H2]].
+Qed.

@@ -49,7 +49,7 @@ Proof.
   intros Hr XP H. destruct (LRl_wf _ _ _ _ _ XP) as (Hw & Hp & _).
   pose proof (pTmEq_irr _ _ _ _ _ _ _ _ XP (univ_LR0 D k Hw Hp) H) as H'. cbn in H'.
   destruct H' as (_ & _ & _ & H'). destruct (H' Hr) as (_ & _ & Hc).
-  destruct (Hc eq_refl) as [P0 [[X0] [[P1 [X1]] E]]]. exists P0. split; [exact X0|]. split; [exact E|].
+  destruct Hc as [P0 [[X0] [[P1 [X1]] E]]]. exists P0. split; [exact X0|]. split; [exact E|].
   exists P1; exact X1.
 Qed.
 
@@ -74,7 +74,7 @@ Proof.
   - cbn. splits; try assumption. intros Hr.
     assert (Hk : notP k) by (destruct k; cbn in Hr |- *; auto).
     split; [eapply LRl_hasnf; eassumption|]. split; [eapply LRl_hasnf; eassumption|].
-    intros _. exists P0. split; [constructor; exact X0|]. split; [exists P1; constructor; exact X1 | exact E].
+    exists P0. split; [constructor; exact X0|]. split; [exists P1; constructor; exact X1 | exact E].
 Qed.
 
 (** Universe elements at a non-relevant sort: only typing. *)

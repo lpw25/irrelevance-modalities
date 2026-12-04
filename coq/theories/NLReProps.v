@@ -2,7 +2,7 @@
 
 From Coq Require Import List Arith Lia Setoid.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLift NLRe.
 
 Ltac splits := repeat match goal with |- _ /\ _ => split end.
 
@@ -315,3 +315,10 @@ Qed.
 
 Lemma LR_canon l rec G A k P : LR l rec G A k P -> LR l rec G A k (canon l rec G A k).
 Proof. intros X. eapply LRconv; [exact X | apply canon_eq; exact X]. Qed.
+
+(** Sort order as the syntactic order, and universes as types. *)
+Lemma kle_kleq0 k k' : kle k k' -> kleq k k'.
+Proof. destruct k, k'; cbn; auto. Qed.
+
+Lemma isty_usort G k : wf G -> isty G (tsort k) (usort k).
+Proof. intros Hw. apply decode. destruct k; constructor; exact Hw. Qed.

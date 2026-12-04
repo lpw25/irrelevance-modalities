@@ -369,3 +369,30 @@ Lemma f_piform G A B kA kB :
   VTm G A (tsort kA) (usort kA) -> VTm (evar A kA :: G) B (tsort kB) (usort kB) ->
   VTm G (tpi kA kB A B) (tsort (kpi kA kB)) (usort (kpi kA kB)).
 Proof. apply f_cong_pi. Qed.
+
+(** ** Lowering the recorded sort *)
+
+Lemma f_eq_lower G a b A k k' : kle k k' -> VTmEq G a b A k' -> VTy G A k -> VTmEq G a b A k.
+Proof.
+  intros Hkk Vab VA. vstart.
+  destruct (VA D s s' Hw Hp V) as [P0 (X0 & E0)].
+  destruct (Vab D s s' Hw Hp V) as [P1 (X1 & _ & H1)].
+  destruct (LRl_cumul_rev _ _ _ _ _ _ X0 Hkk) as [P0' (X0' & _ & _ & R2)].
+  destruct (LRl_mono (rank k) (rank k') _ _ _ _ (rank_kle _ _ Hkk) X0') as [Q (Y & EQ)].
+  pose proof (pTmEq_irr _ _ _ _ _ _ _ _ X1 Y H1) as HQ.
+  pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ X0))) as HiA.
+  destruct (VTm_esc _ _ _ _ _ _ _ _ Vab Hw Hp V) as (Ta & Tb & _).
+  exists P0. splits; [exact X0 | exact E0 |].
+  apply R2; [eapply typ_lower; [apply kle_kleq; exact Hkk | exact HiA | exact Ta]
+            | eapply typ_lower; [apply kle_kleq; exact Hkk | exact HiA | exact Tb] |].
+  exact (PE_tmeq2 _ _ _ _ EQ HQ).
+Qed.
+
+Lemma f_lowerT G t A i : VTm G t A (kT (S i)) -> VTy G A (kT i) -> VTm G t A (kT i).
+Proof. apply f_eq_lower. cbn; lia. Qed.
+Lemma f_lowerG G t A i : VTm G t A (kG (S i)) -> VTy G A (kG i) -> VTm G t A (kG i).
+Proof. apply f_eq_lower. cbn; lia. Qed.
+Lemma f_eq_lowerT G a b A i : VTmEq G a b A (kT (S i)) -> VTy G A (kT i) -> VTmEq G a b A (kT i).
+Proof. apply f_eq_lower. cbn; lia. Qed.
+Lemma f_eq_lowerG G a b A i : VTmEq G a b A (kG (S i)) -> VTy G A (kG i) -> VTmEq G a b A (kG i).
+Proof. apply f_eq_lower. cbn; lia. Qed.

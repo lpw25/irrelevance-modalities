@@ -34,8 +34,8 @@ Section Refl.
     all: try (unfold funTm, sigTm in Ht); destr; intros Hk;
       repeat match goal with H : rel _ -> _ |- _ => specialize (H Hk) end; destr.
     (* universe *)
-    - splits; try assumption. intros Ek.
-      match goal with H : _ = _ -> exists P, _ |- _ => destruct (H Ek) as [P0 [X0]] end.
+    - splits; try assumption.
+      match goal with H : inhabited _ |- _ => destruct H as [X0] end.
       eexists. splits; [constructor; exact X0 | eexists; constructor; exact X0 | apply (Hrec _ _ _ _ X0)].
     (* neutral *)
     - eexists; eexists; splits; eassumption.
@@ -72,8 +72,8 @@ Section Refl.
         all: match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
       + right. split; assumption.
     (* open *)
-    - splits; try assumption. intros Ek.
-      match goal with IH : forall t, pTm _ t -> pTmEq _ t t, Hu : _ = _ -> pTm _ _ |- _ => apply IH; apply Hu; exact Ek end.
+    - splits; try assumption.
+      match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
   Qed.
 
   Theorem LR_tyrefl G A k P : LR l rec G A k P -> pEq P A.

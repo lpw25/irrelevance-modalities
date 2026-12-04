@@ -21,7 +21,11 @@
     its type. Cumulativity ([Type-Cumul], [Ghost-Cumul]) comes with its
     equality versions and with rules lifting the recorded sort of a
     judgement ([ty_liftT], [ty_liftG], [eq_liftT], [eq_liftG]), since a
-    type of sort [𝕋ᵢ] is also of sort [𝕋ᵢ₊₁].
+    type of sort [𝕋ᵢ] is also of sort [𝕋ᵢ₊₁], and lowering it again
+    where the type has the lower sort ([ty_lowerT], [ty_lowerG],
+    [eq_lowerT], [eq_lowerG]): the recorded sort is a device of the
+    mechanisation, and an element of a type is one at every sort of the
+    type (so that, for example, it can be eliminated).
 
     Judgements:
     - [wf Γ]: [Γ ctx];
@@ -82,6 +86,8 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
 | ty_cumulG G A i : typ G A (tsort (kG i)) (usort (kG i)) -> typ G A (tsort (kG (S i))) (usort (kG (S i)))
 | ty_liftT G t A i : typ G t A (kT i) -> typ G t A (kT (S i))
 | ty_liftG G t A i : typ G t A (kG i) -> typ G t A (kG (S i))
+| ty_lowerT G t A i : typ G t A (kT (S i)) -> isty G A (kT i) -> typ G t A (kT i)
+| ty_lowerG G t A i : typ G t A (kG (S i)) -> isty G A (kG i) -> typ G t A (kG i)
 (* dependent products *)
 | ty_piform G A B kA kB :
     typ G A (tsort kA) (usort kA) -> typ (evar A kA :: G) B (tsort kB) (usort kB) ->
@@ -193,6 +199,8 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | eq_cumulG G A B i : tmeq G A B (tsort (kG i)) (usort (kG i)) -> tmeq G A B (tsort (kG (S i))) (usort (kG (S i)))
 | eq_liftT G a b A i : tmeq G a b A (kT i) -> tmeq G a b A (kT (S i))
 | eq_liftG G a b A i : tmeq G a b A (kG i) -> tmeq G a b A (kG (S i))
+| eq_lowerT G a b A i : tmeq G a b A (kT (S i)) -> isty G A (kT i) -> tmeq G a b A (kT i)
+| eq_lowerG G a b A i : tmeq G a b A (kG (S i)) -> isty G A (kG i) -> tmeq G a b A (kG i)
 (* contracted equality and irrelevance *)
 | eq_contracted G a b A k : typ G a A k -> typ G b A k -> tmeq (erestr Pc :: G) a b A k -> tmeq G a b A k
 | prop_irr G a b A : haspred G Pc -> isty G A kP -> typ G a A kP -> typ G b A kP -> tmeq G a b A kP
