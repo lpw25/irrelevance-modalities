@@ -71,3 +71,106 @@ Proof.
   exact (L_anti2 _ _ _ _ _ _ _ _ _ XP' (outS_inS_red _ Pe _ _ _ _ eq_refl HpE x1 Hb' E1)
            (outS_inS_red _ Pe _ _ _ _ eq_refl HpE x2 Hb' E2) H').
 Qed.
+
+(** ** outS *)
+
+Lemma outS_typ' D P A k a b b' : haspred D Pe -> isty D A k -> typ D a (text P k A b) (kpred P (lvl k)) ->
+  typ D b' A k -> tmeq D b b' A k ->
+  typ D (toutS P b' a) A k /\ tmeq D (toutS P b' a) b' A k /\ typ D a (text P k A b') (kpred P (lvl k)).
+Proof.
+  intros Hp HA Ha Hb' Hbb.
+  assert (Ha' : typ D a (text P k A b') (kpred P (lvl k))).
+  { eapply ty_conv; [exact Ha|]. eapply outS_ty_g; [exact Hp | | exact HA | exact Hb' | exact Hbb].
+    exact (tyeq_refl _ _ _ (typ_isty_e _ _ _ _ Hp Ha)). }
+  splits; [exact (ty_outS _ _ _ _ _ _ Ha' (ty_wkr _ P _ _ _ Hb') HA)
+          | exact (ext_irr _ _ _ _ _ _ (haspred_any_g _ _ Hp) Ha' (ty_wkr _ P _ _ _ Hb')) | exact Ha'].
+Qed.
+
+Lemma v_outS_c G A a b k : typ G a (text Pc k A b) kP -> typ (erestr Pc :: G) b A k -> isty G A k ->
+  VT (erestr Pc :: G) b A k -> VT G (toutS Pc b a) A k.
+Proof.
+  intros Ta Tb HA Vb. pose proof (ty_outS _ _ _ _ _ _ Ta Tb HA) as To.
+  vstart. cbn [subst].
+  destruct (VS_typ _ _ _ _ _ _ _ To Hw Hp V) as (T1 & T2 & T12 & _).
+  destruct (VS_isty _ _ _ _ _ _ HA Hw Hp V) as (HiA & _).
+  destruct (LRgl_exists (ph:=phc) (fi:=False) (rank k) _ _ _ (le_n _) Hw Hp HiA) as [PA XA].
+  exists PA. split; [exact XA|].
+  destruct (notP_dec k) as [Hk|Hk]; [| subst k; exact (prop_tmeq0 _ _ _ _ _ _ XA T1 T2 T12)].
+  pose proof (VS_restr _ _ _ _ Pc Hp V) as Vr.
+  destruct (VS_typ _ _ _ _ _ _ _ Tb Hw Hp Vr) as (Tb1 & Tb2 & Tb12 & _).
+  destruct (VS_typ _ _ _ _ _ _ _ Ta Hw Hp V) as (Ta1 & Ta2 & _). cbn [subst] in Ta1, Ta2.
+  destruct (outS_typ' _ _ _ _ _ _ _ Hp HiA Ta1 Tb1 (eq_refl' _ _ _ _ Tb1)) as (O1 & E1 & _).
+  destruct (outS_typ' _ _ _ _ _ _ _ Hp HiA Ta2 Tb2 Tb12) as (O2 & E2 & _).
+  destruct (Vb D s s' Hw Hp Vr) as [Pb (Xb & Hbb)].
+  apply (L_anti2 _ _ _ _ _ _ (subst s b) _ (subst s' b) XA).
+  - unfold redTmg. splits; [eapply reds_step; [apply r_outSirr; reflexivity | apply reds_refl] | exact O1 | exact Tb1 | exact E1].
+  - unfold redTmg. splits; [eapply reds_step; [apply r_outSirr; reflexivity | apply reds_refl] | exact O2 | exact Tb2 | exact E2].
+  - exact (PE_tmeq1 _ _ _ _ (LRgl_irrel _ _ _ _ _ _ Xb XA) Hbb).
+Qed.
+
+Lemma inS_or_not (w : tm) : (exists y, w = tinS Pe y) \/ match w with tinS Q _ => Pe <> Q | _ => True end.
+Proof.
+  destruct w; try (right; exact I).
+  match goal with |- context [tinS ?Q _] => destruct Q end; [right; discriminate | left; eexists; reflexivity].
+Qed.
+
+Lemma v_outS_e G A a b k : typ G a (text Pe k A b) (kG (lvl k)) -> typ (erestr Pe :: G) b A k -> isty G A k ->
+  VT G a (text Pe k A b) (kG (lvl k)) -> VT G (toutS Pe b a) A k.
+Proof.
+  intros Ta Tb HA Va. pose proof (ty_outS _ _ _ _ _ _ Ta Tb HA) as To.
+  vstart. cbn [subst].
+  destruct (VS_typ _ _ _ _ _ _ _ To Hw Hp V) as (T1 & T2 & T12 & _).
+  destruct (VS_isty _ _ _ _ _ _ HA Hw Hp V) as (HiA & _).
+  destruct (LRgl_exists (ph:=phc) (fi:=False) (rank k) _ _ _ (le_n _) Hw Hp HiA) as [PA XA].
+  exists PA. split; [exact XA|].
+  destruct (notP_dec k) as [Hk|Hk]; [| subst k; exact (prop_tmeq0 _ _ _ _ _ _ XA T1 T2 T12)].
+  pose proof (VS_restr _ _ _ _ Pe Hp V) as Vr.
+  destruct (VS_typ _ _ _ _ _ _ _ Tb Hw Hp Vr) as (Tb1 & Tb2 & Tb12 & _).
+  destruct (VS_typ _ _ _ _ _ _ _ Ta Hw Hp V) as (Ta1 & Ta2 & _). cbn [subst kpred] in Ta1, Ta2.
+  set (b1 := subst s b) in *. set (b2 := subst s' b) in *. set (x := subst s a) in *. set (x' := subst s' a) in *.
+  destruct (ext_pack _ _ _ _ Hw Hp HiA Tb1) as [XE XF].
+  destruct (Va D s s' Hw Hp V) as [Pe0 (Xe & Hxx)]. cbn [subst] in Xe, Hxx.
+  pose proof (PE_tmeq1 _ _ _ _ (LRgl_irrel _ _ _ _ _ _ Xe XE) Hxx) as H.
+  pose proof (LRgl_pTmEq_pTm _ _ _ _ _ _ _ XE H) as [hx hx'].
+  cbn in H, hx'. destruct H as (_ & _ & _ & Hr). destruct (Hr I) as (_ & W2 & C).
+  destruct hx' as (_ & Hr'). destruct (Hr' I) as (_ & C').
+  pose proof (wren_id _ Hw) as wid.
+  pose proof (XF D _ wid) as XF0. unfold extPF in XF0. rewrite ren_id in XF0.
+  pose proof (L_lift _ _ _ _ _ _ _ XF0 (rank_lvl k) (le_n _) XA) as EF.
+  assert (Hb1 : tmeq D (ren (fun n => n) b1) b1 (ren (fun n => n) (subst s A)) k)
+    by (rewrite !ren_id; exact (eq_refl' _ _ _ _ Tb1)).
+  assert (Hb2 : tmeq D (ren (fun n => n) b1) b2 (ren (fun n => n) (subst s A)) k) by (rewrite !ren_id; exact Tb12).
+  assert (Tb1' : typ D b1 (ren (fun n => n) (subst s A)) k) by (rewrite ren_id; exact Tb1).
+  assert (Tb2' : typ D b2 (ren (fun n => n) (subst s A)) k) by (rewrite ren_id; exact Tb2).
+  pose proof (C eq_refl eq_refl D _ wid b1 Tb1' Hb1) as H1. unfold extPF in H1. rewrite !ren_id in H1.
+  pose proof (C' eq_refl eq_refl D _ wid b2 Tb2' Hb2) as h2. unfold extPF in h2. rewrite !ren_id in h2.
+  apply (PE_tmeq1 _ _ _ _ EF) in H1. apply (PE_tm1 _ _ _ EF) in h2.
+  destruct (outS_typ' _ _ _ _ _ _ _ Hp HiA Ta2 Tb1 (eq_refl' _ _ _ _ Tb1)) as (O1 & E1 & _).
+  destruct (outS_typ' _ _ _ _ _ _ _ Hp HiA Ta2 Tb2 Tb12) as (O2 & E2 & _).
+  assert (E12 : tmeq D (toutS Pe b1 x') (toutS Pe b2 x') (subst s A) k).
+  { eapply Typing.eq_trans; [exact E1|]. eapply Typing.eq_trans; [exact Tb12 | apply Typing.eq_sym; exact E2]. }
+  assert (H2 : pTmEq PA (toutS Pe b1 x') (toutS Pe b2 x')).
+  { destruct W2 as [w' [R' Hw']]. pose proof (proj1 (proj2 R')) as Tx'. pose proof (proj1 (proj2 (proj2 R'))) as Tw'.
+    destruct (inS_or_not w') as [[y ->] | Hn].
+    - apply (LRgl_join _ _ _ _ _ XA _ _ y).
+      + eapply reds_trans; [apply reds_outS_g; [reflexivity | exact (proj1 R')]|].
+        eapply reds_step; [apply r_outSbeta; reflexivity | apply reds_refl].
+      + eapply reds_trans; [apply reds_outS_g; [reflexivity | exact (proj1 R')]|].
+        eapply reds_step; [apply r_outSbeta; reflexivity | apply reds_refl].
+      + exact (proj2 (LRgl_pTmEq_pTm _ _ _ _ _ _ _ XA H1)).
+      + exact h2.
+      + exact E12.
+    - destruct (outS_typ' _ _ _ _ _ _ _ Hp HiA Tw' Tb1 (eq_refl' _ _ _ _ Tb1)) as (Q1 & F1 & _).
+      destruct (outS_typ' _ _ _ _ _ _ _ Hp HiA Tw' Tb2 Tb12) as (Q2 & F2 & _).
+      assert (N : forall bb, neutral phc (toutS Pe bb w')) by (intros bb; split; [cbn; splits; [reflexivity | exact Hw' | exact Hn] | intros []]).
+      assert (Fq : tmeq D (toutS Pe b1 w') (toutS Pe b2 w') (subst s A) k).
+      { eapply Typing.eq_trans; [exact F1|]. eapply Typing.eq_trans; [exact Tb12 | apply Typing.eq_sym; exact F2]. }
+      assert (Rr : forall bb, typ D (toutS Pe bb x') (subst s A) k -> typ D (toutS Pe bb w') (subst s A) k ->
+                     tmeq D (toutS Pe bb x') (toutS Pe bb w') (subst s A) k ->
+                     redTmg phc D (toutS Pe bb x') (toutS Pe bb w') (subst s A) k).
+      { intros bb Ha1 Ha2 Ha3. unfold redTmg. splits; [apply reds_outS_g; [reflexivity | exact (proj1 R')] | assumption ..]. }
+      apply (L_anti2 _ _ _ _ _ _ _ _ _ XA (Rr b1 O1 Q1 (Typing.eq_trans _ _ _ _ _ _ E1 (Typing.eq_sym _ _ _ _ _ F1)))
+               (Rr b2 O2 Q2 (Typing.eq_trans _ _ _ _ _ _ E2 (Typing.eq_sym _ _ _ _ _ F2)))).
+      exact (proj2 (LRgl_reflect _ _ _ _ _ XA) _ _ Q1 Q2 (N b1) (N b2) Fq). }
+  exact (L_trans _ _ _ _ _ _ _ _ XA H1 H2).
+Qed.
