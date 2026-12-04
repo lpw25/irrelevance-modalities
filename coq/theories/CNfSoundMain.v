@@ -140,14 +140,10 @@ Proof.
       exact (nfE_sound _ _ _ _ _ _ (hp_here _ _) Hu0 Hu') end.
   - (* ext *) intros G t A k k0 A0 b vo Hk HpG Tt R HA0 Hb Hprem IHprem Hp k2 u Hu Hs. inv2C Hu.
     pose proof (typ_wf _ _ _ _ Tt) as Hw. pose proof (redTy_isty_l _ _ _ _ R) as HA.
-    pose proof (wrenc_id _ Hw) as w0.
-    match type of Hb with typ _ ?bb ?AA ?kk =>
-      assert (E0 : tyeq G AA (ren (fun n => n) AA) kk) by (rewrite ren_id; exact (tyeq_refl _ _ _ HA0));
-      assert (Eb0 : tmeq (erestr Pe :: G) (ren (fun n => n) bb) bb AA kk) by (rewrite ren_id; exact (eq_refl' _ _ _ _ Hb)) end.
-    match goal with H2 : forall D r A0' b', wrenc D r G -> _ -> _ -> nfC D (toutS Pe b' (ren r u)) _ _ _ |- _ =>
-      pose proof (H2 _ _ _ _ w0 E0 Eb0) as Hu' end.
-    pose proof (IHprem _ _ _ _ w0 E0 Eb0 Hp _ _ Hu' (samecls_refl _)) as E.
-    rewrite !ren_id in E.
+    pose proof (eq_refl' _ _ _ _ Hb) as Eb0.
+    match goal with H2 : forall b', tmeq (erestr Pe :: G) _ b' _ _ -> nfC G (toutS Pe b' u) _ _ _ |- _ =>
+      pose proof (H2 _ Eb0) as Hu' end.
+    pose proof (IHprem _ Eb0 Hp _ _ Hu' (samecls_refl _)) as E.
     destruct (inv_ext_c _ _ _ Hp Hw Hk _ _ _ _ R) as (Hkle & _ & _).
     pose proof (isty_ext_c _ Hp Pe _ _ _ HA0 Hb) as HX.
     apply (tmeq_up _ _ _ _ _ _ _ R Hkle).

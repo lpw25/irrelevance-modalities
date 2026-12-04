@@ -19,6 +19,21 @@ Section DeclConvC.
 
   Lemma nfC_iff (Hp : haspred G Pc) t v : nfC G t A k v <-> nfC G t B k v.
   Proof. split; intros H; eapply nfC_conv; eauto using tyeq_sym. Qed.
+
+  Lemma nfK_iff (Hp : haspred G Pc) t : nfK G t A k <-> nfK G t B k.
+  Proof.
+    pose proof (fun D r (w : wren D r G) => ren_tyeq _ _ _ _ _ _ HAB w) as E.
+    split; intros H D r w; destruct (H D r w) as [v Hv]; exists v;
+      (eapply nfC_conv; [exact Hv | exact (proj2 (proj2 w) _ Hp) | first [exact (E _ _ w) | apply tyeq_sym; exact (E _ _ w)]]).
+  Qed.
+
+  Lemma nfK2_iff (Hp : haspred G Pc) t u : nfK2 G t u A k <-> nfK2 G t u B k.
+  Proof.
+    pose proof (fun D r (w : wren D r G) => ren_tyeq _ _ _ _ _ _ HAB w) as E.
+    split; intros H D r w; destruct (H D r w) as [v [Hv Hv']]; exists v;
+      (split; eapply nfC_conv; [exact Hv | exact (proj2 (proj2 w) _ Hp) | first [exact (E _ _ w) | apply tyeq_sym; exact (E _ _ w)]
+                               | exact Hv' | exact (proj2 (proj2 w) _ Hp) | first [exact (E _ _ w) | apply tyeq_sym; exact (E _ _ w)]]).
+  Qed.
 End DeclConvC.
 
 Lemma redTmC_detC G t w w' A A' k k' :
@@ -44,13 +59,13 @@ Ltac destrC := repeat match goal with
 Section BinderConv1C.
   Variables (G : ctx) (A B : tm) (k : kind).
   Hypothesis HAB : tyeq G A B k.
-  Variables (PF PF' : forall D r, wrenc D r G -> Pack).
-  Variable PG : forall D r (w : wrenc D r G) a, pTm (PF D r w) a -> Pack.
-  Variable PG' : forall D r (w : wrenc D r G) a, pTm (PF' D r w) a -> Pack.
+  Variables (PF PF' : forall D r, wren D r G -> Pack).
+  Variable PG : forall D r (w : wren D r G) a, pTm (PF D r w) a -> Pack.
+  Variable PG' : forall D r (w : wren D r G) a, pTm (PF' D r w) a -> Pack.
   Hypothesis HF : forall D r w, PackEq (PF D r w) (PF' D r w).
   Hypothesis HG : forall D r w a h h', PackEq (PG D r w a h) (PG' D r w a h').
   Variables (Cod Cod' : tm) (kC : kind).
-  Hypothesis HC : forall D r (w : wrenc D r G) a (h' : pTm (PF' D r w) a),
+  Hypothesis HC : forall D r (w : wren D r G) a (h' : pTm (PF' D r w) a),
     tyeq D (codT Cod r a) (codT Cod' r a) kC.
 
   Lemma tm_from'C D r w a : pTm (PF' D r w) a -> pTm (PF D r w) a.
@@ -68,12 +83,12 @@ Section BinderConv1C.
   Proof.
     intros [Ht [H1 H2]]. split; [apply (typ_iff2 _ _ _ _ HAB); exact Ht|]. split.
     - intros D r w a h' Ho. pose proof (tm_from'C D r w a h') as h. apply (HG D r w a h h'). apply H1.
-      eapply elimOk_conv2; [eapply renc_tyeq; eassumption | exact (HC _ _ w _ h') | exact Ho].
+      eapply elimOk_conv2; [eapply ren_tyeq; eassumption | exact (HC _ _ w _ h') | exact Ho].
     - intros D r w a b h' hb' Hab Ho Ho2. pose proof (tm_from'C D r w a h') as h. apply (HG D r w a h h').
       apply H2; [apply tm_from'C; assumption | | |].
       + destruct Hab as [Hi|Hab]; [left; assumption | right; apply (HF D r w); assumption].
-      + eapply elimOk_conv2; [eapply renc_tyeq; eassumption | exact (HC _ _ w _ h') | exact Ho].
-      + eapply elimOk2_conv2; [eapply renc_tyeq; eassumption | exact (HC _ _ w _ h') | exact Ho2].
+      + eapply elimOk_conv2; [eapply ren_tyeq; eassumption | exact (HC _ _ w _ h') | exact Ho].
+      + eapply elimOk2_conv2; [eapply ren_tyeq; eassumption | exact (HC _ _ w _ h') | exact Ho2].
   Qed.
 
   Lemma funTmEqC_conv1 irr f g : funTmEqC G A k PF PG elim Cod kC irr f g -> funTmEqC G B k PF' PG' elim Cod' kC irr f g.
@@ -81,15 +96,15 @@ Section BinderConv1C.
     intros (Hf & Hg & He & Hr). split; [apply funTmC_conv1; assumption|]. split; [apply funTmC_conv1; assumption|].
     split; [apply (tmeq_iff2 _ _ _ _ HAB); exact He|].
     intros D r w a h' Ho. pose proof (tm_from'C D r w a h') as h. apply (HG D r w a h h'). apply Hr.
-    eapply elimOk_conv2; [eapply renc_tyeq; eassumption | exact (HC _ _ w _ h') | exact Ho].
+    eapply elimOk_conv2; [eapply ren_tyeq; eassumption | exact (HC _ _ w _ h') | exact Ho].
   Qed.
 
   Variables (kA : kind) (Dom Dom' : tm).
-  Hypothesis HD : forall D r (w : wrenc D r G), tyeq D (ren r Dom) (ren r Dom') kA.
+  Hypothesis HD : forall D r (w : wren D r G), tyeq D (ren r Dom) (ren r Dom') kA.
 
   Lemma projOkC_conv1 D r w : projOkC G B k PF' Cod' kC kA Dom' D r w -> projOkC G A k PF Cod kC kA Dom D r w.
   Proof.
-    intros (H1 & H2 & H3 & H4). pose proof (renc_tyeq _ _ _ _ _ _ HAB w) as HA.
+    intros (H1 & H2 & H3 & H4). pose proof (ren_tyeq _ _ _ _ _ _ HAB w) as HA.
     unfold projOkC. split; [|split; [|split]].
     - intros p Hp. eapply ty_conv; [apply H1; eapply ty_conv; eassumption | apply tyeq_sym; exact (HD _ _ w)].
     - intros p q Hp. eapply eq_conv; [apply H2; eapply eq_conv; eassumption | apply tyeq_sym; exact (HD _ _ w)].
@@ -119,22 +134,22 @@ End BinderConv1C.
 Section BinderConvC.
   Variables (G : ctx) (A B : tm) (k : kind).
   Hypothesis HAB : tyeq G A B k.
-  Variables (PF PF' : forall D r, wrenc D r G -> Pack).
-  Variable PG : forall D r (w : wrenc D r G) a, pTm (PF D r w) a -> Pack.
-  Variable PG' : forall D r (w : wrenc D r G) a, pTm (PF' D r w) a -> Pack.
+  Variables (PF PF' : forall D r, wren D r G -> Pack).
+  Variable PG : forall D r (w : wren D r G) a, pTm (PF D r w) a -> Pack.
+  Variable PG' : forall D r (w : wren D r G) a, pTm (PF' D r w) a -> Pack.
   Hypothesis HF : forall D r w, PackEq (PF D r w) (PF' D r w).
   Hypothesis HG : forall D r w a h h', PackEq (PG D r w a h) (PG' D r w a h').
   Variables (Cod Cod' : tm) (kC : kind).
-  Hypothesis HC : forall D r (w : wrenc D r G) a (h : pTm (PF D r w) a),
+  Hypothesis HC : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
     tyeq D (codT Cod r a) (codT Cod' r a) kC.
 
   Let HF'C : forall D r w, PackEq (PF' D r w) (PF D r w) := fun D r w => PackEq_sym2 _ _ (HF D r w).
   Let HG'C : forall D r w a h h', PackEq (PG' D r w a h) (PG D r w a h') :=
     fun D r w a h h' => PackEq_sym2 _ _ (HG D r w a h' h).
   Let HBAC : tyeq G B A k := tyeq_sym _ _ _ _ HAB.
-  Let HC1C : forall D r (w : wrenc D r G) a (h' : pTm (PF' D r w) a), tyeq D (codT Cod r a) (codT Cod' r a) kC :=
+  Let HC1C : forall D r (w : wren D r G) a (h' : pTm (PF' D r w) a), tyeq D (codT Cod r a) (codT Cod' r a) kC :=
     fun D r w a h' => HC D r w a (proj2 (proj1 (proj2 (HF D r w)) a) h').
-  Let HC2C : forall D r (w : wrenc D r G) a (h : pTm (PF D r w) a), tyeq D (codT Cod' r a) (codT Cod r a) kC :=
+  Let HC2C : forall D r (w : wren D r G) a (h : pTm (PF D r w) a), tyeq D (codT Cod' r a) (codT Cod r a) kC :=
     fun D r w a h => tyeq_sym _ _ _ _ (HC D r w a h).
 
   Lemma binderC_conv mk tmP tmP' tmE tmE' :
@@ -164,8 +179,8 @@ Section BinderConvC.
   Qed.
 
   Variables (kA : kind) (Dom Dom' : tm).
-  Hypothesis HD : forall D r (w : wrenc D r G), tyeq D (ren r Dom) (ren r Dom') kA.
-  Let HD'C : forall D r (w : wrenc D r G), tyeq D (ren r Dom') (ren r Dom) kA :=
+  Hypothesis HD : forall D r (w : wren D r G), tyeq D (ren r Dom) (ren r Dom') kA.
+  Let HD'C : forall D r (w : wren D r G), tyeq D (ren r Dom') (ren r Dom) kA :=
     fun D r w => tyeq_sym _ _ _ _ (HD D r w).
 
   Lemma sigTmC_conv t : sigTmC G A k PF PG Cod kC kA Dom t <-> sigTmC G B k PF' PG' Cod' kC kA Dom' t.
@@ -187,8 +202,8 @@ End BinderConvC.
 
 Section BinderPERC.
   Variables (G : ctx) (A : tm) (k : kind).
-  Variable PF : forall D r, wrenc D r G -> Pack.
-  Variable PG : forall D r (w : wrenc D r G) a, pTm (PF D r w) a -> Pack.
+  Variable PF : forall D r, wren D r G -> Pack.
+  Variable PG : forall D r (w : wren D r G) a, pTm (PF D r w) a -> Pack.
   Hypothesis SG : forall D r w a h t u, pTmEq (PG D r w a h) t u -> pTmEq (PG D r w a h) u t.
   Hypothesis TG : forall D r w a h t u v, pTmEq (PG D r w a h) t u -> pTmEq (PG D r w a h) u v ->
                                           pTmEq (PG D r w a h) t v.
@@ -237,7 +252,7 @@ Section BinderPERC.
 End BinderPERC.
 
 (** The domain of [∀]. *)
-Lemma ghost_convC G F F0 i D r (w : wrenc D r G) :
+Lemma ghost_convC G F F0 i D r (w : wren D r G) :
   tyeq D (ren r F) (ren r F0) (kG i) -> PackEq (ghostDomC G F i D r w) (ghostDomC G F0 i D r w).
 Proof.
   intros Hj. split; [|split]; cbn; intros.
@@ -252,7 +267,7 @@ Qed.
 Lemma extPackC_conv G A B k PF PF' kk A0 A0' b b' :
   tyeq G A B k -> (forall D r w, PackEq (PF D r w) (PF' D r w)) ->
   (forall b1, tmeq (erestr Pe :: G) b b1 A0 kk <-> tmeq (erestr Pe :: G) b' b1 A0' kk) ->
-  (forall D r (w : wrenc D r G) b1, tmeq (erestr Pe :: D) (ren r b) b1 (ren r A0) kk <->
+  (forall D r (w : wren D r G) b1, tmeq (erestr Pe :: D) (ren r b) b1 (ren r A0) kk <->
                                     tmeq (erestr Pe :: D) (ren r b') b1 (ren r A0') kk) ->
   PackEq (extPackC G A k PF kk A0 b) (extPackC G B k PF' kk A0' b').
 Proof.
@@ -278,32 +293,29 @@ Proof.
 Qed.
 
 Section ConvC.
-  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
-  Hypothesis Hrec_refl : forall G X k P, rec G X k P -> pEq P X.
-  Hypothesis Hrec_conv : forall G X k P, rec G X k P -> forall Y P', rec G Y k P' -> pEq P Y ->
-    pEq P' X /\ (forall C, pEq P C <-> pEq P' C).
 
   Definition LRpropsC G A k P : Prop :=
     (forall t u, pTmEq P t u -> pTmEq P u t) /\
     (forall t u v, pTmEq P t u -> pTmEq P u v -> pTmEq P t v) /\
-    (forall B P', LRC l rec G B k P' -> pEq P B -> pEq P' A /\ PackEq P P').
+    (forall B P', LRC G B k P' -> pEq P B -> pEq P' A /\ PackEq P P').
 
-  Lemma conv_LRC0 G A B k P P' : (forall P0, LRC0 l rec G B k P0 -> pEq P B -> pEq P0 A /\ PackEq P P0) ->
-    LRC l rec G B k P' -> pEq P B -> pEq P' A /\ PackEq P P'.
+  Lemma conv_LRC0 G A B k P P' : (forall P0, LRC0 G B k P0 -> pEq P B -> pEq P0 A /\ PackEq P P0) ->
+    LRC G B k P' -> pEq P B -> pEq P' A /\ PackEq P P'.
   Proof.
-    intros H X HB. destruct (LRC_LRC0 _ _ _ _ _ _ X) as [P0 [X0 E0]]. destruct (H P0 X0 HB) as [H1 H2].
+    intros H X HB. destruct (LRC_LRC0 _ _ _ _ X) as [P0 [X0 E0]]. destruct (H P0 X0 HB) as [H1 H2].
     split; [exact (PE_eq12 _ _ _ E0 H1) | eapply PackEq_trans2; eassumption].
   Qed.
 
   Ltac startC := split; [|split]; [intros ?t ?u ?Htu | intros ?t ?u ?v ?Htu ?Huv
     | intros ?B ?P' ?X ?HB; refine (conv_LRC0 _ _ _ _ _ _ _ X HB); clear X HB; intros ?P' ?X ?HB].
-  Ltac inv_secondC := match goal with X : LRC0 _ _ _ _ _ _ |- _ => inversion X; subst; clear X end;
+  Ltac inv_secondC := match goal with X : LRC0 _ _ _ _ |- _ => inversion X; subst; clear X end;
                       destrC; killC; try (same_whnfC; killC).
 
   Ltac conv_packC HAB :=
     pose proof (tyeq_iff2 _ _ _ _ HAB); pose proof (typ_iff2 _ _ _ _ HAB); pose proof (tmeq_iff2 _ _ _ _ HAB);
     pose proof (redTmC_iff _ _ _ _ HAB);
-    try (match goal with Hp : haspred _ Pc |- _ => pose proof (nfC_iff _ _ _ _ HAB Hp) end);
+    try (match goal with Hp : haspred _ Pc |- _ => pose proof (nfC_iff _ _ _ _ HAB Hp);
+           pose proof (nfK_iff _ _ _ _ HAB Hp); pose proof (nfK2_iff _ _ _ _ HAB Hp) end);
     pose proof (neNfC_iff _ _ _ _ HAB); pose proof (neNfC2_iff _ _ _ _ HAB);
     unfold PackEq; cbn; unfold irrTm, irrTmEq;
     split; [intros ?C | split; [intros ?t | intros ?t ?u]]; rw_iffs2; try reflexivity.
@@ -319,21 +331,16 @@ Section ConvC.
       rw_iffs2; reflexivity.
   Qed.
 
-  Lemma props_UC G A k k' : haspred G Pc -> notP k -> redTy G A (tsort k') k -> LRpropsC G A k (uPackC G A k rec k').
+  Lemma props_UC G A k k' : haspred G Pc -> notP k -> redTy G A (tsort k') k -> LRpropsC G A k (uPackC G A k k').
   Proof.
     intros Hp Hk0 HA. startC; cbn in *.
-    - destruct Htu as (Ht & Hu & E & [vv [N1 N2]] & P0 & X1 & [P1 X2] & HE).
+    - destruct Htu as (Ht & Hu & E & N).
       split; [exact Hu|]. split; [exact Ht|]. split; [apply Typing.eq_sym; exact E|].
-      split; [exists vv; split; assumption|].
-      exists P1. split; [exact X2|]. split; [exists P0; exact X1|].
-      exact (proj1 (Hrec_conv _ _ _ _ X1 _ _ X2 HE)).
-    - destruct Htu as (Ht & Hu & E1 & [v1 [N1 N2]] & Pt & Xt & [Pu Xu] & E1').
-      destruct Huv as (_ & Hv & E2 & [v2 [N3 N4]] & Pu' & Xu' & [Pv Xv] & E2').
+      intros D r w. destruct (N D r w) as [vv [N1 N2]]. exists vv. split; assumption.
+    - destruct Htu as (Ht & Hu & E1 & N1). destruct Huv as (_ & Hv & E2 & N2).
       split; [exact Ht|]. split; [exact Hv|]. split; [eapply Typing.eq_trans; eassumption|].
-      split; [exists v2; split; [exact (nfC_common_trans _ _ _ _ _ _ _ _ N1 N2 N3 N4) | exact N4]|].
-      exists Pt; split; [exact Xt|]. split; [exists Pv; exact Xv|].
-      apply (proj2 (Hrec_conv _ _ _ _ Xt _ _ Xu E1')).
-      apply (proj2 (Hrec_conv _ _ _ _ Xu' _ _ Xu (Hrec_refl _ _ _ _ Xu'))). exact E2'.
+      intros D r w. destruct (N1 D r w) as [v1 [M1 M2]]. destruct (N2 D r w) as [v2 [M3 M4]].
+      exists v2. split; [exact (nfC_common_trans _ _ _ _ _ _ _ _ M1 M2 M3 M4) | exact M4].
     - inv_secondC. cbn in *. split; [split; auto using tyeq_sym|]. conv_packC H.
   Qed.
 
@@ -367,12 +374,12 @@ Section ConvC.
 
   Ltac use_convC :=
     repeat match goal with
-           | C : forall B P', LRC _ _ ?G B ?k P' -> pEq ?P B -> _, X : LRC _ _ ?G ?B ?k ?Q, E : pEq ?P ?B |- _ =>
+           | C : forall B P', LRC ?G B ?k P' -> pEq ?P B -> _, X : LRC ?G ?B ?k ?Q, E : pEq ?P ?B |- _ =>
                destruct (C _ _ X E); clear C
            end.
 
   Lemma props_sumC G A k k0 A1 A2 P1 P2 : haspred G Pc -> notP k -> redTy G A (tsum k0 A1 A2) k ->
-    LRC l rec G A1 k0 P1 -> LRpropsC G A1 k0 P1 -> LRC l rec G A2 k0 P2 -> LRpropsC G A2 k0 P2 ->
+    LRC G A1 k0 P1 -> LRpropsC G A1 k0 P1 -> LRC G A2 k0 P2 -> LRpropsC G A2 k0 P2 ->
     LRpropsC G A k (sumPackC G A k P1 k0 P2 A1 A2).
   Proof.
     intros Hp Hk0 HA X1 (S1 & T1 & C1) X2 (S2 & T2 & C2). startC; cbn in *.
@@ -401,7 +408,7 @@ Section ConvC.
   Qed.
 
   Lemma props_idC G A k kA A0 a b PA : haspred G Pc -> notP k -> redTy G A (tid kA A0 a b) k ->
-    LRC l rec G A0 kA PA -> LRpropsC G A0 kA PA ->
+    LRC G A0 kA PA -> LRpropsC G A0 kA PA ->
     LRpropsC G A k (idPackC G A k PA kA A0 a b).
   Proof.
     intros Hp Hk0 HA X1 (S1 & T1 & C1). startC; cbn in *.
@@ -424,7 +431,7 @@ Section ConvC.
     - inv_secondC. cbn in *. use_convC.
       match goal with HAB : tyeq G A B k, HA0 : pEq PA ?A0', Ha : tmeq _ a ?a' A0 ?kk, Hb : tmeq _ b ?b' A0 ?kk,
                       Hp0 : pEq ?Q A0, EQ : PackEq PA ?Q |- _ =>
-        assert (EA0 : tyeq (erestr Pe :: G) A0 A0' kk) by (apply e_tyeq; exact (LRC_pEq _ _ _ _ _ _ _ X1 HA0));
+        assert (EA0 : tyeq (erestr Pe :: G) A0 A0' kk) by (apply e_tyeq; exact (LRC_pEq _ _ _ _ _ X1 HA0));
         split;
         [ split; [apply tyeq_sym; exact HAB|]; exists A0, a, b; split; [assumption|]; split; [exact Hp0|];
           split; (eapply eq_conv; [apply Typing.eq_sym; eassumption | exact EA0])
@@ -440,7 +447,7 @@ Section ConvC.
   Qed.
 
   Lemma props_opencC G A k k0 A0 PA : notP k -> redTy G A (topen Pc k0 A0) k ->
-    LRC l rec G A0 k0 PA -> LRpropsC G A0 k0 PA -> LRpropsC G A k (opencPackC G A k PA k0 A0).
+    LRC G A0 k0 PA -> LRpropsC G A0 k0 PA -> LRpropsC G A k (opencPackC G A k PA k0 A0).
   Proof.
     intros Hk0 HA X1 (S1 & T1 & C1). startC; cbn in *; destrC.
     - split; [assumption|]. split; [assumption|]. split; [apply Typing.eq_sym; assumption|]. auto.
@@ -469,7 +476,7 @@ Section ConvC.
   Qed.
 
   Lemma props_closedC G A k k0 A0 PA : haspred G Pc -> notP k -> redTy G A (tclosed Pe k0 A0) k ->
-    LRC l rec G A0 k0 PA -> LRpropsC G A0 k0 PA -> LRpropsC G A k (closedPackC G A k PA k0 A0).
+    LRC G A0 k0 PA -> LRpropsC G A0 k0 PA -> LRpropsC G A k (closedPackC G A k PA k0 A0).
   Proof.
     intros Hp Hk0 HA X1 (S1 & T1 & C1). startC; cbn in *.
     - destruct Htu as (Ht & Hu & E & wt & wu & Rt & Ru & Hc).
@@ -494,8 +501,8 @@ Section ConvC.
   Qed.
 
   Lemma props_extC G A k k0 A0 b PF : haspred G Pc -> notP k -> redTy G A (text Pe k0 A0 b) k ->
-    (forall D r (w : wrenc D r G), LRC l rec D (ren r A0) k0 (PF D r w)) ->
-    (forall D r (w : wrenc D r G), LRpropsC D (ren r A0) k0 (PF D r w)) ->
+    (forall D r (w : wren D r G), LRC D (ren r A0) k0 (PF D r w)) ->
+    (forall D r (w : wren D r G), LRpropsC D (ren r A0) k0 (PF D r w)) ->
     LRpropsC G A k (extPackC G A k PF k0 A0 b).
   Proof.
     intros Hp Hk0 HA XF IF. pose proof (isty_wf _ _ _ (redTy_isty_l2 _ _ _ _ HA)) as Hw. startC; cbn in *.
@@ -508,16 +515,16 @@ Section ConvC.
     - inv_secondC. cbn in *.
       match goal with
       | HAB : tyeq G A B k, H1 : forall D r w, pEq (PF D r w) (ren r ?A0'), Hb : tmeq _ b ?b' A0 ?kk,
-        XF' : forall D r w, LRC _ _ D (ren r ?A0') ?kk (?PF' D r w) |- _ =>
+        XF' : forall D r w, LRC D (ren r ?A0') ?kk (?PF' D r w) |- _ =>
           assert (CF : forall D r w, pEq (PF' D r w) (ren r A0) /\ PackEq (PF D r w) (PF' D r w))
             by (intros D' r' w'; eapply (proj2 (proj2 (IF D' r' w'))); [apply XF' | apply H1]);
-          assert (EA : forall D r (w : wrenc D r G), tyeq (erestr Pe :: D) (ren r A0) (ren r A0') kk)
-            by (intros D' r' w'; apply e_tyeq; exact (LRC_pEq _ _ _ _ _ _ _ (XF D' r' w') (H1 D' r' w')));
+          assert (EA : forall D r (w : wren D r G), tyeq (erestr Pe :: D) (ren r A0) (ren r A0') kk)
+            by (intros D' r' w'; apply e_tyeq; exact (LRC_pEq _ _ _ _ _ (XF D' r' w') (H1 D' r' w')));
           assert (EA0 : tyeq (erestr Pe :: G) A0 A0' kk)
-            by (pose proof (EA G (fun n => n) (wrenc_id _ Hw)) as E0; rewrite !ren_id in E0; exact E0);
-          assert (EB : forall D r (w : wrenc D r G) b1,
+            by (pose proof (EA G (fun n => n) (wren_id _ Hw)) as E0; rewrite !ren_id in E0; exact E0);
+          assert (EB : forall D r (w : wren D r G) b1,
                      tmeq (erestr Pe :: D) (ren r b) b1 (ren r A0) kk <-> tmeq (erestr Pe :: D) (ren r b') b1 (ren r A0') kk)
-            by (intros D' r' w' b1; pose proof (renc_tmeq _ _ _ _ _ _ _ Hb (wrenc_restr Pe _ _ _ w')) as Hb';
+            by (intros D' r' w' b1; pose proof (ren_tmeq _ _ _ _ _ _ _ Hb (wren_restr Pe _ _ _ w')) as Hb';
                 split; intros Hx;
                 [ eapply eq_conv; [eapply Typing.eq_trans; [apply Typing.eq_sym; exact Hb' | exact Hx] | exact (EA _ _ w')]
                 | eapply Typing.eq_trans; [exact Hb' | eapply eq_conv; [exact Hx | apply tyeq_sym; exact (EA _ _ w')]] ]);
@@ -540,10 +547,10 @@ Section ConvC.
       by (intros; eapply (proj1 (proj2 (IG _ _ _ _ _))); eassumption).
 
   Lemma props_piC G A k kA kB F Gc PF PG : notP k -> redTy G A (tpi kA kB F Gc) k ->
-    (forall D r (w : wrenc D r G), LRC l rec D (ren r F) kA (PF D r w)) ->
-    (forall D r (w : wrenc D r G), LRpropsC D (ren r F) kA (PF D r w)) ->
-    (forall D r (w : wrenc D r G) a (h : pTm (PF D r w) a), LRC l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-    (forall D r (w : wrenc D r G) a (h : pTm (PF D r w) a), LRpropsC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w)) ->
+    (forall D r (w : wren D r G), LRpropsC D (ren r F) kA (PF D r w)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRpropsC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
     LRpropsC G A k (mkPack (fun B => binderEqC G A k PF PG B (tpi kA kB))
                           (funTmC G A k PF PG (tapp kB) Gc kB False) (funTmEqC G A k PF PG (tapp kB) Gc kB False)).
   Proof.
@@ -560,8 +567,8 @@ Section ConvC.
       match goal with
       | H1 : forall D r w, pEq (PF D r w) (ren r ?F0),
         H2 : forall D r w a h, pEq (PG D r w a h) (inst1 (ren (upr r) ?G0) a),
-        XF' : forall D r w, LRC _ _ D (ren r ?F0) ?ka (?PF' D r w),
-        XG' : forall D r w a h, LRC _ _ D (inst1 (ren (upr r) ?G0) a) ?kc (?PG' D r w a h) |- _ =>
+        XF' : forall D r w, LRC D (ren r ?F0) ?ka (?PF' D r w),
+        XG' : forall D r w a h, LRC D (inst1 (ren (upr r) ?G0) a) ?kc (?PG' D r w a h) |- _ =>
           assert (CF : forall D r w, pEq (PF' D r w) (ren r F) /\ PackEq (PF D r w) (PF' D r w))
             by (intros D' r' w'; eapply (proj2 (proj2 (IF D' r' w'))); [apply XF' | apply H1]);
           assert (CG : forall D r w a h h', pEq (PG' D r w a h') (inst1 (ren (upr r) Gc) a) /\
@@ -580,9 +587,9 @@ Section ConvC.
   Qed.
 
   Lemma props_fallC G A k i kB F Gc PG : notP k -> redTy G A (tfall i kB F Gc) k ->
-    (forall D r (w : wrenc D r G) a (h : pTm (ghostDomC G F i D r w) a),
-       LRC l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-    (forall D r (w : wrenc D r G) a (h : pTm (ghostDomC G F i D r w) a),
+    (forall D r (w : wren D r G) a (h : pTm (ghostDomC G F i D r w) a),
+       LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a (h : pTm (ghostDomC G F i D r w) a),
        LRpropsC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
     LRpropsC G A k (mkPack (fun B => binderEqC G A k (ghostDomC G F i) PG B (tfall i kB))
                           (funTmC G A k (ghostDomC G F i) PG (tinst kB) Gc kB True)
@@ -601,7 +608,7 @@ Section ConvC.
       match goal with
       | H1 : forall D r w, pEq (ghostDomC G F ?iG D r w) (ren r ?F0),
         H2 : forall D r w a h, pEq (PG D r w a h) (inst1 (ren (upr r) ?G0) a),
-        XG' : forall D r w a h, LRC _ _ D (inst1 (ren (upr r) ?G0) a) ?kc (?PG' D r w a h) |- _ =>
+        XG' : forall D r w a h, LRC D (inst1 (ren (upr r) ?G0) a) ?kc (?PG' D r w a h) |- _ =>
           assert (CF : forall D r w, pEq (ghostDomC G F0 iG D r w) (ren r F) /\
                                      PackEq (ghostDomC G F iG D r w) (ghostDomC G F0 iG D r w))
             by (intros D' r' w'; cbn in H1 |- *; split; [apply tyeq_sym; apply (H1 D' r' w') |
@@ -623,11 +630,11 @@ Section ConvC.
   Qed.
 
   Lemma props_sigC G A k kA kB F Gc PF PG : notP k -> redTy G A (tsig kA kB F Gc) k ->
-    (forall D r (w : wrenc D r G), LRC l rec D (ren r F) kA (PF D r w)) ->
-    (forall D r (w : wrenc D r G), LRpropsC D (ren r F) kA (PF D r w)) ->
-    (forall D r (w : wrenc D r G) a (h : pTm (PF D r w) a), LRC l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-    (forall D r (w : wrenc D r G) a (h : pTm (PF D r w) a), LRpropsC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-    (forall D r (w : wrenc D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+    (forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w)) ->
+    (forall D r (w : wren D r G), LRpropsC D (ren r F) kA (PF D r w)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRpropsC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
        pTmEq (PF D r w) a b -> pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) ->
     LRpropsC G A k (mkPack (fun B => binderEqC G A k PF PG B (tsig kA kB))
                           (sigTmC G A k PF PG Gc kB kA F) (sigTmEqC G A k PF PG Gc kB kA F)).
@@ -652,8 +659,8 @@ Section ConvC.
       match goal with
       | H1 : forall D r w, pEq (PF D r w) (ren r ?F0),
         H2 : forall D r w a h, pEq (PG D r w a h) (inst1 (ren (upr r) ?G0) a),
-        XF' : forall D r w, LRC _ _ D (ren r ?F0) ?ka (?PF' D r w),
-        XG' : forall D r w a h, LRC _ _ D (inst1 (ren (upr r) ?G0) a) ?kc (?PG' D r w a h) |- _ =>
+        XF' : forall D r w, LRC D (ren r ?F0) ?ka (?PF' D r w),
+        XG' : forall D r w a h, LRC D (inst1 (ren (upr r) ?G0) a) ?kc (?PG' D r w a h) |- _ =>
           assert (CF : forall D r w, pEq (PF' D r w) (ren r F) /\ PackEq (PF D r w) (PF' D r w))
             by (intros D' r' w'; eapply (proj2 (proj2 (IF D' r' w'))); [apply XF' | apply H1]);
           assert (CG : forall D r w a h h', pEq (PG' D r w a h') (inst1 (ren (upr r) Gc) a) /\
@@ -661,7 +668,7 @@ Section ConvC.
             by (intros D' r' w' a' h1 h1'; eapply (proj2 (proj2 (IG D' r' w' a' h1))); [apply XG' | apply H2]);
           assert (HC : forall D r w a (h : pTm (PF D r w) a), tyeq D (codT Gc r a) (codT G0 r a) kc)
             by (intros D' r' w' a' h1; unfold codT; eapply LRC_pEq; [apply (XG D' r' w' a' h1) | apply H2]);
-          assert (HD : forall D r (w : wrenc D r G), tyeq D (ren r F) (ren r F0) ka)
+          assert (HD : forall D r (w : wren D r G), tyeq D (ren r F) (ren r F0) ka)
             by (intros D' r' w'; eapply LRC_pEq; [apply (XF D' r' w') | apply H1])
       end.
       split.
@@ -683,7 +690,7 @@ Section ConvC.
       split; [exact H1 | eapply PackEq_trans2; [apply PackEq_sym2; exact E | exact H2]].
   Qed.
 
-  Theorem LRC_props G A k P : LRC l rec G A k P -> LRpropsC G A k P.
+  Theorem LRC_props G A k P : LRC G A k P -> LRpropsC G A k P.
   Proof.
     induction 1.
     - apply props_propC; assumption.
@@ -703,30 +710,16 @@ Section ConvC.
   Qed.
 End ConvC.
 
-(** ** At every level *)
+(** ** Corollaries *)
 
-Definition LRClprops (l : nat) G A k P : Prop :=
-  (forall t u, pTmEq P t u -> pTmEq P u t) /\
-  (forall t u v, pTmEq P t u -> pTmEq P u v -> pTmEq P t v) /\
-  (forall B P', LRCl l G B k P' -> pEq P B -> pEq P' A /\ PackEq P P').
+Corollary LRC_tmsym G A k P t u : LRC G A k P -> pTmEq P t u -> pTmEq P u t.
+Proof. intros X; apply (proj1 (LRC_props _ _ _ _ X)). Qed.
 
-Theorem LRCl_props l : forall G A k P, LRCl l G A k P -> LRClprops l G A k P.
-Proof.
-  induction l; intros G A k P X.
-  - cbn in X. apply (LRC_props 0 (fun _ _ _ _ => False)); [intros; contradiction | intros; contradiction | exact X].
-  - cbn in X. apply (LRC_props (S l) (LRCl l)); [exact (LRCl_tyrefl l) | | exact X].
-    intros G0 X0 k0 P0 H0 Y P' H1 H2. destruct (IHl _ _ _ _ H0) as (_ & _ & C).
-    destruct (C _ _ H1 H2) as [S [E _]]. split; [exact S | exact E].
-Qed.
+Corollary LRC_tmtrans G A k P t u v : LRC G A k P -> pTmEq P t u -> pTmEq P u v -> pTmEq P t v.
+Proof. intros X; apply (proj1 (proj2 (LRC_props _ _ _ _ X))). Qed.
 
-Corollary LRCl_tmsym l G A k P t u : LRCl l G A k P -> pTmEq P t u -> pTmEq P u t.
-Proof. intros X; apply (proj1 (LRCl_props l _ _ _ _ X)). Qed.
+Corollary LRC_conv G A B k P P' : LRC G A k P -> LRC G B k P' -> pEq P B -> PackEq P P'.
+Proof. intros X Y E; exact (proj2 (proj2 (proj2 (LRC_props _ _ _ _ X)) _ _ Y E)). Qed.
 
-Corollary LRCl_tmtrans l G A k P t u v : LRCl l G A k P -> pTmEq P t u -> pTmEq P u v -> pTmEq P t v.
-Proof. intros X; apply (proj1 (proj2 (LRCl_props l _ _ _ _ X))). Qed.
-
-Corollary LRCl_conv l G A B k P P' : LRCl l G A k P -> LRCl l G B k P' -> pEq P B -> PackEq P P'.
-Proof. intros X Y E; exact (proj2 (proj2 (proj2 (LRCl_props l _ _ _ _ X)) _ _ Y E)). Qed.
-
-Corollary LRCl_tysym l G A B k P P' : LRCl l G A k P -> LRCl l G B k P' -> pEq P B -> pEq P' A.
-Proof. intros X Y E; exact (proj1 (proj2 (proj2 (LRCl_props l _ _ _ _ X)) _ _ Y E)). Qed.
+Corollary LRC_tysym G A B k P P' : LRC G A k P -> LRC G B k P' -> pEq P B -> pEq P' A.
+Proof. intros X Y E; exact (proj1 (proj2 (proj2 (LRC_props _ _ _ _ X)) _ _ Y E)). Qed.

@@ -11,9 +11,9 @@
       normalised at phase e under [¶e];
     - [{A | e ↪ b}] is η-expanded through [outS_e]. The boundary of
       [outS_e] is an annotation that conversion of the type changes, so
-      the premise is asked at every conversion renaming, converted type
-      and convertible boundary: this makes normal forms invariant under
-      conversion by construction. [●_e] is data;
+      the premise is asked at every boundary convertible to [b] (at the
+      same context): this makes normal forms invariant under conversion
+      of the type and of the context. [●_e] is data;
       [●_c] and [{A | c ↪ b}] are propositions;
     - types occurring in terms (motives) are compared as codes at phase e
       under [¶e] ([nfE]), since type equality is code equality under [¶e];
@@ -67,8 +67,7 @@ Inductive nfC : ctx -> tm -> tm -> kind -> tm -> Prop :=
     nfE (erestr Pe :: G) (tunbox Pe t) A0 k0 vu -> nfC G t A k (tbox Pe vu)
 | nfC_ext G t A k k0 A0 b vo : notP k -> haspred G Pc -> typ G t A k -> redTy G A (text Pe k0 A0 b) k ->
     isty G A0 k0 -> typ (erestr Pe :: G) b A0 k0 ->
-    (forall D r A0' b', wrenc D r G -> tyeq D A0' (ren r A0) k0 -> tmeq (erestr Pe :: D) (ren r b) b' A0' k0 ->
-       nfC D (toutS Pe b' (ren r t)) A0' k0 (ren r vo)) ->
+    (forall b', tmeq (erestr Pe :: G) b b' A0 k0 -> nfC G (toutS Pe b' t) A0 k0 vo) ->
     nfC G t A k (tinS Pe vo)
 | nfC_ne G t A k X n v T kn : notP k -> redTy G A X k -> neDataC X -> redTmC G t n A k -> neutral phc n ->
     nfneC G n v T kn -> samecls kn k -> tyeqk G T A kn -> nfC G t A k v

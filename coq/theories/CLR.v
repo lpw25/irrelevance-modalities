@@ -1,11 +1,15 @@
 (** * Phase c: the logical relation.
 
     Worlds are contexts with [¶c]; families of packs are indexed by
-    conversion renamings ([wrenc]). Types are analysed by phase-e
+    weakenings ([wren]), as in layer e, so that packs can be built from
+    layer-e derivations (packability). Types are analysed by phase-e
     reduction ([redTy]), terms by phase-c reduction ([redTmC]). Packs
     record judgements at the world; equal elements carry the typings of
-    both sides. Neutral elements come with phase-c normal forms
-    ([nfneC]). See notes §29. *)
+    both sides. Normal-form data (of neutrals and of codes) is asked at
+    every weakening of the world, so that weakening of packs does not
+    need renaming of normal forms. Universes need no levels: the type
+    structure of a code comes from packability, not from the universe
+    pack. See notes §29-§30. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -13,21 +17,35 @@ From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NLRe 
 
 (** A neutral with a normal form, inferring a type equal to [A] at some
     level of the class of [k]. *)
-Definition neNfC (G : ctx) (n A : tm) (k : kind) : Prop :=
+Definition neNfC0 (G : ctx) (n A : tm) (k : kind) : Prop :=
   exists v T kn, nfneC G n v T kn /\ samecls kn k /\ tyeqk G T A kn.
 
 (** Two neutrals with a common normal form. *)
-Definition neNfC2 (G : ctx) (n m A : tm) (k : kind) : Prop :=
+Definition neNfC20 (G : ctx) (n m A : tm) (k : kind) : Prop :=
   exists v T kn T' kn', nfneC G n v T kn /\ samecls kn k /\ tyeqk G T A kn /\
     nfneC G m v T' kn' /\ samecls kn' k /\ tyeqk G T' A kn'.
 
-(** ** Binders, over conversion renamings *)
+(** At every weakening. *)
+Definition neNfC (G : ctx) (n A : tm) (k : kind) : Prop :=
+  forall D r, wren D r G -> neNfC0 D (ren r n) (ren r A) k.
+
+Definition neNfC2 (G : ctx) (n m A : tm) (k : kind) : Prop :=
+  forall D r, wren D r G -> neNfC20 D (ren r n) (ren r m) (ren r A) k.
+
+(** Normal forms at every weakening (a common one, for two terms). *)
+Definition nfK (G : ctx) (t A : tm) (k : kind) : Prop :=
+  forall D r, wren D r G -> exists v, nfC D (ren r t) (ren r A) k v.
+
+Definition nfK2 (G : ctx) (t u A : tm) (k : kind) : Prop :=
+  forall D r, wren D r G -> exists v, nfC D (ren r t) (ren r A) k v /\ nfC D (ren r u) (ren r A) k v.
+
+(** ** Binders, over weakenings *)
 Section PacksC.
   Variable G : ctx.
   Variable A : tm.
   Variable k : kind.
-  Variable PF : forall D r, wrenc D r G -> Pack.
-  Variable PG : forall D r (w : wrenc D r G) a, pTm (PF D r w) a -> Pack.
+  Variable PF : forall D r, wren D r G -> Pack.
+  Variable PG : forall D r (w : wren D r G) a, pTm (PF D r w) a -> Pack.
 
   Definition binderEqC (B : tm) (mk : tm -> tm -> tm) : Prop :=
     tyeq G A B k /\ exists F' G', redTy G B (mk F' G') k /\
@@ -52,7 +70,7 @@ Section PacksC.
 
   Variables (kA : kind) (Dom : tm).
 
-  Definition projOkC (D : ctx) (r : nat -> nat) (w : wrenc D r G) : Prop :=
+  Definition projOkC (D : ctx) (r : nat -> nat) (w : wren D r G) : Prop :=
     (forall p, typ D p (ren r A) k -> typ D (tfst kA kC p) (ren r Dom) kA) /\
     (forall p q, tmeq D p q (ren r A) k -> tmeq D (tfst kA kC p) (tfst kA kC q) (ren r Dom) kA) /\
     (forall p, typ D p (ren r A) k -> pTm (PF D r w) (tfst kA kC p) ->
@@ -74,7 +92,7 @@ Section PacksC.
 End PacksC.
 
 (** The domain of [∀]: elements are only typed (∀-Irr). *)
-Definition ghostDomC (G : ctx) (F : tm) (i : nat) : forall D r, wrenc D r G -> Pack :=
+Definition ghostDomC (G : ctx) (F : tm) (i : nat) : forall D r, wren D r G -> Pack :=
   fun D r _ =>
     mkPack (fun B => tyeq D (ren r F) B (kG i))
            (fun a => typ D a (ren r F) (kG i))
@@ -87,16 +105,13 @@ Section Packs2C.
   Variable A : tm.
   Variable k : kind.
 
-  (** Universes: elements have a normal form (a common one, for equal
-      codes), and are reducible types of the level below. *)
-  Variable rec : ctx -> tm -> kind -> Pack -> Prop.
-
+  (** Universes: elements are typed codes with normal forms (a common
+      one, for equal codes). *)
   Definition uPackC (k' : kind) : Pack :=
     mkPack
       (fun B => tyeq G A B k /\ redTy G B (tsort k') k)
-      (fun X => typ G X A k /\ (exists v, nfC G X A k v) /\ exists P, rec G X k' P)
-      (fun X Y => typ G X A k /\ typ G Y A k /\ tmeq G X Y A k /\ (exists v, nfC G X A k v /\ nfC G Y A k v) /\
-         exists P, rec G X k' P /\ (exists P', rec G Y k' P') /\ pEq P Y).
+      (fun X => typ G X A k /\ nfK G X A k)
+      (fun X Y => typ G X A k /\ typ G Y A k /\ tmeq G X Y A k /\ nfK2 G X Y A k).
 
   (** Neutral types. *)
   Definition nePackC (N : tm) : Pack :=
@@ -175,155 +190,149 @@ End Packs2C.
 (** [{A₀ | e ↪ b}] (ghost sort): η through [outS_e], with any boundaries
     equal to [b] under [¶e], at every world. *)
 Section ExtPackC.
-  Variables (G : ctx) (A : tm) (k : kind) (PF : forall D r, wrenc D r G -> Pack) (kA : kind) (A0 b : tm).
+  Variables (G : ctx) (A : tm) (k : kind) (PF : forall D r, wren D r G -> Pack) (kA : kind) (A0 b : tm).
 
   Definition extPackC : Pack :=
     mkPack
       (fun B => tyeq G A B k /\ exists A0' b', redTy G B (text Pe kA A0' b') k /\
          (forall D r w, pEq (PF D r w) (ren r A0')) /\ tmeq (erestr Pe :: G) b b' A0 kA)
       (fun t => typ G t A k /\
-         forall D r (w : wrenc D r G) b1 b2,
+         forall D r (w : wren D r G) b1 b2,
            tmeq (erestr Pe :: D) (ren r b) b1 (ren r A0) kA -> tmeq (erestr Pe :: D) (ren r b) b2 (ren r A0) kA ->
            pTmEq (PF D r w) (toutS Pe b1 (ren r t)) (toutS Pe b2 (ren r t)))
       (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\
-         forall D r (w : wrenc D r G) b1 b2,
+         forall D r (w : wren D r G) b1 b2,
            tmeq (erestr Pe :: D) (ren r b) b1 (ren r A0) kA -> tmeq (erestr Pe :: D) (ren r b) b2 (ren r A0) kA ->
            pTmEq (PF D r w) (toutS Pe b1 (ren r t)) (toutS Pe b2 (ren r u))).
 End ExtPackC.
 
-(** ** The relation at a level *)
-Inductive LRC (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm -> kind -> Pack -> Prop :=
+(** ** The relation *)
+Inductive LRC : ctx -> tm -> kind -> Pack -> Prop :=
 | LRCprop G A (w : wf G) (h : haspred G Pc) (i : isty G A kP) :
-    LRC l rec G A kP (propPack G A kP)
+    LRC G A kP (propPack G A kP)
 | LRCU G A k k' (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tsort k') k)
-    (k0 : kle (usort k') k) (l0 : rank k' < l) :
-    LRC l rec G A k (uPackC G A k rec k')
+    (k0 : kle (usort k') k) :
+    LRC G A k (uPackC G A k k')
 | LRCne G A k N (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A N k) (n0 : neutral phe N) :
-    LRC l rec G A k (nePackC G A k N)
+    LRC G A k (nePackC G A k N)
 | LRCunit G A k (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A tunitT k) (k0 : kle (kT 0) k) :
-    LRC l rec G A k (unitPackC G A k)
+    LRC G A k (unitPackC G A k)
 | LRCpi G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tpi kA kB F Gc) k)
     (k0 : kle (kpi kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
-    (l0 : forall D r (w : wrenc D r G), LRC l rec D (ren r F) kA (PF D r w))
-    (l1 : forall D r (w : wrenc D r G) a (h : pTm (PF D r w) a),
-       LRC l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
-    (p : forall D r (w : wrenc D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+    (l0 : forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w))
+    (l1 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
+       LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
+    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
        pTmEq (PF D r w) a b -> pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) :
-    LRC l rec G A k
+    LRC G A k
       (mkPack (fun B => binderEqC G A k PF PG B (tpi kA kB))
               (funTmC G A k PF PG (tapp kB) Gc kB False)
               (funTmEqC G A k PF PG (tapp kB) Gc kB False))
 | LRCfall G A k i kB F Gc PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tfall i kB F Gc) k)
     (k0 : kle (kpi (kG i) kB) k) (i1 : isty G F (kG i)) (i0 : isty (evar F (kG i) :: G) Gc kB)
-    (l0 : forall D r (w : wrenc D r G) a (h : pTm (ghostDomC G F i D r w) a),
-       LRC l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
-    (p : forall D r (w : wrenc D r G) a b (ha : pTm (ghostDomC G F i D r w) a), pTm (ghostDomC G F i D r w) b ->
+    (l0 : forall D r (w : wren D r G) a (h : pTm (ghostDomC G F i D r w) a),
+       LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
+    (p : forall D r (w : wren D r G) a b (ha : pTm (ghostDomC G F i D r w) a), pTm (ghostDomC G F i D r w) b ->
        pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) :
-    LRC l rec G A k
+    LRC G A k
       (mkPack (fun B => binderEqC G A k (ghostDomC G F i) PG B (tfall i kB))
               (funTmC G A k (ghostDomC G F i) PG (tinst kB) Gc kB True)
               (funTmEqC G A k (ghostDomC G F i) PG (tinst kB) Gc kB True))
 | LRCsig G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tsig kA kB F Gc) k)
     (k0 : kle (ksig kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
-    (l0 : forall D r (w : wrenc D r G), LRC l rec D (ren r F) kA (PF D r w))
-    (l1 : forall D r (w : wrenc D r G) a (h : pTm (PF D r w) a),
-       LRC l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
-    (p : forall D r (w : wrenc D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+    (l0 : forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w))
+    (l1 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
+       LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
+    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
        pTmEq (PF D r w) a b -> pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) :
-    LRC l rec G A k
+    LRC G A k
       (mkPack (fun B => binderEqC G A k PF PG B (tsig kA kB))
               (sigTmC G A k PF PG Gc kB kA F)
               (sigTmEqC G A k PF PG Gc kB kA F))
 | LRCsum G A k k0 A1 A2 P1 P2 (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tsum k0 A1 A2) k)
-    (k1 : kle k0 k) (X1 : LRC l rec G A1 k0 P1) (X2 : LRC l rec G A2 k0 P2) :
-    LRC l rec G A k (sumPackC G A k P1 k0 P2 A1 A2)
+    (k1 : kle k0 k) (X1 : LRC G A1 k0 P1) (X2 : LRC G A2 k0 P2) :
+    LRC G A k (sumPackC G A k P1 k0 P2 A1 A2)
 | LRCid G A k kA A0 a b PA (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tid kA A0 a b) k)
-    (k0 : kle (kT (lvl kA)) k) (X : LRC l rec G A0 kA PA)
+    (k0 : kle (kT (lvl kA)) k) (X : LRC G A0 kA PA)
     (p : typ (erestr Pe :: G) a A0 kA) (p0 : typ (erestr Pe :: G) b A0 kA) :
-    LRC l rec G A k (idPackC G A k PA kA A0 a b)
+    LRC G A k (idPackC G A k PA kA A0 a b)
 | LRCopenc G A k k0 A0 PA (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (topen Pc k0 A0) k)
-    (k1 : kle k0 k) (X : LRC l rec G A0 k0 PA) :
-    LRC l rec G A k (opencPackC G A k PA k0 A0)
+    (k1 : kle k0 k) (X : LRC G A0 k0 PA) :
+    LRC G A k (opencPackC G A k PA k0 A0)
 | LRCopene G A k k0 A0 (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (topen Pe k0 A0) k)
     (k1 : kle k0 k) (i : isty (erestr Pe :: G) A0 k0) :
-    LRC l rec G A k (openePackC G A k A0 k0)
+    LRC G A k (openePackC G A k A0 k0)
 | LRCclosed G A k k0 A0 PA (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tclosed Pe k0 A0) k)
-    (k1 : kle (kG (lvl k0)) k) (X : LRC l rec G A0 k0 PA) :
-    LRC l rec G A k (closedPackC G A k PA k0 A0)
+    (k1 : kle (kG (lvl k0)) k) (X : LRC G A0 k0 PA) :
+    LRC G A k (closedPackC G A k PA k0 A0)
 | LRCext G A k k0 A0 b PF (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (text Pe k0 A0 b) k)
     (k1 : kle (kG (lvl k0)) k) (i : isty G A0 k0)
-    (X : forall D r (w : wrenc D r G), LRC l rec D (ren r A0) k0 (PF D r w)) (p : typ (erestr Pe :: G) b A0 k0) :
-    LRC l rec G A k (extPackC G A k PF k0 A0 b)
+    (X : forall D r (w : wren D r G), LRC D (ren r A0) k0 (PF D r w)) (p : typ (erestr Pe :: G) b A0 k0) :
+    LRC G A k (extPackC G A k PF k0 A0 b)
 (** Closure under equivalence of packs. *)
-| LRCconv G A k P Q (X : LRC l rec G A k P) (E : PackEq P Q) :
-    LRC l rec G A k Q.
+| LRCconv G A k P Q (X : LRC G A k P) (E : PackEq P Q) :
+    LRC G A k Q.
 
 (** The rules without [LRCconv] at the root. *)
-Inductive LRC0 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm -> kind -> Pack -> Prop :=
+Inductive LRC0 : ctx -> tm -> kind -> Pack -> Prop :=
 | LRC0prop G A (w : wf G) (h : haspred G Pc) (i : isty G A kP) :
-    LRC0 l rec G A kP (propPack G A kP)
+    LRC0 G A kP (propPack G A kP)
 | LRC0U G A k k' (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tsort k') k)
-    (k0 : kle (usort k') k) (l0 : rank k' < l) :
-    LRC0 l rec G A k (uPackC G A k rec k')
+    (k0 : kle (usort k') k) :
+    LRC0 G A k (uPackC G A k k')
 | LRC0ne G A k N (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A N k) (n0 : neutral phe N) :
-    LRC0 l rec G A k (nePackC G A k N)
+    LRC0 G A k (nePackC G A k N)
 | LRC0unit G A k (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A tunitT k) (k0 : kle (kT 0) k) :
-    LRC0 l rec G A k (unitPackC G A k)
+    LRC0 G A k (unitPackC G A k)
 | LRC0pi G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tpi kA kB F Gc) k)
     (k0 : kle (kpi kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
-    (l0 : forall D r (w : wrenc D r G), LRC l rec D (ren r F) kA (PF D r w))
-    (l1 : forall D r (w : wrenc D r G) a (h : pTm (PF D r w) a),
-       LRC l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
-    (p : forall D r (w : wrenc D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+    (l0 : forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w))
+    (l1 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
+       LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
+    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
        pTmEq (PF D r w) a b -> pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) :
-    LRC0 l rec G A k
+    LRC0 G A k
       (mkPack (fun B => binderEqC G A k PF PG B (tpi kA kB))
               (funTmC G A k PF PG (tapp kB) Gc kB False)
               (funTmEqC G A k PF PG (tapp kB) Gc kB False))
 | LRC0fall G A k i kB F Gc PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tfall i kB F Gc) k)
     (k0 : kle (kpi (kG i) kB) k) (i1 : isty G F (kG i)) (i0 : isty (evar F (kG i) :: G) Gc kB)
-    (l0 : forall D r (w : wrenc D r G) a (h : pTm (ghostDomC G F i D r w) a),
-       LRC l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
-    (p : forall D r (w : wrenc D r G) a b (ha : pTm (ghostDomC G F i D r w) a), pTm (ghostDomC G F i D r w) b ->
+    (l0 : forall D r (w : wren D r G) a (h : pTm (ghostDomC G F i D r w) a),
+       LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
+    (p : forall D r (w : wren D r G) a b (ha : pTm (ghostDomC G F i D r w) a), pTm (ghostDomC G F i D r w) b ->
        pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) :
-    LRC0 l rec G A k
+    LRC0 G A k
       (mkPack (fun B => binderEqC G A k (ghostDomC G F i) PG B (tfall i kB))
               (funTmC G A k (ghostDomC G F i) PG (tinst kB) Gc kB True)
               (funTmEqC G A k (ghostDomC G F i) PG (tinst kB) Gc kB True))
 | LRC0sig G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tsig kA kB F Gc) k)
     (k0 : kle (ksig kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
-    (l0 : forall D r (w : wrenc D r G), LRC l rec D (ren r F) kA (PF D r w))
-    (l1 : forall D r (w : wrenc D r G) a (h : pTm (PF D r w) a),
-       LRC l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
-    (p : forall D r (w : wrenc D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+    (l0 : forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w))
+    (l1 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
+       LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
+    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
        pTmEq (PF D r w) a b -> pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) :
-    LRC0 l rec G A k
+    LRC0 G A k
       (mkPack (fun B => binderEqC G A k PF PG B (tsig kA kB))
               (sigTmC G A k PF PG Gc kB kA F)
               (sigTmEqC G A k PF PG Gc kB kA F))
 | LRC0sum G A k k0 A1 A2 P1 P2 (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tsum k0 A1 A2) k)
-    (k1 : kle k0 k) (X1 : LRC l rec G A1 k0 P1) (X2 : LRC l rec G A2 k0 P2) :
-    LRC0 l rec G A k (sumPackC G A k P1 k0 P2 A1 A2)
+    (k1 : kle k0 k) (X1 : LRC G A1 k0 P1) (X2 : LRC G A2 k0 P2) :
+    LRC0 G A k (sumPackC G A k P1 k0 P2 A1 A2)
 | LRC0id G A k kA A0 a b PA (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tid kA A0 a b) k)
-    (k0 : kle (kT (lvl kA)) k) (X : LRC l rec G A0 kA PA)
+    (k0 : kle (kT (lvl kA)) k) (X : LRC G A0 kA PA)
     (p : typ (erestr Pe :: G) a A0 kA) (p0 : typ (erestr Pe :: G) b A0 kA) :
-    LRC0 l rec G A k (idPackC G A k PA kA A0 a b)
+    LRC0 G A k (idPackC G A k PA kA A0 a b)
 | LRC0openc G A k k0 A0 PA (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (topen Pc k0 A0) k)
-    (k1 : kle k0 k) (X : LRC l rec G A0 k0 PA) :
-    LRC0 l rec G A k (opencPackC G A k PA k0 A0)
+    (k1 : kle k0 k) (X : LRC G A0 k0 PA) :
+    LRC0 G A k (opencPackC G A k PA k0 A0)
 | LRC0opene G A k k0 A0 (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (topen Pe k0 A0) k)
     (k1 : kle k0 k) (i : isty (erestr Pe :: G) A0 k0) :
-    LRC0 l rec G A k (openePackC G A k A0 k0)
+    LRC0 G A k (openePackC G A k A0 k0)
 | LRC0closed G A k k0 A0 PA (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tclosed Pe k0 A0) k)
-    (k1 : kle (kG (lvl k0)) k) (X : LRC l rec G A0 k0 PA) :
-    LRC0 l rec G A k (closedPackC G A k PA k0 A0)
+    (k1 : kle (kG (lvl k0)) k) (X : LRC G A0 k0 PA) :
+    LRC0 G A k (closedPackC G A k PA k0 A0)
 | LRC0ext G A k k0 A0 b PF (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (text Pe k0 A0 b) k)
     (k1 : kle (kG (lvl k0)) k) (i : isty G A0 k0)
-    (X : forall D r (w : wrenc D r G), LRC l rec D (ren r A0) k0 (PF D r w)) (p : typ (erestr Pe :: G) b A0 k0) :
-    LRC0 l rec G A k (extPackC G A k PF k0 A0 b).
-
-Fixpoint LRCl (l : nat) : ctx -> tm -> kind -> Pack -> Prop :=
-  match l with
-  | 0 => LRC 0 (fun _ _ _ _ => False)
-  | S l' => LRC (S l') (LRCl l')
-  end.
+    (X : forall D r (w : wren D r G), LRC D (ren r A0) k0 (PF D r w)) (p : typ (erestr Pe :: G) b A0 k0) :
+    LRC0 G A k (extPackC G A k PF k0 A0 b).

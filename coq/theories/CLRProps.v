@@ -7,15 +7,13 @@ From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NLRe 
 (** ** Judgements recorded by packs *)
 
 Section Escape.
-  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
-
-  Lemma LRC_wf G A k P : LRC l rec G A k P -> wf G /\ haspred G Pc /\ isty G A k.
+  Lemma LRC_wf G A k P : LRC G A k P -> wf G /\ haspred G Pc /\ isty G A k.
   Proof.
     intros H; induction H; solve [ assumption
       | repeat split; try assumption; match goal with H : redTy _ _ _ _ |- _ => apply H end ].
   Qed.
 
-  Lemma LRC_pTm G A k P t : LRC l rec G A k P -> pTm P t -> typ G t A k.
+  Lemma LRC_pTm G A k P t : LRC G A k P -> pTm P t -> typ G t A k.
   Proof.
     intros H; induction H; cbn; unfold funTmC, sigTmC, irrTm; intros Ht; try apply Ht.
     match goal with E : PackEq _ _, IH : _ -> _ |- _ => apply IH; apply E; exact Ht end.
@@ -26,20 +24,20 @@ Section Escape.
       try (repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption);
       match goal with E : PackEq _ _, IH : _ -> _ |- _ => apply IH; apply E; exact Ht end.
 
-  Lemma LRC_pTmEq G A k P t u : LRC l rec G A k P -> pTmEq P t u -> tmeq G t u A k.
+  Lemma LRC_pTmEq G A k P t u : LRC G A k P -> pTmEq P t u -> tmeq G t u A k.
   Proof. esc_tac. Qed.
 
-  Lemma LRC_pTmEq_l G A k P t u : LRC l rec G A k P -> pTmEq P t u -> typ G t A k.
+  Lemma LRC_pTmEq_l G A k P t u : LRC G A k P -> pTmEq P t u -> typ G t A k.
   Proof. esc_tac. Qed.
 
-  Lemma LRC_pTmEq_r G A k P t u : LRC l rec G A k P -> pTmEq P t u -> typ G u A k.
+  Lemma LRC_pTmEq_r G A k P t u : LRC G A k P -> pTmEq P t u -> typ G u A k.
   Proof. esc_tac. Qed.
 
-  Lemma LRC_pEq G A k P B : LRC l rec G A k P -> pEq P B -> tyeq G A B k.
+  Lemma LRC_pEq G A k P B : LRC G A k P -> pEq P B -> tyeq G A B k.
   Proof. esc_tac. Qed.
 
   (** Every derivation is equivalent to one whose root is not [LRCconv]. *)
-  Lemma LRC_LRC0 G A k P : LRC l rec G A k P -> exists P0, LRC0 l rec G A k P0 /\ PackEq P0 P.
+  Lemma LRC_LRC0 G A k P : LRC G A k P -> exists P0, LRC0 G A k P0 /\ PackEq P0 P.
   Proof.
     induction 1;
       try (eexists; split; [ first [ eapply LRC0prop; eassumption | eapply LRC0U; eassumption | eapply LRC0ne; eassumption
@@ -53,7 +51,7 @@ Section Escape.
     exists P0. split; [exact X0 | eapply PackEq_trans2; eassumption].
   Qed.
 
-  Lemma LRC0_LRC G A k P : LRC0 l rec G A k P -> LRC l rec G A k P.
+  Lemma LRC0_LRC G A k P : LRC0 G A k P -> LRC G A k P.
   Proof.
     destruct 1; [ eapply LRCprop | eapply LRCU | eapply LRCne | eapply LRCunit | eapply LRCpi | eapply LRCfall
                 | eapply LRCsig | eapply LRCsum | eapply LRCid | eapply LRCopenc | eapply LRCopene
@@ -66,9 +64,9 @@ End Escape.
 
 Section RespC.
   Variables (G : ctx) (A : tm) (k : kind).
-  Variables (PF PF' : forall D r, wrenc D r G -> Pack).
-  Variable PG : forall D r (w : wrenc D r G) a, pTm (PF D r w) a -> Pack.
-  Variable PG' : forall D r (w : wrenc D r G) a, pTm (PF' D r w) a -> Pack.
+  Variables (PF PF' : forall D r, wren D r G -> Pack).
+  Variable PG : forall D r (w : wren D r G) a, pTm (PF D r w) a -> Pack.
+  Variable PG' : forall D r (w : wren D r G) a, pTm (PF' D r w) a -> Pack.
   Hypothesis HF : forall D r w, PackEq (PF D r w) (PF' D r w).
   Hypothesis HG : forall D r w a h h', PackEq (PG D r w a h) (PG' D r w a h').
 
@@ -182,13 +180,13 @@ Ltac binder_caseC :=
       assert (HF : forall D r w, PackEq (PF D r w) (PF1 D r w))
         by first [ intros; apply PackEq_refl2
                  | match goal with
-                   | IHF : forall D r w P', LRC _ _ D _ _ P' -> PackEq (PF D r w) P',
-                     XF : forall D r w, LRC _ _ D _ _ (PF1 D r w) |- _ => intros; apply IHF; apply XF
+                   | IHF : forall D r w P', LRC D _ _ P' -> PackEq (PF D r w) P',
+                     XF : forall D r w, LRC D _ _ (PF1 D r w) |- _ => intros; apply IHF; apply XF
                    end ];
       assert (HG : forall D r w a h h', PackEq (PG D r w a h) (PG1 D r w a h'))
         by (match goal with
-            | IHG : forall D r w a h P', LRC _ _ D _ _ P' -> PackEq (PG D r w a h) P',
-              XG : forall D r w a h, LRC _ _ D _ _ (PG1 D r w a h) |- _ => intros; apply IHG; apply XG
+            | IHG : forall D r w a h P', LRC D _ _ P' -> PackEq (PG D r w a h) P',
+              XG : forall D r w a h, LRC D _ _ (PG1 D r w a h) |- _ => intros; apply IHG; apply XG
             end);
       assert (HF' : forall D r w, PackEq (PF1 D r w) (PF D r w)) by (intros; apply PackEq_sym2; apply HF);
       assert (HG' : forall D r w a h h', PackEq (PG1 D r w a h) (PG D r w a h')) by (intros; apply PackEq_sym2; apply HG);
@@ -205,14 +203,14 @@ Ltac binder_caseC :=
 
 Ltac ext_caseC :=
   match goal with
-  | IHF : forall D r w P', LRC _ _ D _ _ P' -> PackEq (?PF D r w) P',
-    XF : forall D r w, LRC _ _ D _ _ (?PF1 D r w) |- PackEq (extPackC _ _ _ ?PF _ _ _) (extPackC _ _ _ ?PF1 _ _ _) =>
+  | IHF : forall D r w P', LRC D _ _ P' -> PackEq (?PF D r w) P',
+    XF : forall D r w, LRC D _ _ (?PF1 D r w) |- PackEq (extPackC _ _ _ ?PF _ _ _) (extPackC _ _ _ ?PF1 _ _ _) =>
       apply extPackC_PackEq; intros; apply IHF; apply XF
   end.
 
 Ltac comp_caseC :=
   repeat match goal with
-         | IH : forall P', LRC _ _ ?G ?A ?k P' -> PackEq ?P P', X : LRC _ _ ?G ?A ?k ?P0 |- _ =>
+         | IH : forall P', LRC ?G ?A ?k P' -> PackEq ?P P', X : LRC ?G ?A ?k ?P0 |- _ =>
              let E1 := fresh "E" in let E2 := fresh "E" in let E3 := fresh "E" in
              destruct (IH _ X) as (E1 & E2 & E3); clear IH
          end;
@@ -227,14 +225,12 @@ Ltac comp_caseC :=
 (** ** Irrelevance: two derivations for a type have equivalent packs *)
 
 Section Irrel.
-  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
-
-  Theorem LRC_irrel G A k P : LRC l rec G A k P -> forall P', LRC l rec G A k P' -> PackEq P P'.
+  Theorem LRC_irrel G A k P : LRC G A k P -> forall P', LRC G A k P' -> PackEq P P'.
   Proof.
     induction 1; intros P' Y;
-      try (match goal with E : PackEq ?P0 ?Q, IH : forall P', LRC _ _ _ _ _ P' -> PackEq ?P0 P' |- PackEq ?Q _ =>
+      try (match goal with E : PackEq ?P0 ?Q, IH : forall P', LRC _ _ _ P' -> PackEq ?P0 P' |- PackEq ?Q _ =>
              eapply PackEq_trans2; [apply PackEq_sym2; exact E | apply IH; exact Y] end; fail);
-      (destruct (LRC_LRC0 _ _ _ _ _ _ Y) as [P0 [Y0 E0]]; eapply PackEq_trans2; [|exact E0]); clear Y E0;
+      (destruct (LRC_LRC0 _ _ _ _ Y) as [P0 [Y0 E0]]; eapply PackEq_trans2; [|exact E0]); clear Y E0;
       inversion Y0; subst; killC;
       try (same_whnfC; subst; killC); try (apply PackEq_refl2);
       first [binder_caseC | ext_caseC | comp_caseC].
@@ -243,21 +239,21 @@ End Irrel.
 
 (** ** Canonical packs *)
 
-Definition canonC (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) (G : ctx) (A : tm) (k : kind) : Pack :=
-  mkPack (fun B => forall P, LRC l rec G A k P -> pEq P B)
-         (fun t => forall P, LRC l rec G A k P -> pTm P t)
-         (fun t u => forall P, LRC l rec G A k P -> pTmEq P t u).
+Definition canonC (G : ctx) (A : tm) (k : kind) : Pack :=
+  mkPack (fun B => forall P, LRC G A k P -> pEq P B)
+         (fun t => forall P, LRC G A k P -> pTm P t)
+         (fun t u => forall P, LRC G A k P -> pTmEq P t u).
 
-Lemma canonC_eq l rec G A k P : LRC l rec G A k P -> PackEq P (canonC l rec G A k).
+Lemma canonC_eq G A k P : LRC G A k P -> PackEq P (canonC G A k).
 Proof.
   intros X. split; [|split]; cbn; intros; split.
-  - intros H P' X'. apply (LRC_irrel _ _ _ _ _ _ X _ X'). exact H.
+  - intros H P' X'. apply (LRC_irrel _ _ _ _ X _ X'). exact H.
   - intros H. apply H. exact X.
-  - intros H P' X'. apply (LRC_irrel _ _ _ _ _ _ X _ X'). exact H.
+  - intros H P' X'. apply (LRC_irrel _ _ _ _ X _ X'). exact H.
   - intros H. apply H. exact X.
-  - intros H P' X'. apply (LRC_irrel _ _ _ _ _ _ X _ X'). exact H.
+  - intros H P' X'. apply (LRC_irrel _ _ _ _ X _ X'). exact H.
   - intros H. apply H. exact X.
 Qed.
 
-Lemma LRC_canon l rec G A k P : LRC l rec G A k P -> LRC l rec G A k (canonC l rec G A k).
+Lemma LRC_canon G A k P : LRC G A k P -> LRC G A k (canonC G A k).
 Proof. intros X. eapply LRCconv; [exact X | apply canonC_eq; exact X]. Qed.

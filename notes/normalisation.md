@@ -901,43 +901,40 @@ proved together by induction on packs, as in `MLReReflect`.
 **Obstacle.** A type at a `¶c`-world may be known only through `¶e`
 (Decode-Erased), and some phase-c neutrals are not phase-e neutral
 (`outS_e b n ⟶ b` at phase e). E.g. for `x : {𝒰 | e ↪ b}`, `outS_e b x`
-is a code whose type structure is that of `b`, typed only under `¶e`.
-So the relation must give a pack to *every* type at every world
-(**packability**), and the only source of type structure is layer e:
-packs are built by induction on the layer-e derivation of the type at
-`world, ¶e`. That induction can only follow layer e's Kripke structure,
-which is over weakenings (`wren`): the codomain of `Π` at an argument `a`
-of a world `D` is a subderivation only if `(¶e, D)` is a weakening of
-`(¶e, Γ)`. Families indexed by conversion renamings (`wrenc`, §29) are
-not reachable this way, and a weakening-indexed family cannot be
-transported along a conversion renaming.
+is a code whose type structure is that of `b`. So the relation must give
+a pack to *every* type at every world (**packability**), and the only
+source of type structure is layer e: packs are built by induction on the
+layer-e derivation of the type at `world, ¶e`. That induction follows
+layer e's Kripke structure, over weakenings (`wren`): the codomain of `Π`
+at an argument `a` of a world `D` is a subderivation only if `(¶e, D)` is
+a weakening of `(¶e, Γ)`. Families indexed by conversion renamings
+(`wrenc`, §29) are not reachable this way, and a weakening-indexed family
+cannot be transported along a conversion renaming.
 
 **Why §29 used `wrenc`.** Only for `{A | e ↪ b}`: the η-premise of
 `nfC_ext` quantified over conversion renamings and boundaries, to make
 normal forms invariant under conversion although `outS_e` carries its
 boundary.
 
-**Redesign.**
-- `nfC` for `{A₀ | e ↪ b}` becomes data-like, at the world itself, with
-  the type's own boundary `b`:
-  `t ⟶ inS a`, `a ≡ b` under `¶e`, `nfC a A₀ va` ⟹ `nfC t (inS va)`;
-  `t ⟶ n` neutral (with `nfneC n`) and `nfC (outS_e b n) A₀ vo` ⟹
-  `nfC t (inS vo)`. Soundness uses Ext-β (with the recorded `a ≡ b`) and
-  Ext-η.
-- Renaming invariance is proved first for the exact renamed type (no
-  conversion: boundaries are renamed with the type). Then **neutral
-  congruence**: the normal form of a neutral at a type depends only on
-  its `nfneC` output and the type up to conversion (by induction on
-  `nfC`, using renaming for context conversion). Then invariance under
-  type conversion, which for the neutral ext case changes the boundary
-  of `outS_e` through neutral congruence.
-- `LRC` is Kripke over `wren`, as layer e. The ext pack: η through
-  `outS_e` at every weakening and any boundaries `≡ b` (for the
-  fundamental lemma), plus the data clause above (for escape).
-- **Packability**: every type at a `¶c`-world has an `LRC` pack, by
-  induction on its layer-e derivation at `world, ¶e`, using layer-e
-  validity (typed terms are in layer-e packs) for codomain arguments,
-  closure of `LRC` under weakening for non-Kripke components, and
-  completeness of pack equality for declarative type equality
-  (`LRC A ⟹ tyeq A B ⟹ pEq P B`, by inversion through layer e).
-  Universe elements then need no type pack beyond packability.
+**Redesign (implemented).**
+- The η-premise of `nfC_ext` is *world-local*: for every `b'` with
+  `b ≡ b'` under `¶e` (at the same context), `nfC (outS_e b' t) A₀ vo`.
+  This is invariant under conversion of the type and of the context
+  (`convc`: identity conversion renamings in both directions), which is
+  all that soundness needs (`nfC_conv`, `nfC_ctx`). Invariance under
+  weakening is *not* claimed: a boundary at a weakened world need not be
+  a renaming of one at the original world.
+- The relation `LRC` is Kripke over weakenings (`wren`), as layer e.
+  Normal-form data in packs is asked at every weakening (`neNfC`,
+  `neNfC2`, `nfK`, `nfK2`), so that weakening of packs is composition of
+  weakenings and needs no renaming of normal forms.
+- Universes carry no type packs and no levels: `uPackC` elements are
+  typed codes with normal forms at every weakening. The type structure of
+  a code comes from packability. Pack equality is complete for
+  declarative type equality (`LRC A P → A ≡ B → pEq P B`, by injectivity
+  through layer e), which gives Decode-congruence.
+- **Packability** (to do): for every layer-e derivation of `A` at
+  `(¶e, Γ)` and every weakening `D` of `Γ`, `ren r A` has an `LRC` pack
+  at `D`. Induction on the layer-e derivation; codomain arguments are in
+  layer-e packs by layer-e validity; `p`-components by completeness of
+  pack equality.
