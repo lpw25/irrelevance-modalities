@@ -153,3 +153,4 @@ theories/CLRProps.v
 theories/CLRWk.v
 theories/CLRRefl.v
 theories/CLRConv.v
+theories/CLRReflect.v
