@@ -28,8 +28,8 @@ Qed.
 
 (** Neutral terms are reducible2. *)
 Lemma refl_ne2 l D A k P n m : LRl2 l D A k P -> typ D n A k -> typ D m A k ->
-  neutral phe n -> neutral phe m -> tmeq D n m A k -> pTmEq P n m.
-Proof. intros X. apply (proj2 (LRl_reflect2 _ _ _ _ _ X)). Qed.
+  neutral phe n -> neutral phe m -> tmeq D n m A k -> (rel k -> neNf2 D n m A) -> pTmEq P n m.
+Proof. intros X. exact (LRl_reflect_eq2 _ _ _ _ _ X n m). Qed.
 
 (** A valid type at a substitution: a pack and both escapes. *)
 Lemma VTyEq_at2 G A B k D s s' : VTyEq2 G A B k -> wf D -> haspred D Pe -> VSubEq2 D s s' G ->
@@ -118,13 +118,21 @@ Lemma f_cong_exfalso2 G B B' a a' k : VTyEq2 G B B' k -> VTmEq2 G a a' tempty kP
   VTmEq2 G (texfalso k B a) (texfalso k B' a') B k.
 Proof.
   intros VB Va. vstart2. cbn [subst].
-  destruct (VTyEq_at2 _ _ _ _ _ _ _ VB Hw Hp V) as [P (X & _ & E & HiB & HiB' & HBB')].
+  destruct (VTyEq_at2 _ _ _ _ _ _ _ VB Hw Hp V) as [P (X & EB' & E & HiB & HiB' & HBB')].
   destruct (VTm_esc2 _ _ _ _ _ _ _ _ Va Hw Hp V) as (Ha & Ha' & Haa'). cbn in Ha, Ha', Haa'.
   exists P. splits2; [exact X | exact E|].
+  destruct (LRl_code_eq2 _ _ _ _ _ X _ EB') as (vB & HvB & HvB').
   apply (refl_ne2 _ _ _ _ _ _ _ X); try apply ne_exfalso2.
   - apply ty_exfalso; assumption.
   - eapply ty_conv; [apply ty_exfalso; eassumption | apply tyeq_sym; exact HBB'].
   - apply cong_exfalso; assumption.
+  - intros Hk. exists (texfalso k vB tstar), (subst s B), k, (subst s' B'), k. splits2.
+    + apply nfneE_exfalso; assumption.
+    + exact Hk.
+    + apply (tyeqc_rel _ _ _ _ Hk). apply tyeq_refl'. exact HiB.
+    + apply nfneE_exfalso; assumption.
+    + exact Hk.
+    + apply (tyeqc_rel _ _ _ _ Hk). apply tyeq_sym. exact HBB'.
 Qed.
 
 Lemma f_exfalso2 G a B k : VTm2 G a tempty kP -> VTy2 G B k -> VTm2 G (texfalso k B a) B k.

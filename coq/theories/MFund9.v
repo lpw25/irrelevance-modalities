@@ -15,22 +15,24 @@ Ltac vstart2 := intros ?D ?s ?s' ?Hw ?Hp ?V.
 
 (** ** The [∀] pack, explicitly *)
 
+Definition fallPF2 (D : ctx) (F : tm) (i : nat) (l : nat) : forall E r, wren E r D -> Pack :=
+  fun E r _ => canonl2 l E (ren r F) (kG i).
 Definition fallPG2 (D : ctx) (F Gc : tm) (i : nat) (kB : kind) (l : nat) :
-  forall E r (w : wren E r D) a, pTm (ghostDom D F i E r w) a -> Pack :=
+  forall E r (w : wren E r D) a, pTm (ghostDom2 D F i (fallPF2 D F i l) E r w) a -> Pack :=
   fun E r w a _ => canonl2 l E (inst1 (ren (upr r) Gc) a) kB.
 Definition fallPack2 (D : ctx) (i : nat) (kB : kind) (F Gc : tm) : Pack :=
-  mkPack (fun B => binderEq D (tfall i kB F Gc) (kpi (kG i) kB) (ghostDom D F i)
+  mkPack (fun B => binderEq D (tfall i kB F Gc) (kpi (kG i) kB) (ghostDom2 D F i (fallPF2 D F i (rank (kpi (kG i) kB))))
                      (fallPG2 D F Gc i kB (rank (kpi (kG i) kB))) B (tfall i kB))
-         (funTm D (tfall i kB F Gc) (kpi (kG i) kB) (ghostDom D F i)
+         (funTm D (tfall i kB F Gc) (kpi (kG i) kB) (ghostDom2 D F i (fallPF2 D F i (rank (kpi (kG i) kB))))
                 (fallPG2 D F Gc i kB (rank (kpi (kG i) kB))) (tinst kB) Gc kB True)
-         (funTmEq D (tfall i kB F Gc) (kpi (kG i) kB) (ghostDom D F i)
+         (funTmEq D (tfall i kB F Gc) (kpi (kG i) kB) (ghostDom2 D F i (fallPF2 D F i (rank (kpi (kG i) kB))))
                   (fallPG2 D F Gc i kB (rank (kpi (kG i) kB))) (tinst kB) Gc kB True).
 
 Lemma Fall_LR_pack2 D i kB F Gc F' Gc' : wf D -> haspred D Pe -> notP (kpi (kG i) kB) ->
   isty D F (kG i) -> isty (evar F (kG i) :: D) Gc kB ->
   isty D (tfall i kB F Gc) (kpi (kG i) kB) -> isty D (tfall i kB F' Gc') (kpi (kG i) kB) ->
   tyeq D (tfall i kB F Gc) (tfall i kB F' Gc') (kpi (kG i) kB) ->
-  (forall E r (w : wren E r D), tyeq E (ren r F) (ren r F') (kG i)) ->
+  (forall E r (w : wren E r D) P, LRl2 (rank (kG i)) E (ren r F) (kG i) P -> pEq P (ren r F')) ->
   (forall E r (w : wren E r D) a b, typ E a (ren r F) (kG i) -> typ E b (ren r F) (kG i) ->
     exists Q, LRl2 (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc) b)) ->
   (forall E r (w : wren E r D) a, typ E a (ren r F) (kG i) ->
@@ -42,15 +44,15 @@ Proof.
   intros Hw Hp Hk HiF HiG Hi Hi' Heq HF HG HG'2 HFd.
   destruct (rank_pi2 (kG i) kB (kpi (kG i) kB) Hk (kle_refl2 _)) as [HrA HrB].
   set (l := rank (kpi (kG i) kB)) in *.
+  pose (PF := fallPF2 D F i l).
   pose (PG := fallPG2 D F Gc i kB l).
   assert (XG : forall E r a Q, LRl2 (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q ->
      LRl2 l E (inst1 (ren (upr r) Gc) a) kB (canonl2 l E (inst1 (ren (upr r) Gc) a) kB) /\
      PackEq Q (canonl2 l E (inst1 (ren (upr r) Gc) a) kB)).
   { intros E r a Q Y. exact (to_canonl2 l _ _ _ _ _ HrB Y). }
-  unfold fallPack2. fold l. fold PG.
+  unfold fallPack2. fold l. fold PF. fold PG.
   split.
-  - apply (LRl_fall2 l D (tfall i kB F Gc) (kpi (kG i) kB) i kB F Gc PG
-             (fun E r (w : wren E r D) => canonl2 l E (ren r F) (kG i))); try assumption.
+  - apply (LRl_fall2 l D (tfall i kB F Gc) (kpi (kG i) kB) i kB F Gc PF PG); try assumption.
     + apply redTy_refl2; assumption.
     + apply kle_refl2.
     + intros E r w a h. cbn in h. destruct (HG E r w a a h h) as [Q (Y & _)]. exact (proj1 (XG E r a Q Y)).
@@ -59,7 +61,8 @@ Proof.
     + intros E r w. destruct (HFd E r w) as [P X]. exact (proj1 (to_canonl2 l _ _ _ _ _ HrA X)).
   - cbn. unfold binderEq. split; [exact Heq|]. exists F', Gc'. splits2.
     + apply redTy_refl2; exact Hi'.
-    + intros E r w. cbn. exact (HF E r w).
+    + intros E r w. cbn. destruct (HFd E r w) as [P X].
+      exact (PE_eq12 _ _ _ (proj2 (to_canonl2 l _ _ _ _ _ HrA X)) (HF E r w P X)).
     + intros E r w a h. cbn in h. destruct (HG'2 E r w a h) as [Q (Y & EQ)].
       exact (PE_eq12 _ _ _ (proj2 (XG E r a Q Y)) EQ).
 Qed.
@@ -84,7 +87,7 @@ Proof.
   assert (HFs : forall E r (w : wren E r D), exists P, LRl2 (rank (kG i)) E (ren r (subst s A)) (kG i) P).
   { intros E r w. destruct (VTy_ren2 _ _ _ _ _ _ E r VA Hw Hp V w) as [P (X & _)]. exists P; exact X. }
   refine (proj1 (Fall_LR_pack2 D i k _ _ _ _ Hw Hp Hk HiA HiB Hi Hi (tyeq_refl _ _ _ Hi) _ _ _ _)).
-  - intros E r w. apply tyeq_refl. eapply ren_isty; [exact HiA | exact w].
+  - intros E r w P X. exact (LRl_tyrefl2 _ _ _ _ _ X).
   - intros E r w a b Ha Hb.
     destruct (V_gfam2 _ _ _ _ _ _ _ _ _ _ VA (f_tyeq_refl2 _ _ _ VB) Hw Hp V (HAF_refl2 _ _ _ _ _ _ VA Hw Hp V) HFs
                 E r w a b Ha Hb) as [Q [_ (Y & _ & EQ)]]. exists Q. split; assumption.
@@ -96,7 +99,7 @@ Qed.
 
 Lemma fall_comps2 G A i B k D s : notP (kpi (kG i) k) -> VTy2 G A (kG i) -> VTy2 (evar A (kG i) :: G) B k ->
   wf D -> haspred D Pe -> VSubEq2 D s s G ->
-  forall E r (w : wren E r D) a (h : pTm (ghostDom D (subst s A) i E r w) a),
+  forall E r (w : wren E r D) a (h : pTm (ghostDom2 D (subst s A) i (fallPF2 D (subst s A) i (rank (kpi (kG i) k))) E r w) a),
     exists R, LRl2 (rank k) E (inst1 (ren (upr r) (subst (ups s) B)) a) k R /\
     PackEq R (fallPG2 D (subst s A) (subst (ups s) B) i k (rank (kpi (kG i) k)) E r w a h).
 Proof.
@@ -311,7 +314,7 @@ Proof.
   assert (LP : forall s1 s2 F1 F2 b1 b2, VSubEq2 D s s1 G -> VSubEq2 D s1 s2 G -> isty D F1 (kG i) -> isty D F2 (kG i) ->
      tyeq D (subst s A) F1 (kG i) -> tyeq D (subst s A) F2 (kG i) -> VTmEq2 (evar A (kG i) :: G) b1 b2 B k ->
      VIrr2 G A b1 B i k -> VIrr2 G A b2 B i k ->
-     forall E r w a c (h : pTm (ghostDom D (subst s A) i E r w) a), pTm (ghostDom D (subst s A) i E r w) c ->
+     forall E r w a c (h : pTm (ghostDom2 D (subst s A) i (fallPF2 D (subst s A) i (rank (kpi (kG i) k))) E r w) a), pTm (ghostDom2 D (subst s A) i (fallPF2 D (subst s A) i (rank (kpi (kG i) k))) E r w) c ->
        pTmEq (fallPG2 D (subst s A) (subst (ups s) B) i k (rank (kpi (kG i) k)) E r w a h)
          (tinst k (ren r (tLam k F1 (subst (ups s1) b1))) a) (tinst k (ren r (tLam k F2 (subst (ups s2) b2))) c)).
   { intros s1 s2 F1 F2 b1 b2 V1 V12 HF1 HF2 HAF1 HAF2 Vb12 Vi1 Vi2 E r w a c h hc.
@@ -385,8 +388,8 @@ Proof.
   destruct H as (_ & (_ & Hg) & _ & Hfg).
   destruct (Hg Hrk) as (_ & _ & Hg3). specialize (Hfg Hrk).
   pose proof (wren_id _ Hw) as wid.
-  assert (h : pTm (ghostDom D (subst s A) i D (fun n => n) wid) (subst s a)) by (cbn; rewrite ren_id; exact Ta).
-  assert (h' : pTm (ghostDom D (subst s A) i D (fun n => n) wid) (subst s' a')) by (cbn; rewrite ren_id; exact Ta').
+  assert (h : pTm (ghostDom2 D (subst s A) i (fallPF2 D (subst s A) i (rank (kpi (kG i) k))) D (fun n => n) wid) (subst s a)) by (cbn; rewrite ren_id; exact Ta).
+  assert (h' : pTm (ghostDom2 D (subst s A) i (fallPF2 D (subst s A) i (rank (kpi (kG i) k))) D (fun n => n) wid) (subst s' a')) by (cbn; rewrite ren_id; exact Ta').
   assert (Hok : elimOk (tfall i k (subst s A) (subst (ups s) B)) (kpi (kG i) k) (tinst k) (subst (ups s) B) k
                   D (fun n => n) (subst s a)).
   { unfold elimOk, codT. rewrite ren_id, ren_upr_id2. split.

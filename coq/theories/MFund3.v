@@ -111,12 +111,13 @@ Proof.
   pose proof (wren_haspred _ _ _ _ w Hp) as Hp1.
   destruct (VA _ _ _ Hw1 Hp1 V1) as [P (X & E)].
   destruct (VA _ _ _ Hw1 Hp1 (VSubEq_refl_r2 _ _ _ _ V1)) as [P' (X' & _)].
+  assert (HT : tyeq (evar F k :: D) (wk F) (subst (fun n => ren S (s n)) A) k).
+  { rewrite <- ren_subst. apply tyeq_wk; [apply tyeq_sym; exact HAF | exact HF]. }
   assert (Ht : typ (evar F k :: D) (tvar 0) (subst (fun n => ren S (s n)) A) k).
-  { rewrite <- ren_subst. apply ty_conv with (A := wk F).
-    - apply ty_var; [exact Hw1 | constructor].
-    - apply tyeq_wk; [apply tyeq_sym; exact HAF | exact HF]. }
-  destruct (LRl_reflect2 _ _ _ _ _ X) as [_ R].
-  assert (H0 : pTmEq P (tvar 0) (tvar 0)) by (apply R; try assumption; try apply ne_var2; apply eq_refl'; exact Ht).
+  { apply ty_conv with (A := wk F); [apply ty_var; [exact Hw1 | constructor] | exact HT]. }
+  assert (H0 : pTmEq P (tvar 0) (tvar 0)).
+  { eapply LRl_reflect_eq2; [exact X | exact Ht | exact Ht | apply ne_var2 | apply ne_var2 | apply eq_refl'; exact Ht |].
+    intros Hk. apply neNf_refl. eapply var_nf; [exact Hw1 | constructor | exact Hk | exact HT]. }
   exact (VSubEq_ext2 _ _ _ _ _ _ _ _ _ _ V1 X X' E H0).
 Qed.
 

@@ -2,7 +2,8 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLift NLRe MLRe NNfE NNfEAux MNf MLReProps MLReWk
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NCode NLift NLRe MLRe NNfE NNfEAux NNfERen
+  NNfESound MNf MLReProps MLReWk
   MLReRefl MLReConv MLReReflect MLReAnti MLReLevel MLReCumul MValid MFund0 MFund1 MFund2 MFund3 MFund5
   MFund6 MFund7.
 
@@ -232,10 +233,13 @@ Lemma sum_case_core2 D k kC Ah Bh Ch lh rh eh A'h B'h C'h l'h r'h e'h P0 PA PB :
      pTmEq Q (inst1 lh a) (inst1 l'h a')) ->
   (forall b b', pTmEq PB b b' -> exists Q, LRl2 (rank kC) D (inst1 Ch (tinr k b)) kC Q /\
      pTmEq Q (inst1 rh b) (inst1 r'h b')) ->
+  codeNf2 (evar (tsum k Ah Bh) k :: D) Ch C'h kC ->
+  (exists vl, nfE (evar Ah k :: D) lh (subst (sinlI k) Ch) kC vl /\ nfE (evar Ah k :: D) l'h (subst (sinlI k) Ch) kC vl) ->
+  (exists vr, nfE (evar Bh k :: D) rh (subst (sinrI k) Ch) kC vr /\ nfE (evar Bh k :: D) r'h (subst (sinrI k) Ch) kC vr) ->
   pTmEq P0 (tcase k kC Ah Bh Ch lh rh eh) (tcase k kC A'h B'h C'h l'h r'h e'h).
 Proof.
   intros Hk Hok Hw Hp Hrk HiA HiB HiC Tl Tr Te HiA' HiB' HiC' Tl' Tr' Te' HAA HBB HCC Hll Hrr Hee HX HT
-    X0 XA XB XS Hs HCf Hl Hr.
+    X0 XA XB XS Hs HCf Hl Hr HnC Hnl Hnr.
   set (SP := sumPack2 D (tsum k Ah Bh) k PA k PB Ah Bh) in *.
   pose proof (LRl_antired2 _ _ _ _ _ X0) as AR. pose proof (LRl_antired2 _ _ _ _ _ XS) as ARS.
   pose proof (ty_case _ _ _ _ _ _ _ _ _ Hk Hok HiA HiB HiC Tl Tr Te) as TL.
@@ -312,13 +316,33 @@ Proof.
                    (ty_conv _ _ _ _ _ tb' HBB)) (tyeq_sym _ _ _ _ HTw)). }
     pose proof (proj2 (AR _ _ redL h1)) as H1. pose proof (proj2 (AR _ _ redR h2)) as H2.
     exact (LRl_tmtrans2 _ _ _ _ _ _ _ _ X0 H1 (LRl_tmtrans2 _ _ _ _ _ _ _ _ X0 HQ0 (LRl_tmsym2 _ _ _ _ _ _ _ X0 H2))).
-  - pose proof (ty_conv _ _ _ _ _ (ty_case _ _ _ _ _ _ _ _ _ Hk Hok HiA HiB HiC Tl Tr Twt) (tyeq_sym _ _ _ _ SI1)) as Tcw.
+  - destruct Nu as [Nu Hnn].
+    pose proof (ty_conv _ _ _ _ _ (ty_case _ _ _ _ _ _ _ _ _ Hk Hok HiA HiB HiC Tl Tr Twt) (tyeq_sym _ _ _ _ SI1)) as Tcw.
     pose proof (ty_conv _ _ _ _ _ (ty_case _ _ _ _ _ _ _ _ _ Hk Hok HiA' HiB' HiC' Tl' Tr' Twu')
                   (tyeq_sym _ _ _ _ HTw)) as Tcw'.
     pose proof (eq_trans _ _ _ _ _ _ (eq_sym _ _ _ _ _ Eew) (eq_trans _ _ _ _ _ _ Hee Eew')) as Eww.
     pose proof (eq_conv _ _ _ _ _ _ (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk Hok HAA HBB HCC Hll Hrr Eww)
                   (tyeq_sym _ _ _ _ SI1)) as Ecc.
-    pose proof (refl_ne2 _ _ _ _ _ _ _ X0 Tcw Tcw' (sum_ne_case2 _ _ _ _ _ _ _ _ Nt) (sum_ne_case2 _ _ _ _ _ _ _ _ Nu) Ecc) as Hn.
+    assert (Hnf : rel kC -> neNf2 D (tcase k kC Ah Bh Ch lh rh wt) (tcase k kC A'h B'h C'h l'h r'h wu) (inst1 Ch eh)).
+    { intros HkC. destruct Hnn as (vn & T & kn & T2 & kn2 & Hv & Hkn & Hc & Hv2 & Hkn2 & Hc2).
+      destruct HnC as (vC & HC1 & HC2). destruct Hnl as (vl & Hl1 & Hl2). destruct Hnr as (vr & Hr1 & Hr2).
+      pose proof (wf_var _ _ _ Hw HiA') as HwA'. pose proof (wf_var _ _ _ Hw HiB') as HwB'.
+      pose proof (nfE_ctx _ _ _ _ _ _ _ _ Hp HC2 HiX' (tyeq_sym _ _ _ _ HX)) as HC2'.
+      pose proof (nfE_ctx _ _ _ _ _ _ _ _ Hp Hl2 HiA' (tyeq_sym _ _ _ _ HAA)) as Hl2'.
+      pose proof (nfE_ctx _ _ _ _ _ _ _ _ Hp Hr2 HiB' (tyeq_sym _ _ _ _ HBB)) as Hr2'.
+      pose proof (tyeq_ctx_conv _ _ _ _ _ _ _ (sinl_tyeq _ _ _ _ _ _ _ Hp Hk HiA HiB HCC) HiA' (tyeq_sym _ _ _ _ HAA)) as EL.
+      pose proof (tyeq_ctx_conv _ _ _ _ _ _ _ (sinr_tyeq _ _ _ _ _ _ _ Hp Hk HiA HiB HCC) HiB' (tyeq_sym _ _ _ _ HBB)) as ER.
+      pose proof (nfE_conv _ _ _ _ _ _ Hl2' (hp_var _ _ _ _ Hp) EL) as Hl2''.
+      pose proof (nfE_conv _ _ _ _ _ _ Hr2' (hp_var _ _ _ _ Hp) ER) as Hr2''.
+      exists (tcase k kC tstar tstar vC vl vr vn), (inst1 Ch wt), kC, (inst1 C'h wu), kC. splits2.
+      - eapply nfneE_case; eassumption.
+      - exact HkC.
+      - apply (tyeqc_rel _ _ _ _ HkC). apply tyeq_sym. exact SI1.
+      - eapply nfneE_case; [exact Hv2 | exact Hkn2 | exact (tyeqc_trans _ _ _ _ Hc2 (tyeqc_rel _ _ _ _ Hrk HX)) | exact Twu'
+                            | exact Hk | exact Hok | exact HC2' | exact Hl2'' | exact Hr2''].
+      - exact HkC.
+      - apply (tyeqc_rel _ _ _ _ HkC). apply tyeq_sym. exact HTw. }
+    pose proof (refl_ne2 _ _ _ _ _ _ _ X0 Tcw Tcw' (sum_ne_case2 _ _ _ _ _ _ _ _ Nt) (sum_ne_case2 _ _ _ _ _ _ _ _ Nu) Ecc Hnf) as Hn.
     destruct (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ X0 Hn) as [h1 h2].
     assert (redL : redTm D (tcase k kC Ah Bh Ch lh rh eh) (tcase k kC Ah Bh Ch lh rh wt) (inst1 Ch eh) kC).
     { unfold redTm. splits2; [exact (sum_reds_case2 _ _ _ _ _ _ _ _ _ _ R1) | exact TL | exact Tcw |].
@@ -457,6 +481,11 @@ Proof.
     pose proof (VSubEq_ext2 _ _ _ _ _ _ _ _ _ _ V XB2 XB3 EB2 Hbb2) as V'.
     destruct (Vr D _ _ Hw Hp V') as [Q (YQ & _ & HQ)].
     rewrite sum_sub_inr'2 in YQ. rewrite !subst_scons2 in HQ. exists Q. split; assumption.
+  - destruct (VCe _ _ _ Hw0 Hp0 W0) as [PC [QC (XC & _ & EC)]]. exact (LRl_code_eq2 _ _ _ _ _ XC _ EC).
+  - destruct (Vl _ _ _ Hw1 Hp1 W1) as [Q (YQ & _ & HQ)]. destruct (LRl_esc_eq2 _ _ _ _ _ YQ _ _ HQ) as (v & H1 & H2).
+    rewrite subst_sinl in H1, H2. exists v. split; assumption.
+  - destruct (Vr _ _ _ Hw2 Hp2 W2) as [Q (YQ & _ & HQ)]. destruct (LRl_esc_eq2 _ _ _ _ _ YQ _ _ HQ) as (v & H1 & H2).
+    rewrite subst_sinr in H1, H2. exists v. split; assumption.
 Qed.
 
 Lemma f_case2 G A B C l r e k kC : sumsort k -> elimok k kC -> VTy2 G A k -> VTy2 G B k ->

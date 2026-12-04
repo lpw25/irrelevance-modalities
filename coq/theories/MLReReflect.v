@@ -705,3 +705,41 @@ Proof.
       * exact (proj1 (proj2 (proj2 (proj2 (proj2 E)))) Hk).
       * intros Y HY. exact (proj2 (proj2 (proj2 (proj2 (proj2 E)))) Y HY Hk).
 Qed.
+
+(** ** Corollaries *)
+
+Section Cor.
+  Variables (l : nat) (G : ctx) (A : tm) (k : kind) (P : Pack) (X : LRl2 l G A k P).
+
+  Lemma LRl_reflect_tm2 n : typ G n A k -> neutral phe n -> (rel k -> neNf G n A) -> pTm P n.
+  Proof. exact (proj1 (LRl_esc2 _ _ _ _ _ X) n). Qed.
+
+  Lemma LRl_reflect_eq2 n m : typ G n A k -> typ G m A k -> neutral phe n -> neutral phe m -> tmeq G n m A k ->
+    (rel k -> neNf2 G n m A) -> pTmEq P n m.
+  Proof. exact (proj1 (proj2 (LRl_esc2 _ _ _ _ _ X)) n m). Qed.
+
+  Lemma LRl_esc_tm2 t : pTm P t -> exists v, nfE G t A k v.
+  Proof. exact (proj1 (proj2 (proj2 (LRl_esc2 _ _ _ _ _ X))) t). Qed.
+
+  Lemma LRl_esc_eq2 t u : pTmEq P t u -> exists v, nfE G t A k v /\ nfE G u A k v.
+  Proof. exact (proj1 (proj2 (proj2 (proj2 (LRl_esc2 _ _ _ _ _ X)))) t u). Qed.
+
+  Lemma LRl_esc_ty2 : notP k -> TyNf G A k.
+  Proof. exact (proj1 (proj2 (proj2 (proj2 (proj2 (LRl_esc2 _ _ _ _ _ X)))))). Qed.
+
+  Lemma LRl_esc_tyeq2 B : pEq P B -> notP k -> TyNf2 G A B k.
+  Proof. exact (proj2 (proj2 (proj2 (proj2 (proj2 (LRl_esc2 _ _ _ _ _ X))))) B). Qed.
+
+  Lemma LRl_code2 : codeNf G A k.
+  Proof. pose proof (LRl_esc2 _ _ _ _ _ X) as E. destruct l; cbn in X; exact (Esc2_code _ _ _ _ _ _ X E). Qed.
+
+  Lemma LRl_code_eq2 B : pEq P B -> codeNf2 G A B k.
+  Proof. pose proof (LRl_esc2 _ _ _ _ _ X) as E. destruct l; cbn in X; exact (Esc2_code2 _ _ _ _ _ _ _ X E). Qed.
+End Cor.
+
+(** A variable has a neutral normal form. *)
+Lemma var_nf G x T k A : wf G -> lookup G x T k -> rel k -> tyeq G T A k -> neNf G (tvar x) A.
+Proof.
+  intros Hw Hl Hk E. exists (tvar x), T, k. split; [exact (nfneE_var _ _ _ _ Hw Hl)|].
+  split; [exact Hk | exact (tyeqc_rel _ _ _ _ Hk E)].
+Qed.

@@ -12,17 +12,17 @@ Ltac destr2 := repeat match goal with
 Ltac splits2 := repeat match goal with |- _ /\ _ => split end.
 Ltac vstart2 := intros ?D ?s ?s' ?Hw ?Hp ?V.
 
-Lemma LRl_fall2 l G A k i kB F Gc PG PF : wf G -> haspred G Pe -> notP k -> redTy G A (tfall i kB F Gc) k ->
+Lemma LRl_fall2 l G A k i kB F Gc PF PG : wf G -> haspred G Pe -> notP k -> redTy G A (tfall i kB F Gc) k ->
   kle (kpi (kG i) kB) k -> isty G F (kG i) -> isty (evar F (kG i) :: G) Gc kB ->
-  (forall D r (w : wren D r G) a (h : pTm (ghostDom G F i D r w) a),
+  (forall D r (w : wren D r G) a (h : pTm (ghostDom2 G F i PF D r w) a),
      LRl2 l D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-  (forall D r (w : wren D r G) a b (ha : pTm (ghostDom G F i D r w) a), pTm (ghostDom G F i D r w) b ->
+  (forall D r (w : wren D r G) a b (ha : pTm (ghostDom2 G F i PF D r w) a), pTm (ghostDom2 G F i PF D r w) b ->
      pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) ->
   (forall D r (w : wren D r G), LRl2 l D (ren r F) (kG i) (PF D r w)) ->
-  LRl2 l G A k (mkPack (fun B => binderEq G A k (ghostDom G F i) PG B (tfall i kB))
-              (funTm G A k (ghostDom G F i) PG (tinst kB) Gc kB True)
-              (funTmEq G A k (ghostDom G F i) PG (tinst kB) Gc kB True)).
-Proof. intros. destruct l; cbn in *; apply (LRfall2 _ _ G A k i kB F Gc PG PF); assumption. Qed.
+  LRl2 l G A k (mkPack (fun B => binderEq G A k (ghostDom2 G F i PF) PG B (tfall i kB))
+              (funTm G A k (ghostDom2 G F i PF) PG (tinst kB) Gc kB True)
+              (funTmEq G A k (ghostDom2 G F i PF) PG (tinst kB) Gc kB True)).
+Proof. intros. destruct l; cbn in *; apply (LRfall2 _ _ G A k i kB F Gc PF PG); assumption. Qed.
 
 Lemma ghost_pTmEq2 l E X i P a b : LRl2 l E X (kG i) P -> typ E a X (kG i) -> typ E b X (kG i) -> pTmEq P a b.
 Proof.
@@ -34,7 +34,7 @@ Lemma Fall_LR2 D i kB F Gc F' Gc' : wf D -> haspred D Pe -> notP (kpi (kG i) kB)
   isty D F (kG i) -> isty (evar F (kG i) :: D) Gc kB ->
   isty D (tfall i kB F Gc) (kpi (kG i) kB) -> isty D (tfall i kB F' Gc') (kpi (kG i) kB) ->
   tyeq D (tfall i kB F Gc) (tfall i kB F' Gc') (kpi (kG i) kB) ->
-  (forall E r (w : wren E r D), tyeq E (ren r F) (ren r F') (kG i)) ->
+  (forall E r (w : wren E r D) P, LRl2 (rank (kG i)) E (ren r F) (kG i) P -> pEq P (ren r F')) ->
   (forall E r (w : wren E r D) a b, typ E a (ren r F) (kG i) -> typ E b (ren r F) (kG i) ->
     exists Q, LRl2 (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc) b)) ->
   (forall E r (w : wren E r D) a, typ E a (ren r F) (kG i) ->
@@ -45,18 +45,18 @@ Proof.
   intros Hw Hp Hk HiF HiG Hi Hi' Heq HF HG HG'2 HFd.
   destruct (rank_pi2 (kG i) kB (kpi (kG i) kB) Hk (kle_refl2 _)) as [HrA HrB].
   set (l := rank (kpi (kG i) kB)) in *.
-  pose (PG := fun E r (w : wren E r D) a (h : pTm (ghostDom D F i E r w) a) =>
+  pose (PF := fun E r (w : wren E r D) => canonl2 l E (ren r F) (kG i)).
+  pose (PG := fun E r (w : wren E r D) a (h : pTm (ghostDom2 D F i PF E r w) a) =>
                 canonl2 l E (inst1 (ren (upr r) Gc) a) kB).
   assert (XG : forall E r a Q, LRl2 (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q ->
      LRl2 l E (inst1 (ren (upr r) Gc) a) kB (canonl2 l E (inst1 (ren (upr r) Gc) a) kB) /\
      PackEq Q (canonl2 l E (inst1 (ren (upr r) Gc) a) kB)).
   { intros E r a Q Y. exact (to_canonl2 l _ _ _ _ _ HrB Y). }
-  exists (mkPack (fun B => binderEq D (tfall i kB F Gc) (kpi (kG i) kB) (ghostDom D F i) PG B (tfall i kB))
-              (funTm D (tfall i kB F Gc) (kpi (kG i) kB) (ghostDom D F i) PG (tinst kB) Gc kB True)
-              (funTmEq D (tfall i kB F Gc) (kpi (kG i) kB) (ghostDom D F i) PG (tinst kB) Gc kB True)).
+  exists (mkPack (fun B => binderEq D (tfall i kB F Gc) (kpi (kG i) kB) (ghostDom2 D F i PF) PG B (tfall i kB))
+              (funTm D (tfall i kB F Gc) (kpi (kG i) kB) (ghostDom2 D F i PF) PG (tinst kB) Gc kB True)
+              (funTmEq D (tfall i kB F Gc) (kpi (kG i) kB) (ghostDom2 D F i PF) PG (tinst kB) Gc kB True)).
   split.
-  - apply (LRl_fall2 l D (tfall i kB F Gc) (kpi (kG i) kB) i kB F Gc PG
-             (fun E r (w : wren E r D) => canonl2 l E (ren r F) (kG i))); try assumption.
+  - apply (LRl_fall2 l D (tfall i kB F Gc) (kpi (kG i) kB) i kB F Gc PF PG); try assumption.
     + apply redTy_refl2; assumption.
     + apply kle_refl2.
     + intros E r w a h. cbn in h. destruct (HG E r w a a h h) as [Q (Y & _)]. exact (proj1 (XG E r a Q Y)).
@@ -65,7 +65,8 @@ Proof.
     + intros E r w. destruct (HFd E r w) as [P X]. exact (proj1 (to_canonl2 l _ _ _ _ _ HrA X)).
   - cbn. unfold binderEq. split; [exact Heq|]. exists F', Gc'. splits2.
     + apply redTy_refl2; exact Hi'.
-    + intros E r w. cbn. exact (HF E r w).
+    + intros E r w. cbn. destruct (HFd E r w) as [P X].
+      exact (PE_eq12 _ _ _ (proj2 (to_canonl2 l _ _ _ _ _ HrA X)) (HF E r w P X)).
     + intros E r w a h. cbn in h. destruct (HG'2 E r w a h) as [Q (Y & EQ)].
       exact (PE_eq12 _ _ _ (proj2 (XG E r a Q Y)) EQ).
 Qed.
@@ -74,7 +75,7 @@ Lemma Fall_LR'2 D i kB F Gc F' Gc' : wf D -> haspred D Pe ->
   isty D F (kG i) -> isty (evar F (kG i) :: D) Gc kB ->
   isty D (tfall i kB F Gc) (kpi (kG i) kB) -> isty D (tfall i kB F' Gc') (kpi (kG i) kB) ->
   tyeq D (tfall i kB F Gc) (tfall i kB F' Gc') (kpi (kG i) kB) ->
-  (forall E r (w : wren E r D), tyeq E (ren r F) (ren r F') (kG i)) ->
+  (forall E r (w : wren E r D) P, LRl2 (rank (kG i)) E (ren r F) (kG i) P -> pEq P (ren r F')) ->
   (forall E r (w : wren E r D) a b, typ E a (ren r F) (kG i) -> typ E b (ren r F) (kG i) ->
     exists Q, LRl2 (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc) b)) ->
   (forall E r (w : wren E r D) a, typ E a (ren r F) (kG i) ->
@@ -120,8 +121,7 @@ Proof.
   destruct (Fall_LR'2 D i k (subst s A) (subst (ups s) B) (subst s' A') (subst (ups s') B') Hw Hp
               (decode _ _ _ HA1) (decode _ _ _ HB1) (decode _ _ _ TX) (decode _ _ _ TY) (tyeq_decode _ _ _ _ TXY))
     as [P0 (X0 & E0)].
-  - intros E r w. destruct (HFs E r w) as [P X].
-    exact (LRl_escEq2 _ _ _ _ _ _ X (VTyEq_ren2 _ _ _ _ _ _ _ E r VAe Hw Hp V w P X)).
+  - intros E r w P X. exact (VTyEq_ren2 _ _ _ _ _ _ _ E r VAe Hw Hp V w P X).
   - intros E r w a b Ha Hb.
     destruct (V_gfam2 _ _ _ _ _ _ _ _ _ _ VA1 VB1 Hw Hp Vl (HAF_refl2 _ _ _ _ _ _ VA1 Hw Hp Vl) HFs E r w a b Ha Hb)
       as [Q [Q' (Y & _ & EQ)]]. exists Q. split; assumption.
@@ -132,7 +132,7 @@ Proof.
   - destruct (Fall_LR'2 D i k (subst s' A') (subst (ups s') B') (subst s' A') (subst (ups s') B') Hw Hp
                 (decode _ _ _ HA2) (decode _ _ _ HB2) (decode _ _ _ TY) (decode _ _ _ TY)
                 (tyeq_refl _ _ _ (decode _ _ _ TY))) as [P1 (X1 & _)].
-    + intros E r w. apply tyeq_refl. eapply ren_isty; [exact (decode _ _ _ HA2) | exact w].
+    + intros E r w P X. exact (LRl_tyrefl2 _ _ _ _ _ X).
     + intros E r w a b Ha Hb.
       destruct (V_gfam2 _ _ _ _ _ _ _ _ _ _ VA1 VB2 Hw Hp Vr
                   (fun E r w P1 X1 => VTyEq_ren2 _ _ _ _ _ _ _ E r VAe Hw Hp Vr w P1 X1) HFs' E r w a b Ha Hb)

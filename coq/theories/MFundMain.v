@@ -167,13 +167,11 @@ Proof.
     pose proof (proj1 (proj2 fundamental2) _ _ _ HA) as VA.
     destruct (VA D _ _ Hw Hp V) as [P (X & E)].
     exists P, P. splits2; [exact X | exact X | exact E |].
-    apply (refl_ne2 _ _ _ _ _ _ _ X); try apply ne_var2.
-    + destruct w as (_ & Hl & _). pose proof (Hl 0 (wk A) k (look_here A k G)) as L.
-      apply ty_var in L; [| exact Hw]. unfold wk in L. rewrite ren_ren, ren_as_subst in L. exact L.
-    + destruct w as (_ & Hl & _). pose proof (Hl 0 (wk A) k (look_here A k G)) as L.
-      apply ty_var in L; [| exact Hw]. unfold wk in L. rewrite ren_ren, ren_as_subst in L. exact L.
-    + apply eq_refl'. destruct w as (_ & Hl & _). pose proof (Hl 0 (wk A) k (look_here A k G)) as L.
-      apply ty_var in L; [| exact Hw]. unfold wk in L. rewrite ren_ren, ren_as_subst in L. exact L.
+    destruct w as (_ & Hl & _). pose proof (Hl 0 (wk A) k (look_here A k G)) as L.
+    unfold wk in L. rewrite ren_ren, ren_as_subst in L. pose proof (ty_var _ _ _ _ Hw L) as T.
+    apply (refl_ne2 _ _ _ _ _ _ _ X T T (ne_var2 _) (ne_var2 _) (eq_refl' _ _ _ _ T)).
+    intros Hk. apply neNf_refl. eapply var_nf; [exact Hw | exact L | exact Hk |].
+    apply tyeq_refl'. exact (proj2 (proj2 (LRl_wf2 _ _ _ _ _ X))).
   - split; [exact (IH _ (wf_inv_restr _ _ HG) (wren_unrestr _ _ _ _ w)) |].
     destruct w as (_ & _ & Hq2). apply Hq2. constructor.
 Qed.
@@ -204,15 +202,15 @@ Proof.
   induction 1; intros Hr t Ht; cbn in Ht; unfold funTm, sigTm, irrTm in Ht;
     try (exfalso; eapply kle_pred_nonrel2; eassumption); try (cbn in Hr; contradiction).
   - exact (proj1 (proj2 Ht Hr)).
-  - destruct (proj2 Ht Hr) as [w0 [(R & _) Nw]]. exists w0. split; [exact R | exact (proj1 Nw)].
+  - destruct (proj2 Ht Hr) as [w0 [(R & _) Nw]]. exists w0. split; [exact R | exact (proj1 (proj1 Nw))].
   - exact (wnf_hasnf2 _ _ _ _ (proj2 Ht Hr)).
   - exact (wnf_hasnf2 _ _ _ _ (proj1 (proj2 Ht Hr))).
   - exact (wnf_hasnf2 _ _ _ _ (proj1 (proj2 Ht Hr))).
   - exact (wnf_hasnf2 _ _ _ _ (proj1 (proj2 Ht Hr))).
   - destruct (proj2 Ht Hr) as [w0 [(R & _) Hc]]. exists w0. split; [exact R|].
-    destruct Hc as [[a [-> _]] | [[b [-> _]] | Nw]]; [exact I | exact I | exact (proj1 Nw)].
+    destruct Hc as [[a [-> _]] | [[b [-> _]] | Nw]]; [exact I | exact I | exact (proj1 (proj1 Nw))].
   - destruct (proj2 Ht Hr) as [w0 [(R & _) Hc]]. exists w0. split; [exact R|].
-    destruct Hc as [[x [-> _]] | Nw]; [exact I | exact (proj1 Nw)].
+    destruct Hc as [[x [-> _]] | Nw]; [exact I | exact (proj1 (proj1 Nw))].
   - exact (wnf_hasnf2 _ _ _ _ (proj1 (proj2 Ht Hr))).
   - exact (IHLR2 Hr t (PE_tm22 _ _ _ E Ht)).
 Qed.

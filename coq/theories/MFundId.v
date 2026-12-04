@@ -2,7 +2,8 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLift NLRe MLRe NNfE NNfEAux MNf MLReProps MLReWk
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NCode NLift NLRe MLRe NNfE NNfEAux NNfERen
+  NNfESound MNf MNfHead MLReProps MLReWk
   MLReRefl MLReConv MLReReflect MLReAnti MLReLevel MLReCumul MValid MFund0 MFund1 MFund2 MFund3 MFund5
   MFund6 MFund7.
 
@@ -302,17 +303,26 @@ Proof.
   rewrite idj_inst3g2 in TLR.
   destruct (rel_dec2 kB) as [Hr|Hr].
   2: exact (LRl_nonrel_tmeq2 _ _ _ _ _ _ _ Hr X0 TL TR TLR).
+  (* normal forms of the motive, the branch and the endpoints *)
+  assert (HnB : codeNf2 (Jctx D (subst s A) kA) (subst (ups_n 3 s) B) (subst (ups_n 3 s') B') kB).
+  { destruct (VTyEq_at2 _ _ _ _ _ _ _ VBe Hw3 Hp3 W3) as [PB0 (XB0 & EB0 & _)]. exact (LRl_code_eq2 _ _ _ _ _ XB0 _ EB0). }
+  assert (Hnd : exists vd, nfE (evar (subst s A) kA :: D) (subst (ups s) d) (reflinst kA (subst (ups_n 3 s) B)) kB vd /\
+                           nfE (evar (subst s A) kA :: D) (subst (ups s') d') (reflinst kA (subst (ups_n 3 s) B)) kB vd).
+  { destruct (Vd _ _ _ Hw1 Hp1 W1) as [Qd (Yd & _ & Hd)]. destruct (LRl_esc_eq2 _ _ _ _ _ Yd _ _ Hd) as (vd & Hd1 & Hd2).
+    rewrite subst_reflinst in Hd1. rewrite subst_reflinst in Hd2. exists vd. split; assumption. }
+  destruct (LRl_esc_eq2 _ _ _ _ _ XA _ _ Haa) as (va & Hva & Hva').
+  destruct (LRl_esc_eq2 _ _ _ _ _ XA _ _ Hbb) as (vb & Hvb & Hvb').
   pose proof (LRl_antired2 _ _ _ _ _ X0) as AR0. pose proof (LRl_antired2 _ _ _ _ _ Yid) as AR1.
   pose proof Hee as Hee'. cbn [pTmEq idPack2] in Hee'. destruct Hee' as (_ & _ & _ & Hrel).
-  destruct (Hrel I) as [wp [wq (Rp & Rq & [Hrf | [Np Nq]])]].
+  destruct (Hrel I) as [wp [wq (Rp & Rq & [Hrf | [Np [Nq Hnn]]])]].
   2: {
     destruct Rp as (Sp & _ & Twp & Tewp). destruct Rq as (Sq & _ & Twq & Tewq).
     assert (hwp : pTm (idPack2 D (tid kA (subst s A) (subst s a) (subst s b)) (kT (lvl kA)) QA kA
                         (subst s A) (subst s a) (subst s b)) wp).
-    { cbn [pTm idPack2]. split; [exact Twp|]. intros _. exists wp. split; [apply redTm_refl2; exact Twp | right; exact Np]. }
+    { cbn [pTm idPack2]. split; [exact Twp|]. intros _. exists wp. split; [apply redTm_refl2; exact Twp | right; split; [exact Np | exact (neNf2_l _ _ _ _ Hnn)]]. }
     assert (hwq : pTm (idPack2 D (tid kA (subst s A) (subst s a) (subst s b)) (kT (lvl kA)) QA kA
                         (subst s A) (subst s a) (subst s b)) wq).
-    { cbn [pTm idPack2]. split; [exact Twq|]. intros _. exists wq. split; [apply redTm_refl2; exact Twq | right; exact Nq]. }
+    { cbn [pTm idPack2]. split; [exact Twq|]. intros _. exists wq. split; [apply redTm_refl2; exact Twq | right; split; [exact Nq | exact (neNf2_r _ _ _ _ Hnn)]]. }
     pose proof (proj2 (AR1 _ _ (conj Sp (conj Te (conj Twp Tewp))) hwp)) as Hep.
     pose proof (proj2 (AR1 _ _ (conj Sq (conj Te' (conj Twq Tewq))) hwq)) as Heq.
     pose proof (LRl_tmtrans2 _ _ _ _ _ _ _ _ Yid Hee Heq) as Hewq.
@@ -335,7 +345,25 @@ Proof.
     pose proof (cong_J _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ HAA' HBB' Tdd' Taa' Tbb' Ewpq) as TLRn0.
     rewrite idj_inst3g2 in TLRn0.
     pose proof (eq_conv _ _ _ _ _ _ TLRn0 (tyeq_sym _ _ _ _ ETp)) as TLRn.
-    pose proof (refl_ne2 _ _ _ _ _ _ _ X0 TLp TRq (idj_ne_J2 _ _ _ _ _ _ _ _ Np) (idj_ne_J2 _ _ _ _ _ _ _ _ Nq) TLRn) as Hn.
+    pose proof (refl_ne2 _ _ _ _ _ _ _ X0 TLp TRq (idj_ne_J2 _ _ _ _ _ _ _ _ Np) (idj_ne_J2 _ _ _ _ _ _ _ _ Nq) TLRn) as Hn0.
+    match type of Hn0 with ?H -> _ => assert (Hnf : H) end.
+    { intros HkB. destruct Hnn as (vn & T & kn & T2 & kn2 & Hv & Hkn & Hc & Hv2 & Hkn2 & Hc2).
+      destruct HnB as (vB & HB1 & HB2). destruct Hnd as (vd & Hd1 & Hd2).
+      pose proof (nfE_Jctx _ _ _ _ _ _ _ _ Hp HB2 HiA' (tyeq_sym _ _ _ _ HAA') (isty_usort2 _ kB Hw3r)) as HB2'.
+      pose proof (nfE_conv _ _ _ _ _ _ (nfE_ctx _ _ _ _ _ _ _ _ Hp Hd2 HiA' (tyeq_sym _ _ _ _ HAA')) (hp_var _ _ _ _ Hp)
+                    (tyeq_ctx_conv _ _ _ _ _ _ _ (reflinst_tyeq _ _ _ _ _ _ Hp HiA HBB') HiA' (tyeq_sym _ _ _ _ HAA'))) as Hd2'.
+      exists (tJ kA kB tstar vB vd va vb vn).
+      exists (inst3 (subst (ups_n 3 s) B) (subst s a) (subst s b) wp), kB.
+      exists (inst3 (subst (ups_n 3 s') B') (subst s' a') (subst s' b') wq), kB. splits2.
+      - eapply nfneE_J; [exact Hv | exact Hkn | exact Hc | exact Twp | exact HB1 | exact Hd1 | exact Hva | exact Hvb].
+      - exact HkB.
+      - rewrite idj_inst3g2. apply (tyeqc_rel _ _ _ _ HkB). apply tyeq_sym. exact ETp.
+      - eapply nfneE_J; [exact Hv2 | exact Hkn2 | exact (tyeqc_trans _ _ _ _ Hc2 (tyeqc_rel _ _ _ (kT (lvl kA)) I EId))
+                         | exact (ty_conv _ _ _ _ _ Twq EId) | exact HB2' | exact Hd2'
+                         | exact (nfE_conv _ _ _ _ _ _ Hva' Hp HAA') | exact (nfE_conv _ _ _ _ _ _ Hvb' Hp HAA')].
+      - exact HkB.
+      - rewrite idj_inst3g2. apply (tyeqc_rel _ _ _ _ HkB). apply tyeq_sym. exact ETq. }
+    pose proof (Hn0 Hnf) as Hn.
     destruct (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ X0 Hn) as [hn1 hn2].
     assert (redL : redTm D (tJ kA kB (subst s A) (subst (ups_n 3 s) B) (subst (ups s) d) (subst s a) (subst s b) (subst s e))
                      (tJ kA kB (subst s A) (subst (ups_n 3 s) B) (subst (ups s) d) (subst s a) (subst s b) wp)
@@ -634,11 +662,14 @@ Proof.
   pose proof (tyH' _ Te') as TH'.
   pose proof (LRl_antired2 _ _ _ _ _ Yt) as AR.
   pose proof Hee as Hee'. cbn [pTmEq idPack2] in Hee'. destruct Hee' as (_ & _ & _ & Hrel).
-  destruct (Hrel I) as [wp [wq ((Sp & _ & Twp & Tewp) & (Sq & _ & Twq & Tewq) & [Hrf | [Np Nq]])]].
+  destruct (Hrel I) as [wp [wq ((Sp & _ & Twp & Tewp) & (Sq & _ & Twq & Tewq) & [Hrf | [Np [Nq Hnn]]])]].
   2: {
+    assert (Hva : notP k -> exists va, nfE D (subst s a) (subst s A) k va /\ nfE D (subst s' a') (subst s A) k va)
+      by (intros _; exact (LRl_esc_eq2 _ _ _ _ _ XA _ _ Haa')).
     pose proof (refl_ne2 _ _ _ _ _ _ _ Yt (idj_ty_H2 _ _ _ _ _ _ _ Hp ta tb Twp) (tyH' _ Twq)
                   (idj_ne_H2 _ _ _ _ Np) (idj_ne_H2 _ _ _ _ Nq)
-                  (congH _ _ (Typing.eq_trans _ _ _ _ _ _ (Typing.eq_sym _ _ _ _ _ Tewp) (Typing.eq_trans _ _ _ _ _ _ Tee' Tewq))))
+                  (congH _ _ (Typing.eq_trans _ _ _ _ _ _ (Typing.eq_sym _ _ _ _ _ Tewp) (Typing.eq_trans _ _ _ _ _ _ Tee' Tewq)))
+                  (fun _ => neNf2_H _ _ _ _ _ _ _ _ _ Hp ta ta' tb taa' Hva Hnn Twp Twq))
       as Hn.
     destruct (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ Yt Hn) as [hn1 hn2].
     assert (redL : redTm D (tH P k (subst s a) (subst s e)) (tH P k (subst s a) wp) (tid k (subst s A) (subst s a) (subst s b)) (kT (lvl k))).
