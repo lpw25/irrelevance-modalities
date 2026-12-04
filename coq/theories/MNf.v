@@ -97,3 +97,8 @@ Lemma nfTyEq_iff G N N' k : nfTyEq G N N' k -> forall N1, nfTyEq G N N1 k <-> nf
 Proof.
   intros E N1. split; intros H; [exact (nfTyEq_trans _ _ _ _ _ (nfTyEq_sym _ _ _ _ E) H) | exact (nfTyEq_trans _ _ _ _ _ E H)].
 Qed.
+
+#[export] Hint Resolve neNf2_l neNf2_r neNf2_sym neNf_refl : core.
+
+Lemma nfTyEq_up G N N' k k' : nfTyEq G N N' k -> kle k k' -> nfTyEq G N N' k'.
+Proof. intros (v & H & H') Hk. exists v. split; eapply nfcE_up; eassumption. Qed.

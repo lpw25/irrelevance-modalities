@@ -142,12 +142,13 @@ Section Cumul.
           exact Hc.
     (* neutral *)
     - exists (nePack2 G A kt N). split.
-      + apply LRne2; try assumption; [eapply kle_notP2; eassumption | lift2].
+      + apply LRne2; try assumption; [eapply kle_notP2; eassumption | lift2 |].
+        destruct nf as [v Hv]. exists v. eapply nfcE_up; eassumption.
       + split; [|split]; cbn; intros; destr2; splits2; try lift2.
-        * eexists; splits2; [lift2 | assumption | lift2].
+        * eexists; splits2; [lift2 | assumption | lift2 | eapply nfTyEq_up; eassumption].
         * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel2 _ _ Hkk Hk)) end)) as [nn [R0 N0]]. exists nn. split; [lift2 | exact N0].
-        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel2 _ _ Hkk Hk)) end)) as (nn & mm & R0 & R1 & N0 & N1).
-          exists nn, mm. splits2; [lift2 | lift2 | exact N0 | exact N1].
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel2 _ _ Hkk Hk)) end)) as (nn & mm & R0 & R1 & N0 & N1 & Hnf).
+          exists nn, mm. splits2; [lift2 | lift2 | exact N0 | exact N1 | exact Hnf].
     (* unit *)
     - exists (unitPack G A kt). split.
       + apply LRunit2; try assumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
@@ -327,16 +328,17 @@ Section CumulRev.
         * split; cbn; intros; destr2; splits2; try assumption; try low2; rev_rel2 Hkk; destr2; splits2; eauto.
     (* neutral *)
     - exists (nePack2 G A kt N). get_isty2. split.
-      + apply LRne2; try assumption; [eapply kle_notP2; eassumption | lift2].
+      + apply LRne2; try assumption; [eapply kle_notP2; eassumption | lift2 |].
+        destruct nf as [v Hv]. exists v. eapply nfcE_up; eassumption.
       + split.
         * split; [|split]; cbn; intros; destr2; splits2; try lift2.
-          -- eexists; splits2; [lift2 | assumption | lift2].
+          -- eexists; splits2; [lift2 | assumption | lift2 | eapply nfTyEq_up; eassumption].
           -- intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel2 _ _ Hkk Hk)) end)) as [nn [R0 N0]]. exists nn. split; [lift2 | exact N0].
-          -- intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel2 _ _ Hkk Hk)) end)) as (nn & mm & R0 & R1 & N0 & N1).
-             exists nn, mm. splits2; [lift2 | lift2 | exact N0 | exact N1].
+          -- intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel2 _ _ Hkk Hk)) end)) as (nn & mm & R0 & R1 & N0 & N1 & Hnf).
+             exists nn, mm. splits2; [lift2 | lift2 | exact N0 | exact N1 | exact Hnf].
         * split; cbn; intros; destr2; splits2; try assumption; try low2; rev_rel2 Hkk; destr2.
-          -- eexists; split; [low2 | eassumption].
-          -- do 2 eexists; splits2; [low2 | low2 | eassumption | eassumption].
+          -- eexists; splits2; [low2 | eassumption | eassumption].
+          -- do 2 eexists; splits2; [low2 | low2 | eassumption | eassumption | eassumption].
     (* unit *)
     - exists (unitPack G A kt). get_isty2. split.
       + apply LRunit2; try assumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
