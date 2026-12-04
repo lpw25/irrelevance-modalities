@@ -858,3 +858,40 @@ forced by soundness:
 its normal form (the motive level is not in the syntax): soundness
 compares inferred sorts by class and works at the larger level, using
 lifting of normal forms (`nfC_up`) and of phase-e code normal forms.
+
+## 29. Phase c: the logical relation `LRC` (design as implemented)
+
+Worlds are contexts with `¶c` (`wf`, `haspred Pc`); families of packs are
+indexed by **conversion renamings** `wrenc D r G` (not just weakenings):
+the η-clause of `{A | e ↪ b}` in `nfC` quantifies over them, and closure
+of the relation under `wrenc` needs every family to be indexed the same
+way. Judgements in packs are stated at the world; equal elements carry
+the typings of both sides (at `¶c` there is no presupposition lemma
+for term equality). Types are analysed by `redTy` (phase e), terms by
+`redTmC` (phase c).
+
+Packs (`notP k` throughout; sort `ℙ` gets `propPack`):
+- `𝒰_{k'}`: typed, an `nfC` normal form (common one for equal codes),
+  and a pack of the lower level for the element as a type;
+- neutral types, sums, `Id`, `●_e`: elements reduce (phase c) to a
+  canonical form or to a neutral with an `nfneC` normal form whose
+  inferred type is equal to the type at some level of the class
+  (`neNfC`); equal neutrals have a common normal form (`neNfC2`);
+- `Id kA A₀ a b`: canonical elements `refl_{kA} x` with `x` in the pack
+  of `A₀`; the endpoints are only typed at `world, ¶e` and compared there
+  (`refl`'s typing gives `a ≡ x ≡ b` under `¶e`);
+- `Π`, `Σ`: Kripke over `wrenc`, with `elimOk`/`projOk` as in layer e;
+  `∀`: domain elements only typed, applications related for any two
+  arguments (∀-Irr);
+- `○_c A₀`: `unbox_c` in the pack of `A₀` (a type at the world by
+  discharge); `○_e A₀`: purely declarative (`A₀` is a type only under
+  `¶e`; normal forms come from phase-e completeness at `world, ¶e`);
+- `{A₀ | e ↪ b}` (ghost sort): for every `wrenc` world and boundaries
+  `b₁, b₂ ≡ b` under `¶e`, `outS_e b₁ t` and `outS_e b₂ t` are related in
+  the pack of `A₀` there; this makes the normal form of `outS` uniform
+  in the boundary, as `nfC_ext` asks.
+`●_c` and `{A | c ↪ b}` have sort `ℙ`.
+
+Escape (`pTm`/`pTmEq` ⇒ `nfC`, common for equal elements) and
+reflection (neutrals with `nfneC` normal forms are in every pack) are
+proved together by induction on packs, as in `MLReReflect`.
