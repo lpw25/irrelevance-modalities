@@ -67,6 +67,7 @@ Ltac det_step :=
       | _ => tryif is_var x then fail else (inversion H; subst; clear H)
       end
   | H : rel ?k, H' : ~ rel ?k |- _ => contradiction
+  | H : notP kP |- _ => destruct H
   end.
 
 Theorem nf_det :

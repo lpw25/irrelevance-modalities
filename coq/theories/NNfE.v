@@ -72,7 +72,8 @@ with nfcE : ctx -> tm -> kind -> tm -> Prop :=
 
 (** Neutral normal forms, inferring the type and sort of the neutral. The
     type inferred for [H] is read off the inferred type of its proof: if
-    that reduces to [Id X x y] with [X ⟶ ○_P A₁], it is [Id A₁ a (unbox y)]. *)
+    that reduces to [Id X x y] with [X ⟶ ○_P A₁], it is [Id A₁ a (unbox y)].
+    At sort [ℙ] all types are equal under [¶e], so [X] itself is used. *)
 with nfneE : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | nfneE_var G x T k : wf G -> lookup G x T k -> nfneE G (tvar x) (tvar x) T k
 | nfneE_app G kB n a vn va T kn kA F B : nfneE G n vn T kn -> rel kn -> redTy G T (tpi kA kB F B) kn ->
@@ -97,12 +98,16 @@ with nfneE : ctx -> tm -> tm -> tm -> kind -> Prop :=
     nfE (Jctx G A kA) B (tsort kB) (usort kB) vB -> nfE (evar A kA :: G) d (reflinst kA B) kB vd ->
     nfE G a A kA va -> nfE G b A kA vb ->
     nfneE G (tJ kA kB A B d a b e) (tJ kA kB tstar vB vd va vb ve) (inst3 B a b e) kB
-| nfneE_H G P k A a b e ve T kn X x y A1 va : nfneE G e ve T kn -> rel kn ->
+| nfneE_H G P k A a b e ve T kn X x y A1 va : nfneE G e ve T kn -> rel kn -> notP k ->
     redTy G T (tid k X x y) kn -> redTy G X (topen P k A1) k ->
     tyeqc G T (tid k (topen P k A) (tbox P a) (tbox P b)) ->
     typ G e (tid k (topen P k A) (tbox P a) (tbox P b)) (kT (lvl k)) -> typ G b A k ->
     nfE G a A1 k va ->
     nfneE G (tH P k a e) (tH P k va ve) (tid k A1 a (tunbox P y)) (kT (lvl k))
+| nfneE_HP G P A a b e ve T kn X x y : nfneE G e ve T kn -> rel kn ->
+    redTy G T (tid kP X x y) kn -> tyeqc G T (tid kP (topen P kP A) (tbox P a) (tbox P b)) ->
+    typ G e (tid kP (topen P kP A) (tbox P a) (tbox P b)) (kT 0) -> typ G b A kP -> typ G a A kP ->
+    nfneE G (tH P kP a e) (tH P kP tstar ve) (tid kP X a (tunbox P y)) (kT 0)
 | nfneE_unbox G P n vn T kn k0 A0 : nfneE G n vn T kn -> rel kn -> redTy G T (topen P k0 A0) kn ->
     typ G n (topen P k0 A0) k0 ->
     nfneE G (tunbox P n) (tunbox P vn) A0 k0
