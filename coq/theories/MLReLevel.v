@@ -97,17 +97,22 @@ Section Transfer.
                    (fun D r w a h h' => PackEq_sym2 _ _ (HG D r w a h' h))); assumption.
     (* fall *)
     - destruct (rank_pi2 _ _ _ n k0) as [HrA HrB].
-      pose (PG' := fun D r (w : wren D r G) a (h : pTm (ghostDom G F i D r w) a) =>
+      pose (PF' := fun D r (w : wren D r G) => canon2 l' rec' D (ren r F) (kG i)).
+      assert (HF0 : forall D r w, PackEq (PF D r w) (PF' D r w)).
+      { intros D' r' w'. destruct (H0 D' r' w' ltac:(lia)) as [Q [Y E]].
+        eapply PackEq_trans2; [exact E | apply canon_eq2; exact Y]. }
+      pose (PG' := fun D r (w : wren D r G) a (h : pTm (ghostDom2 G F i PF' D r w) a) =>
                      canon2 l' rec' D (inst1 (ren (upr r) Gc) a) kB).
       assert (HG : forall D r w a h h', PackEq (PG D r w a h) (PG' D r w a h')).
       { intros D' r' w' a' h1 h1'. destruct (H D' r' w' a' h1 ltac:(lia)) as [Q [Y E]].
         eapply PackEq_trans2; [exact E | apply canon_eq2; exact Y]. }
-      assert (HF : forall D r w, PackEq (ghostDom G F i D r w) (ghostDom G F i D r w)) by (intros; apply PackEq_refl2).
-      exists (mkPack (fun B => binderEq G A k (ghostDom G F i) PG' B (tfall i kB))
-                (funTm G A k (ghostDom G F i) PG' (tinst kB) Gc kB True)
-                (funTmEq G A k (ghostDom G F i) PG' (tinst kB) Gc kB True)).
+      assert (HF : forall D r w, PackEq (ghostDom2 G F i PF D r w) (ghostDom2 G F i PF' D r w))
+        by (apply ghostDom2_PackEq; exact HF0).
+      exists (mkPack (fun B => binderEq G A k (ghostDom2 G F i PF') PG' B (tfall i kB))
+                (funTm G A k (ghostDom2 G F i PF') PG' (tinst kB) Gc kB True)
+                (funTmEq G A k (ghostDom2 G F i PF') PG' (tinst kB) Gc kB True)).
       split.
-      + apply (LRfall2 _ _ _ _ _ i kB F Gc PG' (fun D r (w : wren D r G) => canon2 l' rec' D (ren r F) (kG i))); try assumption.
+      + apply (LRfall2 _ _ _ _ _ i kB F Gc PF' PG'); try assumption.
         * intros D' r' w' a' h'. destruct (H D' r' w' a' h' ltac:(lia)) as [Q [Y _]]. exact (LR_canon2 _ _ _ _ _ _ Y).
         * intros D' r' w' a' b' ha hb. apply (HG D' r' w' a' ha ha). apply p; exact hb.
         * intros D' r' w'. destruct (H0 D' r' w' ltac:(lia)) as [Q [Y _]]. exact (LR_canon2 _ _ _ _ _ _ Y).

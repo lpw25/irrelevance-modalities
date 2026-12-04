@@ -220,12 +220,21 @@ Ltac kill2 :=
   try (match goal with H : notP kP |- _ => cbn in H; contradiction end);
   try (match goal with Hn : neutral _ ?t |- _ => exfalso; apply (proj2 Hn); cbn; exact I end).
 
+Lemma ghostDom2_PackEq G F i PF PF1 : (forall D r w, PackEq (PF D r w) (PF1 D r w)) ->
+  forall D r w, PackEq (ghostDom2 G F i PF D r w) (ghostDom2 G F i PF1 D r w).
+Proof. intros H D r w. split; [|split]; cbn; intros; try reflexivity. apply (proj1 (H D r w)). Qed.
+
 Ltac binder_case2 :=
   match goal with
-  | |- PackEq (mkPack (fun B => binderEq _ _ _ (ghostDom ?G ?F ?i) ?PG B _) _ _)
-              (mkPack (fun B => binderEq _ _ _ (ghostDom ?G ?F ?i) ?PG1 B _) _ _) =>
-      let HF := fresh "HF" in let HG := fresh "HG" in
-      assert (HF : forall D r w, PackEq (ghostDom G F i D r w) (ghostDom G F i D r w)) by (intros; apply PackEq_refl2);
+  | |- PackEq (mkPack (fun B => binderEq _ _ _ (ghostDom2 ?G ?F ?i ?PF) ?PG B _) _ _)
+              (mkPack (fun B => binderEq _ _ _ (ghostDom2 ?G ?F ?i ?PF1) ?PG1 B _) _ _) =>
+      let HF := fresh "HF" in let HG := fresh "HG" in let HF0 := fresh "HF0" in
+      assert (HF0 : forall D r w, PackEq (PF D r w) (PF1 D r w))
+        by (match goal with IHF : forall D r w P', LR2 _ _ D _ _ P' -> PackEq (PF D r w) P',
+                            XF : forall D r w, LR2 _ _ D _ _ (PF1 D r w) |- _ =>
+              intros; apply IHF; apply XF end);
+      assert (HF : forall D r w, PackEq (ghostDom2 G F i PF D r w) (ghostDom2 G F i PF1 D r w))
+        by (apply ghostDom2_PackEq; exact HF0);
       match goal with
       | IHG : forall D r w a h P', LR2 _ _ D _ _ P' -> PackEq (PG D r w a h) P',
         XG : forall D r w a h, LR2 _ _ D _ _ (PG1 D r w a h) |- _ =>
@@ -234,10 +243,10 @@ Ltac binder_case2 :=
       end;
       apply binder_PackEq2; [exact HF | exact HG | ..]; intros;
       first [ eapply funTm_resp2; [exact HF | exact HG | assumption]
-            | eapply (funTm_resp2 _ _ _ (ghostDom G F i) (ghostDom G F i) PG1 PG);
+            | eapply (funTm_resp2 _ _ _ (ghostDom2 G F i PF1) (ghostDom2 G F i PF) PG1 PG);
                 [intros; apply PackEq_sym2; auto | intros; apply PackEq_sym2; auto | assumption]
             | eapply funTmEq_resp2; [exact HF | exact HG | assumption]
-            | eapply (funTmEq_resp2 _ _ _ (ghostDom G F i) (ghostDom G F i) PG1 PG);
+            | eapply (funTmEq_resp2 _ _ _ (ghostDom2 G F i PF1) (ghostDom2 G F i PF) PG1 PG);
                 [intros; apply PackEq_sym2; auto | intros; apply PackEq_sym2; auto | assumption] ]
   | IHF : forall D r w P', LR2 _ _ D _ _ P' -> PackEq (?PF D r w) P',
     XF : forall D r w, LR2 _ _ D _ _ (?PF1 D r w),

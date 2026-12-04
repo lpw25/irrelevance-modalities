@@ -205,10 +205,10 @@ Section Elims.
   Qed.
 
   Lemma neNf2_snd A k kA kB F B n m : rel k -> redTy D A (tsig kA kB F B) k -> neNf2 D n m A -> rel kB ->
-    isty (evar F kA :: D) B kB -> rel kA ->
+    isty (evar F kA :: D) B kB -> tmeq D (tfst kA kB n) (tfst kA kB m) F kA ->
     neNf2 D (tsnd kA kB n) (tsnd kA kB m) (inst1 B (tfst kA kB n)).
   Proof.
-    intros Hk R H2 HkB HB HkA. pose proof H2 as (v & T0 & kn0 & T2 & kn2 & Hn0 & _ & _ & Hm0 & _ & _).
+    intros Hk R H2 HkB HB Efst. pose proof H2 as (v & T0 & kn0 & T2 & kn2 & Hn0 & _ & _ & Hm0 & _ & _).
     destruct (ne_head_sig _ Hp _ _ _ _ _ _ _ Hk R (neNf2_l _ _ _ _ H2)) as (vn & T & kn & F' & B' & Hnn & Hkn & RT & Tn & EF & Hpw).
     destruct (ne_head_sig _ Hp _ _ _ _ _ _ _ Hk R (neNf2_r _ _ _ _ H2)) as (vm & Tm & knm & Fm & Bm & Hmm & Hknm & RTm & Tm' & EFm & Hpwm).
     destruct (nfneE_det _ _ _ _ _ _ _ _ Hn0 Hnn) as (<- & _ & _). destruct (nfneE_det _ _ _ _ _ _ _ _ Hm0 Hmm) as (<- & _ & _).
@@ -216,7 +216,6 @@ Section Elims.
     destruct (inv_sig _ _ _ _ _ _ _ Hp (rel_notP _ Hknm) RTm) as (_ & HFm & HBm).
     pose proof (ty_conv _ _ _ _ _ (ty_fst _ _ _ _ _ _ Tn HF' HB') (tyeq_sym _ _ _ _ EF)) as Tf.
     pose proof (ty_conv _ _ _ _ _ (ty_fst _ _ _ _ _ _ Tm' HFm HBm) (tyeq_sym _ _ _ _ EFm)) as Tfm.
-    pose proof (neNf2_tmeq _ _ _ _ _ Hp (neNf2_fst _ _ _ _ _ _ _ _ Hk R H2 HkA) (e_typ_isty _ _ _ _ Hp Tf) HkA) as Efst.
     exists (tsnd kA kB v), (inst1 B' (tfst kA kB n)), kB, (inst1 Bm (tfst kA kB m)), kB.
     split; [eapply nfneE_snd; eassumption|]. split; [exact HkB|].
     split; [apply (tyeqc_rel _ _ _ kB HkB); apply tyeq_sym; exact (body_at _ _ _ _ _ _ _ Hpw Tf)|].

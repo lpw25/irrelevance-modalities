@@ -91,6 +91,5 @@ Section Refl.
     all: try (eexists; splits2; [eassumption | assumption]).
     all: try (do 2 eexists; splits2; [eassumption | assumption | eapply LR_tmrefl2; eassumption]).
     all: do 2 eexists; splits2; [eassumption | | assumption].
-    intros D0 r0 w0. cbn. apply tyeq_refl. eapply ren_isty; [eassumption | exact w0].
   Qed.
 End Refl.

@@ -135,9 +135,9 @@ Section BinderWk.
   Qed.
 End BinderWk.
 
-Lemma ghostDom_wk2 G F i D r (wr : wren D r G) D' r' (w' : wren D' r' D) :
-  PackEq (ghostDom D (ren r F) i D' r' w') (ghostDom G F i D' _ (wcomp2 w' wr)).
-Proof. unfold ghostDom. rewrite ren_comp_eq2. apply PackEq_refl2. Qed.
+Lemma ghostDom_wk2 G F i PF D r (wr : wren D r G) D' r' (w' : wren D' r' D) :
+  PackEq (ghostDom2 D (ren r F) i (fun D' r' w' => PF D' _ (wcomp2 w' wr)) D' r' w') (ghostDom2 G F i PF D' _ (wcomp2 w' wr)).
+Proof. unfold ghostDom2. rewrite ren_comp_eq2. apply PackEq_refl2. Qed.
 
 Ltac wk_ty2 wr := first [ eapply ren_isty; [eassumption | exact wr]
                        | eapply ren_typ; [eassumption | exact wr]
@@ -241,19 +241,20 @@ Section Wk.
         * eapply binderEq_wk2; [exact Ha | exact Hb | reflexivity | eassumption].
         * eapply funTm_wk2; [exact Ha | exact Hb | eassumption].
         * eapply funTmEq_wk2; [exact Ha | exact Hb | eassumption].
-    - pose (Ha := fun D' r' (w' : wren D' r' D0) => ghostDom_wk2 G F i D0 r0 wr D' r' w').
-      pose (cast := fun D' r' (w' : wren D' r' D0) a (hh : pTm (ghostDom D0 (ren r0 F) i D' r' w') a) =>
+    - pose (PF' := fun D' r' (w' : wren D' r' D0) => PF D' _ (wcomp2 w' wr)).
+      pose (Ha := fun D' r' (w' : wren D' r' D0) => ghostDom_wk2 G F i PF D0 r0 wr D' r' w').
+      pose (cast := fun D' r' (w' : wren D' r' D0) a (hh : pTm (ghostDom2 D0 (ren r0 F) i PF' D' r' w') a) =>
                       proj1 (proj1 (proj2 (Ha D' r' w')) a) hh).
-      pose (PG' := fun D' r' (w' : wren D' r' D0) a (hh : pTm (ghostDom D0 (ren r0 F) i D' r' w') a) =>
+      pose (PG' := fun D' r' (w' : wren D' r' D0) a (hh : pTm (ghostDom2 D0 (ren r0 F) i PF' D' r' w') a) =>
                      PG D' _ (wcomp2 w' wr) a (cast D' r' w' a hh)).
       assert (Hb : forall D' r' (w' : wren D' r' D0) a hh h0,
                  PackEq (PG' D' r' w' a hh) (PG D' _ (wcomp2 w' wr) a h0))
         by (intros; eapply LR_irrel2; apply l0).
-      exists (mkPack (fun B => binderEq D0 (ren r0 A) k (ghostDom D0 (ren r0 F) i) PG' B (tfall i kB))
-                    (funTm D0 (ren r0 A) k (ghostDom D0 (ren r0 F) i) PG' (tinst kB) (ren (upr r0) Gc) kB True)
-                    (funTmEq D0 (ren r0 A) k (ghostDom D0 (ren r0 F) i) PG' (tinst kB) (ren (upr r0) Gc) kB True)).
+      exists (mkPack (fun B => binderEq D0 (ren r0 A) k (ghostDom2 D0 (ren r0 F) i PF') PG' B (tfall i kB))
+                    (funTm D0 (ren r0 A) k (ghostDom2 D0 (ren r0 F) i PF') PG' (tinst kB) (ren (upr r0) Gc) kB True)
+                    (funTmEq D0 (ren r0 A) k (ghostDom2 D0 (ren r0 F) i PF') PG' (tinst kB) (ren (upr r0) Gc) kB True)).
       split.
-      + apply (LRfall2 _ _ _ _ _ i kB (ren r0 F) (ren (upr r0) Gc) PG' (fun D' r' w' => PF D' _ (wcomp2 w' wr)));
+      + apply (LRfall2 _ _ _ _ _ i kB (ren r0 F) (ren (upr r0) Gc) PF' PG');
           try (binder_wk_fields2 wr l2 l0 p).
         * intros D' r' w' a hh. rewrite ren_up_comp_eq2. exact (l0 D' _ (wcomp2 w' wr) a _).
         * intros D' r' w' a b ha hb. cbn. rewrite ren_up_comp_eq2. apply p. apply (Ha D' r' w'). exact hb.
