@@ -522,3 +522,20 @@ are equal at `¶e`). So:
 `{A | e ↪ b}`), so that no prop carries relevant data at phase 0. Then
 layer 0 is the generic relation as it stands. But `{Id A a b | c ↪
 refl}` as an SProp-valued equality is part of the paper's design.
+
+## 20. Resolution of §18: normalise at phase c
+
+When relevant information comes out of an irrelevant type, it is already
+in the type: `outS_c b x ≡ b` at phase 0, since phase-0 term equality is
+`¶c`-equality (Eq-Contracted from Ext-Irr). So normalisation may use
+phase-c reduction, where `outS_c b x → b` whatever `x` is; no prop is
+then ever inspected, and props stay irrelevant.
+
+So layer 0 becomes the typing part of layer c: the generic relation at
+`phc` (relevant `∀` arguments for now), with a fundamental lemma for
+typing derivations at contexts without `¶e`. Premises under `¶c` are now
+in scope (`box_c`, `unbox_c`, `H_e`, discharge of `¶c`), and those under
+`¶e` are still never needed: `○_e` and `{A | e ↪ b}` ask nothing under
+`¶e` at phase c. The files `NC*.v` (formerly `N0*.v`) carry over
+unchanged. Completeness (equalities, irrelevant `∀` arguments) is the
+next step of layer c.

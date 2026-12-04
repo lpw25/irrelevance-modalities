@@ -5,17 +5,17 @@ Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLRe NLReProps NLReWk
   NLReConv NLReLevel NValid NFund0 NFund1 NFund3 NFundMain NEInv
   NLRg NLRgProps NLRgWk NLRgRefl NLRgConv NLRgReflect NLRgAnti NLRgLevel NLRgCumul NLRgPack NLRgSum
-  N0Valid N0Fund1.
+  NCValid NCFund1.
 
 (** ** Canonical packs from packability *)
 
 Lemma canon0 l E X k : rank k <= l -> wf E -> haspred E Pe -> isty E X k ->
-  LRg ph0 False l (recg (ph:=ph0) (fi:=False) l) E X k (canong (ph:=ph0) (fi:=False) l (recg (ph:=ph0) (fi:=False) l) E X k) /\
-  (forall Y, isty E Y k -> tyeq E X Y k -> pEq (canong (ph:=ph0) (fi:=False) l (recg (ph:=ph0) (fi:=False) l) E X k) Y).
-Proof. intros Hl Hw Hp Hi. exact (GP_canon _ _ _ _ (packable (ph:=ph0) (fi:=False) l E X k Hl Hw Hp Hi)). Qed.
+  LRg phc False l (recg (ph:=phc) (fi:=False) l) E X k (canong (ph:=phc) (fi:=False) l (recg (ph:=phc) (fi:=False) l) E X k) /\
+  (forall Y, isty E Y k -> tyeq E X Y k -> pEq (canong (ph:=phc) (fi:=False) l (recg (ph:=phc) (fi:=False) l) E X k) Y).
+Proof. intros Hl Hw Hp Hi. exact (GP_canon _ _ _ _ (packable (ph:=phc) (fi:=False) l E X k Hl Hw Hp Hi)). Qed.
 
 Lemma canon0_L l E X k : rank k <= l -> wf E -> haspred E Pe -> isty E X k ->
-  L l E X k (canong (ph:=ph0) (fi:=False) l (recg (ph:=ph0) (fi:=False) l) E X k).
+  L l E X k (canong (ph:=phc) (fi:=False) l (recg (ph:=phc) (fi:=False) l) E X k).
 Proof. intros. apply LRgl_recg. apply canon0; assumption. Qed.
 
 (** ** Irrelevant sorts *)
@@ -69,7 +69,7 @@ Lemma L_trans l D A k P t u v : L l D A k P -> pTmEq P t u -> pTmEq P u v -> pTm
 Proof. apply LRl_tmtrans_g. Qed.
 
 (** Anti-reduction on both sides. *)
-Lemma L_anti2 l D A k P t t' u u' : L l D A k P -> redTmg ph0 D t t' A k -> redTmg ph0 D u u' A k ->
+Lemma L_anti2 l D A k P t t' u u' : L l D A k P -> redTmg phc D t t' A k -> redTmg phc D u u' A k ->
   pTmEq P t' u' -> pTmEq P t u.
 Proof.
   intros X Rt Ru H. destruct (LRgl_pTmEq_pTm _ _ _ _ _ _ _ X H) as [h1 h2].
@@ -78,16 +78,16 @@ Proof.
   exact (L_trans _ _ _ _ _ _ _ _ X H1 (L_trans _ _ _ _ _ _ _ _ X H (L_sym _ _ _ _ _ _ _ X H2))).
 Qed.
 
-Lemma redTm0_refl D t A k : typ D t A k -> redTmg ph0 D t t A k.
+Lemma redTm0_refl D t A k : typ D t A k -> redTmg phc D t t A k.
 Proof. intros H. unfold redTmg. splits; [constructor | exact H | exact H | apply eq_refl'; exact H]. Qed.
 
-Lemma redTm0_conv D t u A B k : redTmg ph0 D t u A k -> tyeq D A B k -> redTmg ph0 D t u B k.
+Lemma redTm0_conv D t u A B k : redTmg phc D t u A k -> tyeq D A B k -> redTmg phc D t u B k.
 Proof.
   intros (R & H1 & H2 & H3) E. unfold redTmg. splits; [exact R | eapply ty_conv; eassumption
     | eapply ty_conv; eassumption | eapply eq_conv; eassumption].
 Qed.
 
-Notation C0 l := (canong (ph:=ph0) (fi:=False) l (recg (ph:=ph0) (fi:=False) l)).
+Notation C0 l := (canong (ph:=phc) (fi:=False) l (recg (ph:=phc) (fi:=False) l)).
 
 (** Packs at different levels. *)
 Lemma L_lift l1 l2 D X k P Q : L l1 D X k P -> rank k <= l1 -> rank k <= l2 -> L l2 D X k Q -> PackEq P Q.
@@ -117,7 +117,7 @@ Proof.
   - destruct (wf_inv_var _ _ _ HG) as [HG' HA]. destruct V as [V [P (X & H)]].
     split; [exact (IH HG' _ _ V)|].
     destruct (VS_isty _ _ _ _ _ _ HA Hw Hp V) as (_ & Hi' & E).
-    destruct (LRgl_exists (ph:=ph0) (fi:=False) (rank k) _ _ _ (le_n _) Hw Hp Hi') as [P' X'].
+    destruct (LRgl_exists (ph:=phc) (fi:=False) (rank k) _ _ _ (le_n _) Hw Hp Hi') as [P' X'].
     exists P'. split; [exact X'|].
     pose proof (L_conv _ _ _ _ _ _ _ _ _ X X' (le_n _) E H) as H'.
     exact (L_trans _ _ _ _ _ _ _ _ X' (L_sym _ _ _ _ _ _ _ X' H') H').

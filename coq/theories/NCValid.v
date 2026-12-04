@@ -1,10 +1,14 @@
-(** * Validity for layer 0.
+(** * Validity for normalisation at phase c.
 
-    Layer 0 is the generic relation at phase 0 with relevant [∀]
-    arguments. Its fundamental lemma covers typing derivations at
-    contexts without [¶]. Validity asks only the structural content at
-    phase 0: substitutions are typed and equal at [¶e] by layer e, and the
-    packs of their types come from packability. *)
+    The generic relation at phase c with relevant [∀] arguments. Its
+    fundamental lemma covers typing derivations at contexts without
+    [¶e]. At phase c, [outS_c b x] reduces to its boundary whatever [x]
+    is: the relevant content of an element of the prop [{A | c ↪ b}] is
+    already in its type. So no prop is ever inspected, and phase-0
+    normalisation follows (phase-0 term equality is [¶c]-equality).
+    Validity asks only the structural content: substitutions are typed
+    and equal at [¶e] by layer e, and the packs of their types come from
+    packability. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -12,7 +16,7 @@ From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe 
   NLReConv NValid NFund0 NFund3 NFundMain NEInv
   NLRg NLRgProps NLRgWk NLRgRefl NLRgConv NLRgReflect NLRgAnti NLRgLevel NLRgCumul NLRgPack NLRgSum.
 
-Notation L := (LRgl ph0 False).
+Notation L := (LRgl phc False).
 
 Ltac destr := repeat match goal with
                      | H : _ /\ _ |- _ => destruct H
@@ -20,17 +24,24 @@ Ltac destr := repeat match goal with
                      end.
 Ltac splits := repeat match goal with |- _ /\ _ => split end.
 
-(** ** Contexts without [¶] *)
+(** ** Contexts without [¶e] *)
 
-Fixpoint nopar (G : ctx) : Prop :=
+Fixpoint nope (G : ctx) : Prop :=
   match G with
   | [] => True
-  | evar _ _ :: G => nopar G
-  | erestr _ :: _ => False
+  | evar _ _ :: G => nope G
+  | erestr Pe :: _ => False
+  | erestr Pc :: G => nope G
   end.
 
-Lemma nopar_haspred G P : nopar G -> haspred G P -> False.
-Proof. intros N H. induction H; cbn in N; tauto. Qed.
+Lemma nope_haspred G : nope G -> haspred G Pe -> False.
+Proof.
+  intros N H. remember Pe as P eqn:EP. revert N EP. induction H; intros N EP; cbn in N; subst.
+  - exact N.
+  - exact (IHhaspred N eq_refl).
+  - destruct Q; [exact (IHhaspred N eq_refl) | exact N].
+  - discriminate.
+Qed.
 
 (** ** Substitutions *)
 
@@ -118,7 +129,7 @@ Lemma VS_pack G A k D s s' : isty G A k -> wf D -> haspred D Pe -> VS D s s' G -
   exists P, L (rank k) D (subst s A) k P.
 Proof.
   intros Hi Hw Hp V. destruct (VS_isty _ _ _ _ _ _ Hi Hw Hp V) as (H1 & _).
-  exact (LRgl_exists (ph:=ph0) (fi:=False) (rank k) _ _ _ (le_n _) Hw Hp H1).
+  exact (LRgl_exists (ph:=phc) (fi:=False) (rank k) _ _ _ (le_n _) Hw Hp H1).
 Qed.
 
 (** To prove validity it suffices to relate the terms in one pack. *)

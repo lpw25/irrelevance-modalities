@@ -91,9 +91,9 @@ theories/NLRgCumul.v
 theories/NLRgFwd.v
 theories/NLRgPack.v
 theories/NLRgSum.v
-theories/N0Valid.v
-theories/N0Fund1.v
-theories/N0Aux.v
-theories/N0Pi.v
-theories/N0Fall.v
-theories/N0Sig.v
+theories/NCValid.v
+theories/NCFund1.v
+theories/NCAux.v
+theories/NCPi.v
+theories/NCFall.v
+theories/NCSig.v

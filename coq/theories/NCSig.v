@@ -5,7 +5,7 @@ Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLRe NLReProps NLReWk
   NLReConv NLReLevel NValid NFund0 NFund1 NFund3 NFund8 NFundSig NFundMain NEInv
   NLRg NLRgProps NLRgWk NLRgRefl NLRgConv NLRgReflect NLRgAnti NLRgLevel NLRgCumul NLRgPack NLRgSum
-  N0Valid N0Fund1 N0Aux.
+  NCValid NCFund1 NCAux.
 
 (** ** The [Σ] pack *)
 
@@ -18,8 +18,8 @@ Definition sigPG0 (D : ctx) (F Gc : tm) (kA kB : kind) :
 
 Definition sigPack0 (D : ctx) (kA kB : kind) (F Gc : tm) : Pack :=
   mkPack (fun B => binderEq D (tsig kA kB F Gc) (ksig kA kB) (sigPF0 D F kA kB) (sigPG0 D F Gc kA kB) B (tsig kA kB))
-         (sigTmg ph0 D (tsig kA kB F Gc) (ksig kA kB) (sigPF0 D F kA kB) (sigPG0 D F Gc kA kB) Gc kB kA F)
-         (sigTmEqg ph0 D (tsig kA kB F Gc) (ksig kA kB) (sigPF0 D F kA kB) (sigPG0 D F Gc kA kB) Gc kB kA F).
+         (sigTmg phc D (tsig kA kB F Gc) (ksig kA kB) (sigPF0 D F kA kB) (sigPG0 D F Gc kA kB) Gc kB kA F)
+         (sigTmEqg phc D (tsig kA kB F Gc) (ksig kA kB) (sigPF0 D F kA kB) (sigPG0 D F Gc kA kB) Gc kB kA F).
 
 Lemma sig_isty D kA kB F Gc : haspred D Pe -> isty D F kA -> isty (evar F kA :: D) Gc kB ->
   isty D (tsig kA kB F Gc) (ksig kA kB).
@@ -47,7 +47,7 @@ Proof.
   intros Hw Hp Hk HF HG. destruct (rank_sig _ _ _ Hk (kle_refl _)) as [HrA HrB].
   destruct (sig_comps0 _ _ _ _ _ Hw Hp Hk HF HG) as [XF XG].
   apply LRgl_recg.
-  apply (LRgsig ph0 False _ _ D (tsig kA kB F Gc) (ksig kA kB) kA kB F Gc (sigPF0 D F kA kB) (sigPG0 D F Gc kA kB));
+  apply (LRgsig phc False _ _ D (tsig kA kB F Gc) (ksig kA kB) kA kB F Gc (sigPF0 D F kA kB) (sigPG0 D F Gc kA kB));
     try assumption.
   - apply redTy_refl_g, sig_isty; assumption.
   - apply kle_refl.
@@ -65,7 +65,7 @@ Qed.
 (** ** Projections of pairs *)
 
 Lemma fst_red0 E F Cod kA kB ra rb : isty E F kA -> isty (evar F kA :: E) Cod kB -> typ E ra F kA ->
-  typ E rb (inst1 Cod ra) kB -> redTmg ph0 E (tfst kA kB (tpair kA kB ra rb)) ra F kA.
+  typ E rb (inst1 Cod ra) kB -> redTmg phc E (tfst kA kB (tpair kA kB ra rb)) ra F kA.
 Proof.
   intros HF HC Ha Hb. unfold redTmg. splits.
   - eapply reds_step; [apply r_fstbeta | apply reds_refl].
@@ -77,7 +77,7 @@ Qed.
 Lemma snd_red0 E F Cod kA kB ra rb T : isty E F kA -> isty (evar F kA :: E) Cod kB -> typ E ra F kA ->
   typ E rb (inst1 Cod ra) kB -> tyeq E (inst1 Cod ra) T kB ->
   tyeq E (inst1 Cod (tfst kA kB (tpair kA kB ra rb))) T kB ->
-  redTmg ph0 E (tsnd kA kB (tpair kA kB ra rb)) rb T kB.
+  redTmg phc E (tsnd kA kB (tpair kA kB ra rb)) rb T kB.
 Proof.
   intros HF HC Ha Hb H1 H2. unfold redTmg. splits.
   - eapply reds_step; [apply r_sndbeta | apply reds_refl].
@@ -150,7 +150,7 @@ Proof.
   destruct (VS_typ _ _ _ _ _ _ _ Tp Hw Hp V) as (T1 & T2 & T12 & _). cbn [subst] in T1, T2, T12.
   destruct (VS_body_isty _ _ _ _ _ _ _ _ HB Hw Hp V) as (HiA & IB).
   destruct (notP_dec (ksig kA kB)) as [Hk|Hk].
-  2: { rewrite Hk in *. destruct (LRgl_exists (ph:=ph0) (fi:=False) (rank kP) D (tsig kA kB (subst s A) (subst (ups s) B)) kP
+  2: { rewrite Hk in *. destruct (LRgl_exists (ph:=phc) (fi:=False) (rank kP) D (tsig kA kB (subst s A) (subst (ups s) B)) kP
                                     (le_n _) Hw Hp ltac:(rewrite <- Hk; apply sig_isty; assumption)) as [P X].
        exists P. split; [exact X | exact (prop_tmeq0 _ _ _ _ _ _ X T1 T2 T12)]. }
   destruct (sig_comps0 _ _ _ _ _ Hw Hp Hk HiA IB) as [XF XG].
@@ -164,7 +164,7 @@ Proof.
                 (LRgl_tmrefl _ _ _ _ _ _ Xb hb)) as W11.
   pose proof (LRgl_escTm _ _ _ _ _ _ Xa ha') as ta'.
   pose proof (isty_subst _ _ _ _ _ _ IB ta') as HiB'.
-  destruct (LRgl_exists (ph:=ph0) (fi:=False) (rank kB) _ _ _ (le_n _) Hw Hp HiB') as [Q2 X2].
+  destruct (LRgl_exists (ph:=phc) (fi:=False) (rank kB) _ _ _ (le_n _) Hw Hp HiB') as [Q2 X2].
   pose proof (e_inst_tyeq _ _ _ _ _ _ _ Hp IB (LRgl_escTmEq _ _ _ _ _ _ _ Xa Haa)) as Eab.
   pose proof (L_conv _ _ _ _ _ _ _ _ _ Xb X2 (le_n _) Eab Hbb) as Hbb2.
   pose proof (pair_world _ _ _ _ _ _ _ _ _ _ _ Hw Hp Hk HiA IB Xa (LRgl_tmrefl _ _ _ _ _ _ Xa ha') X2
@@ -229,7 +229,7 @@ Proof.
   pose proof (ty_fst _ _ _ _ _ _ Tp HA HB) as Tf.
   destruct (VS_typ _ _ _ _ _ _ _ Tf Hw Hp V) as (T1 & T2 & T12 & _). cbn [subst] in T1, T2, T12.
   destruct (VS_body_isty _ _ _ _ _ _ _ _ HB Hw Hp V) as (HiA & IB).
-  destruct (LRgl_exists (ph:=ph0) (fi:=False) (rank kA) _ _ _ (le_n _) Hw Hp HiA) as [P0 X0].
+  destruct (LRgl_exists (ph:=phc) (fi:=False) (rank kA) _ _ _ (le_n _) Hw Hp HiA) as [P0 X0].
   exists P0. split; [exact X0|].
   destruct (notP_dec kA) as [HkA|HkA].
   2: { subst kA. exact (prop_tmeq0 _ _ _ _ _ _ X0 T1 T2 T12). }
@@ -252,7 +252,7 @@ Proof.
   destruct (VS_body_isty _ _ _ _ _ _ _ _ HB Hw Hp V) as (HiA & IB).
   destruct (VS_typ _ _ _ _ _ _ _ Tp Hw Hp V) as (Tp1 & _). cbn [subst] in Tp1.
   pose proof (isty_subst _ _ _ _ _ _ IB (ty_fst _ _ _ _ _ _ Tp1 HiA IB)) as HiT.
-  destruct (LRgl_exists (ph:=ph0) (fi:=False) (rank kB) _ _ _ (le_n _) Hw Hp HiT) as [P0 X0].
+  destruct (LRgl_exists (ph:=phc) (fi:=False) (rank kB) _ _ _ (le_n _) Hw Hp HiT) as [P0 X0].
   exists P0. split; [exact X0|].
   destruct (notP_dec kB) as [HkB|HkB].
   2: { subst kB. exact (prop_tmeq0 _ _ _ _ _ _ X0 T1 T2 T12). }

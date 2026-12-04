@@ -52,7 +52,7 @@ Proof.
 Qed.
 
 (** [T] is neutral in phase 0. *)
-Lemma T_neutral : neutral ph0 T.
+Lemma T_neutral : neutral phc T.
 Proof. split; [cbn; auto | cbn; auto]. Qed.
 
 (** ... and has a canonical inhabitant. *)

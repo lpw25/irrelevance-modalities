@@ -5,7 +5,7 @@ Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLRe NLReProps NLReWk
   NLReConv NLReLevel NValid NFund0 NFund1 NFund3 NFund8 NFundMain NEInv
   NLRg NLRgProps NLRgWk NLRgRefl NLRgConv NLRgReflect NLRgAnti NLRgLevel NLRgCumul NLRgPack NLRgSum
-  N0Valid N0Fund1 N0Aux N0Pi NFund7 NFund9.
+  NCValid NCFund1 NCAux NCPi NFund7 NFund9.
 
 (** ** The [∀] pack *)
 
@@ -18,8 +18,8 @@ Definition fallPG0 (D : ctx) (F Gc : tm) (i : nat) (kB : kind) :
 
 Definition fallPack0 (D : ctx) (i : nat) (kB : kind) (F Gc : tm) : Pack :=
   mkPack (fun B => binderEq D (tfall i kB F Gc) (kpi (kG i) kB) (fallPF0 D F i kB) (fallPG0 D F Gc i kB) B (tfall i kB))
-         (funTmg ph0 D (tfall i kB F Gc) (kpi (kG i) kB) (fallPF0 D F i kB) (fallPG0 D F Gc i kB) (tinst kB) Gc kB False)
-         (funTmEqg ph0 D (tfall i kB F Gc) (kpi (kG i) kB) (fallPF0 D F i kB) (fallPG0 D F Gc i kB) (tinst kB) Gc kB False).
+         (funTmg phc D (tfall i kB F Gc) (kpi (kG i) kB) (fallPF0 D F i kB) (fallPG0 D F Gc i kB) (tinst kB) Gc kB False)
+         (funTmEqg phc D (tfall i kB F Gc) (kpi (kG i) kB) (fallPF0 D F i kB) (fallPG0 D F Gc i kB) (tinst kB) Gc kB False).
 
 Lemma fall_isty D i kB F Gc : haspred D Pe -> isty D F (kG i) -> isty (evar F (kG i) :: D) Gc kB ->
   isty D (tfall i kB F Gc) (kpi (kG i) kB).
@@ -47,7 +47,7 @@ Proof.
   intros Hw Hp Hk HF HG. destruct (rank_pi _ _ _ Hk (kle_refl _)) as [HrA HrB].
   destruct (fall_comps0 _ _ _ _ _ Hw Hp Hk HF HG) as [XF XG].
   apply LRgl_recg.
-  apply (LRgfall ph0 False _ _ D (tfall i kB F Gc) (kpi (kG i) kB) i kB F Gc (fallPF0 D F i kB) (fallPG0 D F Gc i kB));
+  apply (LRgfall phc False _ _ D (tfall i kB F Gc) (kpi (kG i) kB) i kB F Gc (fallPF0 D F i kB) (fallPG0 D F Gc i kB));
     try assumption.
   - apply redTy_refl_g, fall_isty; assumption.
   - apply kle_refl.
@@ -69,7 +69,7 @@ Qed.
 Lemma Lbeta_redTm0 E F t Cod i k c T : isty E F (kG i) -> typ (evar F (kG i) :: E) t Cod k ->
   tmeq (erestr Pc :: evar (wk F) (kG i) :: evar F (kG i) :: E) (wk t) (ren (upr S) t) (wk Cod) k ->
   isty (evar F (kG i) :: E) Cod k -> typ E c F (kG i) -> tyeq E (inst1 Cod c) T k ->
-  redTmg ph0 E (tinst k (tLam k F t) c) (inst1 t c) T k.
+  redTmg phc E (tinst k (tLam k F t) c) (inst1 t c) T k.
 Proof.
   intros HF Ht Hirr HC Hc HT. unfold redTmg. splits.
   - eapply reds_step; [apply r_ibeta | apply reds_refl].
@@ -145,7 +145,7 @@ Proof.
   destruct (VS_body_typ _ _ _ _ _ _ _ _ _ Tb Hw Hp V) as (HiA & _ & IB).
   pose proof (VS_refl_l _ _ _ _ V) as Vl.
   destruct (notP_dec (kpi (kG i) k)) as [Hk|Hk].
-  2: { rewrite Hk in *. destruct (LRgl_exists (ph:=ph0) (fi:=False) (rank kP) D (tfall i k (subst s A) (subst (ups s) B)) kP
+  2: { rewrite Hk in *. destruct (LRgl_exists (ph:=phc) (fi:=False) (rank kP) D (tfall i k (subst s A) (subst (ups s) B)) kP
                                     (le_n _) Hw Hp ltac:(rewrite <- Hk; apply fall_isty; assumption)) as [P X].
        exists P. split; [exact X | exact (prop_tmeq0 _ _ _ _ _ _ X T1 T2 T12)]. }
   destruct (fall_comps0 _ _ _ _ _ Hw Hp Hk HiA IB) as [XF XG].
@@ -198,7 +198,7 @@ Proof.
   destruct (VS_typ _ _ _ _ _ _ _ Ta Hw Hp V) as (Ta1 & Ta2 & Ta12 & _).
   destruct (VS_typ _ _ _ _ _ _ _ Tf Hw Hp V) as (Tf1 & Tf2 & Tf12 & _). cbn [subst] in Tf1, Tf2, Tf12.
   pose proof (isty_subst _ _ _ _ _ _ IB Ta1) as HiBa.
-  destruct (LRgl_exists (ph:=ph0) (fi:=False) (rank kB) _ _ _ (le_n _) Hw Hp HiBa) as [P0 X0].
+  destruct (LRgl_exists (ph:=phc) (fi:=False) (rank kB) _ _ _ (le_n _) Hw Hp HiBa) as [P0 X0].
   exists P0. split; [exact X0|].
   destruct (notP_dec kB) as [HkB|HkB].
   2: { subst kB. exact (prop_tmeq0 _ _ _ _ _ _ X0 T1 T2 T12). }

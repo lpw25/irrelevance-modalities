@@ -5,7 +5,7 @@ Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe NLReProps NLReWk
   NLReConv NLReLevel NValid NFund0 NFund1 NFund3 NFundMain NEInv
   NLRg NLRgProps NLRgWk NLRgRefl NLRgConv NLRgReflect NLRgAnti NLRgLevel NLRgCumul NLRgPack NLRgSum
-  N0Valid.
+  NCValid.
 
 (** ** Variables, conversion, weakening *)
 
@@ -25,7 +25,7 @@ Lemma v_conv G t A B k : VT G t A k -> tyeq G A B k -> VT G t B k.
 Proof.
   intros Vt E. vstart. destruct (Vt D s s' Hw Hp V) as [P (X & H)].
   destruct (VS_tyeq _ _ _ _ _ _ _ E Hw Hp V) as [HiB EAB].
-  destruct (LRgl_exists (ph:=ph0) (fi:=False) (rank k) _ _ _ (le_n _) Hw Hp HiB) as [Q Y].
+  destruct (LRgl_exists (ph:=phc) (fi:=False) (rank k) _ _ _ (le_n _) Hw Hp HiB) as [Q Y].
   exists Q. split; [exact Y|].
   apply (LRl_conv_g _ _ _ _ _ _ _ X Y (LRgl_pEq _ _ _ _ _ _ X (le_n _) EAB)). exact H.
 Qed.
@@ -40,27 +40,27 @@ Qed.
 Lemma U_pack D k' : wf D -> haspred D Pe ->
   exists P, L (rank (usort k')) D (tsort k') (usort k') P /\
     (forall X Y, typ D X (tsort k') (usort k') -> typ D Y (tsort k') (usort k') ->
-       tmeq D X Y (tsort k') (usort k') -> hasnfg ph0 X -> hasnfg ph0 Y -> pTmEq P X Y) /\
-    (forall X Y, pTmEq P X Y -> hasnfg ph0 X /\ hasnfg ph0 Y).
+       tmeq D X Y (tsort k') (usort k') -> hasnfg phc X -> hasnfg phc Y -> pTmEq P X Y) /\
+    (forall X Y, pTmEq P X Y -> hasnfg phc X /\ hasnfg phc Y).
 Proof.
   intros Hw Hp. rewrite rank_usort_S.
-  exists (uPackg ph0 D (tsort k') (usort k') (LRgl ph0 False (rank k')) k'). split.
+  exists (uPackg phc D (tsort k') (usort k') (LRgl phc False (rank k')) k'). split.
   - cbn. apply LRgU; try assumption; [apply notP_usort | apply redTy_refl_g, isty_sort, Hw | apply kle_refl | lia].
   - split; [| intros X Y H; cbn in H; destruct H as (_ & _ & _ & Hr);
               destruct (Hr (notP_usort k')) as (N1 & N2 & _); split; assumption].
     intros X Y HX HY HXY NX NY. cbn. splits; try assumption. intros _. splits; [exact NX | exact NY |]. intros _.
-    destruct (packable (ph:=ph0) (fi:=False) (rank k') D X k' (le_n _) Hw Hp (decode _ _ _ HX)) as [P0 [X0 C0]].
-    destruct (packable (ph:=ph0) (fi:=False) (rank k') D Y k' (le_n _) Hw Hp (decode _ _ _ HY)) as [P1 [X1 _]].
+    destruct (packable (ph:=phc) (fi:=False) (rank k') D X k' (le_n _) Hw Hp (decode _ _ _ HX)) as [P0 [X0 C0]].
+    destruct (packable (ph:=phc) (fi:=False) (rank k') D Y k' (le_n _) Hw Hp (decode _ _ _ HY)) as [P1 [X1 _]].
     exists P0. splits; [constructor; exact X0 | exists P1; constructor; exact X1 |].
     apply C0; [exact (decode _ _ _ HY) | exact (tyeq_decode _ _ _ _ HXY)].
 Qed.
 
-Lemma hasnf_canon t : canonical t -> hasnfg ph0 t.
+Lemma hasnf_canon t : canonical t -> hasnfg phc t.
 Proof. intros H. exists t. split; [constructor | apply canonical_whnf; exact H]. Qed.
 
 (** A code is valid as soon as its instances have normal forms. *)
 Lemma VT_code G X k' : typ G X (tsort k') (usort k') ->
-  (forall D s s', wf D -> haspred D Pe -> VS D s s' G -> hasnfg ph0 (subst s X) /\ hasnfg ph0 (subst s' X)) ->
+  (forall D s s', wf D -> haspred D Pe -> VS D s s' G -> hasnfg phc (subst s X) /\ hasnfg phc (subst s' X)) ->
   VT G X (tsort k') (usort k').
 Proof.
   intros HX HN. apply VT_intro; [apply isty_sort, (typ_wf _ _ _ _ HX)|].
@@ -72,7 +72,7 @@ Proof.
 Qed.
 
 Lemma VT_hasnf G X k' D s s' : VT G X (tsort k') (usort k') -> wf D -> haspred D Pe -> VS D s s' G ->
-  hasnfg ph0 (subst s X) /\ hasnfg ph0 (subst s' X).
+  hasnfg phc (subst s X) /\ hasnfg phc (subst s' X).
 Proof.
   intros VX Hw Hp V. destruct (VX D s s' Hw Hp V) as [P (Y & H)]. cbn [subst] in Y.
   destruct (U_pack D k' Hw Hp) as [U (XU & _ & HU)].
