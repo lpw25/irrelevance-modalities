@@ -122,6 +122,20 @@ Qed.
 
 (** ** [Π] types *)
 
+(** The [Π] pack, explicitly. *)
+Definition piPF (D : ctx) (F : tm) (kA : kind) (l : nat) : forall E r, wren E r D -> Pack :=
+  fun E r _ => canonl l E (ren r F) kA.
+Definition piPG (D : ctx) (F Gc : tm) (kA kB : kind) (l : nat) :
+  forall E r (w : wren E r D) a, pTm (piPF D F kA l E r w) a -> Pack :=
+  fun E r w a _ => canonl l E (inst1 (ren (upr r) Gc) a) kB.
+Definition piPack (D : ctx) (kA kB : kind) (F Gc : tm) : Pack :=
+  mkPack (fun B => binderEq D (tpi kA kB F Gc) (kpi kA kB) (piPF D F kA (rank (kpi kA kB)))
+                     (piPG D F Gc kA kB (rank (kpi kA kB))) B (tpi kA kB))
+         (funTm D (tpi kA kB F Gc) (kpi kA kB) (piPF D F kA (rank (kpi kA kB)))
+                (piPG D F Gc kA kB (rank (kpi kA kB))) (tapp kB) Gc kB False)
+         (funTmEq D (tpi kA kB F Gc) (kpi kA kB) (piPF D F kA (rank (kpi kA kB)))
+                  (piPG D F Gc kA kB (rank (kpi kA kB))) (tapp kB) Gc kB False).
+
 Lemma Pi_LR D kA kB F Gc F' Gc' : wf D -> haspred D Pe -> notP (kpi kA kB) ->
   isty D F kA -> isty (evar F kA :: D) Gc kB ->
   isty D (tpi kA kB F Gc) (kpi kA kB) -> isty D (tpi kA kB F' Gc') (kpi kA kB) ->
@@ -150,6 +164,54 @@ Proof.
   exists (mkPack (fun B => binderEq D (tpi kA kB F Gc) (kpi kA kB) PF PG B (tpi kA kB))
               (funTm D (tpi kA kB F Gc) (kpi kA kB) PF PG (tapp kB) Gc kB False)
               (funTmEq D (tpi kA kB F Gc) (kpi kA kB) PF PG (tapp kB) Gc kB False)).
+  split.
+  - apply (LRl_pi l D (tpi kA kB F Gc) (kpi kA kB) kA kB F Gc PF PG); try assumption.
+    + apply redTy_refl; assumption.
+    + apply kle_refl.
+    + intros E r w. exact (proj1 (XF E r w)).
+    + intros E r w a h. destruct (HF E r w) as [P0 (X0 & _)].
+      pose proof (PE_tm2 _ _ _ (proj2 (XF E r w) P0 X0) h) as h0.
+      destruct (HG E r w a a P0 X0 (LRl_tmrefl _ _ _ _ _ _ X0 h0)) as [Q (Y & _)].
+      exact (proj1 (XG E r a Q Y)).
+    + intros E r w a b ha hb hab. destruct (HF E r w) as [P0 (X0 & _)].
+      pose proof (PE_tmeq2 _ _ _ _ (proj2 (XF E r w) P0 X0) hab) as hab0.
+      destruct (HG E r w a b P0 X0 hab0) as [Q (Y & EQ)].
+      exact (PE_eq1 _ _ _ (proj2 (XG E r a Q Y)) EQ).
+  - cbn. unfold binderEq. split; [exact Heq|]. exists F', Gc'. splits.
+    + apply redTy_refl; exact Hi'.
+    + intros E r w. destruct (HF E r w) as [P0 (X0 & E0)]. exact (PE_eq1 _ _ _ (proj2 (XF E r w) P0 X0) E0).
+    + intros E r w a h. destruct (HF E r w) as [P0 (X0 & _)].
+      pose proof (PE_tm2 _ _ _ (proj2 (XF E r w) P0 X0) h) as h0.
+      destruct (HG' E r w a P0 X0 h0) as [Q (Y & EQ)].
+      exact (PE_eq1 _ _ _ (proj2 (XG E r a Q Y)) EQ).
+Qed.
+Lemma Pi_LR_pack D kA kB F Gc F' Gc' : wf D -> haspred D Pe -> notP (kpi kA kB) ->
+  isty D F kA -> isty (evar F kA :: D) Gc kB ->
+  isty D (tpi kA kB F Gc) (kpi kA kB) -> isty D (tpi kA kB F' Gc') (kpi kA kB) ->
+  tyeq D (tpi kA kB F Gc) (tpi kA kB F' Gc') (kpi kA kB) ->
+  (forall E r (w : wren E r D), exists P, LRl (rank kA) E (ren r F) kA P /\ pEq P (ren r F')) ->
+  (forall E r (w : wren E r D) a b P, LRl (rank kA) E (ren r F) kA P -> pTmEq P a b ->
+    exists Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc) b)) ->
+  (forall E r (w : wren E r D) a P, LRl (rank kA) E (ren r F) kA P -> pTm P a ->
+    exists Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc') a)) ->
+  LRl (rank (kpi kA kB)) D (tpi kA kB F Gc) (kpi kA kB) (piPack D kA kB F Gc) /\
+  pEq (piPack D kA kB F Gc) (tpi kA kB F' Gc').
+Proof.
+  intros Hw Hp Hk HiF HiG Hi Hi' Heq HF HG HG'.
+  destruct (rank_pi kA kB (kpi kA kB) Hk (kle_refl _)) as [HrA HrB].
+  set (l := rank (kpi kA kB)) in *.
+  pose (PF := piPF D F kA l).
+  pose (PG := piPG D F Gc kA kB l).
+  assert (XF : forall E r (w : wren E r D), LRl l E (ren r F) kA (PF E r w) /\
+     forall P, LRl (rank kA) E (ren r F) kA P -> PackEq P (PF E r w)).
+  { intros E r w. destruct (HF E r w) as [P0 (X0 & _)].
+    destruct (to_canonl l _ _ _ _ _ HrA X0) as [Y0 E0]. split; [exact Y0|].
+    intros P X. eapply PackEq_trans; [exact (LRl_irrel _ _ _ _ _ _ X X0) | exact E0]. }
+  assert (XG : forall E r a Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q ->
+     LRl l E (inst1 (ren (upr r) Gc) a) kB (canonl l E (inst1 (ren (upr r) Gc) a) kB) /\
+     PackEq Q (canonl l E (inst1 (ren (upr r) Gc) a) kB)).
+  { intros E r a Q Y. exact (to_canonl l _ _ _ _ _ HrB Y). }
+  unfold piPack. fold l. fold PF. fold PG.
   split.
   - apply (LRl_pi l D (tpi kA kB F Gc) (kpi kA kB) kA kB F Gc PF PG); try assumption.
     + apply redTy_refl; assumption.
