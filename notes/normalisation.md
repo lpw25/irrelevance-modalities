@@ -838,3 +838,23 @@ declarative (its normal forms come from §25 completeness).
 
 **Fundamental lemma** for typing and equality derivations at `nope`
 contexts, with substitutions into worlds.
+
+**Status (normal forms).** `CNf` defines `nfC`/`nfcC`/`nfneC`;
+`CNfDet` (uniqueness), `CNfRen` (invariance under conversion renamings,
+hence under type conversion and context conversion) and `CNfSoundMain`
+(`nfC_sound`: equal normal forms give judgemental equality at any
+`¶c`-context) are done. Two details of the definition turned out to be
+forced by soundness:
+- the neutral `outS_e b n` records that its boundary `b` agrees under
+  `¶e` with the boundary of the inferred type of `n` (otherwise two
+  neutrals with different boundary annotations could not be related by
+  the congruence of §27); reflection supplies this from `T ≡ {A | e ↪ b}`;
+- code normal forms record that the former's sort fits the universe
+  (`kle (kpi kA kB) k'`, and `sumsort` for sums): layer e treats types of
+  sort `ℙ` opaquely, so for the universe `𝒰_ℙ` this cannot be recovered by
+  inversion. The fundamental lemma supplies it from the formation rule
+  and cumulativity.
+`letbox_e` is the one neutral whose inferred sort is not determined by
+its normal form (the motive level is not in the syntax): soundness
+compares inferred sorts by class and works at the larger level, using
+lifting of normal forms (`nfC_up`) and of phase-e code normal forms.
