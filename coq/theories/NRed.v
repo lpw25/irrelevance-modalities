@@ -3,7 +3,9 @@
     A phase is the set of predicates that hold: none, [¶c], or [¶c] and
     [¶e]. Reduction is ordinary weak-head reduction, except that when [P]
     holds, [outS_P b x] reduces to its boundary [b] unless [x] is
-    syntactically [inS_P a] (Ext-Irr). *)
+    syntactically [inS_P a] (Ext-Irr), and [H_P (refl x)] reduces to
+    [refl (unbox_P x)] unless [x] is syntactically [box_P a] (H-β with
+    ○-η). *)
 
 From Coq Require Import List Arith Lia Bool.
 Import ListNotations.
@@ -86,7 +88,7 @@ Fixpoint whnf (ph : phase) (t : tm) : Prop :=
   | tJ _ _ _ _ _ _ _ e => whnf ph e /\ match e with trefl _ _ => False | _ => True end
   | tH P e =>
       match e with
-      | trefl _ x => whnf ph x /\ match x with tbox Q _ => P <> Q | _ => True end
+      | trefl _ x => holds ph P = false /\ whnf ph x /\ match x with tbox Q _ => P <> Q | _ => True end
       | _ => whnf ph e
       end
   | tunbox P a => whnf ph a /\ match a with tbox Q _ => P <> Q | _ => True end
@@ -119,7 +121,9 @@ Inductive red (ph : phase) : tm -> tm -> Prop :=
 | r_J kA kB A B d a b e e' : red ph e e' -> red ph (tJ kA kB A B d a b e) (tJ kA kB A B d a b e')
 | r_Hbeta P k a : red ph (tH P (trefl k (tbox P a))) (trefl k a)
 | r_H P e e' : red ph e e' -> red ph (tH P e) (tH P e')
-| r_Hrefl P k x x' : red ph x x' -> red ph (tH P (trefl k x)) (tH P (trefl k x'))
+| r_Hrefl P k x x' : holds ph P = false -> red ph x x' -> red ph (tH P (trefl k x)) (tH P (trefl k x'))
+| r_Hirr P k x : holds ph P = true -> (forall a, x <> tbox P a) ->
+    red ph (tH P (trefl k x)) (trefl k (tunbox P x))
 | r_unboxbeta P a : red ph (tunbox P (tbox P a)) a
 | r_unbox P a a' : red ph a a' -> red ph (tunbox P a) (tunbox P a')
 | r_letboxbeta P B a b : red ph (tletbox P B (tcbox P a) b) (inst1 b a)

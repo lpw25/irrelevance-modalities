@@ -48,3 +48,6 @@ theories/SoundMain.v
 theories/NSubst.v
 theories/NRen.v
 theories/NRed.v
+theories/NConfusion.v
+theories/NDecl.v
+theories/NLRe.v

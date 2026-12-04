@@ -1,0 +1,264 @@
+(** * The logical relation at the top phase [¶e].
+
+    Contexts prove [¶e] (hence [¶c]); Kripke worlds are well-typed
+    renamings, which preserve this. At [¶e] every [outS] and every
+    [H (refl x)] reduces, ghosts and propositions are irrelevant, and type
+    equality is code equality, so types have canonical forms
+    (no-confusion). Prop types carry no structure: under [¶c] they are all
+    equal. Elements of ghost and prop types are trivially reducible.
+
+    A reducible type comes with a [Pack]: its type equality, and its term
+    and term-equality predicates. The relation is indexed by the pack
+    (the standard encoding of induction–recursion). *)
+
+From Coq Require Import List Arith Lia.
+Import ListNotations.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed.
+
+Definition rel (k : kind) : Prop := match k with kT _ => True | _ => False end.
+
+(** [kle k k']: a type of kind [k] is also of kind [k'] (cumulativity). *)
+Definition kle (k k' : kind) : Prop :=
+  match k, k' with
+  | kT i, kT j | kG i, kG j => i <= j
+  | kP, kP => True
+  | _, _ => False
+  end.
+
+Definition notP (k : kind) : Prop := match k with kP => False | _ => True end.
+
+Definition rank (k : kind) : nat := match k with kP => 0 | kT i | kG i => S i end.
+
+(** Typed reduction at [¶e]. *)
+Definition redTy (G : ctx) (A B : tm) (k : kind) : Prop :=
+  reds phe A B /\ isty G A k /\ isty G B k /\ tyeq G A B k.
+
+Definition redTm (G : ctx) (t u A : tm) (k : kind) : Prop :=
+  reds phe t u /\ typ G t A k /\ typ G u A k /\ tmeq G t u A k.
+
+(** Reduction of a term to a weak-head normal form. *)
+Definition wnf (G : ctx) (t A : tm) (k : kind) : Prop :=
+  exists w, redTm G t w A k /\ whnf phe w.
+
+Record Pack : Type := mkPack {
+  pEq : tm -> Prop;            (* [A ≡ B] *)
+  pTm : tm -> Prop;            (* [t : A] *)
+  pTmEq : tm -> tm -> Prop     (* [t ≡ u : A] *)
+}.
+
+Section Packs.
+  Variable G : ctx.
+  Variable A : tm.
+  Variable k : kind.
+
+  (** ** Binders: Kripke families of packs. *)
+  Variable PF : forall D r, wren D r G -> Pack.
+  Variable PG : forall D r (w : wren D r G) a, pTm (PF D r w) a -> Pack.
+
+  Definition binderEq (B : tm) (mk : tm -> tm -> tm) : Prop :=
+    tyeq G A B k /\ exists F' G', redTy G B (mk F' G') k /\
+      (forall D r w, pEq (PF D r w) (ren r F')) /\
+      (forall D r w a h, pEq (PG D r w a h) (inst1 (ren (upr r) G') a)).
+
+  (** [elim r f a] is the elimination at world [r]: application or
+      instantiation. *)
+  Variable elim : tm -> tm -> tm.
+
+  (** Functions: application at every reducible argument; [irr] says
+      whether arguments are irrelevant ([∀]). *)
+  Definition funTm (irr : Prop) (f : tm) : Prop :=
+    typ G f A k /\ (rel k ->
+      wnf G f A k /\
+      (forall D r w a (h : pTm (PF D r w) a), pTm (PG D r w a h) (elim (ren r f) a)) /\
+      (forall D r w a b (h : pTm (PF D r w) a), pTm (PF D r w) b ->
+         (irr \/ pTmEq (PF D r w) a b) ->
+         pTmEq (PG D r w a h) (elim (ren r f) a) (elim (ren r f) b))).
+
+  Definition funTmEq (irr : Prop) (f g : tm) : Prop :=
+    funTm irr f /\ funTm irr g /\ tmeq G f g A k /\ (rel k ->
+      forall D r w a (h : pTm (PF D r w) a),
+        pTmEq (PG D r w a h) (elim (ren r f) a) (elim (ren r g) a)).
+
+  (** Pairs: projections at every world. *)
+  Variables (kA kB : kind).
+
+  Definition sigTm (p : tm) : Prop :=
+    typ G p A k /\ (rel k ->
+      wnf G p A k /\
+      forall D r w, exists h : pTm (PF D r w) (tfst kA kB (ren r p)),
+        pTm (PG D r w _ h) (tsnd kA kB (ren r p))).
+
+  Definition sigTmEq (p q : tm) : Prop :=
+    sigTm p /\ sigTm q /\ tmeq G p q A k /\ (rel k ->
+      forall D r w, pTmEq (PF D r w) (tfst kA kB (ren r p)) (tfst kA kB (ren r q)) /\
+        forall h : pTm (PF D r w) (tfst kA kB (ren r p)),
+          pTmEq (PG D r w _ h) (tsnd kA kB (ren r p)) (tsnd kA kB (ren r q))).
+End Packs.
+
+Section Packs2.
+  Variable G : ctx.
+  Variable A : tm.
+  Variable k : kind.
+
+  Definition irrTm (t : tm) : Prop := typ G t A k.
+  Definition irrTmEq (t u : tm) : Prop := typ G t A k /\ typ G u A k /\ tmeq G t u A k.
+
+  Definition propPack : Pack := mkPack (fun B => isty G B kP /\ tyeq G A B kP) irrTm irrTmEq.
+
+  (** Neutral types. *)
+  Definition nePack (N : tm) : Pack :=
+    mkPack
+      (fun B => tyeq G A B k /\ exists N', redTy G B N' k /\ neutral phe N' /\ tyeq G N N' k)
+      (fun t => typ G t A k /\ (rel k -> exists n, redTm G t n A k /\ neutral phe n))
+      (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ (rel k ->
+         exists n m, redTm G t n A k /\ redTm G u m A k /\ neutral phe n /\ neutral phe m)).
+
+  (** Universes: elements are reducible types of a lower level. *)
+  Variable rec : ctx -> tm -> kind -> Pack -> Type.
+
+  Definition uPack (k' : kind) : Pack :=
+    mkPack
+      (fun B => tyeq G A B k /\ redTy G B (tsort k') k)
+      (fun X => typ G X A k /\ (rel k -> exists P, inhabited (rec G X k' P)))
+      (fun X Y => typ G X A k /\ typ G Y A k /\ tmeq G X Y A k /\ (rel k ->
+         exists P, inhabited (rec G X k' P) /\ (exists P', inhabited (rec G Y k' P')) /\ pEq P Y)).
+
+  (** The relevant unit: everything is equal (η). *)
+  Definition unitPack : Pack :=
+    mkPack
+      (fun B => tyeq G A B k /\ redTy G B tunitT k)
+      (fun t => typ G t A k /\ (rel k -> wnf G t A k))
+      (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ (rel k -> wnf G t A k /\ wnf G u A k)).
+
+  (** Components at the current world. *)
+  Variable PA : Pack.
+  Variable kA : kind.
+
+  Definition idPack (A0 a b : tm) : Pack :=
+    mkPack
+      (fun B => tyeq G A B k /\ exists A0' a' b', redTy G B (tid kA A0' a' b') k /\
+         pEq PA A0' /\ pTmEq PA a a' /\ pTmEq PA b b')
+      (fun p => typ G p A k /\ (rel k -> exists w, redTm G p w A k /\
+         ((exists kx x, w = trefl kx x /\ pTm PA x /\ pTmEq PA a x /\ pTmEq PA b x) \/
+          (neutral phe w))))
+      (fun p q => typ G p A k /\ typ G q A k /\ tmeq G p q A k /\ (rel k ->
+         exists wp wq, redTm G p wp A k /\ redTm G q wq A k /\
+         ((exists kx x ky y, wp = trefl kx x /\ wq = trefl ky y /\ pTmEq PA x y /\
+              pTmEq PA a x /\ pTmEq PA b x) \/
+          (neutral phe wp /\ neutral phe wq)))).
+
+  (** [○_P A₀]: η, through [unbox]. *)
+  Definition openPack (P : pred) (A0 : tm) : Pack :=
+    mkPack
+      (fun B => tyeq G A B k /\ exists A0', redTy G B (topen P kA A0') k /\ pEq PA A0')
+      (fun t => typ G t A k /\ (rel k -> wnf G t A k /\ pTm PA (tunbox P t)))
+      (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ (rel k ->
+         wnf G t A k /\ wnf G u A k /\ pTmEq PA (tunbox P t) (tunbox P u))).
+
+  (** [●_P A₀]: its sort is ghost or prop, so elements are irrelevant. *)
+  Definition closedPack (P : pred) (A0 : tm) : Pack :=
+    mkPack
+      (fun B => tyeq G A B k /\ exists A0', redTy G B (tclosed P kA A0') k /\ pEq PA A0')
+      irrTm irrTmEq.
+
+  (** [{A₀ | P ↪ b}]: also of ghost or prop sort. *)
+  Definition extPack (P : pred) (A0 b : tm) : Pack :=
+    mkPack
+      (fun B => tyeq G A B k /\ exists A0' b', redTy G B (text P kA A0' b') k /\ pEq PA A0' /\
+         pTmEq PA b b')
+      irrTm irrTmEq.
+
+  (** Sums. *)
+  Variable PB : Pack.
+
+  Definition sumPack (A1 A2 : tm) : Pack :=
+    mkPack
+      (fun B => tyeq G A B k /\ exists A1' A2', redTy G B (tsum kA A1' A2') k /\
+         pEq PA A1' /\ pEq PB A2')
+      (fun t => typ G t A k /\ (rel k -> exists w, redTm G t w A k /\
+         ((exists k' a, w = tinl k' a /\ pTm PA a) \/
+          (exists k' b, w = tinr k' b /\ pTm PB b) \/ neutral phe w)))
+      (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ (rel k ->
+         exists wt wu, redTm G t wt A k /\ redTm G u wu A k /\
+         ((exists k1 a k2 a', wt = tinl k1 a /\ wu = tinl k2 a' /\ pTmEq PA a a') \/
+          (exists k1 b k2 b', wt = tinr k1 b /\ wu = tinr k2 b' /\ pTmEq PB b b') \/
+          (neutral phe wt /\ neutral phe wu)))).
+End Packs2.
+
+(** ** The relation at a level
+
+    [rec] is the relation at the level below, for universes. *)
+Inductive LR (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type) : ctx -> tm -> kind -> Pack -> Type :=
+| LRprop G A :
+    wf G -> haspred G Pe -> isty G A kP -> LR l rec G A kP (propPack G A kP)
+| LRU G A k k' :
+    wf G -> haspred G Pe -> notP k -> redTy G A (tsort k') k -> kle (usort k') k -> rank k' < l ->
+    LR l rec G A k (uPack G A k rec k')
+| LRne G A k N :
+    wf G -> haspred G Pe -> notP k -> redTy G A N k -> neutral phe N ->
+    LR l rec G A k (nePack G A k N)
+| LRunit G A k :
+    wf G -> haspred G Pe -> notP k -> redTy G A tunitT k -> kle (kT 0) k ->
+    LR l rec G A k (unitPack G A k)
+| LRpi G A k kA kB F Gc PF PG :
+    wf G -> haspred G Pe -> notP k -> redTy G A (tpi kA kB F Gc) k -> kle (kpi kA kB) k ->
+    isty G F kA -> isty (evar F kA :: G) Gc kB ->
+    (forall D r (w : wren D r G), LR l rec D (ren r F) kA (PF D r w)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
+       LR l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+       pTmEq (PF D r w) a b -> pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) ->
+    LR l rec G A k
+      (mkPack (fun B => binderEq G A k PF PG B (tpi kA kB))
+              (funTm G A k PF PG (tapp kB) False)
+              (funTmEq G A k PF PG (tapp kB) False))
+| LRfall G A k i kB F Gc PF PG :
+    wf G -> haspred G Pe -> notP k -> redTy G A (tfall kB F Gc) k -> kle (kpi (kG i) kB) k ->
+    isty G F (kG i) -> isty (evar F (kG i) :: G) Gc kB ->
+    (forall D r (w : wren D r G), LR l rec D (ren r F) (kG i) (PF D r w)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
+       LR l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+       pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) ->
+    LR l rec G A k
+      (mkPack (fun B => binderEq G A k PF PG B (tfall kB))
+              (funTm G A k PF PG (tinst kB) True)
+              (funTmEq G A k PF PG (tinst kB) True))
+| LRsig G A k kA kB F Gc PF PG :
+    wf G -> haspred G Pe -> notP k -> redTy G A (tsig kA kB F Gc) k -> kle (ksig kA kB) k ->
+    isty G F kA -> isty (evar F kA :: G) Gc kB ->
+    (forall D r (w : wren D r G), LR l rec D (ren r F) kA (PF D r w)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
+       LR l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+       pTmEq (PF D r w) a b -> pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) ->
+    LR l rec G A k
+      (mkPack (fun B => binderEq G A k PF PG B (tsig kA kB))
+              (sigTm G A k PF PG kA kB)
+              (sigTmEq G A k PF PG kA kB))
+| LRsum G A k k0 A1 A2 P1 P2 :
+    wf G -> haspred G Pe -> notP k -> redTy G A (tsum k0 A1 A2) k -> kle k0 k ->
+    LR l rec G A1 k0 P1 -> LR l rec G A2 k0 P2 ->
+    LR l rec G A k (sumPack G A k P1 k0 P2 A1 A2)
+| LRid G A k kA A0 a b PA :
+    wf G -> haspred G Pe -> notP k -> redTy G A (tid kA A0 a b) k -> kle (kT (lvl kA)) k ->
+    LR l rec G A0 kA PA -> pTm PA a -> pTm PA b ->
+    LR l rec G A k (idPack G A k PA kA A0 a b)
+| LRopen G A k P k0 A0 PA :
+    wf G -> haspred G Pe -> notP k -> redTy G A (topen P k0 A0) k -> kle k0 k ->
+    LR l rec G A0 k0 PA ->
+    LR l rec G A k (openPack G A k PA k0 P A0)
+| LRclosed G A k P k0 A0 PA :
+    wf G -> haspred G Pe -> notP k -> redTy G A (tclosed P k0 A0) k -> kle (kpred P (lvl k0)) k ->
+    LR l rec G A0 k0 PA ->
+    LR l rec G A k (closedPack G A k PA k0 P A0)
+| LRext G A k P k0 A0 b PA :
+    wf G -> haspred G Pe -> notP k -> redTy G A (text P k0 A0 b) k -> kle (kpred P (lvl k0)) k ->
+    LR l rec G A0 k0 PA -> pTm PA b ->
+    LR l rec G A k (extPack G A k PA k0 P A0 b).
+
+Fixpoint LRl (l : nat) : ctx -> tm -> kind -> Pack -> Type :=
+  match l with
+  | 0 => LR 0 (fun _ _ _ _ => False)
+  | S l' => LR (S l') (LRl l')
+  end.
