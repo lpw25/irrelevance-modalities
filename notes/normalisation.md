@@ -623,3 +623,36 @@ validates the `fi = True` clause of `∀`.
 **Then.** Soundness of the algorithm (algorithmic ⇒ declarative, by
 subject reduction from layer e), termination from normalisation, hence
 decidability; injectivity at phase 0 from the structural type clauses.
+
+## 23. Sort lowering (done) and the decidability plan
+
+**Lowering.** Elements recorded at a lifted sort could not be eliminated,
+so η failed for them and an algorithm would have had to track minimal
+sorts. With the user's agreement IGTT♭'s mechanisation gained
+`ty_lowerT/G`, `eq_lowerT/G` (lower the recorded sort where the type has
+the lower sort); sound because the translation's element types depend
+only on the class of the sort. The relations drop the guards that
+restricted `unbox`, decoding and `outS` to the type's own sort, and
+cumulativity now reflects back down (`LRl_cumul_rev`,
+`LRl_cumul_rev_g`), which validates lowering in layer e and at phase c.
+
+**Decidability via normal forms.** Plan for each phase:
+- a typed normal-form judgement `nf G t A k v` (η-long, irrelevant
+  positions erased, types compared at phase e), with neutral normal forms
+  `nfne G n v T k` that infer `T`;
+- determinism (`nf G t A k` is functional; uses `red_det`, `lookup`
+  functional, inferred types functional);
+- invariance under *conversion renamings* (variables land at equal
+  types), giving renaming, context conversion and type conversion at once;
+- soundness: equal normal forms ⇒ equal terms;
+- the relation's neutral clauses ask for a common neutral normal form;
+  escape (related ⇒ common normal form) and reflection by induction;
+- completeness from the fundamental lemma; then decidability by
+  comparing normal forms syntactically.
+
+**Phase c needs more.** Soundness at a context without `¶e` needs typed
+reductions there, but the phase-c relation lives at `¶e` contexts. So the
+phase-c relation has to move to `¶c` contexts: type facts come from
+layer e at `¶e, Γ` via Decode-Eq-Erased; term facts need a syntactic
+substitution lemma and functionality (only renaming exists now). Phase e
+is self-contained and comes first.
