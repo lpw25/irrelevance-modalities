@@ -101,3 +101,4 @@ theories/NCSig.v
 theories/NCMisc.v
 theories/NCMod.v
 theories/NCExt.v
+theories/NCSum.v
