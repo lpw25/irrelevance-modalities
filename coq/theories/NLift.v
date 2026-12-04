@@ -43,3 +43,31 @@ Lemma typ_liftG_le G t A i j : i <= j -> typ G t A (kG i) -> typ G t A (kG j).
 Proof. induction 1; auto using ty_liftG. Qed.
 Lemma tmeq_liftG_le G a b A i j : i <= j -> tmeq G a b A (kG i) -> tmeq G a b A (kG j).
 Proof. induction 1; auto using eq_liftG. Qed.
+
+Lemma tyeq_liftT_le G A B i j : i <= j -> tyeq G A B (kT i) -> tyeq G A B (kT j).
+Proof. induction 1; auto using tyeq_liftT. Qed.
+Lemma typ_liftT_le G t A i j : i <= j -> typ G t A (kT i) -> typ G t A (kT j).
+Proof. induction 1; auto using ty_liftT. Qed.
+Lemma tmeq_liftT_le G a b A i j : i <= j -> tmeq G a b A (kT i) -> tmeq G a b A (kT j).
+Proof. induction 1; auto using eq_liftT. Qed.
+Lemma isty_liftT_le G A i j : i <= j -> isty G A (kT i) -> isty G A (kT j).
+Proof. induction 1; auto using isty_liftT. Qed.
+Lemma isty_liftG_le G A i j : i <= j -> isty G A (kG i) -> isty G A (kG j).
+Proof. induction 1; auto using isty_liftG. Qed.
+
+(** Lifting along the order on sorts of the same class. *)
+Definition kleq (k k' : kind) : Prop :=
+  match k, k' with
+  | kT i, kT j | kG i, kG j => i <= j
+  | kP, kP => True
+  | _, _ => False
+  end.
+
+Lemma typ_kleq G t A k k' : kleq k k' -> typ G t A k -> typ G t A k'.
+Proof. destruct k, k'; cbn; intros; try contradiction; eauto using typ_liftT_le, typ_liftG_le. Qed.
+Lemma tmeq_kleq G a b A k k' : kleq k k' -> tmeq G a b A k -> tmeq G a b A k'.
+Proof. destruct k, k'; cbn; intros; try contradiction; eauto using tmeq_liftT_le, tmeq_liftG_le. Qed.
+Lemma tyeq_kleq G A B k k' : kleq k k' -> tyeq G A B k -> tyeq G A B k'.
+Proof. destruct k, k'; cbn; intros; try contradiction; eauto using tyeq_liftT_le, tyeq_liftG_le. Qed.
+Lemma isty_kleq G A k k' : kleq k k' -> isty G A k -> isty G A k'.
+Proof. destruct k, k'; cbn; intros; try contradiction; eauto using isty_liftT_le, isty_liftG_le. Qed.
