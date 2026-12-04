@@ -213,7 +213,7 @@ Fixpoint E (t : tm) : ttm :=
   | tinS P a => tTt
   | toutS P b s => E b
   | tdummy B => tTt
-  | tfall kB A B => fallE kB (E B)
+  | tfall _ kB A B => fallE kB (E B)
   | Syntax.tLam kB A b => if isT kB then tLam (E b) else tTt
   | Syntax.tinst kB f a => if isT kB then tApp (E f) (E a) else tTt
   | tunitT => errT 0
@@ -385,7 +385,7 @@ Fixpoint C (t : tm) : ttm :=
   | toutS Pc b s => C b
   | toutS Pe b s => C s
   | tdummy B => tTt
-  | tfall kB A B => fallC kB (Ec A) (C A) (C B)
+  | tfall _ kB A B => fallC kB (Ec A) (C A) (C B)
   | Syntax.tLam kB A b =>
       if isP kB then tTt
       else tLam (tsubst (errsub (Ec A)) (C b))

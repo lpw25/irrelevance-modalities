@@ -143,7 +143,7 @@ Proof. intros. destruct kB; [eapply eq_fallC_T | eapply eq_fallC_G | eapply eq_f
 
 Lemma sr_cong_fall G A A' B B' i k :
   Ptmeq G A A' (tsort (kG i)) (usort (kG i)) -> Ptmeq (evar A (kG i) :: G) B B' (tsort k) (usort k) ->
-  Ptmeq G (tfall k A B) (tfall k A' B') (tsort (kpi (kG i) k)) (usort (kpi (kG i) k)).
+  Ptmeq G (tfall i k A B) (tfall i k A' B') (tsort (kpi (kG i) k)) (usort (kpi (kG i) k)).
 Proof.
   intros IHA IHB q Hq HW.
   destruct (IHA q Hq HW) as (_ & (EA1 & EA2 & EAe) & CAs).

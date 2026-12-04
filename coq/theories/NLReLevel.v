@@ -97,15 +97,15 @@ Section Transfer.
                    (fun D r w a h h' => PackEq_sym _ _ (HG D r w a h' h))); assumption.
     (* fall *)
     - destruct (rank_pi _ _ _ n k0) as [_ HrB].
-      pose (PG' := fun D r (w : wren D r G) a (h : pTm (ghostDom G F D r w) a) =>
+      pose (PG' := fun D r (w : wren D r G) a (h : pTm (ghostDom G F i D r w) a) =>
                      canon l' rec' D (inst1 (ren (upr r) Gc) a) kB).
       assert (HG : forall D r w a h h', PackEq (PG D r w a h) (PG' D r w a h')).
       { intros D' r' w' a' h1 h1'. destruct (H D' r' w' a' h1 ltac:(lia)) as [Q [Y E]].
         eapply PackEq_trans; [exact E | apply canon_eq; exact Y]. }
-      assert (HF : forall D r w, PackEq (ghostDom G F D r w) (ghostDom G F D r w)) by (intros; apply PackEq_refl).
-      exists (mkPack (fun B => binderEq G A k (ghostDom G F) PG' B (tfall kB))
-                (funTm G A k (ghostDom G F) PG' (tinst kB) Gc kB True)
-                (funTmEq G A k (ghostDom G F) PG' (tinst kB) Gc kB True)).
+      assert (HF : forall D r w, PackEq (ghostDom G F i D r w) (ghostDom G F i D r w)) by (intros; apply PackEq_refl).
+      exists (mkPack (fun B => binderEq G A k (ghostDom G F i) PG' B (tfall i kB))
+                (funTm G A k (ghostDom G F i) PG' (tinst kB) Gc kB True)
+                (funTmEq G A k (ghostDom G F i) PG' (tinst kB) Gc kB True)).
       split.
       + apply (LRfall _ _ _ _ _ i kB F Gc PG'); try assumption.
         * intros D' r' w' a' h'. destruct (H D' r' w' a' h' ltac:(lia)) as [Q [Y _]]. exact (LR_canon _ _ _ _ _ _ Y).

@@ -314,8 +314,8 @@ be eliminated:
 - `x : 𝕋₀` declared at sort `𝕋₅` cannot be decoded;
 - `f : Π A B` at a lifted sort cannot be applied (`ty_app` asks for
   `kpi kA kB`);
-- `∀` is worse: its own sort `kpi (kG i) kB` depends on a domain level `i`
-  that the syntax does not record.
+- `∀` was worse: its own sort `kpi (kG i) kB` depended on a domain level
+  `i` that the syntax did not record. See below.
 
 Neutral reflection fails for such variables if the relation demands
 eliminations at every sort. Two fixes were possible:
@@ -348,3 +348,14 @@ takes (2). IGTT is unchanged.
 - anti-reduction for types and terms;
 - level independence (`rank k ≤ l` suffices);
 - cumulativity along the sort order.
+
+**∀ now records its domain level.** The syntax is `tfall i kB A B`, as
+`tpi kA kB A B` records `kA`. Without it, ∀ formation fails in the
+fundamental lemma. An argument typed at a higher ghost level `kG j` must
+make the codomain reducible, but the codomain's validity only covers the
+level it was formed at.
+- `ghostDom` is now typing at exactly `kG i`.
+- Two derivations of the same ∀ type share `i`, since it is in the term.
+- `∀ᵢ` and `∀ⱼ` are distinct types, exactly like Π at different `kA`.
+- The translation ignores `i`, so soundness is unchanged.
+- `tLam` and `tinst` stay unannotated, like `tlam` and `tapp`.

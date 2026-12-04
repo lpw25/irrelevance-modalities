@@ -116,7 +116,7 @@ Section AntiTy.
       + intros. eapply LR_tyrefl; [exact Hrec_refl | apply l1].
     - eexists. split; [eapply LRfall; try eassumption; eapply redTy_trans; eassumption|].
       cbn. split; [assumption|]. exists F, Gc. splits; [eapply redTy_trans; eassumption | |].
-      + intros. cbn. exists i. apply tyeq_refl. eapply ren_isty; eassumption.
+      + intros. cbn. apply tyeq_refl. eapply ren_isty; eassumption.
       + intros. eapply LR_tyrefl; [exact Hrec_refl | apply l0].
     - eexists. split; [eapply LRsig; try eassumption; eapply redTy_trans; eassumption|].
       cbn. split; [assumption|]. exists F, Gc. splits; [eapply redTy_trans; eassumption | |].

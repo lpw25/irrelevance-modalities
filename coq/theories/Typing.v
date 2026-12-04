@@ -136,12 +136,12 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
 (* irrelevant functions *)
 | ty_fallform G A B i k :
     typ G A (tsort (kG i)) (usort (kG i)) -> typ (evar A (kG i) :: G) B (tsort k) (usort k) ->
-    typ G (tfall k A B) (tsort (kpi (kG i) k)) (usort (kpi (kG i) k))
+    typ G (tfall i k A B) (tsort (kpi (kG i) k)) (usort (kpi (kG i) k))
 | ty_Lam G A b B i k :
     isty G A (kG i) -> typ (evar A (kG i) :: G) b B k ->
     tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
-    typ G (tLam k A b) (tfall k A B) (kpi (kG i) k)
-| ty_inst G f a A B i k : typ G f (tfall k A B) (kpi (kG i) k) -> typ G a A (kG i) -> isty (evar A (kG i) :: G) B k ->
+    typ G (tLam k A b) (tfall i k A B) (kpi (kG i) k)
+| ty_inst G f a A B i k : typ G f (tfall i k A B) (kpi (kG i) k) -> typ G a A (kG i) -> isty (evar A (kG i) :: G) B k ->
     typ G (tinst k f a) (inst1 B a) k
 (* the relevant unit *)
 | ty_unitTform G : wf G -> typ G tunitT (tsort (kT 0)) (usort (kT 0))
@@ -228,10 +228,10 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
     typ G a A (kG i) -> tmeq G (tinst k (tLam k A b) a) (inst1 b a) (inst1 B a) k
 | fall_eta G A B f g i k : isty G A (kG i) ->
-    typ G f (tfall k A B) (kpi (kG i) k) -> typ G g (tfall k A B) (kpi (kG i) k) ->
+    typ G f (tfall i k A B) (kpi (kG i) k) -> typ G g (tfall i k A B) (kpi (kG i) k) ->
     tmeq (evar A (kG i) :: G) (tinst k (wk f) (tvar 0)) (tinst k (wk g) (tvar 0)) B k ->
-    tmeq G f g (tfall k A B) (kpi (kG i) k)
-| fall_irr G A B f a b i k : haspred G Pc -> typ G f (tfall k A B) (kpi (kG i) k) -> isty (evar A (kG i) :: G) B k ->
+    tmeq G f g (tfall i k A B) (kpi (kG i) k)
+| fall_irr G A B f a b i k : haspred G Pc -> typ G f (tfall i k A B) (kpi (kG i) k) -> isty (evar A (kG i) :: G) B k ->
     typ G a A (kG i) -> typ G b A (kG i) -> tmeq G (tinst k f a) (tinst k f b) (inst1 B a) k
 (* congruence rules *)
 | cong_pi G A A' B B' kA kB :
@@ -279,12 +279,12 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | cong_dummy G B B' i : haspred G Pe -> tyeq G B B' (kG i) -> tmeq G (tdummy B) (tdummy B') B (kG i)
 | cong_fall G A A' B B' i k :
     tmeq G A A' (tsort (kG i)) (usort (kG i)) -> tmeq (evar A (kG i) :: G) B B' (tsort k) (usort k) ->
-    tmeq G (tfall k A B) (tfall k A' B') (tsort (kpi (kG i) k)) (usort (kpi (kG i) k))
+    tmeq G (tfall i k A B) (tfall i k A' B') (tsort (kpi (kG i) k)) (usort (kpi (kG i) k))
 | cong_Lam G A A' b b' B i k : tyeq G A A' (kG i) -> tmeq (evar A (kG i) :: G) b b' B k ->
     tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
     tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b') (ren (upr S) b') (wk B) k ->
-    tmeq G (tLam k A b) (tLam k A' b') (tfall k A B) (kpi (kG i) k)
-| cong_inst G f f' a a' A B i k : tmeq G f f' (tfall k A B) (kpi (kG i) k) -> tmeq G a a' A (kG i) ->
+    tmeq G (tLam k A b) (tLam k A' b') (tfall i k A B) (kpi (kG i) k)
+| cong_inst G f f' a a' A B i k : tmeq G f f' (tfall i k A B) (kpi (kG i) k) -> tmeq G a a' A (kG i) ->
     isty (evar A (kG i) :: G) B k -> tmeq G (tinst k f a) (tinst k f' a') (inst1 B a) k
 (* the relevant unit, dependent pairs and sums *)
 | unitT_eta G a : typ G a tunitT (kT 0) -> tmeq G a tstarT tunitT (kT 0)

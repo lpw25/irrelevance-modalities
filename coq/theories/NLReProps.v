@@ -222,10 +222,10 @@ Ltac kill :=
 
 Ltac binder_case :=
   match goal with
-  | |- PackEq (mkPack (fun B => binderEq _ _ _ (ghostDom ?G ?F) ?PG B _) _ _)
-              (mkPack (fun B => binderEq _ _ _ (ghostDom ?G ?F) ?PG1 B _) _ _) =>
+  | |- PackEq (mkPack (fun B => binderEq _ _ _ (ghostDom ?G ?F ?i) ?PG B _) _ _)
+              (mkPack (fun B => binderEq _ _ _ (ghostDom ?G ?F ?i) ?PG1 B _) _ _) =>
       let HF := fresh "HF" in let HG := fresh "HG" in
-      assert (HF : forall D r w, PackEq (ghostDom G F D r w) (ghostDom G F D r w)) by (intros; apply PackEq_refl);
+      assert (HF : forall D r w, PackEq (ghostDom G F i D r w) (ghostDom G F i D r w)) by (intros; apply PackEq_refl);
       match goal with
       | IHG : forall D r w a h P', LR _ _ D _ _ P' -> PackEq (PG D r w a h) P',
         XG : forall D r w a h, LR _ _ D _ _ (PG1 D r w a h) |- _ =>
@@ -234,10 +234,10 @@ Ltac binder_case :=
       end;
       apply binder_PackEq; [exact HF | exact HG | ..]; intros;
       first [ eapply funTm_resp; [exact HF | exact HG | assumption]
-            | eapply (funTm_resp _ _ _ (ghostDom G F) (ghostDom G F) PG1 PG);
+            | eapply (funTm_resp _ _ _ (ghostDom G F i) (ghostDom G F i) PG1 PG);
                 [intros; apply PackEq_sym; auto | intros; apply PackEq_sym; auto | assumption]
             | eapply funTmEq_resp; [exact HF | exact HG | assumption]
-            | eapply (funTmEq_resp _ _ _ (ghostDom G F) (ghostDom G F) PG1 PG);
+            | eapply (funTmEq_resp _ _ _ (ghostDom G F i) (ghostDom G F i) PG1 PG);
                 [intros; apply PackEq_sym; auto | intros; apply PackEq_sym; auto | assumption] ]
   | IHF : forall D r w P', LR _ _ D _ _ P' -> PackEq (?PF D r w) P',
     XF : forall D r w, LR _ _ D _ _ (?PF1 D r w),

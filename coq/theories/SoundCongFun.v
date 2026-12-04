@@ -116,9 +116,9 @@ Proof. rewrite Elc_sub, !Ec_rgc, !errsub_rgc. reflexivity. Qed.
 Lemma Lam_C_conv G A b B i k : twf (ctxC G) -> tty (ctxE (evar A (kG i) :: G)) (E B) (codeTy k) ->
   tty (ctxE (evar A (kG i) :: G)) (E b) (Ele k (E B)) -> isP k = false ->
   (forall x, tty (ctxC G) x (tPi tUnit (Elc k (tren (upr ece) (E B)) (tren (upr ece) (E b)))) ->
-     tty (ctxC G) x (Elc (kpi (kG i) k) (Ec (tfall k A B)) (Ec (Syntax.tLam k A b)))) /\
+     tty (ctxC G) x (Elc (kpi (kG i) k) (Ec (tfall i k A B)) (Ec (Syntax.tLam k A b)))) /\
   (forall x y, teq (ctxC G) x y (tPi tUnit (Elc k (tren (upr ece) (E B)) (tren (upr ece) (E b)))) ->
-     teq (ctxC G) x y (Elc (kpi (kG i) k) (Ec (tfall k A B)) (Ec (Syntax.tLam k A b)))).
+     teq (ctxC G) x y (Elc (kpi (kG i) k) (Ec (tfall i k A B)) (Ec (Syntax.tLam k A b)))).
 Proof.
   intros HwC EB Hb1 HkP. pose proof (fe_G1 _ HwC) as HG1.
   assert (EB' : tty (tUnit :: ctxC G) (tren (upr ece) (E B)) (codeTy k)) by exact (ty_EB_C G A (kG i) B k HG1 EB).
@@ -154,7 +154,7 @@ Qed.
 Lemma sr_cong_Lam G A A' b b' B i k : Ptyeq G A A' (kG i) -> Ptmeq (evar A (kG i) :: G) b b' B k ->
   Ptmeq (erestr Pc :: evar (Syntax.wk A) (kG i) :: evar A (kG i) :: G) (Syntax.wk b) (ren (upr S) b) (Syntax.wk B) k ->
   Ptmeq (erestr Pc :: evar (Syntax.wk A) (kG i) :: evar A (kG i) :: G) (Syntax.wk b') (ren (upr S) b') (Syntax.wk B) k ->
-  Ptmeq G (Syntax.tLam k A b) (Syntax.tLam k A' b') (tfall k A B) (kpi (kG i) k).
+  Ptmeq G (Syntax.tLam k A b) (Syntax.tLam k A' b') (tfall i k A B) (kpi (kG i) k).
 Proof.
   intros IHA IHb IHi IHi'.
   destruct (lowT [evar A (kG i)] G b b' B k IHb) as [Lb Lb'].
@@ -163,10 +163,10 @@ Proof.
   pose proof (lowE [erestr Pc; evar (Syntax.wk A) (kG i); evar A (kG i)] G _ _ _ _ IHi') as Li'.
   pose proof (s_Lam (erestr Pc :: G) A b B i k LA Lb Li) as HL.
   pose proof (s_Lam (erestr Pc :: G) A b' B i k LA Lb' Li') as HR0.
-  assert (HV : forall q, q <= ph G -> Pwfq q G -> Vty q G (tfall k A B) (kpi (kG i) k)).
+  assert (HV : forall q, q <= ph G -> Pwfq q G -> Vty q G (tfall i k A B) (kpi (kG i) k)).
   { intros q Hq HW. destruct (IHA q Hq HW) as (VA & _).
     destruct (IHb q Hq (Pwfq_ext _ _ _ _ HW VA)) as (VB & _). apply fall_typed; auto. }
-  assert (HR : Ptyp (erestr Pc :: G) (Syntax.tLam k A' b') (tfall k A B) (kpi (kG i) k)).
+  assert (HR : Ptyp (erestr Pc :: G) (Syntax.tLam k A' b') (tfall i k A B) (kpi (kG i) k)).
   { apply Ptyp_low; [exact HV | intros q Hq HW; exact (proj1 (low_EC _ _ _ _ q Hq HW HR0)) |].
     intros q Hq HW Hq1.
     destruct (IHA q Hq HW) as (VA & [EA' _] & HAA & _). pose proof VA as [EA _].
@@ -212,7 +212,7 @@ Proof.
         rewrite errsub_Elc in H. exact H.
 Qed.
 
-Lemma sr_cong_inst G f f' a a' A B i k : Ptmeq G f f' (tfall k A B) (kpi (kG i) k) -> Ptmeq G a a' A (kG i) ->
+Lemma sr_cong_inst G f f' a a' A B i k : Ptmeq G f f' (tfall i k A B) (kpi (kG i) k) -> Ptmeq G a a' A (kG i) ->
   Pisty (evar A (kG i) :: G) B k -> Ptmeq G (Syntax.tinst k f a) (Syntax.tinst k f' a') (inst1 B a) k.
 Proof.
   intros IHf IHa IHB.
@@ -244,7 +244,7 @@ Proof.
         by exact (ty_EB_C G A (kG i) B k (proj1 (twf_inv _ _ HwC1)) EB).
       assert (Ecaa : teq (ctxC G) (Ec a) (Ec a') tUnit) by exact (eC_eq G a a' A (kG i) HwC Eaa).
       assert (Ecf : tty (ctxC G) (Ec f) (Ele (kpi (kG i) k) (fallE k (tren (upr ece) (E B))))).
-      { rewrite <- (Ec_fall k A B). apply eC_ty; auto. }
+      { rewrite <- (Ec_fall i k A B). apply eC_ty; auto. }
       rewrite Ec_fall in Cff. destruct k as [j|j|]; cbn [C isP].
       * eapply C_app'; [eapply E_conv; [exact Cff | apply eq_Elc_fallT; [exact HwC | exact EB' |]] | exact Ecaa |].
         { eapply T_conv; [exact Ecf | apply eq_Ele_fallT; [exact HwC | exact EB']]. }

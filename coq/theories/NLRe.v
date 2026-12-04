@@ -229,14 +229,14 @@ Section Packs2.
           (neutral phe wt /\ neutral phe wu)))).
 End Packs2.
 
-(** The domain of [∀]: ghost, hence irrelevant at [¶e]. Its level is not
-    recorded in the syntax, so the predicates quantify over it. *)
-Definition ghostDom (G : ctx) (F : tm) : forall D r, wren D r G -> Pack :=
+(** The domain of [∀]: ghost, hence irrelevant at [¶e], at the level [i]
+    that [tfall] records. *)
+Definition ghostDom (G : ctx) (F : tm) (i : nat) : forall D r, wren D r G -> Pack :=
   fun D r _ =>
-    mkPack (fun B => exists j, tyeq D (ren r F) B (kG j))
-           (fun a => exists j, typ D a (ren r F) (kG j))
-           (fun a b => exists j, typ D a (ren r F) (kG j) /\ typ D b (ren r F) (kG j) /\
-                                 tmeq D a b (ren r F) (kG j)).
+    mkPack (fun B => tyeq D (ren r F) B (kG i))
+           (fun a => typ D a (ren r F) (kG i))
+           (fun a b => typ D a (ren r F) (kG i) /\ typ D b (ren r F) (kG i) /\
+                       tmeq D a b (ren r F) (kG i)).
 
 (** ** The relation at a level
 
@@ -262,16 +262,16 @@ Inductive LR (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm -> 
       (mkPack (fun B => binderEq G A k PF PG B (tpi kA kB))
               (funTm G A k PF PG (tapp kB) Gc kB False)
               (funTmEq G A k PF PG (tapp kB) Gc kB False))
-| LRfall G A k i kB F Gc PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tfall kB F Gc) k)
+| LRfall G A k i kB F Gc PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tfall i kB F Gc) k)
     (k0 : kle (kpi (kG i) kB) k) (i1 : isty G F (kG i)) (i0 : isty (evar F (kG i) :: G) Gc kB)
-    (l0 : forall D r (w : wren D r G) a (h : pTm (ghostDom G F D r w) a),
+    (l0 : forall D r (w : wren D r G) a (h : pTm (ghostDom G F i D r w) a),
        LR l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
-    (p : forall D r (w : wren D r G) a b (ha : pTm (ghostDom G F D r w) a), pTm (ghostDom G F D r w) b ->
+    (p : forall D r (w : wren D r G) a b (ha : pTm (ghostDom G F i D r w) a), pTm (ghostDom G F i D r w) b ->
        pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) :
     LR l rec G A k
-      (mkPack (fun B => binderEq G A k (ghostDom G F) PG B (tfall kB))
-              (funTm G A k (ghostDom G F) PG (tinst kB) Gc kB True)
-              (funTmEq G A k (ghostDom G F) PG (tinst kB) Gc kB True))
+      (mkPack (fun B => binderEq G A k (ghostDom G F i) PG B (tfall i kB))
+              (funTm G A k (ghostDom G F i) PG (tinst kB) Gc kB True)
+              (funTmEq G A k (ghostDom G F i) PG (tinst kB) Gc kB True))
 | LRsig G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tsig kA kB F Gc) k)
     (k0 : kle (ksig kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
     (l0 : forall D r (w : wren D r G), LR l rec D (ren r F) kA (PF D r w))
@@ -327,16 +327,16 @@ Inductive LR0 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm ->
       (mkPack (fun B => binderEq G A k PF PG B (tpi kA kB))
               (funTm G A k PF PG (tapp kB) Gc kB False)
               (funTmEq G A k PF PG (tapp kB) Gc kB False))
-| LR0fall G A k i kB F Gc PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tfall kB F Gc) k)
+| LR0fall G A k i kB F Gc PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tfall i kB F Gc) k)
     (k0 : kle (kpi (kG i) kB) k) (i1 : isty G F (kG i)) (i0 : isty (evar F (kG i) :: G) Gc kB)
-    (l0 : forall D r (w : wren D r G) a (h : pTm (ghostDom G F D r w) a),
+    (l0 : forall D r (w : wren D r G) a (h : pTm (ghostDom G F i D r w) a),
        LR l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
-    (p : forall D r (w : wren D r G) a b (ha : pTm (ghostDom G F D r w) a), pTm (ghostDom G F D r w) b ->
+    (p : forall D r (w : wren D r G) a b (ha : pTm (ghostDom G F i D r w) a), pTm (ghostDom G F i D r w) b ->
        pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) :
     LR0 l rec G A k
-      (mkPack (fun B => binderEq G A k (ghostDom G F) PG B (tfall kB))
-              (funTm G A k (ghostDom G F) PG (tinst kB) Gc kB True)
-              (funTmEq G A k (ghostDom G F) PG (tinst kB) Gc kB True))
+      (mkPack (fun B => binderEq G A k (ghostDom G F i) PG B (tfall i kB))
+              (funTm G A k (ghostDom G F i) PG (tinst kB) Gc kB True)
+              (funTmEq G A k (ghostDom G F i) PG (tinst kB) Gc kB True))
 | LR0sig G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tsig kA kB F Gc) k)
     (k0 : kle (ksig kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
     (l0 : forall D r (w : wren D r G), LR l rec D (ren r F) kA (PF D r w))

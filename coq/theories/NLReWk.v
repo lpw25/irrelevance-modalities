@@ -135,8 +135,8 @@ Section BinderWk.
   Qed.
 End BinderWk.
 
-Lemma ghostDom_wk G F D r (wr : wren D r G) D' r' (w' : wren D' r' D) :
-  PackEq (ghostDom D (ren r F) D' r' w') (ghostDom G F D' _ (wcomp w' wr)).
+Lemma ghostDom_wk G F i D r (wr : wren D r G) D' r' (w' : wren D' r' D) :
+  PackEq (ghostDom D (ren r F) i D' r' w') (ghostDom G F i D' _ (wcomp w' wr)).
 Proof. unfold ghostDom. rewrite ren_comp_eq. apply PackEq_refl. Qed.
 
 Ltac wk_ty wr := first [ eapply ren_isty; [eassumption | exact wr]
@@ -230,17 +230,17 @@ Section Wk.
         * eapply binderEq_wk; [exact Ha | exact Hb | reflexivity | eassumption].
         * eapply funTm_wk; [exact Ha | exact Hb | eassumption].
         * eapply funTmEq_wk; [exact Ha | exact Hb | eassumption].
-    - pose (Ha := fun D' r' (w' : wren D' r' D0) => ghostDom_wk G F D0 r0 wr D' r' w').
-      pose (cast := fun D' r' (w' : wren D' r' D0) a (hh : pTm (ghostDom D0 (ren r0 F) D' r' w') a) =>
+    - pose (Ha := fun D' r' (w' : wren D' r' D0) => ghostDom_wk G F i D0 r0 wr D' r' w').
+      pose (cast := fun D' r' (w' : wren D' r' D0) a (hh : pTm (ghostDom D0 (ren r0 F) i D' r' w') a) =>
                       proj1 (proj1 (proj2 (Ha D' r' w')) a) hh).
-      pose (PG' := fun D' r' (w' : wren D' r' D0) a (hh : pTm (ghostDom D0 (ren r0 F) D' r' w') a) =>
+      pose (PG' := fun D' r' (w' : wren D' r' D0) a (hh : pTm (ghostDom D0 (ren r0 F) i D' r' w') a) =>
                      PG D' _ (wcomp w' wr) a (cast D' r' w' a hh)).
       assert (Hb : forall D' r' (w' : wren D' r' D0) a hh h0,
                  PackEq (PG' D' r' w' a hh) (PG D' _ (wcomp w' wr) a h0))
         by (intros; eapply LR_irrel; apply l0).
-      exists (mkPack (fun B => binderEq D0 (ren r0 A) k (ghostDom D0 (ren r0 F)) PG' B (tfall kB))
-                    (funTm D0 (ren r0 A) k (ghostDom D0 (ren r0 F)) PG' (tinst kB) (ren (upr r0) Gc) kB True)
-                    (funTmEq D0 (ren r0 A) k (ghostDom D0 (ren r0 F)) PG' (tinst kB) (ren (upr r0) Gc) kB True)).
+      exists (mkPack (fun B => binderEq D0 (ren r0 A) k (ghostDom D0 (ren r0 F) i) PG' B (tfall i kB))
+                    (funTm D0 (ren r0 A) k (ghostDom D0 (ren r0 F) i) PG' (tinst kB) (ren (upr r0) Gc) kB True)
+                    (funTmEq D0 (ren r0 A) k (ghostDom D0 (ren r0 F) i) PG' (tinst kB) (ren (upr r0) Gc) kB True)).
       split.
       + apply (LRfall _ _ _ _ _ i kB (ren r0 F) (ren (upr r0) Gc) PG');
           try (binder_wk_fields wr l0 l0 p).

@@ -80,7 +80,7 @@ Fixpoint whnf (ph : phase) (t : tm) : Prop :=
   | tvar _ => True
   | tsort _ | tpi _ _ _ _ | tlam _ _ _ | tunit | tstar | tempty | tid _ _ _ _ | trefl _ _
   | topen _ _ _ | tbox _ _ | tclosed _ _ _ | tcbox _ _ | text _ _ _ _ | tinS _ _ | tdummy _
-  | tfall _ _ _ | tLam _ _ _ | tunitT | tstarT | tsig _ _ _ _ | tpair _ _ _ _
+  | tfall _ _ _ _ | tLam _ _ _ | tunitT | tstarT | tsig _ _ _ _ | tpair _ _ _ _
   | tsum _ _ _ | tinl _ _ | tinr _ _ => True
   | texfalso _ _ _ => True
   | tapp _ f _ => whnf ph f /\ match f with tlam _ _ _ => False | _ => True end
@@ -103,7 +103,7 @@ Definition canonical (t : tm) : Prop :=
   match t with
   | tsort _ | tpi _ _ _ _ | tlam _ _ _ | tunit | tstar | tempty | tid _ _ _ _ | trefl _ _
   | topen _ _ _ | tbox _ _ | tclosed _ _ _ | tcbox _ _ | text _ _ _ _ | tinS _ _ | tdummy _
-  | tfall _ _ _ | tLam _ _ _ | tunitT | tstarT | tsig _ _ _ _ | tpair _ _ _ _
+  | tfall _ _ _ _ | tLam _ _ _ | tunitT | tstarT | tsig _ _ _ _ | tpair _ _ _ _
   | tsum _ _ _ | tinl _ _ | tinr _ _ => True
   | _ => False
   end.

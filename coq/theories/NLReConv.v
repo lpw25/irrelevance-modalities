@@ -294,29 +294,19 @@ Section BinderPER.
   Qed.
 End BinderPER.
 
-(** The domain of [∀]: conversion moves between levels. *)
-Lemma ghost_conv G F F0 D r (w : wren D r G) : pEq (ghostDom G F D r w) (ren r F0) ->
-  pEq (ghostDom G F0 D r w) (ren r F) /\ PackEq (ghostDom G F D r w) (ghostDom G F0 D r w).
+(** The domain of [∀]: conversion at the recorded level. *)
+Lemma ghost_conv G F F0 i D r (w : wren D r G) : pEq (ghostDom G F i D r w) (ren r F0) ->
+  pEq (ghostDom G F0 i D r w) (ren r F) /\ PackEq (ghostDom G F i D r w) (ghostDom G F0 i D r w).
 Proof.
-  cbn. intros [j Hj]. split; [exists j; apply tyeq_sym; exact Hj|].
+  cbn. intros Hj. split; [apply tyeq_sym; exact Hj|].
   split; [|split]; cbn; intros.
-  - split; intros [j' H]; exists (Nat.max j j').
-    + eapply tyeq_trans; [apply tyeq_sym; eapply tyeq_liftG_le; [apply Nat.le_max_l | exact Hj]|].
-      eapply tyeq_liftG_le; [apply Nat.le_max_r | exact H].
-    + eapply tyeq_trans; [eapply tyeq_liftG_le; [apply Nat.le_max_l | exact Hj]|].
-      eapply tyeq_liftG_le; [apply Nat.le_max_r | exact H].
-  - split; intros [j' H]; exists (Nat.max j j').
-    + eapply ty_conv; [eapply typ_liftG_le; [apply Nat.le_max_r | exact H]|].
-      eapply tyeq_liftG_le; [apply Nat.le_max_l | exact Hj].
-    + eapply ty_conv; [eapply typ_liftG_le; [apply Nat.le_max_r | exact H]|].
-      apply tyeq_sym; eapply tyeq_liftG_le; [apply Nat.le_max_l | exact Hj].
-  - assert (E1 : tyeq D (ren r F) (ren r F0) (kG (Nat.max j 0)))
-      by (eapply tyeq_liftG_le; [apply Nat.le_max_l | exact Hj]).
-    split; intros [j' (H1 & H2 & H3)]; exists (Nat.max j j'); splits.
-    all: first [ eapply ty_conv; [eapply typ_liftG_le; [apply Nat.le_max_r | eassumption]|]
-               | eapply eq_conv; [eapply tmeq_liftG_le; [apply Nat.le_max_r | eassumption]|] ].
-    all: first [ eapply tyeq_liftG_le; [apply Nat.le_max_l | exact Hj]
-               | apply tyeq_sym; eapply tyeq_liftG_le; [apply Nat.le_max_l | exact Hj] ].
+  - split; intros H.
+    + eapply tyeq_trans; [apply tyeq_sym; exact Hj | exact H].
+    + eapply tyeq_trans; [exact Hj | exact H].
+  - split; intros H; (eapply ty_conv; [exact H|]); [exact Hj | apply tyeq_sym; exact Hj].
+  - split; intros (H1 & H2 & H3); (split; [|split]);
+      first [ eapply ty_conv; [eassumption | first [exact Hj | apply tyeq_sym; exact Hj]]
+            | eapply eq_conv; [eassumption | first [exact Hj | apply tyeq_sym; exact Hj]] ].
 Qed.
 
 Section Conv.
@@ -539,14 +529,14 @@ Section Conv.
         * apply funTmEq_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | exact HC].
   Qed.
 
-  Lemma props_fall G A k kB F Gc PG : notP k -> redTy G A (tfall kB F Gc) k ->
-    (forall D r (w : wren D r G) a (h : pTm (ghostDom G F D r w) a),
+  Lemma props_fall G A k i kB F Gc PG : notP k -> redTy G A (tfall i kB F Gc) k ->
+    (forall D r (w : wren D r G) a (h : pTm (ghostDom G F i D r w) a),
        LR l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-    (forall D r (w : wren D r G) a (h : pTm (ghostDom G F D r w) a),
+    (forall D r (w : wren D r G) a (h : pTm (ghostDom G F i D r w) a),
        LRprops D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-    LRprops G A k (mkPack (fun B => binderEq G A k (ghostDom G F) PG B (tfall kB))
-                          (funTm G A k (ghostDom G F) PG (tinst kB) Gc kB True)
-                          (funTmEq G A k (ghostDom G F) PG (tinst kB) Gc kB True)).
+    LRprops G A k (mkPack (fun B => binderEq G A k (ghostDom G F i) PG B (tfall i kB))
+                          (funTm G A k (ghostDom G F i) PG (tinst kB) Gc kB True)
+                          (funTmEq G A k (ghostDom G F i) PG (tinst kB) Gc kB True)).
   Proof.
     intros Hk0 HA XG IG.
     assert (SG : forall D r w a h t u, pTmEq (PG D r w a h) t u -> pTmEq (PG D r w a h) u t)
@@ -559,21 +549,21 @@ Section Conv.
     - eapply funTmEq_trans; eauto.
     - unfold binderEq in HB. inv_second.
       match goal with
-      | H1 : forall D r w, pEq (ghostDom G F D r w) (ren r ?F0),
+      | H1 : forall D r w, pEq (ghostDom G F ?iG D r w) (ren r ?F0),
         H2 : forall D r w a h, pEq (PG D r w a h) (inst1 (ren (upr r) ?G0) a),
         XG' : forall D r w a h, LR _ _ D (inst1 (ren (upr r) ?G0) a) ?kc (?PG' D r w a h) |- _ =>
-          assert (CF : forall D r w, pEq (ghostDom G F0 D r w) (ren r F) /\
-                                     PackEq (ghostDom G F D r w) (ghostDom G F0 D r w))
+          assert (CF : forall D r w, pEq (ghostDom G F0 iG D r w) (ren r F) /\
+                                     PackEq (ghostDom G F iG D r w) (ghostDom G F0 iG D r w))
             by (intros D' r' w'; apply ghost_conv; apply H1);
           assert (CG : forall D r w a h h', pEq (PG' D r w a h') (inst1 (ren (upr r) Gc) a) /\
                                             PackEq (PG D r w a h) (PG' D r w a h'))
             by (intros D' r' w' a' h1 h1'; eapply (proj2 (proj2 (IG D' r' w' a' h1))); [apply XG' | apply H2]);
-          assert (HC : forall D r w a (h : pTm (ghostDom G F D r w) a), tyeq D (codT Gc r a) (codT G0 r a) kc)
+          assert (HC : forall D r w a (h : pTm (ghostDom G F iG D r w) a), tyeq D (codT Gc r a) (codT G0 r a) kc)
             by (intros D' r' w' a' h1; unfold codT; eapply LR_pEq; [apply (XG D' r' w' a' h1) | apply H2])
       end.
       split.
       + split; [apply tyeq_sym; assumption|]. exists F, Gc. splits; [assumption | intros; apply (proj1 (CF _ _ _)) |].
-        intros D0 r0 w0 a0 h'. assert (hh : pTm (ghostDom G F D0 r0 w0) a0)
+        intros D0 r0 w0 a0 h'. assert (hh : pTm (ghostDom G F _ D0 r0 w0) a0)
           by (apply (proj1 (proj2 (proj2 (CF D0 r0 w0)))); exact h').
         apply (proj1 (CG D0 r0 w0 a0 hh h')).
       + apply binder_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | intros | intros].
