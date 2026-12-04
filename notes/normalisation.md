@@ -696,3 +696,48 @@ computable data: sort class, whnfs, syntax), complete for `nfE` by
 determinism; deciding `tmeq` by searching the fuel
 (`constructive_indefinite_ground_description_nat`) and comparing normal
 forms with decidable equality of terms.
+
+## 25. Completeness and decidability at phase e (Coq)
+
+**Second pass.** The layer-e relation is copied (`MLRe`, files `M*`)
+with neutral clauses carrying normal forms: a neutral type carries a
+code normal form (`nfcE`), equal neutral types a common one
+(`nfTyEq`), and neutral elements (of neutral types, and the neutral
+alternatives of sums and `Id`) carry `neNf`/`neNf2` (a neutral normal
+form whose inferred type is `tyeqc` to the type). The pass-2 properties
+use the pass-1 metatheory of §24: uniqueness for transitivity, renaming
+for weakening, injectivity for the heads of eliminations (`MNfHead`).
+
+**∀ domains.** In pass 1 the domain of `∀` is the irrelevant
+`ghostDom`, whose type equality is only declarative. That is not
+enough to give two equal `∀` types domains with a common normal form, so
+pass 2 uses `ghostDom2`: elements still irrelevant, but domains compared
+through the domain's own recorded relation (`PF`).
+
+**Reflection and escape** (`MLReReflect`) are proved together
+(`Esc2`): reflecting a neutral function needs normal forms of its
+arguments (escape at the domain), and escaping a function needs the
+bound variable reflected (with its `nfneE_var` normal form). Escape
+gives normal forms of terms, common normal forms of related terms, and
+of types (`TyNf`, as whnf + `nfcE`) and related types.
+
+**Fundamental lemma.** The pass-2 fundamental lemma supplies the
+normal forms of neutral eliminations: variables, `exfalso`, `case`
+(motive and branches from validity under the binder), `J` and `H`
+(`neNf2_H`: the inferred type of `H` comes from inverting the proof's
+inferred identity type).
+
+**Completeness** (`MComplete`): at `¶e`, well-typed terms have normal
+forms (`normalise_e`), equal terms a common one (`complete_e`), equal
+types a common code normal form, and `tmeq` is identity of normal forms
+(`conv_iff_nf_e`). All closed under the global context.
+
+**Decidability** (`MDecide`): `step` computes weak-head reduction
+(deterministic), `wh` iterates it with fuel; `nf`/`nfc`/`nfne` mirror
+`nfE`. Only completeness of the normaliser (every derivation is
+computed for large fuel) and fuel monotonicity are needed — no
+soundness of the algorithm: the search
+(`constructive_indefinite_ground_description_nat`) finds some fuel with
+a result, monotonicity plus completeness identify it with the unique
+normal form. `tmeq_dec_e` and `tyeq_dec_e` decide conversion in
+contexts where `¶e` holds.
