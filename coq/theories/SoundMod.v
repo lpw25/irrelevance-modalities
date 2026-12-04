@@ -519,19 +519,21 @@ Proof.
   intros Hq1. destruct P; cbn in Hph; [| lia]. cbn [C]. specialize (Cb Hq1). split; [exact Cb | split; [exact Cb | apply E_refl, Cb]].
 Qed.
 
-Lemma s_cong_outS G P A a a' b k : Ptmeq G a a' (text P k A b) (kpred P (lvl k)) -> Ptyp (erestr P :: G) b A k -> Pisty G A k ->
-  Ptmeq G (toutS P b a) (toutS P b a') A k.
+Lemma s_cong_outS G P A a a' b b' k : Ptmeq G a a' (text P k A b) (kpred P (lvl k)) -> Ptmeq (erestr P :: G) b b' A k ->
+  Pisty G A k -> Ptmeq G (toutS P b a) (toutS P b' a') A k.
 Proof.
   intros IH1 IH2 IHA q Hq HW. pose proof (IHA q Hq HW) as VA. pose proof VA as [EA CA].
-  destruct (IH2 0 (ph_restr_0 P G) (Pwfq_restr0 q P G HW)) as (_ & Eb & _ & _).
+  destruct (IH2 0 (ph_restr_0 P G) (Pwfq_restr0 q P G HW)) as (_ & (Eb & Eb' & Ebb) & _).
   pose proof HW as (HwE & HwC & _).
-  split; [exact VA | split; [split; [exact Eb | split; [exact Eb | apply E_refl, Eb]] |]].
+  split; [exact VA | split; [split; [exact Eb | split; [exact Eb' | exact Ebb]] |]].
   intros Hq1. specialize (HwC Hq1). destruct P; cbn [C].
-  - destruct (IH2 1 (ph_restrc G q Hq1 Hq) (Pwfq_restrc q G Hq1 HW)) as (_ & _ & Cb & _). specialize (Cb (le_n 1)).
-    split; [exact Cb | split; [exact Cb | apply E_refl, Cb]].
+  - destruct (IH2 1 (ph_restrc G q Hq1 Hq) (Pwfq_restrc q G Hq1 HW)) as (_ & _ & Cb). exact (Cb (le_n 1)).
   - destruct (IH1 q Hq HW) as (_ & _ & Hc). destruct (Hc Hq1) as (Ca & Ca' & Haa).
     rewrite Ec_ext_e in Ca, Ca', Haa. unfold Elc in Ca, Ca', Haa at 1.
     assert (Hf : teq (ctxC G) (tFst (extE k (Ec A) (Ec b))) (Elc k (Ec A) (Ec b)) (tSort (TU (lvl k))))
       by (apply eq_fst_extE; [exact HwC | apply eC_code; auto | apply eC_ty; auto]).
-    split; [eapply T_conv; [exact Ca | exact Hf] | split; [eapply T_conv; [exact Ca' | exact Hf] | eapply E_conv; [exact Haa | exact Hf]]].
+    assert (Hf' : teq (ctxC G) (Elc k (Ec A) (Ec b)) (Elc k (Ec A) (Ec b')) (tSort (TU (lvl k))))
+      by (apply eq_Elc; [exact HwC | apply E_refl, eC_code; auto | apply eC_eq; auto]).
+    split; [eapply T_conv; [exact Ca | exact Hf] |
+            split; [eapply T_conv; [exact Ca' | eapply E_trans; [exact Hf | exact Hf']] | eapply E_conv; [exact Haa | exact Hf]]].
 Qed.

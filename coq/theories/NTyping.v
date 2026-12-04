@@ -209,8 +209,8 @@ with tmeqT : ctx -> tm -> tm -> tm -> kind -> Type :=
 | Tcong_id G A A' a a' b b' k :
     tmeqT G A A' (tsort k) (usort k) -> tmeqT G a a' A k -> tmeqT G b b' A k ->
     tmeqT G (tid k A a b) (tid k A' a' b') (tsort (kT (lvl k))) (usort (kT (lvl k)))
-| Tcong_outS G P A a a' b k : tmeqT G a a' (text P k A b) (kpred P (lvl k)) -> typT (erestr P :: G) b A k -> istyT G A k ->
-    tmeqT G (toutS P b a) (toutS P b a') A k
+| Tcong_outS G P A a a' b b' k : tmeqT G a a' (text P k A b) (kpred P (lvl k)) -> tmeqT (erestr P :: G) b b' A k ->
+    istyT G A k -> tmeqT G (toutS P b a) (toutS P b' a') A k
 | Tcong_lam G A A' b b' B kA kB : tyeqT G A A' kA -> tmeqT (evar A kA :: G) b b' B kB ->
     tmeqT G (tlam kB A b) (tlam kB A' b') (tpi kA kB A B) (kpi kA kB)
 | Tcong_exfalso G B B' a a' k : tyeqT G B B' k -> tmeqT G a a' tempty kP -> tmeqT G (texfalso k B a) (texfalso k B' a') B k

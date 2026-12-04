@@ -350,7 +350,8 @@ Proof.
   - exact (ty_refl _ P _ (kG 0) (isty_P _ HC3) Hout).
   - apply (tyeq_decode _ _ _ (kT 0)). apply eq_sym.
     refine (cong_id _ _ _ _ _ _ _ (kG 0) _ _ _); [apply eq_refl'; now apply ty_P | | apply eq_refl'; exact Hout].
-    apply (cong_outS _ Pc P _ _ (tapp (kG 0) (tvar 1) tstar) (kG 0)); [| exact Hb3 | now apply isty_P].
+    apply (cong_outS _ Pc P _ _ (tapp (kG 0) (tvar 1) tstar) (tapp (kG 0) (tvar 1) tstar) (kG 0));
+      [| apply eq_refl'; exact Hb3 | now apply isty_P].
     change (tmeq C3 (tapp kP (Jm (tvar 1) (tvar 1) (trefl (kG 0) (tvar 1))) (tvar 0)) (tvar 0) (T (tvar 1)) kP).
     (* [transport_refl t ≡ t], by [J-β] and [Π-β]. *)
     apply eq_trans with (b := tapp kP (tlam kP (T (tvar 1)) (tvar 0)) (tvar 0)).

@@ -153,7 +153,7 @@ Section Join.
       match goal with IH : forall D r w, JoinProp D (ren r A0) k0 (PF D r w) |- _ =>
         apply (IH D r0 w0 _ _ _ (reds_outS_g _ _ _ _ HP (ren_reds _ _ _ _ Rt)) (reds_outS_g _ _ _ _ HP (ren_reds _ _ _ _ Ru))
                  (C1 HP D r0 w0 b' Hb' Hbb) (C2 HP D r0 w0 b' Hb' Hbb)) end.
-      eapply cong_outS; [eapply tmeq_lower; [exact Hq | exact iX | eapply eq_conv; [eapply ren_tmeq; [exact Etu | exact w0] | exact EA]] | apply ty_wkr; exact Hb' | exact iD].
+      eapply cong_outS; [eapply tmeq_lower; [exact Hq | exact iX | eapply eq_conv; [eapply ren_tmeq; [exact Etu | exact w0] | exact EA]] | apply eq_refl', ty_wkr; exact Hb' | exact iD].
     (* conv *)
     - intros t u v Rt Ru Ht Hu Etu. apply (PE_tmeq1 _ _ _ _ E).
       apply (IHLRg t u v Rt Ru (PE_tm2 _ _ _ E Ht) (PE_tm2 _ _ _ E Hu) Etu).

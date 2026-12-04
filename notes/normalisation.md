@@ -776,3 +776,24 @@ Integration:
 
 Paper: H-β generalised, new rule Id-β-Erased, and a paragraph
 "Computation on reflexivity".
+
+## 27. `cong_outS` with equal boundaries (mechanisation fix, done)
+
+`cong_outS` required the same boundary on both sides. Since the boundary
+of `outS_P b a` is an annotation and `outS_e` is neutral at phase c,
+`(outS_e b x)[s]` and `(outS_e b x)[s']` for related `s ~ s'` were not
+provably equal at a context without `¶e`: substitution was not
+functional, and no phase-c logical relation over related substitutions
+could validate `ty_outS`. (At `¶e` contexts Ext-Irr hid this.) The
+paper's congruence rules are implicit, one per former in all arguments,
+so the Coq rule now reads
+
+    a ≡ a' : {A | P ↪ b}    ¶P ⊢ b ≡ b' : A    A type
+    ------------------------------------------------
+    outS_P b a ≡ outS_P b' a' : A
+
+Model soundness (`SoundMod.s_cong_outS`): the erased component of
+`outS` is that of the boundary; the contracted one is that of the
+boundary for `c` (equal by the premise at phase 1) and of the argument
+for `e` (its type converts along `Ec b ≡ Ec b'`). Layer e
+(`f_cong_outS`, both passes) needed only the new premise.

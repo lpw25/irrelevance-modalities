@@ -184,7 +184,7 @@ Section Fwd.
       + apply reds_outS_g; [exact HP | apply ren_reds; exact R].
       + eapply ty_outS; [eapply typ_lower; [exact Hq | exact iX | eapply ty_conv; [eapply ren_typ; [exact Ht' | exact w0] | exact EA]] | apply ty_wkr; exact Hb' | exact iD].
       + eapply ty_outS; [eapply typ_lower; [exact Hq | exact iX | eapply ty_conv; [eapply ren_typ; [exact Hu | exact w0] | exact EA]] | apply ty_wkr; exact Hb' | exact iD].
-      + eapply cong_outS; [eapply tmeq_lower; [exact Hq | exact iX | eapply eq_conv; [eapply ren_tmeq; [exact Ee | exact w0] | exact EA]] | apply ty_wkr; exact Hb' | exact iD].
+      + eapply cong_outS; [eapply tmeq_lower; [exact Hq | exact iX | eapply eq_conv; [eapply ren_tmeq; [exact Ee | exact w0] | exact EA]] | apply eq_refl', ty_wkr; exact Hb' | exact iD].
     (* conv *)
     - intros t u Htu Ht. apply (PE_tm1 _ _ _ E). apply (IHLRg t u Htu). apply (PE_tm2 _ _ _ E). exact Ht.
   Qed.

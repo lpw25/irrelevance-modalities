@@ -291,7 +291,7 @@ Section Reflect.
         eapply typ_lower; [exact Hq | exact iX | eapply ty_conv; [| exact EA]]. eapply ren_typ; [exact Hm | exact w0].
       + apply ne_outS_g; [exact HP | apply ren_neutral; exact Nn].
       + apply ne_outS_g; [exact HP | apply ren_neutral; exact Nm].
-      + eapply cong_outS; [| apply ty_wkr; exact Hb' | exact iD].
+      + eapply cong_outS; [| apply eq_refl', ty_wkr; exact Hb' | exact iD].
         eapply tmeq_lower; [exact Hq | exact iX | eapply eq_conv; [| exact EA]]. eapply ren_tmeq; [exact Hnm | exact w0].
     (* conv *)
     - ne_tm_g. apply (PE_tm1 _ _ _ E). match goal with IH : Reflects_g _ _ _ _ |- _ => apply (proj1 IH); assumption end.

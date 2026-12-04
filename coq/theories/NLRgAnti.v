@@ -431,7 +431,7 @@ Section Anti.
       - eapply ty_outS; [eapply typ_lower; [exact Hq | exact iX | eapply ty_conv; [eapply ren_typ; [exact Hu' | exact w] | exact EA]]
                         | apply ty_wkr; exact Hb' | exact iD].
       - eapply cong_outS; [eapply tmeq_lower; [exact Hq | exact iX | eapply eq_conv; [eapply ren_tmeq; [exact Ee | exact w] | exact EA]]
-                          | apply ty_wkr; exact Hb' | exact iD]. }
+                          | apply eq_refl', ty_wkr; exact Hb' | exact iD]. }
     split.
     - split; [exact Ht|]. intros Hk. destruct (Hr Hk) as [Hw Hc].
       split; [eapply wnf_anti_g; eassumption|]. intros HP D r w b' Hb' Hbb.

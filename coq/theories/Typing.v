@@ -261,8 +261,8 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | cong_id G A A' a a' b b' k :
     tmeq G A A' (tsort k) (usort k) -> tmeq G a a' A k -> tmeq G b b' A k ->
     tmeq G (tid k A a b) (tid k A' a' b') (tsort (kT (lvl k))) (usort (kT (lvl k)))
-| cong_outS G P A a a' b k : tmeq G a a' (text P k A b) (kpred P (lvl k)) -> typ (erestr P :: G) b A k -> isty G A k ->
-    tmeq G (toutS P b a) (toutS P b a') A k
+| cong_outS G P A a a' b b' k : tmeq G a a' (text P k A b) (kpred P (lvl k)) -> tmeq (erestr P :: G) b b' A k ->
+    isty G A k -> tmeq G (toutS P b a) (toutS P b' a') A k
 | cong_lam G A A' b b' B kA kB : tyeq G A A' kA -> tmeq (evar A kA :: G) b b' B kB ->
     tmeq G (tlam kB A b) (tlam kB A' b') (tpi kA kB A B) (kpi kA kB)
 | cong_exfalso G B B' a a' k : tyeq G B B' k -> tmeq G a a' tempty kP -> tmeq G (texfalso k B a) (texfalso k B' a') B k

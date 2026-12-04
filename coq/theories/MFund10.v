@@ -278,8 +278,8 @@ Lemma f_inS2 G P A a b k : VTm2 G a A k -> VTmEq2 (erestr P :: G) a b A k ->
   VTm2 G (tinS P a) (text P k A b) (kpred P (lvl k)).
 Proof. apply f_cong_inS2. Qed.
 
-Lemma f_cong_outS2 G P A a a' b k : VTmEq2 G a a' (text P k A b) (kpred P (lvl k)) -> VTm2 (erestr P :: G) b A k ->
-  VTy2 G A k -> VTmEq2 G (toutS P b a) (toutS P b a') A k.
+Lemma f_cong_outS2 G P A a a' b b' k : VTmEq2 G a a' (text P k A b) (kpred P (lvl k)) -> VTmEq2 (erestr P :: G) b b' A k ->
+  VTy2 G A k -> VTmEq2 G (toutS P b a) (toutS P b' a') A k.
 Proof.
   intros Va Vb VA. vstart2. destruct (VA D s s' Hw Hp V) as [PA (XA & EA)].
   pose proof (proj2 (proj2 (LRl_wf2 _ _ _ _ _ XA))) as HiA.
@@ -288,7 +288,7 @@ Proof.
   destruct (VTm_esc2 _ _ _ _ _ _ _ _ Vb Hw Hp Vr) as (Tb & Tb' & Tbb').
   destruct (VTm_esc2 _ _ _ _ _ _ _ _ Va Hw Hp V) as (Ta & Ta' & _). cbn [subst] in Ta, Ta'.
   pose proof (VTm_in2 _ _ _ _ _ _ _ _ _ _ Vb Hw Hp Vr (le_n _) XA) as Hbb.
-  assert (Ta'' : typ D (subst s' a') (text P k (subst s A) (subst s' b)) (kpred P (lvl k))).
+  assert (Ta'' : typ D (subst s' a') (text P k (subst s A) (subst s' b')) (kpred P (lvl k))).
   { eapply ty_conv; [exact Ta'|]. apply tyeq_decode. apply cong_ext;
       [apply eq_refl'; exact (isty_code_e _ _ _ Hp HiA) | exact (eq_wkr _ P _ _ _ _ Tbb')]. }
   pose proof (LRl_antired2 _ _ _ _ _ XA) as AR.
