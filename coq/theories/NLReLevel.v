@@ -54,7 +54,7 @@ Section Transfer.
         exists Q0. repeat split; [exact Y0 | exists Q1; constructor; exact Y1 | apply E0; exact E].
   Qed.
 
-  Theorem LR_transfer G A k P : LR l rec G A k P -> rank k <= N ->
+  Theorem LR_transfer G A k P : LR l rec G A k P -> rank k <= N \/ l <= N ->
     exists P', LR l' rec' G A k P' /\ PackEq P P'.
   Proof.
     induction 1; intros Hr.
@@ -182,10 +182,10 @@ Theorem LRl_level N : forall l l' G A k P, rank k <= N -> N <= l -> N <= l' -> L
   exists P', LRl l' G A k P' /\ PackEq P P'.
 Proof.
   induction N; intros l l' G A k P Hk Hl Hl' X.
-    destruct l, l'; cbn in *; eapply (LR_transfer _ _ 0); try exact X; try exact Hk; try lia;
+    destruct l, l'; cbn in *; eapply (LR_transfer _ _ 0); try exact X; try (left; exact Hk); try lia;
       intros; lia.
   - destruct l as [|l]; [lia|]. destruct l' as [|l']; [lia|]. cbn in X |- *.
-    eapply (LR_transfer _ _ (S N)); [lia | | | exact X | exact Hk].
+    eapply (LR_transfer _ _ (S N)); [lia | | | exact X | left; exact Hk].
     + intros G0 X0 k0 P0 Hk0 Y. apply (IHN l l' G0 X0 k0 P0); [lia | lia | lia | exact Y].
     + intros G0 X0 k0 P0 Hk0 Y. destruct (IHN l' l G0 X0 k0 P0 ltac:(lia) ltac:(lia) ltac:(lia) Y) as [Q [YQ E]].
       exists Q. split; [exact YQ | apply PackEq_sym; exact E].
@@ -199,3 +199,17 @@ Proof. intros H X. apply (LRl_level (rank k) l); [lia | exact H | lia | exact X]
 Corollary LRl_up l l' G A k P : rank k <= l -> rank k <= l' -> LRl l G A k P ->
   exists P', LRl l' G A k P' /\ PackEq P P'.
 Proof. intros H H' X. apply (LRl_level (rank k) l); [lia | exact H | exact H' | exact X]. Qed.
+
+(** Upward monotonicity in the level, at any kind. *)
+Theorem LRl_mono l : forall l' G A k P, l <= l' -> LRl l G A k P -> exists P', LRl l' G A k P' /\ PackEq P P'.
+Proof.
+  induction l; intros l' G A k P Hl X.
+  - destruct l'; cbn in *.
+    + exists P. split; [exact X | apply PackEq_refl].
+    + eapply (LR_transfer _ _ 0); try exact X; try (right; lia); try lia; intros; lia.
+  - destruct l' as [|l']; [lia|]. cbn in X |- *.
+    eapply (LR_transfer _ _ (S l)); [lia | | | exact X | right; lia].
+    + intros G0 X0 k0 P0 Hk0 Y. apply (IHl l' G0 X0 k0 P0); [lia | exact Y].
+    + intros G0 X0 k0 P0 Hk0 Y. destruct (LRl_level (rank k0) l' l G0 X0 k0 P0 ltac:(lia) ltac:(lia) ltac:(lia) Y) as [Q [YQ E]].
+      exists Q. split; [exact YQ | apply PackEq_sym; exact E].
+Qed.
