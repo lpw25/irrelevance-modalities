@@ -6,7 +6,7 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe NLReProps NEInv NLRg NLRgProps NLRgWk
-  NLRgRefl NLRgConv NLRgReflect NLRgAnti NLRgLevel NLRgCumul NLRgPack.
+  NLRgRefl NLRgConv NLRgReflect NLRgAnti NLRgLevel NLRgCumul NLRgFwd NLRgPack.
 
 Section Sum.
 Context {ph : phase} {fi : Prop}.
@@ -58,3 +58,18 @@ Qed.
 Lemma LRgl_exists l G A k : rank k <= l -> wf G -> haspred G Pe -> isty G A k -> exists P, LRl l G A k P.
 Proof. intros Hl Hw Hp Hi. destruct (packable (ph:=ph) (fi:=fi) l G A k Hl Hw Hp Hi) as [P [X _]]. exists P; exact X. Qed.
 End Sum.
+
+Section Fwd.
+Context {ph : phase} {fi : Prop}.
+
+Theorem LRgl_fwd l G A k P : LRgl ph fi l G A k P -> FwdProp (ph:=ph) G A k P.
+Proof.
+  intros X; destruct l as [|l]; cbn in X; eapply LR_fwd_g; try exact X.
+  - intros; contradiction.
+  - intros; contradiction.
+  - intros; lia.
+  - intros; eapply LRl_tyrefl_g; eassumption.
+  - apply LRl_conv_hyp_g.
+  - intros G0 X0 k0 Hl Hw Hp Hi. apply (packable (ph:=ph) (fi:=fi) l); [lia | assumption ..].
+Qed.
+End Fwd.

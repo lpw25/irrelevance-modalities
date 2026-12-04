@@ -88,6 +88,7 @@ theories/NLRgReflect.v
 theories/NLRgAnti.v
 theories/NLRgLevel.v
 theories/NLRgCumul.v
+theories/NLRgFwd.v
 theories/NLRgPack.v
 theories/NLRgSum.v
 theories/N0Valid.v
