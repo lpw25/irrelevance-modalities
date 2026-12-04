@@ -148,3 +148,5 @@ theories/CNfRen.v
 theories/CNfSound.v
 theories/CNfSoundNe.v
 theories/CNfSoundMain.v
+theories/CLR.v
+theories/CLRProps.v
