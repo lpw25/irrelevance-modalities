@@ -159,3 +159,4 @@ theories/CLRAnti.v
 theories/CInv.v
 theories/CValid.v
 theories/CFund0.v
+theories/CDecide.v
