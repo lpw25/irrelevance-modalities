@@ -1,0 +1,213 @@
+# Normalisation of IGTT: design of the logical relation
+
+Theorem 1 of the conservativity plan (`conservative-model.md` §22). It
+also settles the paper's open problem: decidability of conversion.
+
+The theory is the deep embedding in `coq/theories/{Syntax,Typing}.v`.
+♭ and ♯ are added afterwards (§9).
+
+## 0. What is different from MLTT
+
+The relation follows Abel–Öhman–Vezzosi (POPL'18) and its Coq
+mechanisation (Adjedj et al., CPP'24):
+- Kripke over well-typed renamings;
+- types reducible by weak-head reduction to a canonical form;
+- binary relations for types and terms;
+- semantic substitutions (validity) for the fundamental lemma.
+
+IGTT adds five things. Each needs a decision.
+
+1. **Equality is decided in the contracted phase.**
+   - `Γ ⊢ a ≡ b` iff `Γ,¶c ⊢ a ≡ b` (weakening plus Eq-Contracted).
+   - Type equality is decided one phase higher: outside the phase, codes
+     are compared at ¶c as terms; under ¶c, they are compared at ¶e
+     (Decode-Eq-Erased).
+2. **Irrelevance depends on the sort and the phase.**
+   - Props are irrelevant at ¶c and above.
+   - Ghosts are irrelevant at ¶e.
+   - ∀-arguments are irrelevant at ¶c.
+3. **Under ¶c all *prop types* are equal**, including `⊤ ≡ ⊥`. So prop
+   types lose their shape there, and canonical forms can be
+   mismatched, e.g. `⋆ : ⊥`.
+4. **Unstable neutrals.** `outS_P b n` is neutral outside P but equals
+   `b` under P (Ext-Irr). A neutral can stop being neutral when a phase
+   is added, which matters because Kripke extensions can add phases.
+5. **More formers:** extension types, ○/●, ∀, H, dummy, sorts and
+   cumulativity.
+
+## 1. Phases of a context
+
+`φ(Γ) ∈ {0, c, e}` is the strongest predicate Γ proves (`haspred`; Pe
+implies Pc).
+
+| | φ = 0 | φ = c | φ = e |
+|---|---|---|---|
+| **ε(Γ)**, term-equality phase | c | c | e |
+| **τ(Γ)**, type-equality phase | c | e | e |
+| **Reducibility of types** is judged at | 0 | e | e |
+
+The last row reflects that under ¶c, Decode-Erased makes types
+well-formed (and compared) as codes at ¶e.
+
+`irr(Γ, k)`: terms of sort k are irrelevant in Γ.
+- `k = kP` and `φ ≥ c`;
+- or `k = kG i` and `φ = e`.
+
+## 2. Reduction
+
+**Phase-indexed weak-head reduction `→_φ`.** It is deterministic.
+- **Plain redexes:** β for app, inst, J (on `refl`), H (on
+  `refl (box a)`), unbox (on box), letbox (on cbox), outS (on inS),
+  fst/snd (on pair), case (on inl/inr).
+- **Evaluation contexts:** the scrutinee positions, including
+  `H_P (refl □)`.
+- **Phase rule:** if P ∈ φ, then `outS_P b x → b` once x is a
+  whnf_φ that is not `inS`.
+
+`→_0 ⊆ →_φ`, and `→_φ` only continues where `→_0` stops at an unstable
+neutral. So reduction is monotone under phase extension.
+
+**Whnf.** Canonical forms of each former, or neutrals.
+- **Neutral at φ:** a variable, or an eliminator applied to a neutral.
+- **Always neutral:** `exfalso B a`, for any a.
+- **Neutral only when P ∉ φ:** `outS_P b x` with x a non-`inS` whnf.
+- **Mismatched eliminations** (`app ⋆ a` when `⋆ : Π A P` under ¶c)
+  count as neutral. They only arise at prop types under ¶c, where
+  nothing inspects them.
+
+**Typed reduction** is `t →* u`, plus declarative typing of both sides
+and `Γ ⊢ t ≡ u`. The β-rules' premises are supplied by whoever builds
+the step, which is always the fundamental lemma. So no inversion is
+ever needed.
+
+## 3. Kripke worlds
+
+A well-typed renaming `ρ : Δ ⇒ Γ` (`wren`):
+- lookups are preserved: `Γ ∋ n : A` implies `Δ ∋ ρ n : A[ρ]`;
+- every predicate Γ proves is proved by Δ;
+- Δ is well formed.
+
+So `Γ,¶P ⇐ Δ` whenever `ρ : Δ ⇒ Γ` and Δ proves P. Redundant
+restrictions are therefore invisible, and Discharge is free. The
+renaming lemma for the declarative rules is proved by induction on
+derivations.
+
+## 4. The relation
+
+The relation is indexed by levels (by the rank of the kind), via
+recursion on the level and an inductive at each level.
+
+**Rank of kinds:** `rank kP = 0` and `rank (kT i) = rank (kG i) = i+1`.
+The universe `tsort k` has kind `usort k` of higher rank.
+
+**Judgements:** `[Γ ⊩ A]_k` for types of kind k, with `[Γ ⊩ A ≡ B]`,
+`[Γ ⊩ t : A]` and `[Γ ⊩ t ≡ u : A]` indexed by a proof of
+`[Γ ⊩ A]`.
+
+**Types.** `A →_{φ_T}* W` (typed), where `φ_T` is 0 if φ(Γ) = 0 and e
+otherwise. W is one of:
+- `tsort k'` with `rank k' < rank k`;
+- Π, ∀, Σ (components reducible under every extension);
+- `⊤ / ⊥ / ⊤_rel`;
+- `Id k A a b` (A reducible, a and b reducible at A);
+- `○_P A`, with A reducible in `Γ,¶P`;
+- `●_P A`;
+- `{A | P ↪ b}`, with A reducible and b reducible at A in `Γ,¶P`;
+- sums;
+- a neutral type.
+
+**Under φ ≥ c with k = kP:** no structure, just a well-formed prop
+type. All of them are equal (point 3).
+
+**Terms.**
+- If `irr(Γ, k)`, the predicate is just typing and all equalities hold.
+  This validates Prop-Irr and Ghost-Irr, and covers mismatched
+  canonical forms.
+- Otherwise, `t →_{φ(Γ)}* w` and w is canonical or reducible-neutral.
+- Clauses:
+  - **Π, ∀:** Kripke application.
+  - **Σ:** projections.
+  - **Id:** `refl a`, with the endpoints equal to a at phase τ(Γ).
+  - **○:** unbox in `Γ,¶P`.
+  - **●:** `cbox a`, or neutral.
+  - **{A | P ↪ b}:** `inS a`, with a reducible and `a ≡ b` in `Γ,¶P`;
+    or neutral.
+  - **Sums:** `inl/inr`, or neutral.
+  - **⊤_rel:** η, any term.
+
+**Equality.**
+- `[Γ ⊩ t ≡ u : A]` is `[Γ,¶c ⊩ t ≡° u : A]`.
+- ≡° is the structural relation, computed with `→_{ε}` reduction.
+- So Eq-Contracted holds by definition.
+- At ∀, applications are compared at *any* two arguments (∀-Irr).
+
+**Type equality.**
+- `[Γ ⊩ A ≡ B]` is structural, componentwise.
+- Embedded terms are compared at τ(Γ). This is what Decode-Erased
+  needs.
+
+**Neutrals.** A spine predicate `⊩ne`: every eliminator's arguments
+are reducible. For an `outS_P b n` head, b is also reducible in
+`Γ,¶P`. That is what lets an unstable neutral be re-read at a world
+that proves P (point 4).
+
+## 5. Lemmas, in order
+
+1. Irrelevance of reducibility proofs. Uses determinism of `→_φ`.
+2. Weakening along wren, including phase increase. Uses the
+   monotonicity of reduction from §2 and the `⊩ne` data.
+3. Escape: reducible implies well typed and declaratively equal.
+4. Reflexivity, symmetry and transitivity.
+5. Neutral reflection, from `⊩ne`.
+6. Anti-reduction: closure under typed expansion.
+7. Conversion: reducible type equality transports reducibility.
+8. Cumulativity: lifting the kind preserves reducibility.
+
+## 6. Validity and the fundamental lemma
+
+- **Validity** is reducibility under all reducible substitutions
+  `σ : Δ ⊩ Γ`. These map variables to reducible terms, and every
+  predicate of Γ to a predicate of Δ.
+- One lemma per declarative rule, roughly 160.
+- **Discharge:** a valid σ into Δ that proves P is also valid for
+  `Γ,¶P`.
+- **Eq-Contracted:** by definition of term equality.
+- **Decode-Erased:** type equality at φ ≥ c is code equality at ¶e.
+
+## 7. Corollaries
+
+- Weak-head normalisation.
+- Injectivity and no-confusion of type formers (outside the phase
+  with full shape; under ¶c except for props).
+- Canonicity for MLTT types in the empty context.
+
+**Algorithmic conversion.** It is the type-directed comparison of
+whnfs:
+- at phase ε(Γ) for terms and τ(Γ) for types;
+- skipping irrelevant sorts;
+- η for Π, Σ, ⊤_rel, ○, extension types and ∀;
+- neutral spines compared with ∀-arguments ignored at ¶c.
+
+Proving it complete is a second instantiation of the relation, as in
+Abel's generic-typing set-up. Theorem 2 of the conservativity plan
+needs that completeness.
+
+## 8. Risks
+
+- **Point 4** (unstable neutrals under phase increase) is new, and the
+  ⊩ne design is the proposed fix.
+- **Point 3:** mismatched canonical forms under ¶c are claimed to stay
+  inside irrelevant positions. Prop-to-relevant eliminations are only
+  `exfalso` (always neutral) and `outS` (resolved by the phase rule).
+  Ghost-to-relevant at ¶e is likewise only through `outS_Pe`, ∀
+  (arguments ignored) and Π with a ghost domain (arguments irrelevant
+  at ¶e).
+- **Size.** The relation has many formers, three phases and two
+  equality flavours.
+
+## 9. ♭ and ♯
+
+Added after the core relation:
+- a lock in contexts;
+- Kripke worlds become modal renamings;
+- reducibility under the lock is reducibility in `Γ^♭`.
