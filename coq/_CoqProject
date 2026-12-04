@@ -48,6 +48,7 @@ theories/SoundMain.v
 theories/NTyping.v
 theories/NSubst.v
 theories/NRen.v
+theories/NRenC.v
 theories/NRed.v
 theories/NConfusion.v
 theories/NDecl.v

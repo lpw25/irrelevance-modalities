@@ -145,6 +145,9 @@ theories/NSubst.vos theories/NSubst.vok theories/NSubst.required_vos: theories/N
 theories/NRen.vo theories/NRen.glob theories/NRen.v.beautified theories/NRen.required_vo: theories/NRen.v theories/Syntax.vo theories/SyntaxLemmas.vo theories/Typing.vo theories/Sound.vo theories/NSubst.vo
 theories/NRen.vio: theories/NRen.v theories/Syntax.vio theories/SyntaxLemmas.vio theories/Typing.vio theories/Sound.vio theories/NSubst.vio
 theories/NRen.vos theories/NRen.vok theories/NRen.required_vos: theories/NRen.v theories/Syntax.vos theories/SyntaxLemmas.vos theories/Typing.vos theories/Sound.vos theories/NSubst.vos
+theories/NRenC.vo theories/NRenC.glob theories/NRenC.v.beautified theories/NRenC.required_vo: theories/NRenC.v theories/Syntax.vo theories/SyntaxLemmas.vo theories/Typing.vo theories/Sound.vo theories/NSubst.vo theories/NRen.vo theories/NDecl.vo
+theories/NRenC.vio: theories/NRenC.v theories/Syntax.vio theories/SyntaxLemmas.vio theories/Typing.vio theories/Sound.vio theories/NSubst.vio theories/NRen.vio theories/NDecl.vio
+theories/NRenC.vos theories/NRenC.vok theories/NRenC.required_vos: theories/NRenC.v theories/Syntax.vos theories/SyntaxLemmas.vos theories/Typing.vos theories/Sound.vos theories/NSubst.vos theories/NRen.vos theories/NDecl.vos
 theories/NRed.vo theories/NRed.glob theories/NRed.v.beautified theories/NRed.required_vo: theories/NRed.v theories/Syntax.vo theories/SyntaxLemmas.vo theories/Typing.vo theories/NSubst.vo
 theories/NRed.vio: theories/NRed.v theories/Syntax.vio theories/SyntaxLemmas.vio theories/Typing.vio theories/NSubst.vio
 theories/NRed.vos theories/NRed.vok theories/NRed.required_vos: theories/NRed.v theories/Syntax.vos theories/SyntaxLemmas.vos theories/Typing.vos theories/NSubst.vos
