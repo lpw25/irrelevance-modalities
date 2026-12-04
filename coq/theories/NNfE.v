@@ -1,0 +1,109 @@
+(** * Normal forms at [¶e].
+
+    [nfE Γ t A k v]: the term [t : A] (of sort [k]) has the η-long normal
+    form [v] at phase e. Irrelevant positions (props and ghosts, which are
+    all equal under [¶e]) are erased to [⋆]; elements of [Π], [∀], [Σ],
+    the relevant unit and [○_P] are η-expanded; elements of sums,
+    identity types and neutral types are weak-head normalised, and
+    universe elements (codes) are normalised structurally ([nfcE]).
+    Neutral terms have neutral normal forms ([nfneE]), and infer their
+    type and sort. Every clause records the typing it relies on, so that
+    equal normal forms give equal terms. Annotations that the type of a
+    neutral determines are erased; the others are kept. *)
+
+From Coq Require Import List Arith Lia.
+Import ListNotations.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe.
+
+Inductive nfE : ctx -> tm -> tm -> kind -> tm -> Prop :=
+| nfE_irr G t A k : typ G t A k -> ~ rel k -> nfE G t A k tstar
+| nfE_code G t A k k' w v : rel k -> redTy G A (tsort k') k -> redTm G t w A k -> nfcE G w k' v ->
+    nfE G t A k v
+| nfE_pi G t A k kA kB F B vb : rel k -> typ G t A k -> redTy G A (tpi kA kB F B) k ->
+    nfE (evar F kA :: G) (tapp kB (wk t) (tvar 0)) B kB vb -> nfE G t A k (tlam kB tstar vb)
+| nfE_fall G t A k i kB F B vb : rel k -> typ G t A k -> redTy G A (tfall i kB F B) k ->
+    nfE (evar F (kG i) :: G) (tinst kB (wk t) (tvar 0)) B kB vb -> nfE G t A k (tLam kB tstar vb)
+| nfE_sig G t A k kA kB F B v1 v2 : rel k -> typ G t A k -> redTy G A (tsig kA kB F B) k ->
+    nfE G (tfst kA kB t) F kA v1 -> nfE G (tsnd kA kB t) (inst1 B (tfst kA kB t)) kB v2 ->
+    nfE G t A k (tpair kA kB v1 v2)
+| nfE_unit G t A k : rel k -> typ G t A k -> redTy G A tunitT k -> nfE G t A k tstarT
+| nfE_inl G t A k k0 A1 A2 k1 a va : rel k -> redTy G A (tsum k0 A1 A2) k -> redTm G t (tinl k1 a) A k ->
+    nfE G a A1 k0 va -> nfE G t A k (tinl k0 va)
+| nfE_inr G t A k k0 A1 A2 k1 b vb : rel k -> redTy G A (tsum k0 A1 A2) k -> redTm G t (tinr k1 b) A k ->
+    nfE G b A2 k0 vb -> nfE G t A k (tinr k0 vb)
+| nfE_refl G t A k kA A0 a b k1 x : rel k -> redTy G A (tid kA A0 a b) k -> redTm G t (trefl k1 x) A k ->
+    nfE G t A k (trefl kA tstar)
+| nfE_open G t A k P k0 A0 vu : rel k -> typ G t A k -> redTy G A (topen P k0 A0) k ->
+    nfE G (tunbox P t) A0 k0 vu -> nfE G t A k (tbox P vu)
+| nfE_ne G t A k X n v T kn : rel k -> redTy G A X k -> neData X -> redTm G t n A k -> neutral phe n ->
+    nfneE G n v T kn -> nfE G t A k v
+
+(** Normal forms of codes in weak-head normal form, in the universe
+    [tsort k']. *)
+with nfcE : ctx -> tm -> kind -> tm -> Prop :=
+| nfcE_sort G k0 k' : nfcE G (tsort k0) k' (tsort k0)
+| nfcE_pi G kA kB F B k' vF vB : nfE G F (tsort kA) (usort kA) vF ->
+    nfE (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcE G (tpi kA kB F B) k' (tpi kA kB vF vB)
+| nfcE_fall G i kB F B k' vF vB : nfE G F (tsort (kG i)) (usort (kG i)) vF ->
+    nfE (evar F (kG i) :: G) B (tsort kB) (usort kB) vB -> nfcE G (tfall i kB F B) k' (tfall i kB vF vB)
+| nfcE_sig G kA kB F B k' vF vB : nfE G F (tsort kA) (usort kA) vF ->
+    nfE (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcE G (tsig kA kB F B) k' (tsig kA kB vF vB)
+| nfcE_sum G k0 A1 A2 k' v1 v2 : nfE G A1 (tsort k0) (usort k0) v1 -> nfE G A2 (tsort k0) (usort k0) v2 ->
+    nfcE G (tsum k0 A1 A2) k' (tsum k0 v1 v2)
+| nfcE_id G kA A0 a b k' vA va vb : nfE G A0 (tsort kA) (usort kA) vA -> nfE G a A0 kA va -> nfE G b A0 kA vb ->
+    nfcE G (tid kA A0 a b) k' (tid kA vA va vb)
+| nfcE_open G P k0 A0 k' vA : nfE G A0 (tsort k0) (usort k0) vA -> nfcE G (topen P k0 A0) k' (topen P k0 vA)
+| nfcE_closed G P k0 A0 k' vA : nfE G A0 (tsort k0) (usort k0) vA -> nfcE G (tclosed P k0 A0) k' (tclosed P k0 vA)
+| nfcE_ext G P k0 A0 b k' vA vb : nfE G A0 (tsort k0) (usort k0) vA -> nfE G b A0 k0 vb ->
+    nfcE G (text P k0 A0 b) k' (text P k0 vA vb)
+| nfcE_unit G k' : nfcE G tunit k' tunit
+| nfcE_empty G k' : nfcE G tempty k' tempty
+| nfcE_unitT G k' : nfcE G tunitT k' tunitT
+| nfcE_ne G n k' v T kn : neutral phe n -> nfneE G n v T kn -> nfcE G n k' v
+
+(** Neutral normal forms, inferring the type and sort of the neutral. *)
+with nfneE : ctx -> tm -> tm -> tm -> kind -> Prop :=
+| nfneE_var G x T k : wf G -> lookup G x T k -> nfneE G (tvar x) (tvar x) T k
+| nfneE_app G kB n a vn va T kn kA F B : nfneE G n vn T kn -> redTy G T (tpi kA kB F B) kn ->
+    typ G n (tpi kA kB F B) (kpi kA kB) -> nfE G a F kA va ->
+    nfneE G (tapp kB n a) (tapp kB vn va) (inst1 B a) kB
+| nfneE_inst G kB n a vn T kn i F B : nfneE G n vn T kn -> redTy G T (tfall i kB F B) kn ->
+    typ G n (tfall i kB F B) (kpi (kG i) kB) -> typ G a F (kG i) ->
+    nfneE G (tinst kB n a) (tinst kB vn tstar) (inst1 B a) kB
+| nfneE_fst G kA kB n vn T kn F B : nfneE G n vn T kn -> redTy G T (tsig kA kB F B) kn ->
+    typ G n (tsig kA kB F B) (ksig kA kB) ->
+    nfneE G (tfst kA kB n) (tfst kA kB vn) F kA
+| nfneE_snd G kA kB n vn T kn F B : nfneE G n vn T kn -> redTy G T (tsig kA kB F B) kn ->
+    typ G n (tsig kA kB F B) (ksig kA kB) ->
+    nfneE G (tsnd kA kB n) (tsnd kA kB vn) (inst1 B (tfst kA kB n)) kB
+| nfneE_case G k kC A B C l r n vn T kn vC vl vr : nfneE G n vn T kn ->
+    typ G n (tsum k A B) k -> sumsort k -> elimok k kC ->
+    nfE (evar (tsum k A B) k :: G) C (tsort kC) (usort kC) vC ->
+    nfE (evar A k :: G) l (subst (sinlI k) C) kC vl -> nfE (evar B k :: G) r (subst (sinrI k) C) kC vr ->
+    nfneE G (tcase k kC A B C l r n) (tcase k kC tstar tstar vC vl vr vn) (inst1 C n) kC
+| nfneE_J G kA kB A B d a b e ve T kn vB vd va vb : nfneE G e ve T kn ->
+    typ G e (tid kA A a b) (kT (lvl kA)) ->
+    nfE (Jctx G A kA) B (tsort kB) (usort kB) vB -> nfE (evar A kA :: G) d (reflinst kA B) kB vd ->
+    nfE G a A kA va -> nfE G b A kA vb ->
+    nfneE G (tJ kA kB A B d a b e) (tJ kA kB tstar vB vd va vb ve) (inst3 B a b e) kB
+| nfneE_H G P k A a b e ve T kn va : nfneE G e ve T kn ->
+    typ G e (tid k (topen P k A) (tbox P a) (tbox P b)) (kT (lvl k)) -> typ G b A k ->
+    nfE G a A k va ->
+    nfneE G (tH P k a e) (tH P k va ve) (tid k A a b) (kT (lvl k))
+| nfneE_unbox G P n vn T kn k0 A0 : nfneE G n vn T kn -> redTy G T (topen P k0 A0) kn ->
+    typ G n (topen P k0 A0) k0 ->
+    nfneE G (tunbox P n) (tunbox P vn) A0 k0
+| nfneE_exfalso G k B a vB : typ G a tempty kP -> nfE G B (tsort k) (usort k) vB ->
+    nfneE G (texfalso k B a) (texfalso k vB tstar) B k
+
+(** Data types: their elements are compared through weak-head normal
+    forms. *)
+with neData : tm -> Prop :=
+| neData_ne X : neutral phe X -> neData X
+| neData_sum k0 A1 A2 : neData (tsum k0 A1 A2)
+| neData_id kA A0 a b : neData (tid kA A0 a b).
+
+Scheme nfE_mut := Induction for nfE Sort Prop
+  with nfcE_mut := Induction for nfcE Sort Prop
+  with nfneE_mut := Induction for nfneE Sort Prop.
+Combined Scheme nfE_ind3 from nfE_mut, nfcE_mut, nfneE_mut.
