@@ -73,27 +73,29 @@ Inductive nfC : ctx -> tm -> tm -> kind -> tm -> Prop :=
 | nfC_ne G t A k X n v T kn : notP k -> redTy G A X k -> neDataC X -> redTmC G t n A k -> neutral phc n ->
     nfneC G n v T kn -> samecls kn k -> tyeqk G T A kn -> nfC G t A k v
 
-(** Codes in weak-head normal form, in the universe [tsort k']. *)
+(** Codes in weak-head normal form, in the universe [tsort k']. Formers record
+    that their sort fits the universe: layer e does not analyse types of
+    sort [ℙ], so this cannot be recovered from typing for [k' = ℙ]. *)
 with nfcC : ctx -> tm -> kind -> tm -> Prop :=
 | nfcC_sort G k0 k' : nfcC G (tsort k0) k' (tsort k0)
-| nfcC_pi G kA kB F B k' vF vB : nfC G F (tsort kA) (usort kA) vF ->
+| nfcC_pi G kA kB F B k' vF vB : kle (kpi kA kB) k' -> nfC G F (tsort kA) (usort kA) vF ->
     nfC (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcC G (tpi kA kB F B) k' (tpi kA kB vF vB)
-| nfcC_fall G i kB F B k' vF vB : nfC G F (tsort (kG i)) (usort (kG i)) vF ->
+| nfcC_fall G i kB F B k' vF vB : kle (kpi (kG i) kB) k' -> nfC G F (tsort (kG i)) (usort (kG i)) vF ->
     nfC (evar F (kG i) :: G) B (tsort kB) (usort kB) vB -> nfcC G (tfall i kB F B) k' (tfall i kB vF vB)
-| nfcC_sig G kA kB F B k' vF vB : nfC G F (tsort kA) (usort kA) vF ->
+| nfcC_sig G kA kB F B k' vF vB : kle (ksig kA kB) k' -> nfC G F (tsort kA) (usort kA) vF ->
     nfC (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcC G (tsig kA kB F B) k' (tsig kA kB vF vB)
-| nfcC_sum G k0 A1 A2 k' v1 v2 : nfC G A1 (tsort k0) (usort k0) v1 -> nfC G A2 (tsort k0) (usort k0) v2 ->
+| nfcC_sum G k0 A1 A2 k' v1 v2 : sumsort k0 -> kle k0 k' -> nfC G A1 (tsort k0) (usort k0) v1 -> nfC G A2 (tsort k0) (usort k0) v2 ->
     nfcC G (tsum k0 A1 A2) k' (tsum k0 v1 v2)
-| nfcC_id G kA A0 a b k' vA va vb : nfC G A0 (tsort kA) (usort kA) vA -> nfC G a A0 kA va -> nfC G b A0 kA vb ->
+| nfcC_id G kA A0 a b k' vA va vb : kle (kT (lvl kA)) k' -> nfC G A0 (tsort kA) (usort kA) vA -> nfC G a A0 kA va -> nfC G b A0 kA vb ->
     nfcC G (tid kA A0 a b) k' (tid kA vA va vb)
-| nfcC_openc G k0 A0 k' vA : nfC (erestr Pc :: G) A0 (tsort k0) (usort k0) vA ->
+| nfcC_openc G k0 A0 k' vA : kle k0 k' -> nfC (erestr Pc :: G) A0 (tsort k0) (usort k0) vA ->
     nfcC G (topen Pc k0 A0) k' (topen Pc k0 vA)
-| nfcC_opene G k0 A0 k' vA : nfE (erestr Pe :: G) A0 (tsort k0) (usort k0) vA ->
+| nfcC_opene G k0 A0 k' vA : kle k0 k' -> nfE (erestr Pe :: G) A0 (tsort k0) (usort k0) vA ->
     nfcC G (topen Pe k0 A0) k' (topen Pe k0 vA)
-| nfcC_closed G P k0 A0 k' vA : nfC G A0 (tsort k0) (usort k0) vA -> nfcC G (tclosed P k0 A0) k' (tclosed P k0 vA)
-| nfcC_extc G k0 A0 b k' vA vb : nfC G A0 (tsort k0) (usort k0) vA -> nfC (erestr Pc :: G) b A0 k0 vb ->
+| nfcC_closed G P k0 A0 k' vA : kle (kpred P (lvl k0)) k' -> nfC G A0 (tsort k0) (usort k0) vA -> nfcC G (tclosed P k0 A0) k' (tclosed P k0 vA)
+| nfcC_extc G k0 A0 b k' vA vb : kle (kpred Pc (lvl k0)) k' -> nfC G A0 (tsort k0) (usort k0) vA -> nfC (erestr Pc :: G) b A0 k0 vb ->
     nfcC G (text Pc k0 A0 b) k' (text Pc k0 vA vb)
-| nfcC_exte G k0 A0 b k' vA vb : nfC G A0 (tsort k0) (usort k0) vA -> nfE (erestr Pe :: G) b A0 k0 vb ->
+| nfcC_exte G k0 A0 b k' vA vb : kle (kpred Pe (lvl k0)) k' -> nfC G A0 (tsort k0) (usort k0) vA -> nfE (erestr Pe :: G) b A0 k0 vb ->
     nfcC G (text Pe k0 A0 b) k' (text Pe k0 vA vb)
 | nfcC_unit G k' : nfcC G tunit k' tunit
 | nfcC_empty G k' : nfcC G tempty k' tempty
@@ -147,7 +149,7 @@ with nfneC : ctx -> tm -> tm -> tm -> kind -> Prop :=
     nfC (evar A0 k0 :: G) b (boxinst Pe B) (kG i) vb ->
     nfneC G (tletbox Pe B n b) (tletbox Pe vB vn vb) (inst1 B n) (kG i)
 | nfneC_outS G b n vn T kn k0 A0 b0 : nfneC G n vn T kn -> notP kn -> redTy G T (text Pe k0 A0 b0) kn ->
-    typ G n (text Pe k0 A0 b) (kG (lvl k0)) -> typ (erestr Pe :: G) b A0 k0 ->
+    typ G n (text Pe k0 A0 b) (kG (lvl k0)) -> typ (erestr Pe :: G) b A0 k0 -> tmeq (erestr Pe :: G) b0 b A0 k0 ->
     nfneC G (toutS Pe b n) (toutS Pe tstar vn) A0 k0
 
 (** Data types: their elements are compared through weak-head normal

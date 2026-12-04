@@ -117,3 +117,81 @@ Section CSubst.
              Ha Hb He).
   Qed.
 End CSubst.
+
+(** ** Types of formers at [¶c] *)
+
+Section CFormers.
+  Variable G : ctx.
+  Hypothesis Hp : haspred G Pc.
+
+  Lemma isty_pi_c kA kB F B : isty G F kA -> isty (evar F kA :: G) B kB -> isty G (tpi kA kB F B) (kpi kA kB).
+  Proof.
+    intros HF HB. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HF) |].
+    exact (isty_pi_e _ _ _ _ _ (hp_here _ _) (e_isty _ _ _ HF) (isty_bind_e [evar F kA] G _ _ HB)).
+  Qed.
+
+  Lemma isty_fall_c i kB F B : isty G F (kG i) -> isty (evar F (kG i) :: G) B kB -> isty G (tfall i kB F B) (kpi (kG i) kB).
+  Proof.
+    intros HF HB. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HF) |].
+    exact (isty_fall_e _ _ _ _ _ (hp_here _ _) (e_isty _ _ _ HF) (isty_bind_e [evar F (kG i)] G _ _ HB)).
+  Qed.
+
+  Lemma isty_sig_c kA kB F B : isty G F kA -> isty (evar F kA :: G) B kB -> isty G (tsig kA kB F B) (ksig kA kB).
+  Proof.
+    intros HF HB. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HF) |].
+    exact (isty_sig_e _ _ _ _ _ (hp_here _ _) (e_isty _ _ _ HF) (isty_bind_e [evar F kA] G _ _ HB)).
+  Qed.
+
+  Lemma isty_open_c P k A : wf G -> isty (erestr Pe :: G) A k -> isty G (topen P k A) k.
+  Proof. intros Hw HA. apply c_isty; [exact Hp | exact Hw | exact (isty_open_e _ _ _ _ (hp_here _ _) HA)]. Qed.
+
+  Lemma isty_closed_c P k A : isty G A k -> isty G (tclosed P k A) (kpred P (lvl k)).
+  Proof.
+    intros HA. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HA) |].
+    apply decode, ty_closedform. exact (c_code _ _ _ HA).
+  Qed.
+
+  Lemma isty_ext_c P k A b : isty G A k -> typ (erestr Pe :: G) b A k -> isty G (text P k A b) (kpred P (lvl k)).
+  Proof.
+    intros HA Hb. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HA) |].
+    apply decode, ty_extform; [exact (c_code _ _ _ HA) |].
+    pose proof (ren_typ _ _ _ _ _ _ Hb (wren_wkr _ P (typ_wf _ _ _ _ Hb))) as Hb'. rewrite !ren_id in Hb'. exact Hb'.
+  Qed.
+
+  Lemma isty_sum_c k A B : sumsort k -> isty G A k -> isty G B k -> isty G (tsum k A B) k.
+  Proof.
+    intros Hs HA HB. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HA) |].
+    apply decode, ty_sumform; [exact Hs | exact (c_code _ _ _ HA) | exact (c_code _ _ _ HB)].
+  Qed.
+
+  Lemma isty_unitT_c : wf G -> isty G tunitT (kT 0).
+  Proof. exact (isty_unitT G). Qed.
+
+  (** Canonical form of [refl], from layer e. *)
+  Lemma canon_refl_c A k kA A0 a b x : notP k -> redTy G A (tid kA A0 a b) k -> typ G (trefl kA x) A k ->
+    tmeq (erestr Pe :: G) a x A0 kA /\ tmeq (erestr Pe :: G) b x A0 kA.
+  Proof.
+    intros Hk R Ht. pose proof (inv_id_c _ _ _ Hp (typ_wf _ _ _ _ Ht) Hk _ _ _ _ R) as (Hkle & _).
+    assert (Hr : rel k) by (destruct k; cbn in Hkle |- *; tauto).
+    destruct (canon_refl _ _ _ _ _ _ _ _ _ (hp_here _ _) Hr (e_redTy _ _ _ _ R) (e_typ _ _ _ _ Ht)) as (_ & E1 & E2).
+    split; assumption.
+  Qed.
+End CFormers.
+
+(** ** Sorts *)
+
+Lemma kle_kcls_samecls k0 kn m : kle k0 (kcls kn m) -> samecls kn k0.
+Proof. destruct k0, kn; cbn; tauto. Qed.
+
+Lemma notP_kcls kn m : notP kn -> notP (kcls kn m).
+Proof. destruct kn; cbn; tauto. Qed.
+
+Lemma tyeqk_tyeq G A B kn : tyeqk G A B kn -> exists m, tyeq G A B (kcls kn m).
+Proof. intros [m E]. exists m. exact E. Qed.
+
+(** Two types equal in a class, and a whnf of one of them. *)
+Lemma tyeqk_join G T T2 X X2 kn : tyeqk G T X kn -> tyeqk G T2 X2 kn -> tyeq G T T2 kn -> tyeqk G X X2 kn.
+Proof.
+  intros H1 H2 E. eapply tyeqk_trans; [apply tyeqk_sym; exact H1|].
+  eapply tyeqk_trans; [exact (tyeqk_of _ _ _ _ _ (samecls_refl _) E) | exact H2].
+Qed.
