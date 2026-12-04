@@ -337,3 +337,149 @@ Qed.
 Lemma f_Lam G A b B i k : VTy G A (kG i) -> VTm (evar A (kG i) :: G) b B k -> VIrr G A b B i k ->
   VTm G (tLam k A b) (tfall i k A B) (kpi (kG i) k).
 Proof. intros VA Vb Vi. exact (f_cong_Lam _ _ _ _ _ _ _ _ (f_tyeq_refl _ _ _ VA) Vb Vi Vi). Qed.
+
+(** ** Instantiation *)
+
+Lemma ghost_VTmEq G a b A i : VTy G A (kG i) -> VTm G a A (kG i) -> VTm G b A (kG i) -> VTmEq G a b A (kG i).
+Proof.
+  intros VA Va Vb. vstart. destruct (VA D s s' Hw Hp V) as [P (X & E)].
+  exists P. splits; [exact X | exact E|].
+  pose proof (VTm_typ_l _ _ _ _ _ _ _ Va Hw Hp V _ X) as Ha.
+  pose proof (VTm_typ_r _ _ _ _ _ _ _ Vb Hw Hp V _ X) as Hb.
+  exact (ghost_pTmEq _ _ _ _ _ _ _ X Ha Hb).
+Qed.
+
+Lemma f_cong_inst G f f' a a' A B i k : VTmEq G f f' (tfall i k A B) (kpi (kG i) k) -> VTmEq G a a' A (kG i) ->
+  VTy (evar A (kG i) :: G) B k -> VTmEq G (tinst k f a) (tinst k f' a') (inst1 B a) k.
+Proof.
+  intros Vf Va VB. pose proof (VTm_VTy _ _ _ _ _ Va) as VA.
+  pose proof (f_isty_subst _ _ _ _ _ _ VB (VTmEq_refl_l _ _ _ _ _ Va)) as VBa.
+  vstart. rewrite !subst_inst1. cbn [subst].
+  destruct (VBa D s s' Hw Hp V) as [P0 (X0 & E0)]. rewrite !subst_inst1 in X0, E0.
+  pose proof (VSubEq_refl_l _ _ _ _ V) as Vl.
+  destruct (VTm_esc _ _ _ _ _ _ _ _ Vf Hw Hp V) as (Tf & Tf' & Tff'). cbn [subst] in Tf, Tf', Tff'.
+  destruct (VTm_esc _ _ _ _ _ _ _ _ Va Hw Hp V) as (Ta & Ta' & Taa').
+  destruct (VA D s s Hw Hp Vl) as [PA (XA & _)]. pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XA))) as HiA.
+  destruct (ext_ok D _ _ Hw Hp HiA) as [Hw1 Hp1].
+  pose proof (VSubEq_up _ _ _ _ _ _ _ VA Hw Hp Vl HiA (tyeq_refl _ _ _ HiA)) as W.
+  destruct (VB _ _ _ Hw1 Hp1 W) as [PB (XB & _)]. pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XB))) as HiB.
+  pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ Va Hw Hp V (le_n _) XA) as Haa.
+  pose proof (VSubEq_ext _ _ _ _ _ _ _ _ _ _ Vl XA XA (LRl_tyrefl _ _ _ _ _ XA) Haa) as Vaa.
+  destruct (VB _ _ _ Hw Hp Vaa) as [Pb (Xb & Eb)]. rewrite !subst_scons in Xb, Eb.
+  pose proof (LRl_escEq _ _ _ _ _ _ Xb Eb) as Ebb.
+  pose proof (ty_inst _ _ _ _ _ _ _ Tf Ta HiB) as TF.
+  pose proof (ty_conv _ _ _ _ _ (ty_inst _ _ _ _ _ _ _ Tf' Ta' HiB) (tyeq_sym _ _ _ _ Ebb)) as TG.
+  pose proof (cong_inst _ _ _ _ _ _ _ _ _ Tff' Taa' HiB) as TFG.
+  destruct (rel_dec k) as [Hr|Hr].
+  2: { exists P0. splits; [exact X0 | exact E0 | exact (LRl_nonrel_tmeq _ _ _ _ _ _ _ Hr X0 TF TG TFG)]. }
+  pose proof (rel_kpi (kG i) _ Hr) as Hrk. pose proof (rel_notP _ Hrk) as Hk.
+  pose proof (fall_pack_at _ _ _ _ _ _ _ Hk VA VB Hw Hp Vl) as FI.
+  pose proof (fall_comps _ _ _ _ _ _ _ Hk VA VB Hw Hp Vl) as HPG.
+  destruct (Vf D s s' Hw Hp V) as [Pf (Xf & _ & Hff)]. cbn [subst] in Xf, Hff.
+  pose proof (pTmEq_irr _ _ _ _ _ _ _ _ Xf FI Hff) as H. unfold fallPack in H. cbn [pTmEq] in H.
+  unfold funTmEq, funTm in H.
+  destruct H as (_ & (_ & Hg) & _ & Hfg).
+  destruct (Hg Hrk) as (_ & _ & Hg3). specialize (Hfg Hrk).
+  pose proof (wren_id _ Hw) as wid.
+  assert (h : pTm (ghostDom D (subst s A) i D (fun n => n) wid) (subst s a)) by (cbn; rewrite ren_id; exact Ta).
+  assert (h' : pTm (ghostDom D (subst s A) i D (fun n => n) wid) (subst s' a')) by (cbn; rewrite ren_id; exact Ta').
+  assert (Hok : elimOk (tfall i k (subst s A) (subst (ups s) B)) (kpi (kG i) k) (tinst k) (subst (ups s) B) k
+                  D (fun n => n) (subst s a)).
+  { unfold elimOk, codT. rewrite ren_id, ren_upr_id. split.
+    - intros f0 Hf0. exact (ty_inst _ _ _ _ _ _ _ Hf0 Ta HiB).
+    - intros f0 g0 Hfg0. exact (cong_inst _ _ _ _ _ _ _ _ _ Hfg0 (eq_refl' _ _ _ _ Ta) HiB). }
+  assert (Hok2 : elimOk2 (tfall i k (subst s A) (subst (ups s) B)) (kpi (kG i) k) (tinst k) (subst (ups s) B) k
+                  D (fun n => n) (subst s a) (subst s' a')).
+  { unfold elimOk2, codT. rewrite ren_id, ren_upr_id. intros f0 Hf0. split.
+    - exact (ty_conv _ _ _ _ _ (ty_inst _ _ _ _ _ _ _ Hf0 Ta' HiB) (tyeq_sym _ _ _ _ Ebb)).
+    - exact (cong_inst _ _ _ _ _ _ _ _ _ (eq_refl' _ _ _ _ Hf0) Taa' HiB). }
+  pose proof (Hfg D (fun n => n) wid _ h Hok) as H1.
+  pose proof (Hg3 D (fun n => n) wid _ _ h h' (or_introl I) Hok Hok2) as H2.
+  destruct (HPG D (fun n => n) wid _ h) as [R (XR & ER)].
+  pose proof (LRl_tmtrans _ _ _ _ _ _ _ _ XR (PE_tmeq2 _ _ _ _ ER H1) (PE_tmeq2 _ _ _ _ ER H2)) as H12.
+  rewrite !ren_id in H12. rewrite ren_upr_id in XR.
+  exists P0. splits; [exact X0 | exact E0 | exact (pTmEq_irr _ _ _ _ _ _ _ _ XR X0 H12)].
+Qed.
+
+Lemma f_inst G f a A B i k : VTm G f (tfall i k A B) (kpi (kG i) k) -> VTm G a A (kG i) ->
+  VTy (evar A (kG i) :: G) B k -> VTm G (tinst k f a) (inst1 B a) k.
+Proof. apply f_cong_inst. Qed.
+
+Lemma f_fall_irr G A B f a b i k : haspred G Pc -> VTm G f (tfall i k A B) (kpi (kG i) k) ->
+  VTy (evar A (kG i) :: G) B k -> VTm G a A (kG i) -> VTm G b A (kG i) ->
+  VTmEq G (tinst k f a) (tinst k f b) (inst1 B a) k.
+Proof.
+  intros _ Vf VB Va Vb. apply (f_cong_inst G f f a b A B i k Vf); [| exact VB].
+  exact (ghost_VTmEq _ _ _ _ _ (VTm_VTy _ _ _ _ _ Va) Va Vb).
+Qed.
+
+(** ** β *)
+
+Lemma f_fall_beta G A b B a i k : VTy G A (kG i) -> VTm (evar A (kG i) :: G) b B k -> VIrr G A b B i k ->
+  VTm G a A (kG i) -> VTmEq G (tinst k (tLam k A b) a) (inst1 b a) (inst1 B a) k.
+Proof.
+  intros VA Vb Vi Va. pose proof (VTm_VTy _ _ _ _ _ Vb) as VB.
+  pose proof (f_ty_subst _ _ _ _ _ _ _ Vb Va) as Vba.
+  vstart. destruct (Vba D s s' Hw Hp V) as [P0 (X0 & E0 & H0)].
+  exists P0. splits; [exact X0 | exact E0 |].
+  pose proof (VSubEq_refl_l _ _ _ _ V) as Vl.
+  destruct (VA D s s Hw Hp Vl) as [PA (XA & _)]. pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XA))) as HiA.
+  destruct (Lam_syn _ _ _ _ _ _ _ _ _ _ VA VB Vb Vi Hw Hp Vl HiA (tyeq_refl _ _ _ HiA)) as (Tb & HC & Ir).
+  destruct (VTm_esc _ _ _ _ _ _ _ _ Va Hw Hp Vl) as (Ta & _).
+  assert (red : redTm D (subst s (tinst k (tLam k A b) a)) (subst s (inst1 b a)) (subst s (inst1 B a)) k).
+  { pose proof X0 as X0'. rewrite subst_inst1 in X0'.
+    rewrite !subst_inst1. cbn [subst].
+    apply (Lbeta_redTm D (subst s A) (subst (ups s) b) (subst (ups s) B) i k (subst s a)); try assumption.
+    apply tyeq_refl. exact (proj2 (proj2 (LRl_wf _ _ _ _ _ X0'))). }
+  destruct (LRl_pTmEq_pTm _ _ _ _ _ _ _ X0 H0) as [h0 _].
+  destruct (LRl_antired _ _ _ _ _ X0 _ _ red h0) as [_ H1].
+  exact (LRl_tmtrans _ _ _ _ _ _ _ _ X0 H1 H0).
+Qed.
+
+(** ** η *)
+
+Lemma f_fall_eta G A B f g i k : VTy G A (kG i) -> VTm G f (tfall i k A B) (kpi (kG i) k) ->
+  VTm G g (tfall i k A B) (kpi (kG i) k) ->
+  VTmEq (evar A (kG i) :: G) (tinst k (wk f) (tvar 0)) (tinst k (wk g) (tvar 0)) B k ->
+  VTmEq G f g (tfall i k A B) (kpi (kG i) k).
+Proof.
+  intros VA Vf Vg Ve. pose proof (VTm_VTy _ _ _ _ _ Ve) as VB.
+  vstart. destruct (Vf D s s' Hw Hp V) as [Pf (Xf & Ef & _)]. cbn [subst] in Xf, Ef |- *.
+  exists Pf. splits; [exact Xf | exact Ef |].
+  pose proof (VSubEq_refl_l _ _ _ _ V) as Vl.
+  destruct (VTm_esc _ _ _ _ _ _ _ _ Vf Hw Hp Vl) as (Tf & _). cbn [subst] in Tf.
+  destruct (VTm_esc _ _ _ _ _ _ _ _ Vg Hw Hp V) as (_ & Tg & _). cbn [subst] in Tg.
+  destruct (VA D s s Hw Hp Vl) as [PA (XA & _)]. pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XA))) as HiA.
+  destruct (ext_ok D _ _ Hw Hp HiA) as [Hw1 Hp1].
+  pose proof (VSubEq_up _ _ _ _ _ _ _ VA Hw Hp V HiA (tyeq_refl _ _ _ HiA)) as W.
+  destruct (VTm_esc _ _ _ _ _ _ _ _ Ve Hw1 Hp1 W) as (_ & _ & Tfg). cbn [subst] in Tfg.
+  rewrite !subst_wk in Tfg.
+  pose proof (fall_eta _ _ _ _ _ _ _ HiA Tf Tg Tfg) as TFG.
+  destruct (rel_dec k) as [Hr|Hr].
+  2: { apply (LRl_nonrel_tmeq _ _ _ _ _ _ _ (fun H => Hr (match k as k0 return rel (kpi (kG i) k0) -> rel k0 with
+          | kT _ => fun _ => I | kG _ => fun H => H | kP => fun H => H end H)) Xf Tf Tg TFG). }
+  pose proof (rel_kpi (kG i) _ Hr) as Hrk. pose proof (rel_notP _ Hrk) as Hk.
+  pose proof (fall_pack_at _ _ _ _ _ _ _ Hk VA VB Hw Hp Vl) as FI.
+  pose proof (fall_comps _ _ _ _ _ _ _ Hk VA VB Hw Hp Vl) as HPG.
+  apply (pTmEq_irr _ _ _ _ _ _ _ _ FI Xf).
+  destruct (Vf D s s Hw Hp Vl) as [Pf' (Xf' & _ & Hff)]. cbn [subst] in Xf', Hff.
+  destruct (Vg D s s' Hw Hp V) as [Pg (Xg & _ & Hgg)]. cbn [subst] in Xg, Hgg.
+  pose proof (pTmEq_irr _ _ _ _ _ _ _ _ Xf' FI Hff) as Hf. pose proof (pTmEq_irr _ _ _ _ _ _ _ _ Xg FI Hgg) as Hg.
+  unfold fallPack in Hf, Hg |- *. cbn [pTmEq] in Hf, Hg |- *. unfold funTmEq in Hf, Hg |- *.
+  destruct Hf as (Hf1 & _). destruct Hg as (_ & Hg2 & _).
+  splits; [exact Hf1 | exact Hg2 | exact TFG |].
+  intros _ E r w a h _.
+  destruct (HPG E r w a h) as [R (XR & ER)].
+  apply (PE_tmeq1 _ _ _ _ ER).
+  pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ _ w Hp) as HpE.
+  pose proof (VSubEq_wk _ _ _ _ _ _ w V) as VE.
+  destruct (VA E _ _ HwE HpE VE) as [P1 (X1 & E1)].
+  destruct (VA E _ _ HwE HpE (VSubEq_refl_r _ _ _ _ VE)) as [P2 (X2 & _)].
+  pose proof h as h0. cbn in h0. rewrite ren_subst in h0.
+  pose proof (ghost_pTmEq _ _ _ _ _ _ _ X1 h0 h0) as Ha.
+  pose proof (VSubEq_ext _ _ _ _ _ _ _ _ _ _ VE X1 X2 E1 Ha) as V'.
+  destruct (Ve E _ _ HwE HpE V') as [Q (Y & _ & HQ)].
+  cbn [subst] in HQ. rewrite !subst_wk1, !shift_scons in HQ.
+  rewrite <- !ren_subst in HQ. rewrite subst_kripke in Y.
+  exact (pTmEq_irr _ _ _ _ _ _ _ _ Y XR HQ).
+Qed.
