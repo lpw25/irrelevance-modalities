@@ -984,7 +984,31 @@ Inhabitation itself is not refuted. In each case the troublesome
 binder can only be instantiated at arguments that make the two types
 equal at phase 0. But the proof plan is.
 
-### What the shadow has to know
+### The mistake is translating exotic types at all
+
+§22 mapped ∀ to Π, and ○_P and extension types to MLTT types. That
+cannot be right in principle: ∀, ○_c and `{A | c ↪ b}` exist because
+MLTT cannot express them. So the three terms above are not a surprise.
+They show that the proof must never need an MLTT counterpart of an
+exotic type.
+
+Two consequences:
+- **Only MLTT-typed parts get N-witnesses.** Exotic types are handled
+  on the IGTT side only. Either they never reach a translated position
+  (commuting conversions), or a gluing relation's clause at them is a
+  predicate on IGTT terms, with N-content only where an MLTT type
+  occurs. For example, the ∀ clause quantifies over IGTT ghost
+  arguments.
+- **Inhabitation needs only *some* N-term**, not one related to the
+  IGTT term. That leaves freedom in how witnesses are chosen.
+
+What remains genuinely constrained: IGTT identifies MLTT-typed data
+across exotic binders (`f • g₁ ≡ f • g₂`, `outS x ≡ outS y`). The
+N-witnesses produced under such a binder must then agree up to Id. For
+∀ this is where its ¶c premise is used: one witness serves every ghost
+argument.
+
+### What the shadow has to know (if exotic types were translated)
 
 The shadow of a variable must record what IGTT knows about it at ¶c.
 - **∀.** `f` must be constant up to Id. For a dependent codomain this
