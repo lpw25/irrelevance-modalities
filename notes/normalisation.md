@@ -583,3 +583,43 @@ phase 0 (not at phase c) yet has a canonical inhabitant.
 
 Next: completeness of layer c (equalities, irrelevant `∀` arguments),
 then algorithmic conversion (#29) and conservativity (#24).
+
+## 22. Next: completeness and decidability (design sketch)
+
+What §21 gives: weak-head normalisation of every typed term (layer e at
+contexts with `¶e`, phase c without). What remains of Theorem 1:
+injectivity of type formers at phase 0 and decidability of conversion.
+
+**Neutral clauses must become algorithmic.** The relation's equality
+for neutrals (the `ne` pack, the neutral alternatives of sums, `Id`,
+`●`, and neutral types in `pEq`) is currently "both neutral and
+declaratively equal". Completeness of an algorithm needs "algorithmically
+convertible" there instead, as in Abel–Öhman–Vezzosi: then escape
+(related ⇒ algorithmically convertible, η-expanding at `Π`, `∀`, `Σ`,
+`○`, extension types) and reflection (algorithmically convertible
+neutrals ⇒ related) are proved together by induction on the relation.
+
+**Which phase compares what.**
+- Types are compared at phase e (Decode-Eq-Erased), codes at the phase
+  of the judgement.
+- At `¶e` both props and ghosts are irrelevant (`prop_irr` needs `¶c`,
+  `ghost_irr` needs `¶e`). So the phase-e relation used for completeness
+  must treat ghost sorts as irrelevant, unlike the current generic
+  relation at `phe` (which keeps ghosts relevant, harmlessly for
+  normalisation).
+- At phase c, props and `∀` arguments are irrelevant (`fi = True`),
+  `outS_c` reduces to its boundary, and the contents of `○_e` and of
+  `{A | e ↪ b}` are compared by the phase-e algorithm under `¶e`. So
+  the phase-c pack for `○_e` should ask for phase-e relatedness of the
+  `unbox_e`s rather than nothing.
+- Phase 0 = phase c (`eq_contracted`, `eq_wkr`).
+
+**Fundamental lemma for equality.** With the algorithmic clauses, the
+phase-c fundamental lemma is extended to `tyeq`/`tmeq` derivations at
+contexts without `¶e` (motive `nope G -> …`, as for typing), and the
+phase-e one likewise for all contexts. `ty_Lam`'s `¶c`-premise then
+validates the `fi = True` clause of `∀`.
+
+**Then.** Soundness of the algorithm (algorithmic ⇒ declarative, by
+subject reduction from layer e), termination from normalisation, hence
+decidability; injectivity at phase 0 from the structural type clauses.
