@@ -147,3 +147,4 @@ theories/CNfAux.v
 theories/CNfRen.v
 theories/CNfSound.v
 theories/CNfSoundNe.v
+theories/CNfSoundMain.v
