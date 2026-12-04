@@ -123,3 +123,34 @@ Proof.
     exact (L_trans _ _ _ _ _ _ _ _ X' (L_sym _ _ _ _ _ _ _ X' H') H').
   - destruct V as [V Hq]. split; [exact (IH (wf_inv_restr _ _ HG) _ _ V) | exact Hq].
 Qed.
+
+(** Typing presupposes a well-formed type, at [¶e] (layer e). *)
+Lemma typ_isty_e D t A k : haspred D Pe -> typ D t A k -> isty D A k.
+Proof.
+  intros Hp Ht. destruct (reducible _ _ _ _ Hp Ht) as [P (X & _)]. exact (proj2 (proj2 (LRl_wf _ _ _ _ _ X))).
+Qed.
+
+(** A pack at the substituted type of a typed term. *)
+Lemma VS_typ_pack G t A k D s s' : typ G t A k -> wf D -> haspred D Pe -> VS D s s' G ->
+  exists P, L (rank k) D (subst s A) k P.
+Proof.
+  intros Ht Hw Hp V. destruct (VS_typ _ _ _ _ _ _ _ Ht Hw Hp V) as (T1 & _).
+  exact (LRgl_exists (ph:=phc) (fi:=False) (rank k) _ _ _ (le_n _) Hw Hp (typ_isty_e _ _ _ _ Hp T1)).
+Qed.
+
+(** Validity at an irrelevant sort is typing. *)
+Lemma v_prop G t A : typ G t A kP -> VT G t A kP.
+Proof.
+  intros Ht. vstart. destruct (VS_typ_pack _ _ _ _ _ _ _ Ht Hw Hp V) as [P X].
+  destruct (VS_typ _ _ _ _ _ _ _ Ht Hw Hp V) as (T1 & T2 & T12 & _).
+  exists P. split; [exact X | exact (prop_tmeq0 _ _ _ _ _ _ X T1 T2 T12)].
+Qed.
+
+(** Neutral terms at their own substitutions. *)
+Lemma v_neutral G t A k : typ G t A k ->
+  (forall s, neutral phc (subst s t)) -> VT G t A k.
+Proof.
+  intros Ht Hn. vstart. destruct (VS_typ_pack _ _ _ _ _ _ _ Ht Hw Hp V) as [P X].
+  destruct (VS_typ _ _ _ _ _ _ _ Ht Hw Hp V) as (T1 & T2 & T12 & _).
+  exists P. split; [exact X|]. exact (proj2 (LRgl_reflect _ _ _ _ _ X) _ _ T1 T2 (Hn s) (Hn s') T12).
+Qed.

@@ -97,3 +97,5 @@ theories/NCAux.v
 theories/NCPi.v
 theories/NCFall.v
 theories/NCSig.v
+theories/NCMisc.v
+theories/NCMod.v
