@@ -450,3 +450,29 @@ Its role is completeness: ¶c-equal terms have structurally equal
 c-normal forms. Phase-0 term equality is ¶c-equality (Eq-Contracted), and
 phase-0 type equality is ¶c-equality of codes, so layer c (with code
 structure in universes) also decides phase 0.
+
+## 17. The generic relation in Coq (status)
+
+`NLRg*.v` define and develop one relation `LRg ph fi` for layers 0
+(`ph0`, `fi = False`) and c (`phc`, `fi = True`): types e-structured
+(typed `→e` reduction), terms reduced at `ph`, only props irrelevant, Id
+endpoints typed and compared declaratively, `○_P` asks `unbox` only where
+`P` holds at `ph`, `●_P` has `cbox`/neutral structure, and `{A | P ↪ b}`
+asks η through `outS` (at every world and every boundary equal to `b`)
+only where `P` does not hold at `ph` (where it holds, `outS` reduces to
+its boundary whatever its argument).
+
+- *Packability* (`NLRgPack`): every layer-e derivation gives a generic
+  one at every world, and the generic pack accepts every equal type.
+  This uses layer e's inversion lemmas (`NEInv`: type formers injective
+  and distinct up to `→e`) and needs layer e's `∀` to record that its
+  domain is reducible (added as a premise; elements still unconstrained).
+- With packability, anti-reduction, reflection of neutrals, symmetry,
+  transitivity, conversion, weakening, level independence and
+  cumulativity hold at every level (`NLRgSum`).
+
+Layer 0's fundamental lemma covers typing derivations at contexts
+without `¶` (premises under `¶P` are not needed at phase 0). Validity
+asks only the structural, phase-0 content: substitutions are typed and
+equal at `¶e` by layer e, and the packs of their types come from
+packability.
