@@ -58,17 +58,17 @@ Section Refl.
         apply E. exact Hs.
     (* sum *)
     - eexists; eexists. splits; try eassumption.
-      match goal with Hc : _ \/ _ |- _ => destruct Hc as [[k' [a [-> Ha]]] | [[k' [b [-> Hb]]] | Hn]] end.
-      + left. eexists; eexists; eexists; eexists. splits; [reflexivity | reflexivity |].
+      match goal with Hc : _ \/ _ |- _ => destruct Hc as [[a [-> Ha]] | [[b [-> Hb]] | Hn]] end.
+      + left. eexists; eexists. splits; [reflexivity | reflexivity |].
         match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
-      + right; left. eexists; eexists; eexists; eexists. splits; [reflexivity | reflexivity |].
+      + right; left. eexists; eexists. splits; [reflexivity | reflexivity |].
         match goal with IH : forall t, pTm _ t -> pTmEq _ t t, IH2 : forall t, pTm _ t -> pTmEq _ t t |- _ =>
           first [apply IH2; assumption | apply IH; assumption] end.
       + right; right. split; assumption.
     (* id *)
     - eexists; eexists. splits; try eassumption.
-      match goal with Hc : _ \/ _ |- _ => destruct Hc as [[kx [x1 [Ex [Hx [Hax Hbx]]]]] | Hn] end.
-      + left. exists kx, x1, kx, x1. splits; auto.
+      match goal with Hc : _ \/ _ |- _ => destruct Hc as [[x1 [Ex [Hx [Hax Hbx]]]] | Hn] end.
+      + left. exists x1, x1. splits; auto.
         all: match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
       + right. split; assumption.
     (* open *)

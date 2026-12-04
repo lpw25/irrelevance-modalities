@@ -403,14 +403,14 @@ Section Conv.
     - splits; auto using Typing.eq_sym. intros Hk. specialize (H2 Hk). destr.
       do 2 eexists; splits; try eassumption.
       match goal with H : _ \/ _ |- _ => destruct H as [H5 | [H5 | H5]] end; destr; subst.
-      + left. do 4 eexists; splits; [reflexivity | reflexivity | auto].
-      + right; left. do 4 eexists; splits; [reflexivity | reflexivity | auto].
+      + left. do 2 eexists; splits; [reflexivity | reflexivity | auto].
+      + right; left. do 2 eexists; splits; [reflexivity | reflexivity | auto].
       + right; right; split; assumption.
     - splits; eauto using Typing.eq_trans. intros Hk. specialize (H2 Hk). specialize (H6 Hk). destr.
       repeat match goal with H : _ \/ _ |- _ => destruct H end; destr; subst;
         same_whnf_tm; kill.
-      + do 2 eexists; splits; try eassumption. left. do 4 eexists; splits; [reflexivity | reflexivity | eauto].
-      + do 2 eexists; splits; try eassumption. right; left. do 4 eexists; splits; [reflexivity | reflexivity | eauto].
+      + do 2 eexists; splits; try eassumption. left. do 2 eexists; splits; [reflexivity | reflexivity | eauto].
+      + do 2 eexists; splits; try eassumption. right; left. do 2 eexists; splits; [reflexivity | reflexivity | eauto].
       + do 2 eexists; splits; try eassumption. right; right; split; assumption.
     - inv_second. cbn in *. use_conv. split.
       + split; [auto using tyeq_sym|]. do 2 eexists; splits; eassumption.
@@ -425,11 +425,11 @@ Section Conv.
     - splits; auto using Typing.eq_sym. intros Hk. specialize (H2 Hk). destr.
       do 2 eexists; splits; try eassumption.
       match goal with H : _ \/ _ |- _ => destruct H as [H5 | H5] end; destr; subst.
-      + left. do 4 eexists; splits; [reflexivity | reflexivity | auto ..].
+      + left. do 2 eexists; splits; [reflexivity | reflexivity | auto ..].
       + right; split; assumption.
     - splits; eauto using Typing.eq_trans. intros Hk. specialize (H2 Hk). specialize (H6 Hk). destr.
       repeat match goal with H : _ \/ _ |- _ => destruct H end; destr; subst; same_whnf_tm; kill.
-      + do 2 eexists; splits; try eassumption. left. do 4 eexists; splits; [reflexivity | reflexivity | eauto ..].
+      + do 2 eexists; splits; try eassumption. left. do 2 eexists; splits; [reflexivity | reflexivity | eauto ..].
       + do 2 eexists; splits; try eassumption. right; split; assumption.
     - inv_second. cbn in *. use_conv. unpack_PackEq.
       match goal with Ha' : pTmEq PA a ?a', Hb' : pTmEq PA b ?b', E1 : forall t u, pTmEq PA t u <-> pTmEq ?Q t u |- _ =>

@@ -183,11 +183,11 @@ Section Packs2.
       (fun B => tyeq G A B k /\ exists A0' a' b', redTy G B (tid kA A0' a' b') k /\
          pEq PA A0' /\ pTmEq PA a a' /\ pTmEq PA b b')
       (fun p => typ G p A k /\ (rel k -> exists w, redTm G p w A k /\
-         ((exists kx x, w = trefl kx x /\ pTm PA x /\ pTmEq PA a x /\ pTmEq PA b x) \/
+         ((exists x, w = trefl kA x /\ pTm PA x /\ pTmEq PA a x /\ pTmEq PA b x) \/
           (neutral phe w))))
       (fun p q => typ G p A k /\ typ G q A k /\ tmeq G p q A k /\ (rel k ->
          exists wp wq, redTm G p wp A k /\ redTm G q wq A k /\
-         ((exists kx x ky y, wp = trefl kx x /\ wq = trefl ky y /\ pTmEq PA x y /\
+         ((exists x y, wp = trefl kA x /\ wq = trefl kA y /\ pTmEq PA x y /\
               pTmEq PA a x /\ pTmEq PA b x /\ pTmEq PA a y /\ pTmEq PA b y) \/
           (neutral phe wp /\ neutral phe wq)))).
 
@@ -220,12 +220,12 @@ Section Packs2.
       (fun B => tyeq G A B k /\ exists A1' A2', redTy G B (tsum kA A1' A2') k /\
          pEq PA A1' /\ pEq PB A2')
       (fun t => typ G t A k /\ (rel k -> exists w, redTm G t w A k /\
-         ((exists k' a, w = tinl k' a /\ pTm PA a) \/
-          (exists k' b, w = tinr k' b /\ pTm PB b) \/ neutral phe w)))
+         ((exists a, w = tinl kA a /\ pTm PA a) \/
+          (exists b, w = tinr kA b /\ pTm PB b) \/ neutral phe w)))
       (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ (rel k ->
          exists wt wu, redTm G t wt A k /\ redTm G u wu A k /\
-         ((exists k1 a k2 a', wt = tinl k1 a /\ wu = tinl k2 a' /\ pTmEq PA a a') \/
-          (exists k1 b k2 b', wt = tinr k1 b /\ wu = tinr k2 b' /\ pTmEq PB b b') \/
+         ((exists a a', wt = tinl kA a /\ wu = tinl kA a' /\ pTmEq PA a a') \/
+          (exists b b', wt = tinr kA b /\ wu = tinr kA b' /\ pTmEq PB b b') \/
           (neutral phe wt /\ neutral phe wu)))).
 End Packs2.
 

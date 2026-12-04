@@ -275,15 +275,15 @@ Section Wk.
             pose proof (redTy_ren _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
         * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk. destruct (Hrel Hk) as [w0 [Hr Hc]]. exists (ren r0 w0).
           split; [eapply redTm_ren; eassumption|].
-          destruct Hc as [[k' [a0 [-> Ha0]]] | [[k' [b0 [-> Hb0]]] | Hn]].
-          -- left; exists k', (ren r0 a0); split; [reflexivity | auto].
-          -- right; left; exists k', (ren r0 b0); split; [reflexivity | auto].
+          destruct Hc as [[a0 [-> Ha0]] | [[b0 [-> Hb0]] | Hn]].
+          -- left; exists (ren r0 a0); split; [reflexivity | auto].
+          -- right; left; exists (ren r0 b0); split; [reflexivity | auto].
           -- right; right; apply ren_neutral; assumption.
         * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk. destruct (Hrel Hk) as [wt [wu [Hr1 [Hr2 Hc]]]]. exists (ren r0 wt), (ren r0 wu).
           split; [eapply redTm_ren; eassumption|]. split; [eapply redTm_ren; eassumption|].
-          destruct Hc as [[k1' [a0 [k2' [a1 [-> [-> Ha0]]]]]] | [[k1' [b0 [k2' [b1 [-> [-> Hb0]]]]]] | [Hn1 Hn2]]].
-          -- left; exists k1', (ren r0 a0), k2', (ren r0 a1); splits; auto.
-          -- right; left; exists k1', (ren r0 b0), k2', (ren r0 b1); splits; auto.
+          destruct Hc as [[a0 [a1 [-> [-> Ha0]]]] | [[b0 [b1 [-> [-> Hb0]]]] | [Hn1 Hn2]]].
+          -- left; exists (ren r0 a0), (ren r0 a1); splits; auto.
+          -- right; left; exists (ren r0 b0), (ren r0 b1); splits; auto.
           -- right; right; split; apply ren_neutral; assumption.
     - destruct (IHLR D0 r0 wr) as [PA' [RA (WAe & WAt & WAq)]].
       exists (idPack D0 (ren r0 A) k PA' kA (ren r0 A0) (ren r0 a) (ren r0 b)). split.
@@ -294,13 +294,13 @@ Section Wk.
             pose proof (redTy_ren _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
         * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk. destruct (Hrel Hk) as [w0 [Hr Hc]]. exists (ren r0 w0).
           split; [eapply redTm_ren; eassumption|].
-          destruct Hc as [[kx [x [-> [Hx1 [Hx2 Hx3]]]]] | Hn].
-          -- left; exists kx, (ren r0 x); splits; auto.
+          destruct Hc as [[x [-> [Hx1 [Hx2 Hx3]]]] | Hn].
+          -- left; exists (ren r0 x); splits; auto.
           -- right; apply ren_neutral; assumption.
         * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk. destruct (Hrel Hk) as [wt [wu [Hr1 [Hr2 Hc]]]]. exists (ren r0 wt), (ren r0 wu).
           split; [eapply redTm_ren; eassumption|]. split; [eapply redTm_ren; eassumption|].
-          destruct Hc as [[kx [x [ky [y [-> [-> [Hxy [Hx1 [Hx2 [Hy1 Hy2]]]]]]]]]] | [Hn1 Hn2]].
-          -- left; exists kx, (ren r0 x), ky, (ren r0 y); splits; auto.
+          destruct Hc as [[x [y [-> [-> [Hxy [Hx1 [Hx2 [Hy1 Hy2]]]]]]]] | [Hn1 Hn2]].
+          -- left; exists (ren r0 x), (ren r0 y); splits; auto.
           -- right; split; apply ren_neutral; assumption.
     - destruct (IHLR D0 r0 wr) as [PA' [RA (WAe & WAt & WAq)]].
       exists (openPack D0 (ren r0 A) k PA' k0 P (ren r0 A0)). split.
