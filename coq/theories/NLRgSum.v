@@ -6,7 +6,7 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe NLReProps NEInv NLRg NLRgProps NLRgWk
-  NLRgRefl NLRgConv NLRgReflect NLRgAnti NLRgLevel NLRgCumul NLRgFwd NLRgPack.
+  NLRgRefl NLRgConv NLRgReflect NLRgAnti NLRgLevel NLRgCumul NLRgFwd NLRgJoin NLRgPack.
 
 Section Sum.
 Context {ph : phase} {fi : Prop}.
@@ -73,3 +73,18 @@ Proof.
   - intros G0 X0 k0 Hl Hw Hp Hi. apply (packable (ph:=ph) (fi:=fi) l); [lia | assumption ..].
 Qed.
 End Fwd.
+
+Section Join.
+Context {ph : phase} {fi : Prop}.
+
+Theorem LRgl_join l G A k P : LRgl ph fi l G A k P -> JoinProp (ph:=ph) G A k P.
+Proof.
+  intros X; destruct l as [|l]; cbn in X; eapply LR_join_g; try exact X.
+  - intros; contradiction.
+  - intros; contradiction.
+  - intros; lia.
+  - intros; eapply LRl_tyrefl_g; eassumption.
+  - apply LRl_conv_hyp_g.
+  - intros G0 X0 k0 Hl Hw Hp Hi. apply (packable (ph:=ph) (fi:=fi) l); [lia | assumption ..].
+Qed.
+End Join.

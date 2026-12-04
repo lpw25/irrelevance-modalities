@@ -89,6 +89,7 @@ theories/NLRgAnti.v
 theories/NLRgLevel.v
 theories/NLRgCumul.v
 theories/NLRgFwd.v
+theories/NLRgJoin.v
 theories/NLRgPack.v
 theories/NLRgSum.v
 theories/NCValid.v
@@ -99,3 +100,4 @@ theories/NCFall.v
 theories/NCSig.v
 theories/NCMisc.v
 theories/NCMod.v
+theories/NCExt.v

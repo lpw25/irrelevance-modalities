@@ -154,3 +154,13 @@ Proof.
   destruct (VS_typ _ _ _ _ _ _ _ Ht Hw Hp V) as (T1 & T2 & T12 & _).
   exists P. split; [exact X|]. exact (proj2 (LRgl_reflect _ _ _ _ _ X) _ _ T1 T2 (Hn s) (Hn s') T12).
 Qed.
+
+(** Declarative facts of an equation at a substitution, from layer e. *)
+Lemma VS_tmeq G t u A k D s s' : tmeq G t u A k -> wf D -> haspred D Pe -> VS D s s' G ->
+  tmeq D (subst s t) (subst s u) (subst s A) k /\ typ D (subst s u) (subst s A) k.
+Proof.
+  intros Htu Hw Hp V. pose proof (VSubEq_refl_l _ _ _ _ (VS_e _ _ _ _ (tmeq_wf _ _ _ _ _ Htu) Hw Hp V)) as Ve.
+  destruct (proj2 (proj2 (proj2 (proj2 fundamental))) _ _ _ _ _ Htu D _ _ Hw Hp Ve) as [P (X & _ & H)].
+  destruct (LRl_pTmEq_pTm _ _ _ _ _ _ _ X H) as [_ H2].
+  split; [eapply LRl_escTmEq; eassumption | eapply LRl_escTm; eassumption].
+Qed.
