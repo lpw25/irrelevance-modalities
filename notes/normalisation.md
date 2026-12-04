@@ -359,3 +359,30 @@ level it was formed at.
 - `∀ᵢ` and `∀ⱼ` are distinct types, exactly like Π at different `kA`.
 - The translation ignores `i`, so soundness is unchanged.
 - `tLam` and `tinst` stay unannotated, like `tlam` and `tapp`.
+
+## 14. Fundamental lemma, layer e (Coq)
+
+`NFund*.v` prove a validity lemma for each typing rule. The theorem
+`fundamental` in `NFundMain.v` assembles them by mutual induction.
+
+Changes found to be necessary along the way:
+- **∀ records its domain level** (§13).
+- **Canonical forms carry the pack's own sort.** In `idPack` and
+  `sumPack`, the refl and injection annotations are pinned:
+  `trefl kA x`, `tinl kA a`. Reducible type equality already pins the
+  sort, and without this the β-steps of `J` and `case` cannot be typed:
+  that would need inverting the typing of `trefl` and `tinl`. This changes
+  the relation only.
+- **Irrelevant eliminators reduce uniformly where their predicate holds.**
+  At a phase where `P` holds:
+  - `tH P (trefl k x)` reduces to `trefl k (tunbox P x)`;
+  - `toutS P b x` reduces to `b`.
+
+  This is whatever the shape of `x`. The β-rules for `tbox` and `tinS`
+  apply only where `P` fails. Both reductions are conversions of IGTT, and
+  their reducts are typable without inverting the typing of `tbox` and
+  `tinS`. This changes the reduction relation (`NRed.v`) only.
+- **Types are codes under `Pe`** (`NCode.v`): `isty G A k` gives
+  `typ (Pe, G) A (tsort k)`, and likewise for type equality. So valid
+  types are valid codes (`VTyEq_code`), and type formers can be treated
+  through their codes.
