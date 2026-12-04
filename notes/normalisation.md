@@ -741,3 +741,38 @@ soundness of the algorithm: the search
 a result, monotonicity plus completeness identify it with the unique
 normal form. `tmeq_dec_e` and `tyeq_dec_e` decide conversion in
 contexts where `¶e` holds.
+
+## 26. Generalised Id-β and H-β (IGTT♭ change, done)
+
+At a context without `¶e`, types are compared under `¶e`
+(Decode-Eq-Erased), so `refl x : Id A a b` is well typed whenever
+`x`, `a`, `b` agree under `¶e`. The old rules computed `J` only on
+`refl a : Id A a a` and `H` only on `refl (box a)`, so at phase c a
+canonical scrutinee could leave `J`/`H` stuck: weak-head reduction
+(`r_Jbeta`, `r_Hbeta`, which ignore the argument of `refl`) was not
+sound for declarative equality there.
+
+New rules (`Typing.v`, user-approved change to IGTT♭):
+
+- `J_beta_refl`: `J B d a b (refl x) ≡ d[a] : B[a, b, refl x]` given
+  the usual premises, `refl x : Id A a b` and `¶e ⊢ a ≡ b : A`.
+- `H_beta_refl`: `H_P a (refl x) ≡ refl a : Id A a b` given
+  `a : A`, `H_P a (refl x) : Id A a b` and `refl a : Id A a b`.
+
+Integration:
+
+- model soundness (`SoundCongJ.s_J_beta_refl`, `SoundId.s_H_beta_refl`):
+  the interpretations of `refl` ignore the argument; the contracted `J`
+  reads only the erased components of `b` and the path, so the
+  congruence proof is reused with those hypotheses weakened
+  (`PtmeqE`, `sr_cong_J_gen`), and conversion needs only the erased
+  type equation (`Sound.s_eq_convE`);
+- renaming (`NRen`, `NRenC`), and the layer-e fundamental lemmas of
+  both passes (`f_J_beta_refl`, `f_H_beta_refl` in `NFundId`/`MFundId`):
+  anti-reduction along `r_Jbeta`/`r_Hbeta`, with the pack for
+  `B[a, a, refl a]` transported to `B[a, b, refl x]` through validity
+  of the motive at the related substitution (`a ~ b` from the `¶e`
+  premise, `refl a ~ refl x` from the validity of `refl x`).
+
+Paper: H-β generalised, new rule Id-β-Erased, and a paragraph
+"Computation on reflexivity".

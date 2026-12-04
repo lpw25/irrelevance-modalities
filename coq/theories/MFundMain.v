@@ -104,6 +104,8 @@ Proof.
   - (* pi_eta *) solve [eapply f_pi_eta2; eauto | eapply f_pi_eta2; unfold VIrr2; eauto].
   - (* J_beta *) solve [eapply f_J_beta2; eauto | eapply f_J_beta2; unfold VIrr2; eauto].
   - (* H_beta *) solve [eapply f_H_beta2; eauto | eapply f_H_beta2; unfold VIrr2; eauto].
+  - (* J_beta_refl *) eapply f_J_beta_refl2; eassumption.
+  - (* H_beta_refl *) eapply f_H_beta_refl2; eassumption.
   - (* open_beta *) solve [eapply f_open_beta2; eauto | eapply f_open_beta2; unfold VIrr2; eauto].
   - (* open_eta *) solve [eapply f_open_eta2; eauto | eapply f_open_eta2; unfold VIrr2; eauto].
   - (* closed_beta *) solve [eapply f_closed_beta2; eauto | eapply f_closed_beta2; unfold VIrr2; eauto].

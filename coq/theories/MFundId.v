@@ -502,6 +502,70 @@ Proof.
   exact (LRl_tmtrans2 _ _ _ _ _ _ _ _ X0 H1 HR0).
 Qed.
 
+Lemma idj_reds_refl2 ph k x w : reds ph (trefl k x) w -> w = trefl k x.
+Proof.
+  intros H. inversion H; subst; [reflexivity | match goal with H : red _ _ _ |- _ => inversion H end].
+Qed.
+
+(** [J] on a [refl] whose endpoints agree only at [¶e]. *)
+Lemma f_J_beta_refl2 G A B d a b x kA kB : VTy2 G A kA -> VTy2 (Jctx G A kA) B kB ->
+  VTm2 (evar A kA :: G) d (reflinst kA B) kB -> VTm2 G a A kA -> VTm2 G b A kA ->
+  VTm2 G (trefl kA x) (tid kA A a b) (kT (lvl kA)) -> VTmEq2 (erestr Pe :: G) a b A kA ->
+  VTmEq2 G (tJ kA kB A B d a b (trefl kA x)) (inst1 d a) (inst3 B a b (trefl kA x)) kB.
+Proof.
+  intros VA VB Vd Va Vb Vx Vab.
+  pose proof (f_J2 _ _ _ _ _ _ _ _ _ VA VB Vd Va Vb Vx) as VJ.
+  pose proof (f_ty_subst2 _ _ _ _ _ _ _ Vd Va) as Vred. rewrite idj_inst1_reflinst2 in Vred.
+  vstart2.
+  destruct (VJ D s s' Hw Hp V) as [P0 (X0 & E0 & HJ)].
+  destruct (Vred D s s' Hw Hp V) as [P1 (X1 & _ & HR)].
+  pose proof (VSubEq_refl_l2 _ _ _ _ V) as Vl.
+  assert (Vle : VSubEq2 D s s (erestr Pe :: G)) by (cbn; split; assumption).
+  destruct (VA D s s Hw Hp Vl) as [PA (XA & _)]. pose proof (proj2 (proj2 (LRl_wf2 _ _ _ _ _ XA))) as HiA.
+  pose proof (VTm_in2 _ _ _ _ _ _ _ _ _ _ Va Hw Hp Vl (le_n _) XA) as Haa.
+  pose proof (VTm_in2 _ _ _ _ _ _ _ _ _ _ Vab Hw Hp Vle (le_n _) XA) as Hab.
+  destruct (elem_at2 _ _ _ _ _ _ _ XA Haa) as (ta & _ & _ & ha & _).
+  destruct (elem_at2 _ _ _ _ _ _ _ XA Hab) as (_ & tb & tab & _ & hb).
+  destruct (idj_id_LR2 _ _ _ _ _ _ XA ha hb) as [QA (ZA & Yid & EQA)].
+  pose proof (VTm_in2 _ _ _ _ _ _ _ _ _ _ Vx Hw Hp Vl (le_n _) Yid) as Hxx. cbn [subst] in Hxx.
+  destruct (elem_at2 _ _ _ _ _ _ _ Yid Hxx) as (Trx & _).
+  cbn [pTmEq idPack2] in Hxx. destruct Hxx as (_ & _ & _ & Hrel).
+  destruct (Hrel I) as [wp [wq (Rp & _ & [Hrf | [Np _]])]].
+  2: { destruct Rp as (Sp & _). rewrite (idj_reds_refl2 _ _ _ _ Sp) in Np.
+       destruct Np as [_ Hc]. exfalso. apply Hc. exact I. }
+  destruct Hrf as [x0 [y0 (-> & _ & _ & Hax0 & _)]].
+  destruct Rp as (Sp & _). apply idj_reds_refl2 in Sp. injection Sp as ->.
+  pose proof (PE_tmeq22 _ _ _ _ EQA Hax0) as Hax.
+  pose proof (idj_sub32 G A kA D s s _ _ _ _ _ _ VA Hw Hp Vl
+                (fun P X => pTmEq_irr2 _ _ _ _ _ _ _ _ XA X Haa)
+                (fun P X => pTmEq_irr2 _ _ _ _ _ _ _ _ XA X Hab)
+                (fun Q Y => idj_refl_sem2 _ _ _ _ _ _ XA Hax Q Y)) as Vsig.
+  destruct (VB D _ _ Hw Hp Vsig) as [Pr (Xr & Er)].
+  rewrite idj_inst32 in X1. cbn [subst] in X1.
+  pose proof (pTmEq_irr2 _ _ _ _ _ _ _ _ X1 Xr HR) as HR1.
+  assert (Er' : pEq Pr (subst s (inst3 B a b (trefl kA x)))) by (rewrite idj_inst32; exact Er).
+  pose proof (PE_tmeq12 _ _ _ _ (LRl_conv2 _ _ _ _ _ _ _ Xr X0 Er') HR1) as HR0.
+  exists P0. splits2; [exact X0 | exact E0 |].
+  destruct (idj_up32 _ _ _ _ _ _ _ VA Hw Hp Vl HiA (tyeq_refl _ _ _ HiA)) as (Hw3 & Hp3 & W3).
+  destruct (VB _ _ _ Hw3 Hp3 W3) as [PB (XB & _)]. pose proof (proj2 (proj2 (LRl_wf2 _ _ _ _ _ XB))) as HiB.
+  destruct (ext_ok2 D _ _ Hw Hp HiA) as [Hw1 Hp1].
+  pose proof (VSubEq_up2 _ _ _ _ _ _ _ VA Hw Hp Vl HiA (tyeq_refl _ _ _ HiA)) as W1.
+  destruct (VTm_esc2 _ _ _ _ _ _ _ _ Vd Hw1 Hp1 W1) as (Td & _). rewrite subst_reflinst in Td.
+  destruct (elem_at2 _ _ _ _ _ _ _ X0 HJ) as (TJ & _).
+  destruct (elem_at2 _ _ _ _ _ _ _ X0 HR0) as (TR & _).
+  pose proof (ren_tmeq _ _ _ _ _ _ _ tab (wren_wkr D Pe Hw)) as tab'. rewrite !ren_id in tab'.
+  assert (red : redTm D (subst s (tJ kA kB A B d a b (trefl kA x))) (subst s (inst1 d a))
+                  (subst s (inst3 B a b (trefl kA x))) kB).
+  { unfold redTm. splits2.
+    - cbn [subst]. rewrite subst_inst1. eapply reds_step; [apply r_Jbeta | apply reds_refl].
+    - exact TJ.
+    - exact TR.
+    - rewrite subst_inst1, subst_inst3. cbn [subst].
+      exact (J_beta_refl _ _ _ _ _ _ _ _ _ HiA HiB Td ta tb Trx tab'). }
+  destruct (LRl_antired2 _ _ _ _ _ X0 _ _ red (proj1 (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ X0 HR0))) as [_ H1].
+  exact (LRl_tmtrans2 _ _ _ _ _ _ _ _ X0 H1 HR0).
+Qed.
+
 (** ** [H] *)
 
 Lemma idj_holds2 P : holds phe P = true.
@@ -775,6 +839,30 @@ Proof.
     - exact TH.
     - exact Tr.
     - exact (proj2 (idj_H_red2 _ _ _ _ _ _ _ Hp HiA ta ta Tb (eq_refl' _ _ _ _ Tb) (eq_refl' _ _ _ _ Tb))). }
+  pose proof (LRl_antired2 _ _ _ _ _ X0 _ _ red (proj1 (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ X0 HR0))) as [_ H1].
+  exact (LRl_tmtrans2 _ _ _ _ _ _ _ _ X0 H1 HR0).
+Qed.
+
+Lemma f_H_beta_refl2 G P A a b x k : VTm2 G a A k -> VTm2 G (tH P k a (trefl k x)) (tid k A a b) (kT (lvl k)) ->
+  VTm2 G (trefl k a) (tid k A a b) (kT (lvl k)) ->
+  VTmEq2 G (tH P k a (trefl k x)) (trefl k a) (tid k A a b) (kT (lvl k)).
+Proof.
+  intros Va VH Vr.
+  vstart2. destruct (VH D s s' Hw Hp V) as [P0 (X0 & E0 & HH)].
+  destruct (Vr D s s' Hw Hp V) as [P1 (X1 & _ & HR)].
+  pose proof (pTmEq_irr2 _ _ _ _ _ _ _ _ X1 X0 HR) as HR0.
+  exists P0. splits2; [exact X0 | exact E0 |].
+  destruct (elem_at2 _ _ _ _ _ _ _ X0 HH) as (TH & _).
+  destruct (elem_at2 _ _ _ _ _ _ _ X0 HR0) as (Tr & _).
+  pose proof (VSubEq_refl_l2 _ _ _ _ V) as Vl.
+  destruct (VTm_esc2 _ _ _ _ _ _ _ _ Va Hw Hp Vl) as (ta & _).
+  assert (red : redTm D (subst s (tH P k a (trefl k x))) (subst s (trefl k a))
+                  (subst s (tid k A a b)) (kT (lvl k))).
+  { unfold redTm. splits2.
+    - eapply reds_step; [apply r_Hbeta | apply reds_refl].
+    - exact TH.
+    - exact Tr.
+    - cbn [subst] in TH, Tr |- *. exact (H_beta_refl _ _ _ _ _ _ _ ta TH Tr). }
   pose proof (LRl_antired2 _ _ _ _ _ X0 _ _ red (proj1 (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ X0 HR0))) as [_ H1].
   exact (LRl_tmtrans2 _ _ _ _ _ _ _ _ X0 H1 HR0).
 Qed.

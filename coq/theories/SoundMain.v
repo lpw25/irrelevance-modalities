@@ -106,6 +106,8 @@ Proof.
   - eapply s_pi_eta; eassumption.
   - eapply s_J_beta; eassumption.
   - eapply s_H_beta; eassumption.
+  - eapply s_J_beta_refl; eassumption.
+  - eapply s_H_beta_refl; eassumption.
   - eapply s_open_beta; eassumption.
   - eapply s_open_eta; eassumption.
   - eapply s_closed_beta; eassumption.

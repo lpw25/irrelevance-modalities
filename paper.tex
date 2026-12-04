@@ -490,6 +490,19 @@ in $\typel{i}$ is also one whose type is in $\typel{i+1}$) and lowers it
 again where the type is in the lower sort, so that the recorded sort never
 restricts what can be done with a term.
 
+\paragraph{Computation on reflexivity.} Types are compared under
+$\PP{\erase}$ (\textsc{Decode-Eq-Erased}), so $\refl{c} \types
+\tyid{A}{a}{b}$ can hold in a context without $\PP{\erase}$ even when $a$,
+$b$ and $c$ are equal only under $\PP{\erase}$. \textsc{H-$\beta$} and
+\textsc{$\tyidname$-$\beta$-Erased} therefore compute on any $\refl{c}$
+that is well typed, not only on $\refl{a}$ at $\tyid{A}{a}{a}$: the
+eliminators return the data recorded in their own annotations, and do not
+look at $c$.  Without them, $\JJ{B}{d}{a}{b}{\refl{c}}$ would be stuck in
+a context without $\PP{\erase}$ although its scrutinee is canonical, and
+weak-head normalisation in the contracted phase would fail.  The
+interpretation of $\refl{c}$ ignores $c$ in every layer, so both rules are
+sound (Section~\ref{sec:model}).
+
 \begin{figure}[t]
 \centering
 \[
@@ -783,8 +796,21 @@ restricts what can be done with a term.
   {\Gamma \turn \HH{\erase}{e} \types \tyid{A}{a}{b}}
 \and
 \inferrule*[right=H-$\beta$]
-  {\Gamma \turn \HH{\pred}{\refl{\boxo{\pred}{a}}} \types \tyid{A}{a}{a}}
-  {\Gamma \turn \HH{\pred}{\refl{\boxo{\pred}{a}}} \termeq \refl{a} \types \tyid{A}{a}{a}}
+  {\Gamma \turn a \types A \\
+   \Gamma \turn \HH{\pred}{\refl{x}} \types \tyid{A}{a}{b} \\
+   \Gamma \turn \refl{a} \types \tyid{A}{a}{b}}
+  {\Gamma \turn \HH{\pred}{\refl{x}} \termeq \refl{a} \types \tyid{A}{a}{b}}
+\and
+\inferrule*[right=$\tyidname$-$\beta$-Erased]
+  {\Gamma \turn A \isty{\kind} \\
+   \Gamma, x \types A, y \types A, p \types \tyid{A}{x}{y} \turn B \isty{\kindb} \\
+   \Gamma, z \types A \turn d \types \subst{\subst{\subst{B}{p}{\refl{z}}}{y}{z}}{x}{z} \\\\
+   \Gamma \turn a \types A \\
+   \Gamma \turn b \types A \\
+   \Gamma \turn \refl{c} \types \tyid{A}{a}{b} \\
+   \crestrict{\Gamma}{\erase} \turn a \termeq b \types A}
+  {\Gamma \turn \JJ{B}{d}{a}{b}{\refl{c}} \termeq \subst{d}{z}{a}
+    \types \subst{\subst{\subst{B}{p}{\refl{c}}}{y}{b}}{x}{a}}
 \end{mathpar}
 
 \caption{Extended universe hierarchy and irrelevance}
@@ -1598,7 +1624,8 @@ rules.
 \item[\textsc{H-$\contract$}, \textsc{H-$\erase$}, \textsc{H-$\beta$}]
   These hold because $\tyid{\openm{\pred} A}{\boxo{\pred}{a}}{\boxo{\pred}{b}}$
   and $\tyid{A}{a}{b}$ have identical interpretations in every layer
-  of the phase. For $\contract$, validity of an identity does not
+  of the phase, and because the interpretation of $\refl{c}$ does not
+  mention $c$. For $\contract$, validity of an identity does not
   mention the validity of $A$. For $\erase$ we are in phase
   $\mathsf{c}$, where the contracted data of identities is trivial.
 \item[$\openname$, $\closedname$, Ext] The $\beta$, $\eta$ and
@@ -1619,7 +1646,11 @@ rules.
   \end{enumerate}
   This leaves $d_{\mathsf{v}}$. \textsc{$\tyidname$-$\beta$} holds
   because $\refl{a}$ has erased component $\eidvalname\,\refl{}$, on
-  which transport computes.
+  which transport computes.  \textsc{$\tyidname$-$\beta$-Erased} reduces to
+  it: $\refl{c}$ has the same components as $\refl{a}$, the premise under
+  $\PP{\erase}$ makes $b_{\mathsf{e}} \termeq a_{\mathsf{e}}$, and the
+  contracted component of $\JJname$ reads only the erased components of
+  $b$ and of the path.
 \end{description}
 \end{proof}
 

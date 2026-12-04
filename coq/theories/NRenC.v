@@ -268,6 +268,8 @@ Proof.
   - renc_case pi_eta.
   - renc_case J_beta.
   - renc_case H_beta.
+  - renc_case J_beta_refl.
+  - renc_case H_beta_refl.
   - renc_case open_beta.
   - renc_case open_eta.
   - renc_case closed_beta.

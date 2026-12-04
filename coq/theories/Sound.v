@@ -423,6 +423,21 @@ Proof.
   split; [|split]; [eapply T_conv | eapply T_conv | eapply E_conv]; eauto.
 Qed.
 
+(** Conversion needs only the erased equation of the types. *)
+Lemma s_eq_convE G a b A B k : Ptmeq G a b A k ->
+  (forall q, q <= ph G -> Pwfq q G -> Vty q G B k /\ teq (ctxE G) (E A) (E B) (codeTy k)) -> Ptmeq G a b B k.
+Proof.
+  intros IH1 IH2 q Hq HW. destruct (IH1 q Hq HW) as (HA & (H1 & H2 & H3) & H4).
+  destruct (IH2 q Hq HW) as (HB & HAB). hw.
+  assert (HE : teq (ctxE G) (Ele k (E A)) (Ele k (E B)) (tSort (TU (lvl k)))) by (apply eq_Ele; auto).
+  split; [auto | split; [split; [|split]; eapply T_conv || eapply E_conv; eauto |]].
+  intros Hq1. destruct (H4 Hq1) as (H5 & H6 & H7).
+  assert (HC : forall x, tty (ctxE G) (E x) (Ele k (E A)) ->
+             teq (ctxC G) (Elc k (Ec A) (Ec x)) (Elc k (Ec B) (Ec x)) (tSort (TU (lvl k)))).
+  { intros x Hx. eapply eq_Elc; [auto | apply eC_eqcode; auto | apply E_refl, eC_ty; auto]. }
+  split; [|split]; [eapply T_conv | eapply T_conv | eapply E_conv]; eauto.
+Qed.
+
 Lemma s_eq_wk G a b A k B k' : Ptmeq G a b A k -> Pisty G B k' ->
   Ptmeq (evar B k' :: G) (Syntax.wk a) (Syntax.wk b) (Syntax.wk A) k.
 Proof.

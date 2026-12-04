@@ -163,9 +163,23 @@ Qed.
 
 (** ** The congruence rule *)
 
-Lemma sr_cong_J G A A' B B' d d' a a' b b' e e' kA kB :
+(** Term equality without the contracted equation: the contracted [J]
+    does not look at the contracted components of [b] and [e]. *)
+Definition PtmeqE G a b A k : Prop := forall q, q <= ph G -> Pwfq q G ->
+  Vty q G A k /\
+  (tty (ctxE G) (E a) (Ele k (E A)) /\ tty (ctxE G) (E b) (Ele k (E A)) /\
+   teq (ctxE G) (E a) (E b) (Ele k (E A))) /\
+  (1 <= q -> tty (ctxC G) (C a) (Elc k (Ec A) (Ec a)) /\ tty (ctxC G) (C b) (Elc k (Ec A) (Ec b))).
+
+Lemma Ptmeq_PtmeqE G a b A k : Ptmeq G a b A k -> PtmeqE G a b A k.
+Proof.
+  intros IH q Hq HW. destruct (IH q Hq HW) as (V & HE & HC).
+  split; [exact V | split; [exact HE | intros Hq1; destruct (HC Hq1) as (? & ? & _); split; assumption]].
+Qed.
+
+Lemma sr_cong_J_gen G A A' B B' d d' a a' b b' e e' kA kB :
   Ptyeq G A A' kA -> Ptyeq (Jctx G A kA) B B' kB -> Ptmeq (evar A kA :: G) d d' (reflinst kA B) kB ->
-  Ptmeq G a a' A kA -> Ptmeq G b b' A kA -> Ptmeq G e e' (tid kA A a b) (kT (lvl kA)) ->
+  Ptmeq G a a' A kA -> PtmeqE G b b' A kA -> PtmeqE G e e' (tid kA A a b) (kT (lvl kA)) ->
   Ptmeq G (Syntax.tJ kA kB A B d a b e) (Syntax.tJ kA kB A' B' d' a' b' e') (inst3 B a b e) kB.
 Proof.
   intros IHA IHB IHd IHa IHb IHe q Hq HW.
@@ -275,4 +289,69 @@ Proof.
   - rewrite !C_J, Ec_J. eapply E_conv; [exact JCeq |].
     apply eq_Elc; [exact HwC | exact Hbetac |].
     apply E_refl. eapply ty_JE; [exact HwC | exact HcA | exact Hcf | exact Hcg | exact Hcea | exact Hceb | exact Hcee].
+Qed.
+
+Lemma sr_cong_J G A A' B B' d d' a a' b b' e e' kA kB :
+  Ptyeq G A A' kA -> Ptyeq (Jctx G A kA) B B' kB -> Ptmeq (evar A kA :: G) d d' (reflinst kA B) kB ->
+  Ptmeq G a a' A kA -> Ptmeq G b b' A kA -> Ptmeq G e e' (tid kA A a b) (kT (lvl kA)) ->
+  Ptmeq G (Syntax.tJ kA kB A B d a b e) (Syntax.tJ kA kB A' B' d' a' b' e') (inst3 B a b e) kB.
+Proof.
+  intros IHA IHB IHd IHa IHb IHe.
+  apply sr_cong_J_gen; try assumption; apply Ptmeq_PtmeqE; assumption.
+Qed.
+
+(** ** [J] on a [refl] whose endpoints agree only at [¶e] *)
+
+Lemma E_inst3_eqb G A B kA kB a b b' e : twf (ctxE G) -> tty (ctxE G) (E A) (codeTy kA) ->
+  tty (ctxE (Jctx G A kA)) (E B) (codeTy kB) ->
+  tty (ctxE G) (E a) (Ele kA (E A)) -> tty (ctxE G) (E b) (Ele kA (E A)) -> tty (ctxE G) (E b') (Ele kA (E A)) ->
+  teq (ctxE G) (E b) (E b') (Ele kA (E A)) ->
+  tty (ctxE G) (E e) (Ele (kT (lvl kA)) (E (tid kA A a b))) -> tty (ctxE G) (E e) (Ele (kT (lvl kA)) (E (tid kA A a b'))) ->
+  teq (ctxE G) (E (inst3 B a b e)) (E (inst3 B a b' e)) (codeTy kB).
+Proof.
+  intros HwE EA EB Ea Eb Eb' Qb Ee Ee'. rewrite E_id in Ee, Ee'.
+  rewrite !E_inst3. rewrite <- (codeTy_sub (scons (E e) (scons (E b) (scons (E a) tV))) kB). unfold tinst3.
+  eapply func_ty; [exact HwE | | | | exact EB].
+  - unfold Jctx. cbn [ctxE]. repeat apply sbs_scons; try exact HwE; [apply sbs_id, HwE | ..].
+    all: rewrite ?E_id, ?E_wk; nrm; rewrite ?idE_sub; cbn [tsubst scons]; nrm.
+    all: first [exact Ea | exact Eb | exact Ee].
+  - unfold Jctx. cbn [ctxE]. repeat apply sbs_scons; try exact HwE; [apply sbs_id, HwE | ..].
+    all: rewrite ?E_id, ?E_wk; nrm; rewrite ?idE_sub; cbn [tsubst scons]; nrm.
+    all: first [exact Ea | exact Eb' | exact Ee'].
+  - unfold Jctx. cbn [ctxE]. repeat apply seqs_scons; [apply seqs_id, HwE | ..].
+    all: rewrite ?E_id, ?E_wk; nrm; rewrite ?idE_sub; cbn [tsubst scons]; nrm.
+    all: first [exact Qb | apply E_refl; first [exact Ea | exact Ee]].
+Qed.
+
+Lemma s_J_beta_refl G A B d a b x kA kB : Pisty G A kA -> Pisty (Jctx G A kA) B kB ->
+  Ptyp (evar A kA :: G) d (reflinst kA B) kB -> Ptyp G a A kA -> Ptyp G b A kA ->
+  Ptyp G (trefl kA x) (tid kA A a b) (kT (lvl kA)) -> Ptmeq (erestr Pe :: G) a b A kA ->
+  Ptmeq G (Syntax.tJ kA kB A B d a b (trefl kA x)) (inst1 d a) (inst3 B a b (trefl kA x)) kB.
+Proof.
+  intros IHA IHB IHd IHa IHb IHx IHab.
+  pose proof (s_J_beta G A B d a kA kB IHA IHB IHd IHa) as Hbeta.
+  pose proof (s_refl G A a kA IHA IHa) as IHr.
+  assert (Eab : forall q, q <= ph G -> Pwfq q G -> teq (ctxE G) (E a) (E b) (Ele kA (E A))).
+  { intros q Hq HW. destruct (IHab 0 (ph_restr_0 _ _) (Pwfq_restr0 _ _ _ HW)) as (_ & (_ & _ & H) & _).
+    exact H. }
+  assert (Q1 : Ptmeq G (Syntax.tJ kA kB A B d a b (trefl kA x)) (Syntax.tJ kA kB A B d a a (trefl kA a))
+                 (inst3 B a b (trefl kA x)) kB).
+  { apply sr_cong_J_gen; [apply s_tyeq_refl; exact IHA | apply s_tyeq_refl; exact IHB |
+                          apply s_eq_refl; exact IHd | apply s_eq_refl; exact IHa | |].
+    - intros q Hq HW. destruct (IHb q Hq HW) as (VA & Eb & Cb & _). destruct (IHa q Hq HW) as (_ & Ea & Ca & _).
+      split; [exact VA | split; [split; [exact Eb | split; [exact Ea | apply E_sym; exact (Eab q Hq HW)]] |]].
+      intros Hq1. split; [exact (Cb Hq1) | exact (Ca Hq1)].
+    - intros q Hq HW. destruct (IHx q Hq HW) as (V & Ex & Cx & _).
+      split; [exact V | split; [split; [exact Ex | split; [exact Ex | apply E_refl; exact Ex]] |]].
+      intros Hq1. split; [exact (Cx Hq1) | exact (Cx Hq1)]. }
+  eapply s_eq_trans; [exact Q1 |]. eapply s_eq_convE; [exact Hbeta |].
+  intros q Hq HW.
+  destruct (s_J G A B d a b (trefl kA x) kA kB IHA IHB IHd IHa IHb IHx q Hq HW) as (VJ & _).
+  split; [exact VJ |].
+  pose proof (IHA q Hq HW) as VA. pose proof (Pwfq_Jctx q G A kA Hq HW VA) as WJ. pose proof (IHB q Hq WJ) as VB.
+  destruct VA as [EA _]. destruct VB as [EB _]. pose proof HW as (HwE & _).
+  destruct (IHa q Hq HW) as (_ & Ea & _). destruct (IHb q Hq HW) as (_ & Eb & _).
+  destruct (IHr q Hq HW) as (_ & Er & _). destruct (IHx q Hq HW) as (_ & Ex & _).
+  replace (E (inst3 B a b (trefl kA x))) with (E (inst3 B a b (trefl kA a))) by (rewrite !E_inst3; reflexivity).
+  exact (E_inst3_eqb G A B kA kB a a b (trefl kA a) HwE EA EB Ea Ea Eb (Eab q Hq HW) Er Ex).
 Qed.

@@ -217,6 +217,16 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     tmeq G (tJ kA kB A B d a a (trefl kA a)) (inst1 d a) (inst3 B a a (trefl kA a)) kB
 | H_beta G P A a k : typ G a A k -> typ G (tH P k a (trefl k (tbox P a))) (tid k A a a) (kT (lvl k)) ->
     tmeq G (tH P k a (trefl k (tbox P a))) (trefl k a) (tid k A a a) (kT (lvl k))
+(* [J] and [H] compute on any reflexivity: its argument and the right
+   endpoint agree with the left endpoint at [¶e], which is all that the
+   type of [refl] says under [¶c] (types are compared at [¶e]). *)
+| J_beta_refl G A B d a b x kA kB :
+    isty G A kA -> isty (Jctx G A kA) B kB -> typ (evar A kA :: G) d (reflinst kA B) kB -> typ G a A kA ->
+    typ G b A kA -> typ G (trefl kA x) (tid kA A a b) (kT (lvl kA)) -> tmeq (erestr Pe :: G) a b A kA ->
+    tmeq G (tJ kA kB A B d a b (trefl kA x)) (inst1 d a) (inst3 B a b (trefl kA x)) kB
+| H_beta_refl G P A a b x k : typ G a A k -> typ G (tH P k a (trefl k x)) (tid k A a b) (kT (lvl k)) ->
+    typ G (trefl k a) (tid k A a b) (kT (lvl k)) ->
+    tmeq G (tH P k a (trefl k x)) (trefl k a) (tid k A a b) (kT (lvl k))
 | open_beta G P a A k : typ G a A k -> haspred G P -> tmeq G (tunbox P (tbox P a)) a A k
 | open_eta G P a b A k : typ G a (topen P k A) k -> typ G b (topen P k A) k ->
     tmeq (erestr P :: G) (tunbox P a) (tunbox P b) A k -> tmeq G a b (topen P k A) k

@@ -271,6 +271,8 @@ Proof.
   - ren_case pi_eta.
   - ren_case J_beta.
   - ren_case H_beta.
+  - ren_case J_beta_refl.
+  - ren_case H_beta_refl.
   - ren_case open_beta.
   - ren_case open_eta.
   - ren_case closed_beta.

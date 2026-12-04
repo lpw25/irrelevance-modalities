@@ -375,3 +375,14 @@ Proof.
   split; [exact V0 | split; [split; [exact E0' | split; [exact E0' | apply E_refl, E0']] |]].
   intros Hq1. specialize (C0' Hq1). split; [exact C0' | split; [exact C0' | apply E_refl, C0']].
 Qed.
+
+(** [H] on a [refl] whose endpoints agree only at [¶e]: the
+    interpretations of [refl] ignore the argument. *)
+Lemma s_H_beta_refl G P A a b x k : Ptyp G a A k -> Ptyp G (tH P k a (trefl k x)) (tid k A a b) (kT (lvl k)) ->
+  Ptyp G (trefl k a) (tid k A a b) (kT (lvl k)) ->
+  Ptmeq G (tH P k a (trefl k x)) (trefl k a) (tid k A a b) (kT (lvl k)).
+Proof.
+  intros _ IH _ q Hq HW. destruct (IH q Hq HW) as (V0 & E0' & C0' & _).
+  split; [exact V0 | split; [split; [exact E0' | split; [exact E0' | apply E_refl, E0']] |]].
+  intros Hq1. specialize (C0' Hq1). split; [exact C0' | split; [exact C0' | apply E_refl, C0']].
+Qed.
