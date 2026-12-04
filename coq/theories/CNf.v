@@ -53,13 +53,13 @@ Inductive nfC : ctx -> tm -> tm -> kind -> tm -> Prop :=
     nfC G (tfst kA kB t) F kA v1 -> nfC G (tsnd kA kB t) (inst1 B (tfst kA kB t)) kB v2 ->
     nfC G t A k (tpair kA kB v1 v2)
 | nfC_unit G t A k : notP k -> typ G t A k -> redTy G A tunitT k -> nfC G t A k tstarT
-| nfC_inl G t A k k0 A1 A2 k1 a va : notP k -> redTy G A (tsum k0 A1 A2) k -> redTmC G t (tinl k1 a) A k ->
+| nfC_inl G t A k k0 A1 A2 a va : notP k -> redTy G A (tsum k0 A1 A2) k -> redTmC G t (tinl k0 a) A k ->
     nfC G a A1 k0 va -> nfC G t A k (tinl k0 va)
-| nfC_inr G t A k k0 A1 A2 k1 b vb : notP k -> redTy G A (tsum k0 A1 A2) k -> redTmC G t (tinr k1 b) A k ->
+| nfC_inr G t A k k0 A1 A2 b vb : notP k -> redTy G A (tsum k0 A1 A2) k -> redTmC G t (tinr k0 b) A k ->
     nfC G b A2 k0 vb -> nfC G t A k (tinr k0 vb)
-| nfC_refl G t A k kA A0 a b k1 x vx : notP k -> redTy G A (tid kA A0 a b) k -> redTmC G t (trefl k1 x) A k ->
+| nfC_refl G t A k kA A0 a b x vx : notP k -> redTy G A (tid kA A0 a b) k -> redTmC G t (trefl kA x) A k ->
     nfC G x A0 kA vx -> nfC G t A k (trefl kA vx)
-| nfC_cbox G t A k k0 A0 Q a va : notP k -> redTy G A (tclosed Pe k0 A0) k -> redTmC G t (tcbox Q a) A k ->
+| nfC_cbox G t A k k0 A0 a va : notP k -> redTy G A (tclosed Pe k0 A0) k -> redTmC G t (tcbox Pe a) A k ->
     nfC G a A0 k0 va -> nfC G t A k (tcbox Pe va)
 | nfC_openc G t A k k0 A0 vu : notP k -> haspred G Pc -> typ G t A k -> redTy G A (topen Pc k0 A0) k ->
     nfC G (tunbox Pc t) A0 k0 vu -> nfC G t A k (tbox Pc vu)

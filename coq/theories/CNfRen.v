@@ -173,25 +173,25 @@ Proof.
     pose proof (redTy_renc _ _ _ _ _ _ R wr) as R'. cbn [ren] in R'. cbn [ren].
     apply nfC_unit; [exact Hk | exact (ty_conv _ _ _ _ _ (renc_typ _ _ _ _ _ _ Tt wr) (tyeq_sym _ _ _ _ E)) |].
     exact (c_inv_unit _ _ _ _ HpD HwD Hk (tyeq_sym _ _ _ _ E) R').
-  - (* inl *) intros G t A k k0 A1 A2 k1 a va Hk R RT Ha IHa Hp D r A' wr E.
+  - (* inl *) intros G t A k k0 A1 A2 a va Hk R RT Ha IHa Hp D r A' wr E.
     pose proof (wrenc_hpc _ _ _ _ wr Hp) as HpD. pose proof (wrenc_wf _ _ _ wr) as HwD.
     pose proof (redTy_renc _ _ _ _ _ _ R wr) as R'. cbn [ren] in R'.
     destruct (c_inv_sum _ _ _ _ HpD HwD Hk (tyeq_sym _ _ _ _ E) _ _ _ R') as (A1' & A2' & RA & E1 & E2).
     pose proof (redTmC_conv _ _ _ _ _ _ (redTmC_renc _ _ _ _ _ _ _ RT wr) (tyeq_sym _ _ _ _ E)) as RT'. cbn [ren] in RT'.
     cbn [ren]. eapply nfC_inl; [exact Hk | exact RA | exact RT' | exact (IHa Hp D r A1' wr (tyeq_sym _ _ _ _ E1))].
-  - (* inr *) intros G t A k k0 A1 A2 k1 b vb Hk R RT Hb IHb Hp D r A' wr E.
+  - (* inr *) intros G t A k k0 A1 A2 b vb Hk R RT Hb IHb Hp D r A' wr E.
     pose proof (wrenc_hpc _ _ _ _ wr Hp) as HpD. pose proof (wrenc_wf _ _ _ wr) as HwD.
     pose proof (redTy_renc _ _ _ _ _ _ R wr) as R'. cbn [ren] in R'.
     destruct (c_inv_sum _ _ _ _ HpD HwD Hk (tyeq_sym _ _ _ _ E) _ _ _ R') as (A1' & A2' & RA & E1 & E2).
     pose proof (redTmC_conv _ _ _ _ _ _ (redTmC_renc _ _ _ _ _ _ _ RT wr) (tyeq_sym _ _ _ _ E)) as RT'. cbn [ren] in RT'.
     cbn [ren]. eapply nfC_inr; [exact Hk | exact RA | exact RT' | exact (IHb Hp D r A2' wr (tyeq_sym _ _ _ _ E2))].
-  - (* refl *) intros G t A k kA A0 a b k1 x vx Hk R RT Hx IHx Hp D r A' wr E.
+  - (* refl *) intros G t A k kA A0 a b x vx Hk R RT Hx IHx Hp D r A' wr E.
     pose proof (wrenc_hpc _ _ _ _ wr Hp) as HpD. pose proof (wrenc_wf _ _ _ wr) as HwD.
     pose proof (redTy_renc _ _ _ _ _ _ R wr) as R'. cbn [ren] in R'.
     destruct (c_inv_id _ _ _ _ HpD HwD Hk (tyeq_sym _ _ _ _ E) _ _ _ _ R') as (A0' & a' & b' & RA & E0 & _).
     pose proof (redTmC_conv _ _ _ _ _ _ (redTmC_renc _ _ _ _ _ _ _ RT wr) (tyeq_sym _ _ _ _ E)) as RT'. cbn [ren] in RT'.
     cbn [ren]. eapply nfC_refl; [exact Hk | exact RA | exact RT' | exact (IHx Hp D r A0' wr (tyeq_sym _ _ _ _ E0))].
-  - (* cbox *) intros G t A k k0 A0 Q a va Hk R RT Ha IHa Hp D r A' wr E.
+  - (* cbox *) intros G t A k k0 A0 a va Hk R RT Ha IHa Hp D r A' wr E.
     pose proof (wrenc_hpc _ _ _ _ wr Hp) as HpD. pose proof (wrenc_wf _ _ _ wr) as HwD.
     pose proof (redTy_renc _ _ _ _ _ _ R wr) as R'. cbn [ren] in R'.
     destruct (c_inv_closed _ _ _ _ HpD HwD Hk (tyeq_sym _ _ _ _ E) _ _ _ R') as (A0' & RA & E0).
