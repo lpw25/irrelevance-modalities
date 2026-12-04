@@ -119,18 +119,17 @@ Inductive red (ph : phase) : tm -> tm -> Prop :=
 | r_inst k f f' a : red ph f f' -> red ph (tinst k f a) (tinst k f' a)
 | r_Jbeta kA kB A B d a b k x : red ph (tJ kA kB A B d a b (trefl k x)) (inst1 d a)
 | r_J kA kB A B d a b e e' : red ph e e' -> red ph (tJ kA kB A B d a b e) (tJ kA kB A B d a b e')
-| r_Hbeta P k a : red ph (tH P (trefl k (tbox P a))) (trefl k a)
+| r_Hbeta P k a : holds ph P = false -> red ph (tH P (trefl k (tbox P a))) (trefl k a)
 | r_H P e e' : red ph e e' -> red ph (tH P e) (tH P e')
 | r_Hrefl P k x x' : holds ph P = false -> red ph x x' -> red ph (tH P (trefl k x)) (tH P (trefl k x'))
-| r_Hirr P k x : holds ph P = true -> (forall a, x <> tbox P a) ->
-    red ph (tH P (trefl k x)) (trefl k (tunbox P x))
+| r_Hirr P k x : holds ph P = true -> red ph (tH P (trefl k x)) (trefl k (tunbox P x))
 | r_unboxbeta P a : red ph (tunbox P (tbox P a)) a
 | r_unbox P a a' : red ph a a' -> red ph (tunbox P a) (tunbox P a')
 | r_letboxbeta P B a b : red ph (tletbox P B (tcbox P a) b) (inst1 b a)
 | r_letbox P B a a' b : red ph a a' -> red ph (tletbox P B a b) (tletbox P B a' b)
-| r_outSbeta P b a : red ph (toutS P b (tinS P a)) a
+| r_outSbeta P b a : holds ph P = false -> red ph (toutS P b (tinS P a)) a
 | r_outS P b x x' : holds ph P = false -> red ph x x' -> red ph (toutS P b x) (toutS P b x')
-| r_outSirr P b x : holds ph P = true -> (forall a, x <> tinS P a) -> red ph (toutS P b x) b
+| r_outSirr P b x : holds ph P = true -> red ph (toutS P b x) b
 | r_fstbeta kA kB kA' kB' a b : red ph (tfst kA kB (tpair kA' kB' a b)) a
 | r_fst kA kB p p' : red ph p p' -> red ph (tfst kA kB p) (tfst kA kB p')
 | r_sndbeta kA kB kA' kB' a b : red ph (tsnd kA kB (tpair kA' kB' a b)) b
