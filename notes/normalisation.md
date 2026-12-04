@@ -944,7 +944,7 @@ boundary.
   (`CLRConv`), reflection of neutrals and escape to normal forms
   (`CLRReflect`), anti-reduction (`CLRAnti`), inversion of packs (`CInv`).
 
-## 31. Phase c: validity and the fundamental lemma (in progress)
+## 31. Phase c: validity and the fundamental lemma (done)
 
 `VTmEqC Γ t u A k` holds vacuously when `Γ` proves `¶e`; otherwise every
 pair of reducibly equal substitutions `σ, σ'` into a `¶c`-world `Δ`
@@ -974,3 +974,21 @@ relates `b[a]` and `b[c]`.
 Structural rules and the helpers for binders are in `CFund0.v`; rule
 groups are in `CFundPi`, `CFundFall`, `CFundSig`, `CFundSum`, `CFundId`,
 `CFundMod`, `CFundSort`.
+
+## 32. Theorem 1 for the deep embedding (done)
+
+- `CFundMain.fundamentalC`: every term judgement in a context without
+  `¶e` is valid for the phase-c relation.
+- `CComplete`: normalisation at `Γ, ¶c` (`normalise_c`), completeness
+  (`complete_c`), soundness via Eq-Contracted (`sound_c`), and
+  `conv_iff_nf_c`.
+- `CDecide`: fuelled normaliser `cnf`, complete for `nfC` (`cnf_complete`),
+  and `nfC_find`.
+- `Decide`: `tmeq_dec` and `tyeq_dec` in every context. Contexts with
+  `¶e` use phase e; those without use phase c. Type equality goes
+  through codes: under `¶e` when the context proves `¶c`, and in the
+  context itself otherwise. A context without `¶c` has no restrictions,
+  so its types and type equalities all come from codes (`nopc_codes`).
+- No axioms (`Print Assumptions` closed for `tmeq_dec`, `tyeq_dec`).
+
+Not covered: ♭ and ♯ (§9), which the deep embedding does not have yet.
