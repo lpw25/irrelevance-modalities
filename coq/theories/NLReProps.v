@@ -4,6 +4,8 @@ From Coq Require Import List Arith Lia Setoid.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe.
 
+Ltac splits := repeat match goal with |- _ /\ _ => split end.
+
 (** ** Normal forms are unique. *)
 
 Lemma reds_whnf_det ph t w w' : reds ph t w -> whnf ph w -> reds ph t w' -> whnf ph w' -> w = w'.
@@ -98,37 +100,46 @@ Section Resp.
       apply (HG D r w a h h'). apply H2.
   Qed.
 
-  Lemma funTm_resp elim irr f : funTm G A k PF PG elim irr f -> funTm G A k PF' PG' elim irr f.
+  Variables (elim : tm -> tm -> tm) (Cod : tm) (kC : kind).
+
+  Lemma funTm_resp irr f : funTm G A k PF PG elim Cod kC irr f -> funTm G A k PF' PG' elim Cod kC irr f.
   Proof.
     intros [Ht Hr]. split; [assumption|]. intros Hk. destruct (Hr Hk) as [Hw [Ha Hb]].
     split; [assumption|]. split.
-    - intros D r w a h'. pose proof (tm_from D r w a h') as h. apply (HG D r w a h h'). apply Ha.
-    - intros D r w a b h' hb' Hab. pose proof (tm_from D r w a h') as h.
-      apply (HG D r w a h h'). apply Hb; [apply tm_from; assumption|].
+    - intros D r w a h' Ho. pose proof (tm_from D r w a h') as h. apply (HG D r w a h h'). apply Ha; assumption.
+    - intros D r w a b h' hb' Hab Ho Ho2. pose proof (tm_from D r w a h') as h.
+      apply (HG D r w a h h'). apply Hb; [apply tm_from; assumption| |assumption|assumption].
       destruct Hab as [Hi|Hab]; [left; assumption | right; apply (HF D r w); assumption].
   Qed.
 
-  Lemma funTmEq_resp elim irr f g : funTmEq G A k PF PG elim irr f g -> funTmEq G A k PF' PG' elim irr f g.
+  Lemma funTmEq_resp irr f g : funTmEq G A k PF PG elim Cod kC irr f g -> funTmEq G A k PF' PG' elim Cod kC irr f g.
   Proof.
     intros [Hf [Hg [He Hr]]]. split; [apply funTm_resp; assumption|].
     split; [apply funTm_resp; assumption|]. split; [assumption|].
-    intros Hk D r w a h'. pose proof (tm_from D r w a h') as h. apply (HG D r w a h h'). apply Hr; assumption.
+    intros Hk D r w a h' Ho. pose proof (tm_from D r w a h') as h. apply (HG D r w a h h'). apply Hr; assumption.
   Qed.
 
-  Variables (kA kB : kind).
+  Variables (kA : kind) (Dom : tm).
 
-  Lemma sigTm_resp p : sigTm G A k PF PG kA kB p -> sigTm G A k PF' PG' kA kB p.
+  Lemma projOk_resp D r w : projOk G A k PF' Cod kC kA Dom D r w -> projOk G A k PF Cod kC kA Dom D r w.
+  Proof.
+    intros (H1 & H2 & H3 & H4). unfold projOk. splits; [exact H1 | exact H2 | |].
+    - intros p Hp Hf. apply H3; [exact Hp | apply tm_to; exact Hf].
+    - intros p q Hp Hf. apply H4; [exact Hp | apply tm_to; exact Hf].
+  Qed.
+
+  Lemma sigTm_resp p : sigTm G A k PF PG Cod kC kA Dom p -> sigTm G A k PF' PG' Cod kC kA Dom p.
   Proof.
     intros [Ht Hr]. split; [assumption|]. intros Hk. destruct (Hr Hk) as [Hw Hc].
-    split; [assumption|]. intros D r w. destruct (Hc D r w) as [h Hs].
-    exists (tm_to D r w _ h). apply (HG D r w _ h). assumption.
+    split; [assumption|]. intros D r w Ho. destruct (Hc D r w (projOk_resp _ _ _ Ho)) as [h Hs].
+    exists (tm_to D r w _ h). apply (HG D r w _ h). exact Hs.
   Qed.
 
-  Lemma sigTmEq_resp p q : sigTmEq G A k PF PG kA kB p q -> sigTmEq G A k PF' PG' kA kB p q.
+  Lemma sigTmEq_resp p q : sigTmEq G A k PF PG Cod kC kA Dom p q -> sigTmEq G A k PF' PG' Cod kC kA Dom p q.
   Proof.
     intros [Hp [Hq [He Hr]]]. split; [apply sigTm_resp; assumption|].
     split; [apply sigTm_resp; assumption|]. split; [assumption|].
-    intros Hk D r w. destruct (Hr Hk D r w) as [H1 H2]. split.
+    intros Hk D r w Ho. destruct (Hr Hk D r w (projOk_resp _ _ _ Ho)) as [H1 H2]. split.
     - apply (HF D r w). assumption.
     - intros h'. pose proof (tm_from D r w _ h') as h. apply (HG D r w _ h h'). apply H2.
   Qed.

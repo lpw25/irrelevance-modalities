@@ -65,42 +65,70 @@ Section BinderWk.
       apply (Hb D' r' w' a h h0). rewrite ren_up_comp_eq. apply H2.
   Qed.
 
-  Lemma funTm_wk elim irr f : funTm G A k PF PG elim irr f -> funTm D (ren r A) k PF' PG' elim irr (ren r f).
+  Variables (elim : tm -> tm -> tm) (Cod : tm) (kC : kind).
+
+  Lemma codT_wk r' a : codT (ren (upr r) Cod) r' a = codT Cod (fun n => r' (r n)) a.
+  Proof. unfold codT. rewrite ren_up_comp_eq. reflexivity. Qed.
+
+  Lemma elimOk_wk D' r' a :
+    elimOk (ren r A) k elim (ren (upr r) Cod) kC D' r' a -> elimOk A k elim Cod kC D' (fun n => r' (r n)) a.
+  Proof. unfold elimOk. rewrite !codT_wk, ren_comp_eq. auto. Qed.
+
+  Lemma elimOk2_wk D' r' a b :
+    elimOk2 (ren r A) k elim (ren (upr r) Cod) kC D' r' a b -> elimOk2 A k elim Cod kC D' (fun n => r' (r n)) a b.
+  Proof. unfold elimOk2. rewrite !codT_wk, ren_comp_eq. auto. Qed.
+
+  Lemma funTm_wk irr f : funTm G A k PF PG elim Cod kC irr f ->
+    funTm D (ren r A) k PF' PG' elim (ren (upr r) Cod) kC irr (ren r f).
   Proof.
     intros [Ht Hr]. split; [eapply ren_typ; eassumption|]. intros Hk. destruct (Hr Hk) as [Hw [H1 H2]].
     split; [eapply wnf_ren; eassumption|]. split.
-    - intros D' r' w' a h. pose proof (to_orig D' r' w' a h) as h0.
-      apply (Hb D' r' w' a h h0). rewrite ren_comp_eq. apply H1.
-    - intros D' r' w' a b h hb Hab. pose proof (to_orig D' r' w' a h) as h0.
-      apply (Hb D' r' w' a h h0). rewrite ren_comp_eq. apply H2; [apply to_orig; assumption|].
+    - intros D' r' w' a h Ho. pose proof (to_orig D' r' w' a h) as h0.
+      apply (Hb D' r' w' a h h0). rewrite ren_comp_eq. apply H1. apply elimOk_wk; exact Ho.
+    - intros D' r' w' a b h hb Hab Ho Ho2. pose proof (to_orig D' r' w' a h) as h0.
+      apply (Hb D' r' w' a h h0). rewrite ren_comp_eq.
+      apply H2; [apply to_orig; assumption | | apply elimOk_wk; exact Ho | apply elimOk2_wk; exact Ho2].
       destruct Hab as [Hi|Hab]; [left; assumption | right; apply (Ha D' r' w'); assumption].
   Qed.
 
-  Lemma funTmEq_wk elim irr f g : funTmEq G A k PF PG elim irr f g ->
-    funTmEq D (ren r A) k PF' PG' elim irr (ren r f) (ren r g).
+  Lemma funTmEq_wk irr f g : funTmEq G A k PF PG elim Cod kC irr f g ->
+    funTmEq D (ren r A) k PF' PG' elim (ren (upr r) Cod) kC irr (ren r f) (ren r g).
   Proof.
     intros [Hf [Hg [He Hr]]]. split; [apply funTm_wk; assumption|]. split; [apply funTm_wk; assumption|].
     split; [eapply ren_tmeq; eassumption|].
-    intros Hk D' r' w' a h. pose proof (to_orig D' r' w' a h) as h0.
-    apply (Hb D' r' w' a h h0). rewrite !ren_comp_eq. apply Hr; assumption.
+    intros Hk D' r' w' a h Ho. pose proof (to_orig D' r' w' a h) as h0.
+    apply (Hb D' r' w' a h h0). rewrite !ren_comp_eq. apply Hr; [assumption|]. apply elimOk_wk; exact Ho.
   Qed.
 
-  Variables kA kB : kind.
+  Variables (kA : kind) (Dom : tm).
 
-  Lemma sigTm_wk p : sigTm G A k PF PG kA kB p -> sigTm D (ren r A) k PF' PG' kA kB (ren r p).
+  Lemma projOk_wk D' r' (w' : wren D' r' D) :
+    projOk D (ren r A) k PF' (ren (upr r) Cod) kC kA (ren r Dom) D' r' w' ->
+    projOk G A k PF Cod kC kA Dom D' (fun n => r' (r n)) (wcomp w' wr).
+  Proof.
+    unfold projOk. rewrite !ren_comp_eq. intros (H1 & H2 & H3 & H4). split; [|split; [|split]].
+    - exact H1.
+    - exact H2.
+    - intros p Hp Hf. rewrite <- codT_wk. apply H3; [exact Hp|]. apply (Ha D' r' w'). exact Hf.
+    - intros p q Hp Hf. rewrite <- codT_wk. apply H4; [exact Hp|]. apply (Ha D' r' w'). exact Hf.
+  Qed.
+
+  Lemma sigTm_wk p : sigTm G A k PF PG Cod kC kA Dom p ->
+    sigTm D (ren r A) k PF' PG' (ren (upr r) Cod) kC kA (ren r Dom) (ren r p).
   Proof.
     intros [Ht Hr]. split; [eapply ren_typ; eassumption|]. intros Hk. destruct (Hr Hk) as [Hw Hc].
-    split; [eapply wnf_ren; eassumption|]. intros D' r' w'.
-    destruct (Hc D' _ (wcomp w' wr)) as [h0 Hs]. rewrite ren_comp_eq.
-    assert (h : pTm (PF' D' r' w') (tfst kA kB (ren (fun n => r' (r n)) p))) by (apply (Ha D' r' w'); exact h0).
+    split; [eapply wnf_ren; eassumption|]. intros D' r' w' Ho.
+    destruct (Hc D' _ (wcomp w' wr) (projOk_wk _ _ w' Ho)) as [h0 Hs]. rewrite ren_comp_eq.
+    assert (h : pTm (PF' D' r' w') (tfst kA kC (ren (fun n => r' (r n)) p))) by (apply (Ha D' r' w'); exact h0).
     exists h. apply (Hb D' r' w' _ h h0). exact Hs.
   Qed.
 
-  Lemma sigTmEq_wk p q : sigTmEq G A k PF PG kA kB p q -> sigTmEq D (ren r A) k PF' PG' kA kB (ren r p) (ren r q).
+  Lemma sigTmEq_wk p q : sigTmEq G A k PF PG Cod kC kA Dom p q ->
+    sigTmEq D (ren r A) k PF' PG' (ren (upr r) Cod) kC kA (ren r Dom) (ren r p) (ren r q).
   Proof.
     intros [Hp [Hq [He Hr]]]. split; [apply sigTm_wk; assumption|]. split; [apply sigTm_wk; assumption|].
     split; [eapply ren_tmeq; eassumption|].
-    intros Hk D' r' w'. destruct (Hr Hk D' _ (wcomp w' wr)) as [H1 H2].
+    intros Hk D' r' w' Ho. destruct (Hr Hk D' _ (wcomp w' wr) (projOk_wk _ _ w' Ho)) as [H1 H2].
     rewrite !ren_comp_eq. split.
     - apply (Ha D' r' w'). exact H1.
     - intros h. pose proof (to_orig D' r' w' _ h) as h0. apply (Hb D' r' w' _ h h0). apply H2.
@@ -128,32 +156,6 @@ Ltac destr := repeat match goal with
 
 Ltac splits := repeat match goal with |- _ /\ _ => split end.
 Ltac pw := unfold PackWk; split; [|split]; intros; cbn in *; unfold irrTm, irrTmEq in *; destr; splits.
-
-Ltac binder_wk_case wr PF PG F Gc XF XG XE kA kB :=
-      let PF' := constr:(fun D' r' (w' : wren D' r' _) => PF D' _ (wcomp w' wr)) in
-      let PG' := constr:(fun D' r' (w' : wren D' r' _) a (h : pTm (PF' D' r' w') a) => PG D' _ (wcomp w' wr) a h) in
-      let Ha := fresh "Ha" in let Hb := fresh "Hb" in
-      assert (Ha : forall D' r' (w' : wren D' r' _), PackEq (PF' D' r' w') (PF D' _ (wcomp w' wr)))
-        by (intros; apply PackEq_refl);
-      assert (Hb : forall D' r' (w' : wren D' r' _) a h h0, PackEq (PG' D' r' w' a h) (PG D' _ (wcomp w' wr) a h0))
-        by (intros; eapply LR_irrel; apply XG);
-      first
-        [ exists (mkPack (fun B => binderEq _ (ren _ _) _ PF' PG' B (tpi kA kB))
-                    (funTm _ (ren _ _) _ PF' PG' (tapp kB) False) (funTmEq _ (ren _ _) _ PF' PG' (tapp kB) False));
-          split;
-          [ apply (LRpi _ _ _ _ _ kA kB (ren _ F) (ren (upr _) Gc) PF' PG')
-          | split; [|split]; intros; cbn in *;
-            first [ eapply binderEq_wk; [exact Ha | exact Hb | reflexivity | assumption]
-                  | eapply funTm_wk; [exact Ha | exact Hb | assumption]
-                  | eapply funTmEq_wk; [exact Ha | exact Hb | assumption] ] ]
-        | exists (mkPack (fun B => binderEq _ (ren _ _) _ PF' PG' B (tsig kA kB))
-                    (sigTm _ (ren _ _) _ PF' PG' kA kB) (sigTmEq _ (ren _ _) _ PF' PG' kA kB));
-          split;
-          [ apply (LRsig _ _ _ _ _ kA kB (ren _ F) (ren (upr _) Gc) PF' PG')
-          | split; [|split]; intros; cbn in *;
-            first [ eapply binderEq_wk; [exact Ha | exact Hb | reflexivity | assumption]
-                  | eapply sigTm_wk; [exact Ha | exact Hb | assumption]
-                  | eapply sigTmEq_wk; [exact Ha | exact Hb | assumption] ] ] ].
 
 Ltac binder_wk_fields wr XF XG XE :=
       first [ exact (wren_wf _ _ _ wr) | eapply wren_haspred; eassumption | assumption
@@ -220,7 +222,8 @@ Section Wk.
       assert (Hb : forall D' r' (w' : wren D' r' D0) a h h0, PackEq (PG' D' r' w' a h) (PG D' _ (wcomp w' wr) a h0))
         by (intros; eapply LR_irrel; apply l1).
       exists (mkPack (fun B => binderEq D0 (ren r0 A) k PF' PG' B (tpi kA kB))
-                    (funTm D0 (ren r0 A) k PF' PG' (tapp kB) False) (funTmEq D0 (ren r0 A) k PF' PG' (tapp kB) False)).
+                    (funTm D0 (ren r0 A) k PF' PG' (tapp kB) (ren (upr r0) Gc) kB False)
+                    (funTmEq D0 (ren r0 A) k PF' PG' (tapp kB) (ren (upr r0) Gc) kB False)).
       split.
       + apply (LRpi _ _ _ _ _ kA kB (ren r0 F) (ren (upr r0) Gc) PF' PG'); binder_wk_fields wr l0 l1 p.
       + split; [|split]; intros; cbn in *.
@@ -236,8 +239,8 @@ Section Wk.
                  PackEq (PG' D' r' w' a hh) (PG D' _ (wcomp w' wr) a h0))
         by (intros; eapply LR_irrel; apply l0).
       exists (mkPack (fun B => binderEq D0 (ren r0 A) k (ghostDom D0 (ren r0 F)) PG' B (tfall kB))
-                    (funTm D0 (ren r0 A) k (ghostDom D0 (ren r0 F)) PG' (tinst kB) True)
-                    (funTmEq D0 (ren r0 A) k (ghostDom D0 (ren r0 F)) PG' (tinst kB) True)).
+                    (funTm D0 (ren r0 A) k (ghostDom D0 (ren r0 F)) PG' (tinst kB) (ren (upr r0) Gc) kB True)
+                    (funTmEq D0 (ren r0 A) k (ghostDom D0 (ren r0 F)) PG' (tinst kB) (ren (upr r0) Gc) kB True)).
       split.
       + apply (LRfall _ _ _ _ _ i kB (ren r0 F) (ren (upr r0) Gc) PG');
           try (binder_wk_fields wr l0 l0 p).
@@ -254,7 +257,8 @@ Section Wk.
       assert (Hb : forall D' r' (w' : wren D' r' D0) a h h0, PackEq (PG' D' r' w' a h) (PG D' _ (wcomp w' wr) a h0))
         by (intros; eapply LR_irrel; apply l1).
       exists (mkPack (fun B => binderEq D0 (ren r0 A) k PF' PG' B (tsig kA kB))
-                    (sigTm D0 (ren r0 A) k PF' PG' kA kB) (sigTmEq D0 (ren r0 A) k PF' PG' kA kB)).
+                    (sigTm D0 (ren r0 A) k PF' PG' (ren (upr r0) Gc) kB kA (ren r0 F))
+                    (sigTmEq D0 (ren r0 A) k PF' PG' (ren (upr r0) Gc) kB kA (ren r0 F))).
       split.
       + apply (LRsig _ _ _ _ _ kA kB (ren r0 F) (ren (upr r0) Gc) PF' PG'); binder_wk_fields wr l0 l1 p.
       + split; [|split]; intros; cbn in *.
@@ -306,9 +310,10 @@ Section Wk.
           match goal with H : redTy _ ?X _ _ |- redTy _ (ren _ ?X) _ _ =>
             pose proof (redTy_ren _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
         * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk.
-          destruct (Hrel Hk) as [Hw Hu]. split; [eapply wnf_ren; eassumption | apply (WAt _ Hu)].
+          destruct (Hrel Hk) as [Hw Hu]. split; [eapply wnf_ren; eassumption | intros Ek; apply (WAt _ (Hu Ek))].
         * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk.
-          destruct (Hrel Hk) as [Hw [Hw' Hu]]. splits; [eapply wnf_ren; eassumption | eapply wnf_ren; eassumption | apply (WAq _ _ Hu)].
+          destruct (Hrel Hk) as [Hw [Hw' Hu]].
+          splits; [eapply wnf_ren; eassumption | eapply wnf_ren; eassumption | intros Ek; apply (WAq _ _ (Hu Ek))].
     - destruct (IHLR D0 r0 wr) as [PA' [RA (WAe & WAt & WAq)]].
       exists (closedPack D0 (ren r0 A) k PA' k0 P (ren r0 A0)). split.
       + apply LRclosed; try wk_basic wr; auto.

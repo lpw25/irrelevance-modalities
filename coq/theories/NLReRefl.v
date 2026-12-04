@@ -39,13 +39,14 @@ Section Refl.
     (* unit *)
     - split; assumption.
     (* pi *)
-    - intros ?D ?r ?w ?a ?h. match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH end.
-      match goal with Ha : forall D r w a h, pTm _ _ |- _ => apply Ha end.
+    - intros ?D ?r ?w ?a ?h ?Ho. match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH end.
+      match goal with Ha : forall D r w a h, elimOk _ _ _ _ _ _ _ _ -> pTm _ _ |- _ => apply Ha; assumption end.
     (* fall *)
-    - intros ?D ?r ?w ?a ?h. match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH end.
-      match goal with Ha : forall D r w a h, pTm _ _ |- _ => apply Ha end.
+    - intros ?D ?r ?w ?a ?h ?Ho. match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH end.
+      match goal with Ha : forall D r w a h, elimOk _ _ _ _ _ _ _ _ -> pTm _ _ |- _ => apply Ha; assumption end.
     (* sig *)
-    - intros D0 r0 w0. match goal with Hc : forall D r w, exists h, _ |- _ => destruct (Hc D0 r0 w0) as [h0 Hs] end.
+    - intros D0 r0 w0 Ho.
+      match goal with Hc : forall D r w, projOk _ _ _ _ _ _ _ _ _ _ _ -> exists h, _ |- _ => destruct (Hc D0 r0 w0 Ho) as [h0 Hs] end.
       split.
       + match goal with IH : forall D r w t, pTm _ t -> pTmEq _ t t |- _ => apply IH end. exact h0.
       + intros h1. match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH end.
@@ -68,8 +69,8 @@ Section Refl.
         all: match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
       + right. split; assumption.
     (* open *)
-    - splits; try assumption.
-      match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
+    - splits; try assumption. intros Ek.
+      match goal with IH : forall t, pTm _ t -> pTmEq _ t t, Hu : _ = _ -> pTm _ _ |- _ => apply IH; apply Hu; exact Ek end.
   Qed.
 
   Theorem LR_tyrefl G A k P : LR l rec G A k P -> pEq P A.

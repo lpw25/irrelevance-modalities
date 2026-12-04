@@ -63,39 +63,69 @@ Section Packs.
       (forall D r w, pEq (PF D r w) (ren r F')) /\
       (forall D r w a h, pEq (PG D r w a h) (inst1 (ren (upr r) G') a)).
 
-  (** [elim r f a] is the elimination at world [r]: application or
-      instantiation. *)
+  (** [elim f a] is the elimination: application or instantiation.
+      [Cod] is the codomain (under one binder) and [kC] its sort.
+
+      A judgement records the sort of its type, and an element recorded
+      at a sort above the type's own (reached by lifting) cannot be
+      eliminated, since the elimination rules ask for the type's own sort
+      (for [∀], a sort determined by a domain level that the syntax does
+      not record). So eliminations are required to be reducible only
+      where every element of the type, at this sort, can be eliminated
+      ([elimOk]). The condition does not depend on the element, so the
+      relation stays transitive. *)
   Variable elim : tm -> tm -> tm.
+  Variables (Cod : tm) (kC : kind).
+
+  Definition codT (r : nat -> nat) (a : tm) : tm := inst1 (ren (upr r) Cod) a.
+
+  Definition elimOk (D : ctx) (r : nat -> nat) (a : tm) : Prop :=
+    (forall f, typ D f (ren r A) k -> typ D (elim f a) (codT r a) kC) /\
+    (forall f g, tmeq D f g (ren r A) k -> tmeq D (elim f a) (elim g a) (codT r a) kC).
+
+  Definition elimOk2 (D : ctx) (r : nat -> nat) (a b : tm) : Prop :=
+    forall f, typ D f (ren r A) k ->
+      typ D (elim f b) (codT r a) kC /\ tmeq D (elim f a) (elim f b) (codT r a) kC.
 
   (** Functions: application at every reducible argument; [irr] says
       whether arguments are irrelevant ([∀]). *)
   Definition funTm (irr : Prop) (f : tm) : Prop :=
     typ G f A k /\ (rel k ->
       wnf G f A k /\
-      (forall D r w a (h : pTm (PF D r w) a), pTm (PG D r w a h) (elim (ren r f) a)) /\
+      (forall D r w a (h : pTm (PF D r w) a), elimOk D r a -> pTm (PG D r w a h) (elim (ren r f) a)) /\
       (forall D r w a b (h : pTm (PF D r w) a), pTm (PF D r w) b ->
-         (irr \/ pTmEq (PF D r w) a b) ->
+         (irr \/ pTmEq (PF D r w) a b) -> elimOk D r a -> elimOk2 D r a b ->
          pTmEq (PG D r w a h) (elim (ren r f) a) (elim (ren r f) b))).
 
   Definition funTmEq (irr : Prop) (f g : tm) : Prop :=
     funTm irr f /\ funTm irr g /\ tmeq G f g A k /\ (rel k ->
-      forall D r w a (h : pTm (PF D r w) a),
+      forall D r w a (h : pTm (PF D r w) a), elimOk D r a ->
         pTmEq (PG D r w a h) (elim (ren r f) a) (elim (ren r g) a)).
 
-  (** Pairs: projections at every world. *)
-  Variables (kA kB : kind).
+  (** Pairs: projections at every world where they are well typed. [Dom]
+      is the first component's type, of sort [kA]; [kC] is the second's. *)
+  Variables (kA : kind) (Dom : tm).
+
+  Definition projOk (D : ctx) (r : nat -> nat) (w : wren D r G) : Prop :=
+    (forall p, typ D p (ren r A) k -> typ D (tfst kA kC p) (ren r Dom) kA) /\
+    (forall p q, tmeq D p q (ren r A) k -> tmeq D (tfst kA kC p) (tfst kA kC q) (ren r Dom) kA) /\
+    (forall p, typ D p (ren r A) k -> pTm (PF D r w) (tfst kA kC p) ->
+       typ D (tsnd kA kC p) (codT r (tfst kA kC p)) kC) /\
+    (forall p q, tmeq D p q (ren r A) k -> pTm (PF D r w) (tfst kA kC p) ->
+       tmeq D (tsnd kA kC p) (tsnd kA kC q) (codT r (tfst kA kC p)) kC).
 
   Definition sigTm (p : tm) : Prop :=
     typ G p A k /\ (rel k ->
       wnf G p A k /\
-      forall D r w, exists h : pTm (PF D r w) (tfst kA kB (ren r p)),
-        pTm (PG D r w _ h) (tsnd kA kB (ren r p))).
+      forall D r w, projOk D r w ->
+        exists h : pTm (PF D r w) (tfst kA kC (ren r p)), pTm (PG D r w _ h) (tsnd kA kC (ren r p))).
 
   Definition sigTmEq (p q : tm) : Prop :=
     sigTm p /\ sigTm q /\ tmeq G p q A k /\ (rel k ->
-      forall D r w, pTmEq (PF D r w) (tfst kA kB (ren r p)) (tfst kA kB (ren r q)) /\
-        forall h : pTm (PF D r w) (tfst kA kB (ren r p)),
-          pTmEq (PG D r w _ h) (tsnd kA kB (ren r p)) (tsnd kA kB (ren r q))).
+      forall D r w, projOk D r w ->
+        pTmEq (PF D r w) (tfst kA kC (ren r p)) (tfst kA kC (ren r q)) /\
+        forall h : pTm (PF D r w) (tfst kA kC (ren r p)),
+          pTmEq (PG D r w _ h) (tsnd kA kC (ren r p)) (tsnd kA kC (ren r q))).
 End Packs.
 
 Section Packs2.
@@ -156,13 +186,13 @@ Section Packs2.
               pTmEq PA a x /\ pTmEq PA b x /\ pTmEq PA a y /\ pTmEq PA b y) \/
           (neutral phe wp /\ neutral phe wq)))).
 
-  (** [○_P A₀]: η, through [unbox]. *)
+  (** [○_P A₀]: η, through [unbox], which needs the type's own sort [kA]. *)
   Definition openPack (P : pred) (A0 : tm) : Pack :=
     mkPack
       (fun B => tyeq G A B k /\ exists A0', redTy G B (topen P kA A0') k /\ pEq PA A0')
-      (fun t => typ G t A k /\ (rel k -> wnf G t A k /\ pTm PA (tunbox P t)))
+      (fun t => typ G t A k /\ (rel k -> wnf G t A k /\ (k = kA -> pTm PA (tunbox P t))))
       (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ (rel k ->
-         wnf G t A k /\ wnf G u A k /\ pTmEq PA (tunbox P t) (tunbox P u))).
+         wnf G t A k /\ wnf G u A k /\ (k = kA -> pTmEq PA (tunbox P t) (tunbox P u)))).
 
   (** [●_P A₀]: its sort is ghost or prop, so elements are irrelevant. *)
   Definition closedPack (P : pred) (A0 : tm) : Pack :=
@@ -228,8 +258,8 @@ Inductive LR (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type) : ctx -> tm -> 
        pTmEq (PF D r w) a b -> pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) ->
     LR l rec G A k
       (mkPack (fun B => binderEq G A k PF PG B (tpi kA kB))
-              (funTm G A k PF PG (tapp kB) False)
-              (funTmEq G A k PF PG (tapp kB) False))
+              (funTm G A k PF PG (tapp kB) Gc kB False)
+              (funTmEq G A k PF PG (tapp kB) Gc kB False))
 | LRfall G A k i kB F Gc PG :
     wf G -> haspred G Pe -> notP k -> redTy G A (tfall kB F Gc) k -> kle (kpi (kG i) kB) k ->
     isty G F (kG i) -> isty (evar F (kG i) :: G) Gc kB ->
@@ -239,8 +269,8 @@ Inductive LR (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type) : ctx -> tm -> 
        pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) ->
     LR l rec G A k
       (mkPack (fun B => binderEq G A k (ghostDom G F) PG B (tfall kB))
-              (funTm G A k (ghostDom G F) PG (tinst kB) True)
-              (funTmEq G A k (ghostDom G F) PG (tinst kB) True))
+              (funTm G A k (ghostDom G F) PG (tinst kB) Gc kB True)
+              (funTmEq G A k (ghostDom G F) PG (tinst kB) Gc kB True))
 | LRsig G A k kA kB F Gc PF PG :
     wf G -> haspred G Pe -> notP k -> redTy G A (tsig kA kB F Gc) k -> kle (ksig kA kB) k ->
     isty G F kA -> isty (evar F kA :: G) Gc kB ->
@@ -251,8 +281,8 @@ Inductive LR (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type) : ctx -> tm -> 
        pTmEq (PF D r w) a b -> pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) ->
     LR l rec G A k
       (mkPack (fun B => binderEq G A k PF PG B (tsig kA kB))
-              (sigTm G A k PF PG kA kB)
-              (sigTmEq G A k PF PG kA kB))
+              (sigTm G A k PF PG Gc kB kA F)
+              (sigTmEq G A k PF PG Gc kB kA F))
 | LRsum G A k k0 A1 A2 P1 P2 :
     wf G -> haspred G Pe -> notP k -> redTy G A (tsum k0 A1 A2) k -> kle k0 k ->
     LR l rec G A1 k0 P1 -> LR l rec G A2 k0 P2 ->
