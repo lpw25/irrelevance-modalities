@@ -6,7 +6,7 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe NLReProps NLReAnti
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLift NLRe NLReProps NLReAnti
   NLRg NLRgProps NLRgWk NLRgRefl NLRgConv NLRgReflect NLRgAnti NLRgFwd.
 
 Section Generic.
@@ -50,13 +50,14 @@ Section Join.
     - start. unfold irrTm, irrTmEq in *. splits_g; assumption.
     (* universe *)
     - start. destruct Ht as [Ht Hrt]. destruct Hu as [Hu Hru]. splits_g; try assumption. intros Hk.
-      destruct (Hrt Hk) as [N1 _]. destruct (Hru Hk) as [N2 _]. splits_g; try assumption. intros ->.
-      assert (Dc : forall X, typ G X A (usort k') -> isty G X k')
-        by (intros X HX; exact (decode _ _ _ (ty_conv _ _ _ _ _ HX (proj2 (proj2 (proj2 r)))))).
+      destruct (Hrt Hk) as [N1 _]. destruct (Hru Hk) as [N2 _]. splits_g; try assumption.
+      pose proof (kle_kleq0 _ _ k0) as Hq. pose proof (isty_usort _ k' w) as HU.
+      assert (Dc : forall X, typ G X A k -> isty G X k')
+        by (intros X HX; exact (decode _ _ _ (typ_lower _ _ _ _ _ Hq HU (ty_conv _ _ _ _ _ HX (proj2 (proj2 (proj2 r))))))).
       destruct (Hrec_pack _ _ _ l0 w h (Dc _ Ht)) as [P0 [X0 C0]].
       destruct (Hrec_pack _ _ _ l0 w h (Dc _ Hu)) as [P1 [X1 _]].
       exists P0. splits_g; [constructor; exact X0 | exists P1; constructor; exact X1 |].
-      apply C0; [exact (Dc _ Hu) | apply tyeq_decode; eapply eq_conv; [exact Etu | apply r]].
+      apply C0; [exact (Dc _ Hu) | apply tyeq_decode; eapply tmeq_lower; [exact Hq | exact HU | eapply eq_conv; [exact Etu | apply r]]].
     (* neutral *)
     - start. destruct Ht as [Ht Hrt]. destruct Hu as [Hu Hru]. splits_g; try assumption. intros Hk.
       destruct (Hrt Hk) as [n1 [R1 N1]]. destruct (Hru Hk) as [n2 [R2 N2]].
@@ -124,10 +125,12 @@ Section Join.
       + right. split; assumption.
     (* open *)
     - start. destruct Ht as [Ht Hrt]. destruct Hu as [Hu Hru]. splits_g; try assumption. intros Hk.
-      destruct (Hrt Hk) as [W1 C1]. destruct (Hru Hk) as [W2 C2]. splits_g; try assumption. intros Eh ->.
+      destruct (Hrt Hk) as [W1 C1]. destruct (Hru Hk) as [W2 C2]. splits_g; try assumption. intros Eh.
       match goal with X : LR _ _ _ A0 _ _ |- _ => pose proof (proj2 (proj2 (LR_wf_g _ _ _ _ _ _ X))) as HA0 end.
-      apply (IHLRg _ _ _ (reds_unbox _ _ _ _ Rt) (reds_unbox _ _ _ _ Ru) (C1 Eh eq_refl) (C2 Eh eq_refl)).
-      apply cong_unbox; [eapply eq_conv; [exact Etu | apply r] | destruct P; [apply hp_erase|]; exact h | exact HA0].
+      assert (HO : isty G (topen P k0 A0) k0) by (apply decode, ty_openform, ty_wkr, isty_code_e; assumption).
+      pose proof (kle_kleq0 _ _ k1) as Hq.
+      apply (IHLRg _ _ _ (reds_unbox _ _ _ _ Rt) (reds_unbox _ _ _ _ Ru) (C1 Eh) (C2 Eh)).
+      apply cong_unbox; [eapply tmeq_lower; [exact Hq | exact HO | eapply eq_conv; [exact Etu | apply r]] | destruct P; [apply hp_erase|]; exact h | exact HA0].
     (* closed *)
     - start. destruct Ht as [Ht Hrt]. destruct Hu as [Hu Hru]. splits_g; try assumption. intros Hk.
       destruct (Hrt Hk) as [w1 [R1 C1]]. destruct (Hru Hk) as [w2 [R2 C2]].
@@ -141,15 +144,16 @@ Section Join.
     (* ext *)
     - start. destruct Ht as [Ht Hrt]. destruct Hu as [Hu Hru]. splits_g; try assumption. intros Hk.
       destruct (Hrt Hk) as [W1 C1]. destruct (Hru Hk) as [W2 C2]. splits_g; try assumption.
-      intros HP Ek D r0 w0 b' Hb' Hbb. subst k.
+      intros HP D r0 w0 b' Hb' Hbb.
       pose proof (wren_haspred _ _ _ Pe w0 h) as hD. pose proof (ren_isty _ _ _ _ _ i w0) as iD.
-      assert (EA : tyeq D (ren r0 A) (text P k0 (ren r0 A0) b') (kpred P (lvl k0))).
-      { eapply outS_ty_g; [exact hD | | exact iD | exact Hb' | exact Hbb].
+      assert (EA : tyeq D (ren r0 A) (text P k0 (ren r0 A0) b') k).
+      { eapply outS_ty_g; [exact hD | exact k1 | | exact iD | exact Hb' | exact Hbb].
         pose proof (ren_tyeq _ _ _ _ _ _ (proj2 (proj2 (proj2 r))) w0) as E. exact E. }
+      pose proof (ext_isty_g _ P _ _ _ hD iD Hb') as iX. pose proof (kle_kleq0 _ _ k1) as Hq.
       match goal with IH : forall D r w, JoinProp D (ren r A0) k0 (PF D r w) |- _ =>
         apply (IH D r0 w0 _ _ _ (reds_outS_g _ _ _ _ HP (ren_reds _ _ _ _ Rt)) (reds_outS_g _ _ _ _ HP (ren_reds _ _ _ _ Ru))
-                 (C1 HP eq_refl D r0 w0 b' Hb' Hbb) (C2 HP eq_refl D r0 w0 b' Hb' Hbb)) end.
-      eapply cong_outS; [eapply eq_conv; [eapply ren_tmeq; [exact Etu | exact w0] | exact EA] | apply ty_wkr; exact Hb' | exact iD].
+                 (C1 HP D r0 w0 b' Hb' Hbb) (C2 HP D r0 w0 b' Hb' Hbb)) end.
+      eapply cong_outS; [eapply tmeq_lower; [exact Hq | exact iX | eapply eq_conv; [eapply ren_tmeq; [exact Etu | exact w0] | exact EA]] | apply ty_wkr; exact Hb' | exact iD].
     (* conv *)
     - intros t u v Rt Ru Ht Hu Etu. apply (PE_tmeq1 _ _ _ _ E).
       apply (IHLRg t u v Rt Ru (PE_tm2 _ _ _ E Ht) (PE_tm2 _ _ _ E Hu) Etu).

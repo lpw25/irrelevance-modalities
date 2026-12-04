@@ -272,10 +272,10 @@ Proof.
   - intros B. split; intros (H1 & A0' & b' & H2 & H3 & H4); split; try assumption; exists A0', b';
       (split; [assumption|split; [|assumption]]); intros D r w; apply (HF D r w); apply H3.
   - intros t. split; intros (H1 & H2); split; try assumption; intros Hk; destruct (H2 Hk) as [H3 H4];
-      split; try assumption; intros Eh Ek D r w b' Hb' Ht; apply (HF D r w); apply H4; assumption.
+      split; try assumption; intros Eh D r w b' Hb' Ht; apply (HF D r w); apply H4; assumption.
   - intros t u. split; intros (H1 & H1' & H1'' & H2); splits; try assumption; intros Hk;
       destruct (H2 Hk) as (H3 & H3' & H4); splits; try assumption;
-      intros Eh Ek D r w b' Hb' Ht; apply (HF D r w); apply H4; assumption.
+      intros Eh D r w b' Hb' Ht; apply (HF D r w); apply H4; assumption.
 Qed.
 
 Ltac ext_caseg :=

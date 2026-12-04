@@ -60,7 +60,7 @@ Proof.
   cbn. splits; [exact T1 | exact T2 | exact T12 |]. intros _.
   splits; [exists (tinS Pe (subst s a)); split; [apply redTm0_refl; exact T1 | exact I]
           | exists (tinS Pe (subst s' a)); split; [apply redTm0_refl; exact T2 | exact I] |].
-  intros HP _ E r w b' Hb' Hbb'. cbn [ren].
+  intros HP E r w b' Hb' Hbb'. cbn [ren].
   pose proof (wren_haspred _ _ _ _ w Hp) as HpE.
   destruct (LRl_wk_g _ _ _ _ _ XA _ _ w) as [P' [XP' (_ & _ & WP)]].
   pose proof (WP _ _ Haa) as H'.
@@ -80,7 +80,7 @@ Lemma outS_typ' D P A k a b b' : haspred D Pe -> isty D A k -> typ D a (text P k
 Proof.
   intros Hp HA Ha Hb' Hbb.
   assert (Ha' : typ D a (text P k A b') (kpred P (lvl k))).
-  { eapply ty_conv; [exact Ha|]. eapply outS_ty_g; [exact Hp | | exact HA | exact Hb' | exact Hbb].
+  { eapply ty_conv; [exact Ha|]. eapply outS_ty_g; [exact Hp | apply kle_refl | | exact HA | exact Hb' | exact Hbb].
     exact (tyeq_refl _ _ _ (typ_isty_e _ _ _ _ Hp Ha)). }
   splits; [exact (ty_outS _ _ _ _ _ _ Ha' (ty_wkr _ P _ _ _ Hb') HA)
           | exact (ext_irr _ _ _ _ _ _ (haspred_any_g _ _ Hp) Ha' (ty_wkr _ P _ _ _ Hb')) | exact Ha'].
@@ -142,8 +142,8 @@ Proof.
   assert (Hb2 : tmeq D (ren (fun n => n) b1) b2 (ren (fun n => n) (subst s A)) k) by (rewrite !ren_id; exact Tb12).
   assert (Tb1' : typ D b1 (ren (fun n => n) (subst s A)) k) by (rewrite ren_id; exact Tb1).
   assert (Tb2' : typ D b2 (ren (fun n => n) (subst s A)) k) by (rewrite ren_id; exact Tb2).
-  pose proof (C eq_refl eq_refl D _ wid b1 Tb1' Hb1) as H1. unfold extPF in H1. rewrite !ren_id in H1.
-  pose proof (C' eq_refl eq_refl D _ wid b2 Tb2' Hb2) as h2. unfold extPF in h2. rewrite !ren_id in h2.
+  pose proof (C eq_refl D _ wid b1 Tb1' Hb1) as H1. unfold extPF in H1. rewrite !ren_id in H1.
+  pose proof (C' eq_refl D _ wid b2 Tb2' Hb2) as h2. unfold extPF in h2. rewrite !ren_id in h2.
   apply (PE_tmeq1 _ _ _ _ EF) in H1. apply (PE_tm1 _ _ _ EF) in h2.
   destruct (outS_typ' _ _ _ _ _ _ _ Hp HiA Ta2 Tb1 (eq_refl' _ _ _ _ Tb1)) as (O1 & E1 & _).
   destruct (outS_typ' _ _ _ _ _ _ _ Hp HiA Ta2 Tb2 Tb12) as (O2 & E2 & _).

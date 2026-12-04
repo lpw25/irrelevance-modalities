@@ -402,15 +402,15 @@ Section Conv.
     intros Hk0 HA. start_g; cbn in *; destr_g.
     - splits_g; [assumption | assumption | apply Typing.eq_sym; assumption |].
       intros Hk. match goal with H : rel k -> _ |- _ => destruct (H Hk) as (Hn1 & Hn2 & Hu) end.
-      splits_g; [exact Hn2 | exact Hn1 |]. intros Ek. destruct (Hu Ek) as [P0 [[X1] [[P1 [X2]] HE]]].
+      splits_g; [exact Hn2 | exact Hn1 |]. destruct Hu as [P0 [[X1] [[P1 [X2]] HE]]].
       exists P1. splits_g; [constructor; exact X2 | exists P0; constructor; exact X1 |].
       exact (proj1 (Hrec_conv _ _ _ _ X1 _ _ X2 HE)).
     - splits_g; [assumption | assumption | eapply Typing.eq_trans; eassumption |].
       intros Hk.
       match goal with H1 : rel k -> hasnf t /\ _, H2 : rel k -> hasnf u /\ hasnf v /\ _ |- _ =>
         destruct (H1 Hk) as (Hn1 & _ & Hu1); destruct (H2 Hk) as (_ & Hn3 & Hu2) end.
-      splits_g; [exact Hn1 | exact Hn3 |]. intros Ek.
-      destruct (Hu1 Ek) as [Pt [[Xt] [[Pu [Xu]] E1]]]. destruct (Hu2 Ek) as [Pu' [[Xu'] [[Pv [Xv]] E2]]].
+      splits_g; [exact Hn1 | exact Hn3 |]. 
+      destruct Hu1 as [Pt [[Xt] [[Pu [Xu]] E1]]]. destruct Hu2 as [Pu' [[Xu'] [[Pv [Xv]] E2]]].
       exists Pt; splits_g; [constructor; exact Xt | exists Pv; constructor; exact Xv |].
       apply (proj2 (Hrec_conv _ _ _ _ Xt _ _ Xu E1)).
       apply (proj2 (Hrec_conv _ _ _ _ Xu' _ _ Xu (Hrec_refl _ _ _ _ Xu'))). exact E2.
@@ -542,10 +542,10 @@ Section Conv.
       by (intros; eapply (proj1 (proj2 (IF _ _ _))); eassumption).
     start_g; cbn in *; destr_g.
     - splits_g; auto using Typing.eq_sym. intros Hk. destruct (H2 Hk) as (Hw1 & Hw2 & Hc).
-      splits_g; try assumption. intros Eh Ek D r w b' Hb0 Hb'. apply SF, Hc; assumption.
+      splits_g; try assumption. intros Eh D r w b' Hb0 Hb'. apply SF, Hc; assumption.
     - splits_g; eauto using Typing.eq_trans. intros Hk. destruct (H2 Hk) as (Hw1 & Hw2 & Hc).
       destruct (H6 Hk) as (Hw3 & Hw4 & Hc'). splits_g; try assumption.
-      intros Eh Ek D r w b' Hb0 Hb'. eapply TF; [apply Hc' | apply Hc]; assumption.
+      intros Eh D r w b' Hb0 Hb'. eapply TF; [apply Hc' | apply Hc]; assumption.
     - inv_second_g. cbn in *.
       match goal with H1 : forall D r w, pEq (PF D r w) (ren r ?A2), H2 : tmeq G b ?b0 A0 _,
                       X0 : forall D r w, LR _ _ D (ren r ?A2) _ (?PF0 D r w), Hw : wf G |- _ =>
@@ -577,14 +577,14 @@ Section Conv.
             (split; [exact Hr | split]); intros; try (apply CFe; apply Hf); try (apply CFe, Hf); try (apply Eb0; exact Hbb);
             try (apply Eb0 in Hbb; exact Hbb); apply (proj2 (CFe _ _ _ _)), Hf.
         * split; intros (Ht & Hrel); (split; [apply I2; exact Ht|]); intros Hk; destruct (Hrel Hk) as [Hw Hc];
-            (split; [apply I4; exact Hw|]); intros Eh Ek D r w0 b' Hb0 Hb'.
-          -- apply CFt. apply Hc; [exact Eh | exact Ek | eapply ty_conv; [exact Hb0 | first [exact (ren_tyeq _ _ _ _ _ _ EA w0) | apply tyeq_sym; exact (ren_tyeq _ _ _ _ _ _ EA w0)]] | first [exact (proj1 (Eb _ _ w0 _) Hb') | exact (proj2 (Eb _ _ w0 _) Hb')]].
-          -- apply (proj2 (CFt _ _ _ _)). apply Hc; [exact Eh | exact Ek | eapply ty_conv; [exact Hb0 | first [exact (ren_tyeq _ _ _ _ _ _ EA w0) | apply tyeq_sym; exact (ren_tyeq _ _ _ _ _ _ EA w0)]] | first [exact (proj1 (Eb _ _ w0 _) Hb') | exact (proj2 (Eb _ _ w0 _) Hb')]].
+            (split; [apply I4; exact Hw|]); intros Eh D r w0 b' Hb0 Hb'.
+          -- apply CFt. apply Hc; [exact Eh | eapply ty_conv; [exact Hb0 | first [exact (ren_tyeq _ _ _ _ _ _ EA w0) | apply tyeq_sym; exact (ren_tyeq _ _ _ _ _ _ EA w0)]] | first [exact (proj1 (Eb _ _ w0 _) Hb') | exact (proj2 (Eb _ _ w0 _) Hb')]].
+          -- apply (proj2 (CFt _ _ _ _)). apply Hc; [exact Eh | eapply ty_conv; [exact Hb0 | first [exact (ren_tyeq _ _ _ _ _ _ EA w0) | apply tyeq_sym; exact (ren_tyeq _ _ _ _ _ _ EA w0)]] | first [exact (proj1 (Eb _ _ w0 _) Hb') | exact (proj2 (Eb _ _ w0 _) Hb')]].
         * split; intros (Ht & Hu & Htu & Hrel); (split; [apply I2; exact Ht|]); (split; [apply I2; exact Hu|]);
             (split; [apply I3; exact Htu|]); intros Hk; destruct (Hrel Hk) as (Hw & Hw' & Hc);
-            (split; [apply I4; exact Hw|]); (split; [apply I4; exact Hw'|]); intros Eh Ek D r w0 b' Hb0 Hb'.
-          -- apply CFq. apply Hc; [exact Eh | exact Ek | eapply ty_conv; [exact Hb0 | first [exact (ren_tyeq _ _ _ _ _ _ EA w0) | apply tyeq_sym; exact (ren_tyeq _ _ _ _ _ _ EA w0)]] | first [exact (proj1 (Eb _ _ w0 _) Hb') | exact (proj2 (Eb _ _ w0 _) Hb')]].
-          -- apply (proj2 (CFq _ _ _ _ _)). apply Hc; [exact Eh | exact Ek | eapply ty_conv; [exact Hb0 | first [exact (ren_tyeq _ _ _ _ _ _ EA w0) | apply tyeq_sym; exact (ren_tyeq _ _ _ _ _ _ EA w0)]] | first [exact (proj1 (Eb _ _ w0 _) Hb') | exact (proj2 (Eb _ _ w0 _) Hb')]].
+            (split; [apply I4; exact Hw|]); (split; [apply I4; exact Hw'|]); intros Eh D r w0 b' Hb0 Hb'.
+          -- apply CFq. apply Hc; [exact Eh | eapply ty_conv; [exact Hb0 | first [exact (ren_tyeq _ _ _ _ _ _ EA w0) | apply tyeq_sym; exact (ren_tyeq _ _ _ _ _ _ EA w0)]] | first [exact (proj1 (Eb _ _ w0 _) Hb') | exact (proj2 (Eb _ _ w0 _) Hb')]].
+          -- apply (proj2 (CFq _ _ _ _ _)). apply Hc; [exact Eh | eapply ty_conv; [exact Hb0 | first [exact (ren_tyeq _ _ _ _ _ _ EA w0) | apply tyeq_sym; exact (ren_tyeq _ _ _ _ _ _ EA w0)]] | first [exact (proj1 (Eb _ _ w0 _) Hb') | exact (proj2 (Eb _ _ w0 _) Hb')]].
   Qed.
 
   Ltac binder_facts_g IF IG :=

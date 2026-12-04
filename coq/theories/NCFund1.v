@@ -2,7 +2,7 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe NLReProps NLReWk
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLift NLRe NLReProps NLReWk
   NLReConv NLReLevel NValid NFund0 NFund1 NFund3 NFundMain NEInv
   NLRg NLRgProps NLRgWk NLRgRefl NLRgConv NLRgReflect NLRgAnti NLRgLevel NLRgCumul NLRgPack NLRgSum
   NCValid.
@@ -48,7 +48,7 @@ Proof.
   - cbn. apply LRgU; try assumption; [apply notP_usort | apply redTy_refl_g, isty_sort, Hw | apply kle_refl | lia].
   - split; [| intros X Y H; cbn in H; destruct H as (_ & _ & _ & Hr);
               destruct (Hr (notP_usort k')) as (N1 & N2 & _); split; assumption].
-    intros X Y HX HY HXY NX NY. cbn. splits; try assumption. intros _. splits; [exact NX | exact NY |]. intros _.
+    intros X Y HX HY HXY NX NY. cbn. splits; try assumption. intros _. splits; [exact NX | exact NY |].
     destruct (packable (ph:=phc) (fi:=False) (rank k') D X k' (le_n _) Hw Hp (decode _ _ _ HX)) as [P0 [X0 C0]].
     destruct (packable (ph:=phc) (fi:=False) (rank k') D Y k' (le_n _) Hw Hp (decode _ _ _ HY)) as [P1 [X1 _]].
     exists P0. splits; [constructor; exact X0 | exists P1; constructor; exact X1 |].
@@ -94,4 +94,19 @@ Proof.
   destruct (LRl_cumul_g _ _ _ _ _ _ X Hk) as [P' [X' (_ & _ & S3)]].
   destruct (LRl_mono_g _ (rank k') _ _ _ _ (rank_kle _ _ Hk) X') as [P'' [X'' E]].
   exists P''. split; [exact X''|]. apply E, S3, H.
+Qed.
+
+(** Lowering the recorded sort. *)
+Lemma v_lower G t A k k' : kle k k' -> isty G A k -> VT G t A k' -> VT G t A k.
+Proof.
+  intros Hk HA Vt. apply VT_intro; [exact HA|]. intros D s s' P0 Hw Hp V X0.
+  destruct (Vt D s s' Hw Hp V) as [P1 (X1 & H1)].
+  destruct (LRl_cumul_rev_g _ _ _ _ _ _ X0 Hk) as [P0' [X0' (_ & _ & R2)]].
+  destruct (LRl_mono_g _ (rank k') _ _ _ _ (rank_kle _ _ Hk) X0') as [Q [Y EQ]].
+  pose proof (LRgl_irrel _ _ _ _ _ _ X1 Y) as E1.
+  pose proof (proj2 (proj2 (LRgl_wf _ _ _ _ _ X0))) as HiA.
+  destruct (LRgl_pTmEq_pTm _ _ _ _ _ _ _ X1 H1) as [h1 h2].
+  apply R2; [eapply typ_lower; [apply kle_kleq0; exact Hk | exact HiA | exact (LRgl_escTm _ _ _ _ _ _ X1 h1)]
+            | eapply typ_lower; [apply kle_kleq0; exact Hk | exact HiA | exact (LRgl_escTm _ _ _ _ _ _ X1 h2)] |].
+  apply (PE_tmeq2 _ _ _ _ EQ). apply E1. exact H1.
 Qed.

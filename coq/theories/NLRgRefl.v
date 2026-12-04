@@ -82,8 +82,8 @@ Section Refl.
     all: try (unfold funTmg, sigTmg in Ht); destr_g; intros Hk;
       repeat match goal with H : rel _ -> _ |- _ => specialize (H Hk) end; destr_g.
     (* universe *)
-    - splits_g; try assumption. intros Ek.
-      match goal with H : _ = _ -> exists P, _ |- _ => destruct (H Ek) as [P0 [X0]] end.
+    - splits_g; try assumption.
+      match goal with H : inhabited _ |- _ => destruct H as [X0] end.
       eexists. splits_g; [constructor; exact X0 | eexists; constructor; exact X0 | apply (Hrec _ _ _ _ X0)].
     (* neutral *)
     - eexists; eexists; splits_g; eassumption.
@@ -120,8 +120,8 @@ Section Refl.
         all: match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
       + right. split; assumption.
     (* open *)
-    - splits_g; try assumption. intros Eh Ek.
-      match goal with IH : forall t, pTm _ t -> pTmEq _ t t, Hu : _ -> _ = _ -> pTm _ _ |- _ => apply IH; apply Hu; assumption end.
+    - splits_g; try assumption. intros Eh.
+      match goal with IH : forall t, pTm _ t -> pTmEq _ t t, Hu : _ -> pTm _ _ |- _ => apply IH; apply Hu; assumption end.
     (* closed *)
     - eexists; eexists. splits_g; try eassumption.
       match goal with Hc : _ \/ _ |- _ => destruct Hc as [[a [-> Ha]] | Hn] end.
@@ -129,8 +129,8 @@ Section Refl.
         match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
       + right. split; assumption.
     (* ext *)
-    - splits_g; try assumption. intros Eh Ek D0 r0 w0 b' Hb' Ht.
-      match goal with IH : forall D r w t, pTm _ t -> pTmEq _ t t, Hu : _ = _ -> _ = _ -> forall D r w b', _ -> _ -> pTm _ _ |- _ =>
+    - splits_g; try assumption. intros Eh D0 r0 w0 b' Hb' Ht.
+      match goal with IH : forall D r w t, pTm _ t -> pTmEq _ t t, Hu : _ = _ -> forall D r w b', _ -> _ -> pTm _ _ |- _ =>
         apply IH; apply Hu; assumption end.
   Qed.
 

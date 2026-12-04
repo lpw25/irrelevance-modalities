@@ -5,7 +5,7 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe NLReProps NLReReflect NLRg NLRgProps NLRgWk NLRgRefl NLRgConv NCode.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLift NLRe NLReProps NLReReflect NLRg NLRgProps NLRgWk NLRgRefl NLRgConv NCode.
 
 Section Generic.
 Context {ph : phase} {fi : Prop}.
@@ -97,14 +97,19 @@ Proof. intros H; destruct P; [apply hp_erase |]; exact H. Qed.
 Lemma ne_outS_g P b x : holds ph P = false -> neutral ph x -> neutral ph (toutS P b x).
 Proof. intros Hp [Hw Hc]. split; [cbn; splits_g; [exact Hp | exact Hw | destruct x; cbn in *; tauto] | cbn; tauto]. Qed.
 
-Lemma outS_ty_g D A P k0 A0 b b' : haspred D Pe -> tyeq D A (text P k0 A0 b) (kpred P (lvl k0)) ->
+Lemma outS_ty_g D A P k0 A0 b b' k : haspred D Pe -> kle (kpred P (lvl k0)) k -> tyeq D A (text P k0 A0 b) k ->
   isty D A0 k0 -> typ D b' A0 k0 -> tmeq D b b' A0 k0 ->
-  tyeq D A (text P k0 A0 b') (kpred P (lvl k0)).
+  tyeq D A (text P k0 A0 b') k.
 Proof.
-  intros Hp E Hi Hb' Hbb. eapply tyeq_trans; [exact E|]. apply tyeq_decode, cong_ext.
+  intros Hp Hk E Hi Hb' Hbb. eapply tyeq_trans; [exact E|]. eapply tyeq_kleq; [apply kle_kleq0; exact Hk|].
+  apply tyeq_decode, cong_ext.
   - apply eq_refl'. apply isty_code_e; assumption.
   - apply eq_wkr. exact Hbb.
 Qed.
+
+Lemma ext_isty_g D P k0 A0 b : haspred D Pe -> isty D A0 k0 -> typ D b A0 k0 ->
+  isty D (text P k0 A0 b) (kpred P (lvl k0)).
+Proof. intros Hp Hi Hb. apply decode, ty_extform; [apply isty_code_e; assumption | apply ty_wkr; exact Hb]. Qed.
 
 (** A neutral type is reducible, at any level. *)
 Lemma LR_ne_ty_g l rec G X k : wf G -> haspred G Pe -> isty G X k -> neutral phe X ->
@@ -174,14 +179,16 @@ Section Reflect.
     - auto.
     - auto.
     (* universe *)
-    - ne_tm_g. split; [exact Hn|]. intros Hk. split; [apply hasnf_ne_g; exact Nn|]. intros Ek. subst k.
-      assert (HX : isty G nt k') by (apply decode; eapply ty_conv; [exact Hn | apply r]).
+    - ne_tm_g. split; [exact Hn|]. intros Hk. split; [apply hasnf_ne_g; exact Nn|].
+      pose proof (kle_kleq0 _ _ k0) as Hq. pose proof (isty_usort _ k' w) as HU.
+      assert (HX : isty G nt k') by (apply decode; eapply typ_lower; [exact Hq | exact HU | eapply ty_conv; [exact Hn | apply r]]).
       destruct (Hrec_ne G nt k' l0 w h HX) as [P0 [X0 _]]. exists P0. constructor. exact X0.
     - ne_eq_g. splits_g; try assumption. intros Hk. split; [apply hasnf_ne_g; exact Nn|].
-      split; [apply hasnf_ne_g; exact Nm|]. intros Ek. subst k.
-      assert (HX : isty G nt k') by (apply decode; eapply ty_conv; [exact Hn | apply r]).
-      assert (HY : isty G mt k') by (apply decode; eapply ty_conv; [exact Hm | apply r]).
-      assert (HE : tyeq G nt mt k') by (apply tyeq_decode; eapply eq_conv; [exact Hnm | apply r]).
+      split; [apply hasnf_ne_g; exact Nm|].
+      pose proof (kle_kleq0 _ _ k0) as Hq. pose proof (isty_usort _ k' w) as HU.
+      assert (HX : isty G nt k') by (apply decode; eapply typ_lower; [exact Hq | exact HU | eapply ty_conv; [exact Hn | apply r]]).
+      assert (HY : isty G mt k') by (apply decode; eapply typ_lower; [exact Hq | exact HU | eapply ty_conv; [exact Hm | apply r]]).
+      assert (HE : tyeq G nt mt k') by (apply tyeq_decode; eapply tmeq_lower; [exact Hq | exact HU | eapply eq_conv; [exact Hnm | apply r]]).
       destruct (Hrec_ne G nt k' l0 w h HX) as [P0 [X0 E0]].
       destruct (Hrec_ne G mt k' l0 w h HY) as [P1 [X1 _]].
       exists P0. splits_g; [constructor; exact X0 | exists P1; constructor; exact X1 | apply E0; assumption].
@@ -240,45 +247,52 @@ Section Reflect.
     - ne_eq_g. splits_g; try assumption. intros Hk. exists nt, mt.
       splits_g; try (apply redTm_refl_g; assumption). right; split; assumption.
     (* open *)
-    - ne_tm_g. split; [exact Hn|]. intros Hk. split; [apply wnf_ne_g; assumption|]. intros Eh Ek. subst k.
+    - ne_tm_g. split; [exact Hn|]. intros Hk. split; [apply wnf_ne_g; assumption|]. intros Eh.
+      match goal with X : LR _ _ _ A0 _ _ |- _ => pose proof (proj2 (proj2 (LR_wf_g _ _ _ _ _ _ X))) as HA0 end.
+      assert (HO : isty G (topen P k0 A0) k0) by (apply decode, ty_openform, ty_wkr, isty_code_e; assumption).
+      pose proof (kle_kleq0 _ _ k1) as Hq.
       match goal with IH : Reflects_g _ _ _ _ |- _ => apply (proj1 IH) end; [| apply ne_unbox_g; exact Nn].
-      apply ty_unbox; [eapply ty_conv; [exact Hn | apply r] | apply haspred_any_g; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf_g _ _ _ _ _ _ X))) end].
+      apply ty_unbox; [eapply typ_lower; [exact Hq | exact HO | eapply ty_conv; [exact Hn | apply r]] | apply haspred_any_g; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf_g _ _ _ _ _ _ X))) end].
     - ne_eq_g. splits_g; try assumption. intros Hk. split; [apply wnf_ne_g; assumption|].
-      split; [apply wnf_ne_g; assumption|]. intros Eh Ek. subst k.
+      split; [apply wnf_ne_g; assumption|]. intros Eh.
+      match goal with X : LR _ _ _ A0 _ _ |- _ => pose proof (proj2 (proj2 (LR_wf_g _ _ _ _ _ _ X))) as HA0 end.
+      assert (HO : isty G (topen P k0 A0) k0) by (apply decode, ty_openform, ty_wkr, isty_code_e; assumption).
+      pose proof (kle_kleq0 _ _ k1) as Hq.
       match goal with IH : Reflects_g _ _ _ _ |- _ => apply (proj2 IH) end; try (apply ne_unbox_g; assumption).
-      + apply ty_unbox; [eapply ty_conv; [exact Hn | apply r] | apply haspred_any_g; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf_g _ _ _ _ _ _ X))) end].
-      + apply ty_unbox; [eapply ty_conv; [exact Hm | apply r] | apply haspred_any_g; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf_g _ _ _ _ _ _ X))) end].
-      + apply cong_unbox; [eapply eq_conv; [exact Hnm | apply r] | apply haspred_any_g; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf_g _ _ _ _ _ _ X))) end].
+      + apply ty_unbox; [eapply typ_lower; [exact Hq | exact HO | eapply ty_conv; [exact Hn | apply r]] | apply haspred_any_g; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf_g _ _ _ _ _ _ X))) end].
+      + apply ty_unbox; [eapply typ_lower; [exact Hq | exact HO | eapply ty_conv; [exact Hm | apply r]] | apply haspred_any_g; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf_g _ _ _ _ _ _ X))) end].
+      + apply cong_unbox; [eapply tmeq_lower; [exact Hq | exact HO | eapply eq_conv; [exact Hnm | apply r]] | apply haspred_any_g; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf_g _ _ _ _ _ _ X))) end].
     (* closed *)
     - ne_tm_g. split; [exact Hn|]. intros Hk. exists nt. split; [apply redTm_refl_g; exact Hn | right; exact Nn].
     - ne_eq_g. splits_g; try assumption. intros Hk. exists nt, mt.
       splits_g; try (apply redTm_refl_g; assumption). right; split; assumption.
     (* ext *)
-    - ne_tm_g. split; [exact Hn|]. intros Hk. split; [apply wnf_ne_g; assumption|]. intros HP Ek D0 r0 w0 b' Hb' Hbb.
+    - ne_tm_g. split; [exact Hn|]. intros Hk. split; [apply wnf_ne_g; assumption|]. intros HP D0 r0 w0 b' Hb' Hbb.
       pose proof (wren_haspred _ _ _ Pe w0 h) as hD. pose proof (ren_isty _ _ _ _ _ i w0) as iD.
-      assert (EA : tyeq D0 (ren r0 A) (text P k0 (ren r0 A0) b') (kpred P (lvl k0))).
-      { eapply outS_ty_g; [exact hD | | exact iD | exact Hb' | exact Hbb]. subst k.
+      assert (EA : tyeq D0 (ren r0 A) (text P k0 (ren r0 A0) b') k).
+      { eapply outS_ty_g; [exact hD | exact k1 | | exact iD | exact Hb' | exact Hbb].
         pose proof (ren_tyeq _ _ _ _ _ _ (proj2 (proj2 (proj2 r))) w0) as E. exact E. }
+      pose proof (ext_isty_g _ P _ _ _ hD iD Hb') as iX. pose proof (kle_kleq0 _ _ k1) as Hq.
       match goal with IH : forall D r w, Reflects_g _ _ _ _ |- _ => apply (proj1 (IH D0 r0 w0)) end.
       + eapply ty_outS; [| apply ty_wkr; exact Hb' | exact iD].
-        eapply ty_conv; [| exact EA]. subst k. eapply ren_typ; [exact Hn | exact w0].
+        eapply typ_lower; [exact Hq | exact iX | eapply ty_conv; [| exact EA]]. eapply ren_typ; [exact Hn | exact w0].
       + apply ne_outS_g; [exact HP | apply ren_neutral; exact Nn].
     - ne_eq_g. splits_g; try assumption. intros Hk. split; [apply wnf_ne_g; assumption|].
-      split; [apply wnf_ne_g; assumption|]. intros HP Ek D0 r0 w0 b' Hb' Hbb.
+      split; [apply wnf_ne_g; assumption|]. intros HP D0 r0 w0 b' Hb' Hbb.
       pose proof (wren_haspred _ _ _ Pe w0 h) as hD. pose proof (ren_isty _ _ _ _ _ i w0) as iD.
-      assert (EA : tyeq D0 (ren r0 A) (text P k0 (ren r0 A0) b') (kpred P (lvl k0))).
-      { eapply outS_ty_g; [exact hD | | exact iD | exact Hb' | exact Hbb]. subst k.
+      assert (EA : tyeq D0 (ren r0 A) (text P k0 (ren r0 A0) b') k).
+      { eapply outS_ty_g; [exact hD | exact k1 | | exact iD | exact Hb' | exact Hbb].
         pose proof (ren_tyeq _ _ _ _ _ _ (proj2 (proj2 (proj2 r))) w0) as E. exact E. }
-      subst k.
+      pose proof (ext_isty_g _ P _ _ _ hD iD Hb') as iX. pose proof (kle_kleq0 _ _ k1) as Hq.
       match goal with IH : forall D r w, Reflects_g _ _ _ _ |- _ => apply (proj2 (IH D0 r0 w0)) end.
       + eapply ty_outS; [| apply ty_wkr; exact Hb' | exact iD].
-        eapply ty_conv; [| exact EA]. eapply ren_typ; [exact Hn | exact w0].
+        eapply typ_lower; [exact Hq | exact iX | eapply ty_conv; [| exact EA]]. eapply ren_typ; [exact Hn | exact w0].
       + eapply ty_outS; [| apply ty_wkr; exact Hb' | exact iD].
-        eapply ty_conv; [| exact EA]. eapply ren_typ; [exact Hm | exact w0].
+        eapply typ_lower; [exact Hq | exact iX | eapply ty_conv; [| exact EA]]. eapply ren_typ; [exact Hm | exact w0].
       + apply ne_outS_g; [exact HP | apply ren_neutral; exact Nn].
       + apply ne_outS_g; [exact HP | apply ren_neutral; exact Nm].
       + eapply cong_outS; [| apply ty_wkr; exact Hb' | exact iD].
-        eapply eq_conv; [| exact EA]. eapply ren_tmeq; [exact Hnm | exact w0].
+        eapply tmeq_lower; [exact Hq | exact iX | eapply eq_conv; [| exact EA]]. eapply ren_tmeq; [exact Hnm | exact w0].
     (* conv *)
     - ne_tm_g. apply (PE_tm1 _ _ _ E). match goal with IH : Reflects_g _ _ _ _ |- _ => apply (proj1 IH); assumption end.
     - ne_eq_g. apply (PE_tmeq1 _ _ _ _ E). match goal with IH : Reflects_g _ _ _ _ |- _ => apply (proj2 IH); assumption end.

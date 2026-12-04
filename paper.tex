@@ -486,7 +486,9 @@ determined by the typing derivation, and the interpretation of
 Section~\ref{sec:model} reads them: it is directed by syntax, not by
 derivations.  In the mechanisation each typing judgement also records the
 sort of its type, and cumulativity lifts that sort (a term whose type is
-in $\typel{i}$ is also one whose type is in $\typel{i+1}$).
+in $\typel{i}$ is also one whose type is in $\typel{i+1}$) and lowers it
+again where the type is in the lower sort, so that the recorded sort never
+restricts what can be done with a term.
 
 \begin{figure}[t]
 \centering

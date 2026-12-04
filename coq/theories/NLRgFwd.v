@@ -7,7 +7,7 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe NLReProps NLReAnti
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLift NLRe NLReProps NLReAnti
   NLRg NLRgProps NLRgWk NLRgRefl NLRgConv NLRgReflect NLRgAnti.
 
 Lemma reds_prefix ph t u w : reds ph t u -> reds ph t w -> whnf ph w -> reds ph u w.
@@ -132,8 +132,9 @@ Section Fwd.
     - start. unfold irrTm in *. exact Hu.
     (* universe *)
     - start. destruct Ht as [_ Hr]. split; [exact Hu|]. intros Hk. destruct (Hr Hk) as [Hn _].
-      split; [eapply hasnf_fwd; eassumption|]. intros ->.
-      destruct (Hrec_pack _ _ _ l0 w h (decode _ _ _ (ty_conv _ _ _ _ _ Hu (proj2 (proj2 (proj2 r)))))) as [P0 [X0 _]].
+      split; [eapply hasnf_fwd; eassumption|].
+      destruct (Hrec_pack _ _ _ l0 w h (decode _ _ _ (typ_lower _ _ _ _ _ (kle_kleq0 _ _ k0) (isty_usort _ k' w)
+                  (ty_conv _ _ _ _ _ Hu (proj2 (proj2 (proj2 r))))))) as [P0 [X0 _]].
       exists P0. constructor. exact X0.
     (* neutral *)
     - start. destruct Ht as [_ Hr]. split; [exact Hu|]. intros Hk. destruct (Hr Hk) as [n1 [Rn Nn]].
@@ -156,31 +157,34 @@ Section Fwd.
       destruct Hc as [(x & -> & _) | Hn]; [exact I | exact (proj1 Hn)].
     (* open *)
     - start. destruct Ht as [_ Hr]. split; [exact Hu|]. intros Hk. destruct (Hr Hk) as [Hw Hc].
-      split; [eapply wnf_fwd; eassumption|]. intros Eh ->.
+      split; [eapply wnf_fwd; eassumption|]. intros Eh.
       assert (HA0 : isty G A0 k0) by (match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf_g _ _ _ _ _ _ X))) end).
-      apply (IHLRg (tunbox P t) (tunbox P u)); [| exact (Hc Eh eq_refl)].
+      assert (HO : isty G (topen P k0 A0) k0) by (apply decode, ty_openform, ty_wkr, isty_code_e; assumption).
+      pose proof (kle_kleq0 _ _ k1) as Hq.
+      apply (IHLRg (tunbox P t) (tunbox P u)); [| exact (Hc Eh)].
       repeat split; [apply reds_unbox, R | | |].
-      + apply ty_unbox; [eapply ty_conv; [exact Ht' | apply r] | destruct P; [apply hp_erase|]; exact h | exact HA0].
-      + apply ty_unbox; [eapply ty_conv; [exact Hu | apply r] | destruct P; [apply hp_erase|]; exact h | exact HA0].
-      + apply cong_unbox; [eapply eq_conv; [exact Ee | apply r] | destruct P; [apply hp_erase|]; exact h | exact HA0].
+      + apply ty_unbox; [eapply typ_lower; [exact Hq | exact HO | eapply ty_conv; [exact Ht' | apply r]] | destruct P; [apply hp_erase|]; exact h | exact HA0].
+      + apply ty_unbox; [eapply typ_lower; [exact Hq | exact HO | eapply ty_conv; [exact Hu | apply r]] | destruct P; [apply hp_erase|]; exact h | exact HA0].
+      + apply cong_unbox; [eapply tmeq_lower; [exact Hq | exact HO | eapply eq_conv; [exact Ee | apply r]] | destruct P; [apply hp_erase|]; exact h | exact HA0].
     (* closed *)
     - start. destruct Ht as [_ Hr]. split; [exact Hu|]. intros Hk. destruct (Hr Hk) as [w0 [Rw Hc]].
       exists w0. split; [|exact Hc]. eapply redTm_prefix; [exact Htu | exact Rw |].
       destruct Hc as [(a & -> & _) | Hn]; [exact I | exact (proj1 Hn)].
     (* ext *)
     - start. destruct Ht as [_ Hr]. split; [exact Hu|]. intros Hk. destruct (Hr Hk) as [Hw Hc].
-      split; [eapply wnf_fwd; eassumption|]. intros HP Ek D r0 w0 b' Hb' Hbb. subst k.
+      split; [eapply wnf_fwd; eassumption|]. intros HP D r0 w0 b' Hb' Hbb.
       pose proof (wren_haspred _ _ _ Pe w0 h) as hD. pose proof (ren_isty _ _ _ _ _ i w0) as iD.
-      assert (EA : tyeq D (ren r0 A) (text P k0 (ren r0 A0) b') (kpred P (lvl k0))).
-      { eapply outS_ty_g; [exact hD | | exact iD | exact Hb' | exact Hbb].
+      assert (EA : tyeq D (ren r0 A) (text P k0 (ren r0 A0) b') k).
+      { eapply outS_ty_g; [exact hD | exact k1 | | exact iD | exact Hb' | exact Hbb].
         pose proof (ren_tyeq _ _ _ _ _ _ (proj2 (proj2 (proj2 r))) w0) as E. exact E. }
+      pose proof (ext_isty_g _ P _ _ _ hD iD Hb') as iX. pose proof (kle_kleq0 _ _ k1) as Hq.
       match goal with IH : forall D r w, FwdProp D (ren r A0) k0 (PF D r w) |- _ => apply (IH D r0 w0 (toutS P b' (ren r0 t))) end;
-        [| exact (Hc HP eq_refl D r0 w0 b' Hb' Hbb)].
+        [| exact (Hc HP D r0 w0 b' Hb' Hbb)].
       refine (conj _ (conj _ (conj _ _))).
       + apply reds_outS_g; [exact HP | apply ren_reds; exact R].
-      + eapply ty_outS; [eapply ty_conv; [eapply ren_typ; [exact Ht' | exact w0] | exact EA] | apply ty_wkr; exact Hb' | exact iD].
-      + eapply ty_outS; [eapply ty_conv; [eapply ren_typ; [exact Hu | exact w0] | exact EA] | apply ty_wkr; exact Hb' | exact iD].
-      + eapply cong_outS; [eapply eq_conv; [eapply ren_tmeq; [exact Ee | exact w0] | exact EA] | apply ty_wkr; exact Hb' | exact iD].
+      + eapply ty_outS; [eapply typ_lower; [exact Hq | exact iX | eapply ty_conv; [eapply ren_typ; [exact Ht' | exact w0] | exact EA]] | apply ty_wkr; exact Hb' | exact iD].
+      + eapply ty_outS; [eapply typ_lower; [exact Hq | exact iX | eapply ty_conv; [eapply ren_typ; [exact Hu | exact w0] | exact EA]] | apply ty_wkr; exact Hb' | exact iD].
+      + eapply cong_outS; [eapply tmeq_lower; [exact Hq | exact iX | eapply eq_conv; [eapply ren_tmeq; [exact Ee | exact w0] | exact EA]] | apply ty_wkr; exact Hb' | exact iD].
     (* conv *)
     - intros t u Htu Ht. apply (PE_tm1 _ _ _ E). apply (IHLRg t u Htu). apply (PE_tm2 _ _ _ E). exact Ht.
   Qed.

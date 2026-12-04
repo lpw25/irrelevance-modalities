@@ -61,6 +61,8 @@ Proof.
   - (* ty_cumulG *) intros. spec_nope. eapply v_cumul; [apply ty_cumulG; eassumption | eassumption].
   - (* ty_liftT *) intros. spec_nope. eapply v_lift; [| eassumption]. cbn. lia.
   - (* ty_liftG *) intros. spec_nope. eapply v_lift; [| eassumption]. cbn. lia.
+  - (* ty_lowerT *) intros. spec_nope. eapply v_lower; [| eassumption | eassumption]. cbn. lia.
+  - (* ty_lowerG *) intros. spec_nope. eapply v_lower; [| eassumption | eassumption]. cbn. lia.
   - (* ty_piform *) vcode.
   - (* ty_lam *) intros. spec_nope. apply v_lam; assumption.
   - (* ty_app *) intros. spec_nope. eapply v_app; eassumption.

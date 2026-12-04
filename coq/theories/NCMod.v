@@ -48,7 +48,7 @@ Proof.
   cbn. splits; [exact T1 | exact T2 | exact T12 |]. intros _.
   splits; [exists (tbox P (subst s a)); split; [apply redTm0_refl; exact T1 | exact I]
           | exists (tbox P (subst s' a)); split; [apply redTm0_refl; exact T2 | exact I] |].
-  intros _ _. exact (L_anti2 _ _ _ _ _ _ _ _ _ XA (unbox_red _ _ _ _ _ Hp Ta1)
+  intros _. exact (L_anti2 _ _ _ _ _ _ _ _ _ XA (unbox_red _ _ _ _ _ Hp Ta1)
                        (redTm0_conv _ _ _ _ _ _ (unbox_red _ _ _ _ _ Hp Ta2) (tyeq_refl _ _ _ (typ_isty_e _ _ _ _ Hp Ta1))) Haa).
 Qed.
 
@@ -66,7 +66,7 @@ Proof.
   destruct (notP_dec k) as [Hk|Hk]; [| subst k; exact (prop_tmeq0 _ _ _ _ _ _ XA T1 T2 T12)].
   destruct (Va D s s' Hw Hp V) as [Po (Xo & Hoo)]. cbn [subst] in Xo, Hoo.
   pose proof (PE_tmeq1 _ _ _ _ (LRgl_irrel _ _ _ _ _ _ Xo (open_pack _ P _ _ _ Hw Hp Hk XA)) Hoo) as H.
-  cbn in H. destruct H as (_ & _ & _ & H). exact (proj2 (proj2 (H Hk)) HP eq_refl).
+  cbn in H. destruct H as (_ & _ & _ & H). exact (proj2 (proj2 (H Hk)) HP).
 Qed.
 
 (** ** Closed modalities *)

@@ -98,10 +98,9 @@ Section Gen.
       mkPack
         (fun B => tyeq G A B k /\ redTy G B (tsort k') k)
         (fun X => typ G X A k /\ (notP k -> hasnfg X /\
-           (k = usort k' -> exists P, inhabited (rec G X k' P))))
+           exists P, inhabited (rec G X k' P)))
         (fun X Y => typ G X A k /\ typ G Y A k /\ tmeq G X Y A k /\ (notP k -> hasnfg X /\ hasnfg Y /\
-           (k = usort k' ->
-            exists P, inhabited (rec G X k' P) /\ (exists P', inhabited (rec G Y k' P')) /\ pEq P Y))).
+           exists P, inhabited (rec G X k' P) /\ (exists P', inhabited (rec G Y k' P')) /\ pEq P Y)).
 
     Definition unitPackg : Pack :=
       mkPack
@@ -131,9 +130,9 @@ Section Gen.
       mkPack
         (fun B => tyeq G A B k /\ exists A0', redTy G B (topen P kA A0') k /\ pEq PA A0')
         (fun t => typ G t A k /\ (notP k -> wnfg G t A k /\
-           (holds ph P = true -> k = kA -> pTm PA (tunbox P t))))
+           (holds ph P = true -> pTm PA (tunbox P t))))
         (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ (notP k ->
-           wnfg G t A k /\ wnfg G u A k /\ (holds ph P = true -> k = kA -> pTmEq PA (tunbox P t) (tunbox P u)))).
+           wnfg G t A k /\ wnfg G u A k /\ (holds ph P = true -> pTmEq PA (tunbox P t) (tunbox P u)))).
 
     (** [●_P A₀]: [cbox], at its own (ghost) sort. *)
     Definition closedPackg (P : pred) (A0 : tm) : Pack :=
@@ -176,11 +175,11 @@ Section Gen.
         (fun B => tyeq G A B k /\ exists A0' b', redTy G B (text P kA A0' b') k /\
            (forall D r w, pEq (PF D r w) (ren r A0')) /\ tmeq G b b' A0 kA)
         (fun t => typ G t A k /\ (notP k -> wnfg G t A k /\
-           (holds ph P = false -> k = kpred P (lvl kA) -> forall D r (w : wren D r G) b',
+           (holds ph P = false -> forall D r (w : wren D r G) b',
               typ D b' (ren r A0) kA -> tmeq D (ren r b) b' (ren r A0) kA -> pTm (PF D r w) (toutS P b' (ren r t)))))
         (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ (notP k ->
            wnfg G t A k /\ wnfg G u A k /\
-           (holds ph P = false -> k = kpred P (lvl kA) -> forall D r (w : wren D r G) b',
+           (holds ph P = false -> forall D r (w : wren D r G) b',
               typ D b' (ren r A0) kA -> tmeq D (ren r b) b' (ren r A0) kA ->
               pTmEq (PF D r w) (toutS P b' (ren r t)) (toutS P b' (ren r u))))).
   End ExtPack.
