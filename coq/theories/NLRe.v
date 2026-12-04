@@ -185,6 +185,15 @@ Section Packs2.
           (neutral phe wt /\ neutral phe wu)))).
 End Packs2.
 
+(** The domain of [∀]: ghost, hence irrelevant at [¶e]. Its level is not
+    recorded in the syntax, so the predicates quantify over it. *)
+Definition ghostDom (G : ctx) (F : tm) : forall D r, wren D r G -> Pack :=
+  fun D r _ =>
+    mkPack (fun B => exists j, tyeq D (ren r F) B (kG j))
+           (fun a => exists j, typ D a (ren r F) (kG j))
+           (fun a b => exists j, typ D a (ren r F) (kG j) /\ typ D b (ren r F) (kG j) /\
+                                 tmeq D a b (ren r F) (kG j)).
+
 (** ** The relation at a level
 
     [rec] is the relation at the level below, for universes. *)
@@ -212,18 +221,17 @@ Inductive LR (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type) : ctx -> tm -> 
       (mkPack (fun B => binderEq G A k PF PG B (tpi kA kB))
               (funTm G A k PF PG (tapp kB) False)
               (funTmEq G A k PF PG (tapp kB) False))
-| LRfall G A k i kB F Gc PF PG :
+| LRfall G A k i kB F Gc PG :
     wf G -> haspred G Pe -> notP k -> redTy G A (tfall kB F Gc) k -> kle (kpi (kG i) kB) k ->
     isty G F (kG i) -> isty (evar F (kG i) :: G) Gc kB ->
-    (forall D r (w : wren D r G), LR l rec D (ren r F) (kG i) (PF D r w)) ->
-    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
+    (forall D r (w : wren D r G) a (h : pTm (ghostDom G F D r w) a),
        LR l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-    (forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+    (forall D r (w : wren D r G) a b (ha : pTm (ghostDom G F D r w) a), pTm (ghostDom G F D r w) b ->
        pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) ->
     LR l rec G A k
-      (mkPack (fun B => binderEq G A k PF PG B (tfall kB))
-              (funTm G A k PF PG (tinst kB) True)
-              (funTmEq G A k PF PG (tinst kB) True))
+      (mkPack (fun B => binderEq G A k (ghostDom G F) PG B (tfall kB))
+              (funTm G A k (ghostDom G F) PG (tinst kB) True)
+              (funTmEq G A k (ghostDom G F) PG (tinst kB) True))
 | LRsig G A k kA kB F Gc PF PG :
     wf G -> haspred G Pe -> notP k -> redTy G A (tsig kA kB F Gc) k -> kle (ksig kA kB) k ->
     isty G F kA -> isty (evar F kA :: G) Gc kB ->
