@@ -264,3 +264,81 @@ IGTT♭'s own conversion.
      phase-e worlds already carry a phase, so the lock costs nothing
      there.
 5. **Decidability:** unchanged in structure.
+
+## 7. Coq encoding (the spec for the mechanisation)
+
+**Syntax** (`Syntax.v`):
+- `Inductive lockm := Mflat | Msharp.`
+- New terms:
+  - `tflat (k : kind) (A : tm)` for `♭A`;
+  - `tfint (a : tm)` for `a♭`;
+  - `tflet (kC : kind) (C M N : tm)` for `let u♭ ≔ M in N`, where `C`
+    binds 1 (`x : ♭A`) and `N` binds 1 (the crisp `u`);
+  - `tsharp (k : kind) (A : tm)` for `♯A`;
+  - `tsint (a : tm)` for `a♯`;
+  - `tsel (M : tm)` for `M♮`.
+- New context entries: `ecrisp (A : tm) (k : kind)` (binds a variable)
+  and `elock (m : lockm)` (binds nothing).
+- `lookup` / `clookup` are mutually inductive. `clookup` means
+  "usable crisply".
+  - `lookup` over `evar`/`ecrisp`/`erestr`: as for `evar` today.
+  - `lookup (elock Msharp :: G) n A k ⇐ lookup G n A k`.
+  - `lookup (elock Mflat :: G) n A k ⇐ clookup G n A k`.
+  - `clookup (ecrisp A k :: G) 0 (wk A) k`.
+  - `clookup` passes through `evar`, `ecrisp`, `erestr` and `elock Mflat`.
+  - `clookup (elock Msharp :: G) n A k ⇐ lookup G n A k`: under ♯,
+    every accessible variable is crisp.
+  - `clookup G n A k ⇐ lookup G n A k ∧ haspred G Pc`: under a phase,
+    every variable is crisp (§2(b)).
+- `haspred` passes through `ecrisp` and `elock` (§2(c)).
+- `nth_ty` stays the raw lookup and ignores modality, so
+  `lookup → nth_ty` still holds.
+- `flatinst C := inst1 (ren (upr S) C) (tfint (tvar 0))`, the motive at
+  `u♭` (cf. `boxinst`).
+
+**Typing** (`Typing.v`):
+- `wf_crisp : wf G → isty (elock Mflat :: G) A k → wf (ecrisp A k :: G)`.
+- `wf_lock : wf G → wf (elock m :: G)`.
+- New rules:
+  - `ty_flatform`:
+    `typ (elock Mflat::G) A (tsort k) (usort k) → typ G (tflat k A) (tsort k) (usort k)`.
+  - `ty_fint`: `typ (elock Mflat::G) a A k → typ G (tfint a) (tflat k A) k`
+    (plus formation premises as needed for validity).
+  - `ty_flet`:
+    - `isty (elock Mflat::G) A k`,
+    - `isty (evar (tflat k A) k :: G) C kC`,
+    - `typ G M (tflat k A) k`,
+    - `typ (ecrisp A k :: G) N (flatinst C) kC`,
+    - conclusion `typ G (tflet kC C M N) (inst1 C M) kC`.
+  - `ty_sharpform`:
+    `typ G A (tsort k) (usort k) → typ G (tsharp k A) (tsort k) (usort k)`.
+  - `ty_sint`:
+    `isty G A k → typ (elock Msharp::G) a A k → typ G (tsint a) (tsharp k A) k`.
+  - `ty_sel`: `typ (elock Mflat::G) M (tsharp k A) k → typ G (tsel M) A k`.
+  - `flat_beta`: `tflet kC C (tfint a) N ≡ inst1 N a : inst1 C (tfint a)`,
+    with `a` crisp.
+  - `sharp_beta`: `tsel (tsint a) ≡ a`, with `a` crisp
+    (`typ (elock Mflat::G) a A k`).
+  - `sharp_eta`: `typ G M (tsharp k A) k → tmeq G M (tsint (tsel M)) (tsharp k A) k`.
+  - Congruences `cong_flat`, `cong_fint`, `cong_flet`, `cong_sharp`,
+    `cong_sint`, `cong_sel`.
+- **Extension types are crisp.**
+  - `ty_extform` / `cong_ext` take `A` in `elock Mflat :: G` and the
+    boundary in `erestr P :: elock Mflat :: G`.
+  - `ty_inS`, `ty_outS`, `ext_*` and `cong_inS` / `cong_outS` gain
+    whatever formation premises are needed for validity and inversion.
+- **H at ♭-types.** `ty_Hc` / `ty_He` / `cong_H*` / `H_beta*`:
+  - `a` and `b` are crisp (`typ (elock Mflat::G) _ A k`), with
+    `isty (elock Mflat::G) A k`;
+  - `e : tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))`;
+  - conclusion `tH P k a e : tid k (tflat k A) (tfint a) (tfint b)`;
+  - β: `tH P k a (trefl k x) ≡ trefl k (tfint a)`.
+- **Admissible** (to be proved in the structural metatheory):
+  - lock weakening: `G ⊢ J → elock Msharp :: G ⊢ J` and
+    `elock Mflat :: G ⊢ J → G ⊢ J`;
+  - lock composition (`♭♯ = ♭`, `♯♭ = ♯`, idempotence);
+  - modal renaming and substitution: a crisp variable is renamed to a
+    `clookup` and substituted by crisp terms.
+
+**FunextDerivation** is restated at `♭`:
+`¬Id(♭(𝟎→ℙ), f♭, g♭)`, using the motive `z ↦ let u♭ ≔ z in {ℙ | ¶c ↪ u ⋆}`.
