@@ -76,3 +76,5 @@ theories/NFund9.v
 theories/NFundSig.v
 theories/NFundSum.v
 theories/NFund10.v
+theories/NFundId.v
+theories/NFundMain.v

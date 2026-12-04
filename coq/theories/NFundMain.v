@@ -1,4 +1,3 @@
-(* Awaiting NFundId.v (identity types); not yet in _CoqProject. *)
 (** * The fundamental lemma for layer e
 
     Every judgement derivable in IGTT is valid. *)
@@ -147,4 +146,77 @@ Proof.
   - (* cong_inr *) solve [eapply f_cong_inr; eauto | eapply f_cong_inr; unfold VIrr; eauto].
   - (* cong_case *) solve [eapply f_cong_case; eauto | eapply f_cong_case; unfold VIrr; eauto].
   - (* eq_subst *) solve [eapply f_eq_subst; eauto | eapply f_eq_subst; unfold VIrr; eauto].
+Qed.
+
+Ltac splits := repeat match goal with |- _ /\ _ => split end.
+
+(** ** The identity substitution is valid *)
+
+Lemma VSubEq_ren D r G : wf D -> haspred D Pe -> wf G -> wren D r G ->
+  VSubEq D (fun n => tvar (r n)) (fun n => tvar (r n)) G.
+Proof.
+  intros Hw Hp. revert r. induction G as [|[A k|Q] G IH]; intros r HG w; cbn.
+  - exact I.
+  - destruct (wf_inv_var _ _ _ HG) as [HG' HA].
+    pose proof (wren_shift _ _ _ _ _ w) as w'.
+    pose proof (IH _ HG' w') as V. split; [exact V|].
+    pose proof (proj1 (proj2 fundamental) _ _ _ HA) as VA.
+    destruct (VA D _ _ Hw Hp V) as [P (X & E)].
+    exists P, P. splits; [exact X | exact X | exact E |].
+    apply (refl_ne _ _ _ _ _ _ _ X); try apply ne_var.
+    + destruct w as (_ & Hl & _). pose proof (Hl 0 (wk A) k (look_here A k G)) as L.
+      apply ty_var in L; [| exact Hw]. unfold wk in L. rewrite ren_ren, ren_as_subst in L. exact L.
+    + destruct w as (_ & Hl & _). pose proof (Hl 0 (wk A) k (look_here A k G)) as L.
+      apply ty_var in L; [| exact Hw]. unfold wk in L. rewrite ren_ren, ren_as_subst in L. exact L.
+    + apply eq_refl'. destruct w as (_ & Hl & _). pose proof (Hl 0 (wk A) k (look_here A k G)) as L.
+      apply ty_var in L; [| exact Hw]. unfold wk in L. rewrite ren_ren, ren_as_subst in L. exact L.
+  - split; [exact (IH _ (wf_inv_restr _ _ HG) (wren_unrestr _ _ _ _ w)) |].
+    destruct w as (_ & _ & Hq). apply Hq. constructor.
+Qed.
+
+Lemma VSubEq_id G : wf G -> haspred G Pe -> VSubEq G tvar tvar G.
+Proof. intros Hw Hp. exact (VSubEq_ren G (fun n => n) G Hw Hp Hw (wren_id _ Hw)). Qed.
+
+(** ** Reducibility of well-typed terms under [¶e] *)
+
+Theorem reducible G t A k : haspred G Pe -> typ G t A k ->
+  exists P, LRl (rank k) G A k P /\ pTm P t.
+Proof.
+  intros Hp Ht. pose proof (typ_wf _ _ _ _ Ht) as Hw.
+  destruct (proj1 (proj2 (proj2 fundamental)) _ _ _ _ Ht G tvar tvar Hw Hp (VSubEq_id _ Hw Hp)) as [P (X & _ & H)].
+  rewrite !subst_id in X, H. exists P. split; [exact X | exact (proj1 (LRl_pTmEq_pTm _ _ _ _ _ _ _ X H))].
+Qed.
+
+(** ** Weak-head normalisation *)
+
+Lemma kle_pred_nonrel P i k : kle (kpred P i) k -> ~ rel k.
+Proof. destruct P, k; cbn; tauto. Qed.
+
+Lemma wnf_hasnf G t A k : wnf G t A k -> hasnf t.
+Proof. intros [w [(R & _) Hw]]. exists w. split; assumption. Qed.
+
+Lemma LR_hasnf_tm l rec G A k P : LR l rec G A k P -> rel k -> forall t, pTm P t -> hasnf t.
+Proof.
+  induction 1; intros Hr t Ht; cbn in Ht; unfold funTm, sigTm, irrTm in Ht;
+    try (exfalso; eapply kle_pred_nonrel; eassumption); try (cbn in Hr; contradiction).
+  - exact (proj1 (proj2 Ht Hr)).
+  - destruct (proj2 Ht Hr) as [w0 [(R & _) Nw]]. exists w0. split; [exact R | exact (proj1 Nw)].
+  - exact (wnf_hasnf _ _ _ _ (proj2 Ht Hr)).
+  - exact (wnf_hasnf _ _ _ _ (proj1 (proj2 Ht Hr))).
+  - exact (wnf_hasnf _ _ _ _ (proj1 (proj2 Ht Hr))).
+  - exact (wnf_hasnf _ _ _ _ (proj1 (proj2 Ht Hr))).
+  - destruct (proj2 Ht Hr) as [w0 [(R & _) Hc]]. exists w0. split; [exact R|].
+    destruct Hc as [[a [-> _]] | [[b [-> _]] | Nw]]; [exact I | exact I | exact (proj1 Nw)].
+  - destruct (proj2 Ht Hr) as [w0 [(R & _) Hc]]. exists w0. split; [exact R|].
+    destruct Hc as [[x [-> _]] | Nw]; [exact I | exact (proj1 Nw)].
+  - exact (wnf_hasnf _ _ _ _ (proj1 (proj2 Ht Hr))).
+  - exact (IHLR Hr t (PE_tm2 _ _ _ E Ht)).
+Qed.
+
+(** Every well-typed term of relevant sort has a weak-head normal form
+    under [¶e]. *)
+Corollary normalising_e G t A k : haspred G Pe -> rel k -> typ G t A k -> hasnf t.
+Proof.
+  intros Hp Hr Ht. destruct (reducible _ _ _ _ Hp Ht) as [P (X & H)].
+  destruct (rank k); cbn in X; exact (LR_hasnf_tm _ _ _ _ _ _ X Hr t H).
 Qed.
