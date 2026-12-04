@@ -78,6 +78,7 @@ theories/NFundSum.v
 theories/NFund10.v
 theories/NFundId.v
 theories/NFundMain.v
+theories/NEInv.v
 theories/NLRg.v
 theories/NLRgProps.v
 theories/NLRgWk.v
@@ -87,3 +88,4 @@ theories/NLRgReflect.v
 theories/NLRgAnti.v
 theories/NLRgLevel.v
 theories/NLRgCumul.v
+theories/NLRgPack.v
