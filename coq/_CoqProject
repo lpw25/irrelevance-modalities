@@ -84,6 +84,7 @@ theories/NFundMain.v
 theories/NEInv.v
 theories/NNfEAux.v
 theories/NNfERen.v
+theories/NNfESound.v
 theories/NLRg.v
 theories/NLRgProps.v
 theories/NLRgWk.v

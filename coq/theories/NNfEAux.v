@@ -43,7 +43,8 @@ Ltac winv R :=
           | match goal with n0 : neutral phe _ |- _ => specialize (E (proj1 n0)) end ];
     first [ discriminate E
           | subst; exfalso; match goal with n0 : neutral phe _ |- _ => apply (proj2 n0); exact I end
-          | injection E; intros; subst ]
+          | injection E; intros; subst
+          | clear E ]
   end.
 
 Ltac winv_start :=
