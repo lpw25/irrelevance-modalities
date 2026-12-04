@@ -261,3 +261,174 @@ Proof.
   rewrite !(ren_var_id _ (upr_n 3 (fun n => n))) in H' by apply upr_n_id.
   exact (H' (tyeq_refl _ _ _ HB)).
 Qed.
+
+(** ** Soundness *)
+
+Ltac inv2 H := inversion H; subst; repeat det_step;
+  try (match goal with N : nfneE _ _ _ _ _ |- _ => solve [inversion N] end);
+  try (match goal with N : nfcE _ _ _ _ |- _ => solve [inversion N] end).
+
+Ltac redTm_eq R := exact (proj2 (proj2 (proj2 R))).
+
+Theorem nf_sound :
+  (forall G t A k v, nfE G t A k v -> haspred G Pe -> forall u, nfE G u A k v -> tmeq G t u A k) /\
+  (forall G w k' v, nfcE G w k' v -> haspred G Pe -> notP k' -> forall w', nfcE G w' k' v ->
+     typ G w (tsort k') (usort k') -> typ G w' (tsort k') (usort k') -> tmeq G w w' (tsort k') (usort k')) /\
+  (forall G n v T kn, nfneE G n v T kn -> haspred G Pe -> forall n' T' kn', nfneE G n' v T' kn' ->
+     kn = kn' /\ tyeq G T T' kn /\ tmeq G n n' T kn).
+Proof.
+  apply nfE_ind3.
+  - (* irr *) intros G t A k Ht Hk Hp u Hu. inv2 Hu.
+    pose proof (e_typ_isty _ _ _ _ Hp Ht) as HA.
+    destruct k as [i|i|]; [destruct (Hk I) | apply ghost_irr | apply prop_irr]; try assumption.
+    apply haspred_any; exact Hp.
+  - (* code *) intros G t A k k' w v Hk R RT Hc IHc Hp u Hu. inv2 Hu.
+    pose proof (inv_U _ _ _ _ Hp (rel_notP _ Hk) R) as Hku.
+    pose proof (redTy_isty_r _ _ _ _ R) as HU0.
+    match type of R with redTy _ _ (tsort ?kk) _ => pose proof (isty_usort _ kk (isty_wf _ _ _ HU0)) as HU end.
+    pose proof (tm_down _ _ _ _ _ _ R Hku HU (proj1 (proj2 (proj2 RT)))) as Tw.
+    match goal with RT' : redTm G u ?w' A k, Hc' : nfcE G ?w' _ v |- _ =>
+      pose proof (tm_down _ _ _ _ _ _ R Hku HU (proj1 (proj2 (proj2 RT')))) as Tw';
+      pose proof (IHc Hp (usort_notP _ _ Hk Hku) _ Hc' Tw Tw') as E;
+      eapply Typing.eq_trans; [redTm_eq RT|];
+      eapply Typing.eq_trans; [exact (tmeq_up _ _ _ _ _ _ _ R Hku E) | apply Typing.eq_sym; redTm_eq RT'] end.
+  - (* pi *) intros G t A k kA kB F B vb Hk Tt R Hb IHb Hp u Hu. inv2 Hu.
+    destruct (inv_pi _ _ _ _ _ _ _ Hp (rel_notP _ Hk) R) as (Hkle & HF & HB).
+    pose proof (isty_pi_e _ _ _ _ _ Hp HF HB) as HP.
+    apply (tmeq_up _ _ _ _ _ _ _ R Hkle). apply pi_eta; [exact HF | exact (tm_down _ _ _ _ _ _ R Hkle HP Tt)
+                                                       | eapply tm_down; eassumption |].
+    apply IHb; [apply hp_var; exact Hp | assumption].
+  - (* fall *) intros G t A k i kB F B vb Hk Tt R Hb IHb Hp u Hu. inv2 Hu.
+    destruct (inv_fall _ _ _ _ _ _ _ Hp (rel_notP _ Hk) R) as (Hkle & HF & HB).
+    pose proof (isty_fall_e _ _ _ _ _ Hp HF HB) as HP.
+    apply (tmeq_up _ _ _ _ _ _ _ R Hkle). apply fall_eta; [exact HF | exact (tm_down _ _ _ _ _ _ R Hkle HP Tt)
+                                                         | eapply tm_down; eassumption |].
+    apply IHb; [apply hp_var; exact Hp | assumption].
+  - (* sig *) intros G t A k kA kB F B v1 v2 Hk Tt R H1 IH1 H2 IH2 Hp u Hu. inv2 Hu.
+    destruct (inv_sig _ _ _ _ _ _ _ Hp (rel_notP _ Hk) R) as (Hkle & HF & HB).
+    pose proof (isty_sig_e _ _ _ _ _ Hp HF HB) as HP.
+    match goal with Tu : typ G u _ _, H1' : nfE G (tfst _ _ u) _ _ _,
+                    H2' : nfE G (tsnd _ _ u) _ _ _ |- _ =>
+      pose proof (tm_down _ _ _ _ _ _ R Hkle HP Tu) as Tu';
+      pose proof (IH1 Hp _ H1') as E1;
+      pose proof (inst_tyeq _ _ _ _ _ _ _ _ Hp (tyeq_refl _ _ _ HB) E1) as EI;
+      pose proof (IH2 Hp _ (nfE_conv _ _ _ _ _ _ H2' Hp (tyeq_sym _ _ _ _ EI))) as E2 end.
+    pose proof (tm_down _ _ _ _ _ _ R Hkle HP Tt) as Tt'.
+    apply (tmeq_up _ _ _ _ _ _ _ R Hkle).
+    eapply Typing.eq_trans; [apply sig_eta; [exact Tt' | exact HF | exact HB]|].
+    eapply Typing.eq_trans; [| apply Typing.eq_sym, sig_eta; [exact Tu' | exact HF | exact HB]].
+    apply cong_pair; assumption.
+  - (* unit *) intros G t A k Hk Tt R Hp u Hu. inv2 Hu.
+    pose proof (inv_unitT _ _ _ Hp (rel_notP _ Hk) R) as Hkle.
+    pose proof (isty_unitT _ (typ_wf _ _ _ _ Tt)) as HU.
+    apply (tmeq_up _ _ _ _ _ _ _ R Hkle).
+    eapply Typing.eq_trans; [apply unitT_eta; exact (tm_down _ _ _ _ _ _ R Hkle HU Tt)|].
+    apply Typing.eq_sym, unitT_eta. eapply tm_down; eassumption.
+  - (* inl *) intros G t A k k0 A1 A2 k1 a va Hk R RT Ha IHa Hp u Hu. inv2 Hu.
+    destruct (inv_sum _ _ _ _ _ _ Hp (rel_notP _ Hk) R) as (Hkle & HA1 & HA2).
+    pose proof (canon_inl _ _ _ _ _ _ _ _ Hp Hk R (proj1 (proj2 (proj2 RT)))) as ->.
+    match goal with RT' : redTm G u (tinl ?k1' ?a') _ _, Ha' : nfE G ?a' _ _ _ |- _ =>
+      pose proof (canon_inl _ _ _ _ _ _ _ _ Hp Hk R (proj1 (proj2 (proj2 RT')))) as ->;
+      pose proof (IHa Hp _ Ha') as E;
+      eapply Typing.eq_trans; [redTm_eq RT|];
+      eapply Typing.eq_trans; [| apply Typing.eq_sym; redTm_eq RT'] end.
+    apply (tmeq_up _ _ _ _ _ _ _ R Hkle). apply cong_inl; [exact (rel_kle_sumsort _ _ Hk Hkle) | exact HA2 | exact E].
+  - (* inr *) intros G t A k k0 A1 A2 k1 b vb Hk R RT Hb IHb Hp u Hu. inv2 Hu.
+    destruct (inv_sum _ _ _ _ _ _ Hp (rel_notP _ Hk) R) as (Hkle & HA1 & HA2).
+    pose proof (canon_inr _ _ _ _ _ _ _ _ Hp Hk R (proj1 (proj2 (proj2 RT)))) as ->.
+    match goal with RT' : redTm G u (tinr ?k1' ?b') _ _, Hb' : nfE G ?b' _ _ _ |- _ =>
+      pose proof (canon_inr _ _ _ _ _ _ _ _ Hp Hk R (proj1 (proj2 (proj2 RT')))) as ->;
+      pose proof (IHb Hp _ Hb') as E;
+      eapply Typing.eq_trans; [redTm_eq RT|];
+      eapply Typing.eq_trans; [| apply Typing.eq_sym; redTm_eq RT'] end.
+    apply (tmeq_up _ _ _ _ _ _ _ R Hkle). apply cong_inr; [exact (rel_kle_sumsort _ _ Hk Hkle) | exact HA1 | exact E].
+  - (* refl *) intros G t A k kA A0 a b k1 x Hk R RT Hp u Hu. inv2 Hu.
+    destruct (inv_id _ _ _ _ _ _ _ Hp (rel_notP _ Hk) R) as (Hkle & HA0 & Ta & Tb).
+    destruct (canon_refl _ _ _ _ _ _ _ _ _ Hp Hk R (proj1 (proj2 (proj2 RT)))) as (-> & Eax & Ebx).
+    match goal with RT' : redTm G u (trefl ?k1' ?x') _ _ |- _ =>
+      destruct (canon_refl _ _ _ _ _ _ _ _ _ Hp Hk R (proj1 (proj2 (proj2 RT')))) as (-> & Eax' & _);
+      eapply Typing.eq_trans; [redTm_eq RT|];
+      eapply Typing.eq_trans; [| apply Typing.eq_sym; redTm_eq RT'] end.
+    apply (tmeq_up _ _ _ _ _ _ _ R Hkle).
+    eapply eq_conv; [apply cong_refl; [exact HA0 | eapply Typing.eq_trans; [apply Typing.eq_sym; exact Eax | exact Eax']]|].
+    apply tyeq_decode. apply cong_id; [apply eq_refl', isty_code_e; assumption | apply Typing.eq_sym; exact Eax
+                                       | apply Typing.eq_sym; exact Ebx].
+  - (* open *) intros G t A k P k0 A0 vu Hk Tt R Hu0 IHu Hp u Hu. inv2 Hu.
+    destruct (inv_open _ _ _ _ _ _ Hp (rel_notP _ Hk) R) as (Hkle & HA0).
+    pose proof (isty_open_e _ P _ _ Hp HA0) as HO.
+    apply (tmeq_up _ _ _ _ _ _ _ R Hkle). apply open_eta; [exact (tm_down _ _ _ _ _ _ R Hkle HO Tt)
+                                                         | eapply tm_down; eassumption |].
+    apply eq_wkr. apply IHu; [exact Hp | assumption].
+  - (* ne *) intros G t A k X n v T kn Hk R HX RT Hn Hnn IHn Hkn Hc Hp u Hu. inv2 Hu.
+    match goal with RT' : redTm G u ?n' _ _, Hnn' : nfneE G ?n' _ _ _ |- _ =>
+      destruct (IHn Hp _ _ _ Hnn') as (_ & _ & E);
+      eapply Typing.eq_trans; [redTm_eq RT|];
+      eapply Typing.eq_trans; [| apply Typing.eq_sym; redTm_eq RT'] end.
+    exact (tmeq_tyeqc2 _ _ _ _ _ _ _ Hkn Hk E Hc (redTy_isty_l _ _ _ _ R)).
+  (* codes *)
+  - (* sort *) intros G k0 k' Hp Hk' w' Hw' T1 T2. inv2 Hw'. apply eq_refl'. exact T1.
+  - (* pi *) intros G kA kB F B k' vF vB HF IHF HB IHB Hp Hk' w' Hw' T1 T2. inv2 Hw'.
+    destruct (inv_pi _ _ _ _ _ _ _ Hp Hk' (redTy_refl _ _ _ (decode _ _ _ T1))) as (Hkle & HF0 & HB0).
+    match type of T2 with typ _ (tpi _ _ ?F2 ?B2) _ _ =>
+      match goal with HF2 : nfE G F2 _ _ _, HB2 : nfE _ B2 _ _ _ |- _ =>
+        pose proof (IHF Hp _ HF2) as EF;
+        pose proof (IHB (hp_var _ _ _ _ Hp) _ (nfE_ctx _ _ _ _ _ _ _ _ Hp HB2 HF0 (tyeq_decode _ _ _ _ EF))) as EB
+      end end.
+    apply (code_up _ _ _ _ _ Hkle). apply cong_pi; assumption.
+  - (* fall *) intros G i kB F B k' vF vB HF IHF HB IHB Hp Hk' w' Hw' T1 T2. inv2 Hw'.
+    destruct (inv_fall _ _ _ _ _ _ _ Hp Hk' (redTy_refl _ _ _ (decode _ _ _ T1))) as (Hkle & HF0 & HB0).
+    match type of T2 with typ _ (tfall _ _ ?F2 ?B2) _ _ =>
+      match goal with HF2 : nfE G F2 _ _ _, HB2 : nfE _ B2 _ _ _ |- _ =>
+        pose proof (IHF Hp _ HF2) as EF;
+        pose proof (IHB (hp_var _ _ _ _ Hp) _ (nfE_ctx _ _ _ _ _ _ _ _ Hp HB2 HF0 (tyeq_decode _ _ _ _ EF))) as EB
+      end end.
+    apply (code_up _ _ _ _ _ Hkle). apply cong_fall; assumption.
+  - (* sig *) intros G kA kB F B k' vF vB HF IHF HB IHB Hp Hk' w' Hw' T1 T2. inv2 Hw'.
+    destruct (inv_sig _ _ _ _ _ _ _ Hp Hk' (redTy_refl _ _ _ (decode _ _ _ T1))) as (Hkle & HF0 & HB0).
+    match type of T2 with typ _ (tsig _ _ ?F2 ?B2) _ _ =>
+      match goal with HF2 : nfE G F2 _ _ _, HB2 : nfE _ B2 _ _ _ |- _ =>
+        pose proof (IHF Hp _ HF2) as EF;
+        pose proof (IHB (hp_var _ _ _ _ Hp) _ (nfE_ctx _ _ _ _ _ _ _ _ Hp HB2 HF0 (tyeq_decode _ _ _ _ EF))) as EB
+      end end.
+    apply (code_up _ _ _ _ _ Hkle). apply cong_sig; assumption.
+  - (* sum *) intros G k0 A1 A2 k' v1 v2 H1 IH1 H2 IH2 Hp Hk' w' Hw' T1 T2. inv2 Hw'.
+    destruct (inv_sum _ _ _ _ _ _ Hp Hk' (redTy_refl _ _ _ (decode _ _ _ T1))) as (Hkle & _ & _).
+    match type of T2 with typ _ (tsum _ ?B1 ?B2) _ _ =>
+      match goal with H1' : nfE G B1 _ _ _, H2' : nfE G B2 _ _ _ |- _ =>
+        pose proof (IH1 Hp _ H1') as E1; pose proof (IH2 Hp _ H2') as E2 end end.
+    apply (code_up _ _ _ _ _ Hkle). apply cong_sum; [exact (notP_kle_sumsort _ _ Hk' Hkle) | assumption ..].
+  - (* id *) intros G kA A0 a b k' vA va vb HA IHA Ha IHa Hb IHb Hp Hk' w' Hw' T1 T2. inv2 Hw'.
+    destruct (inv_id _ _ _ _ _ _ _ Hp Hk' (redTy_refl _ _ _ (decode _ _ _ T1))) as (Hkle & _ & _ & _).
+    match type of T2 with typ _ (tid _ ?A0' ?a' ?b') _ _ =>
+      match goal with HA' : nfE G A0' _ _ _, Ha' : nfE G a' _ _ _, Hb' : nfE G b' _ _ _ |- _ =>
+        pose proof (IHA Hp _ HA') as EA;
+        pose proof (IHa Hp _ (nfE_conv _ _ _ _ _ _ Ha' Hp (tyeq_sym _ _ _ _ (tyeq_decode _ _ _ _ EA)))) as Ea;
+        pose proof (IHb Hp _ (nfE_conv _ _ _ _ _ _ Hb' Hp (tyeq_sym _ _ _ _ (tyeq_decode _ _ _ _ EA)))) as Eb
+      end end.
+    apply (code_up _ _ _ _ _ Hkle). apply cong_id; assumption.
+  - (* open *) intros G P k0 A0 k' vA HA IHA Hp Hk' w' Hw' T1 T2. inv2 Hw'.
+    destruct (inv_open _ _ _ _ _ _ Hp Hk' (redTy_refl _ _ _ (decode _ _ _ T1))) as (Hkle & _).
+    match type of T2 with typ _ (topen _ _ ?A0') _ _ =>
+      match goal with HA' : nfE G A0' _ _ _ |- _ => pose proof (IHA Hp _ HA') as EA end end.
+    apply (code_up _ _ _ _ _ Hkle). apply cong_open. apply eq_wkr. exact EA.
+  - (* closed *) intros G P k0 A0 k' vA HA IHA Hp Hk' w' Hw' T1 T2. inv2 Hw'.
+    destruct (inv_closed _ _ _ _ _ _ Hp Hk' (redTy_refl _ _ _ (decode _ _ _ T1))) as (Hkle & _).
+    match type of T2 with typ _ (tclosed _ _ ?A0') _ _ =>
+      match goal with HA' : nfE G A0' _ _ _ |- _ => pose proof (IHA Hp _ HA') as EA end end.
+    apply (code_up _ _ _ _ _ Hkle). apply cong_closed. exact EA.
+  - (* ext *) intros G P k0 A0 b k' vA vb HA IHA Hb IHb Hp Hk' w' Hw' T1 T2. inv2 Hw'.
+    destruct (inv_ext _ _ _ _ _ _ _ Hp Hk' (redTy_refl _ _ _ (decode _ _ _ T1))) as (Hkle & _).
+    match type of T2 with typ _ (text _ _ ?A0' ?b') _ _ =>
+      match goal with HA' : nfE G A0' _ _ _, Hb' : nfE G b' _ _ _ |- _ =>
+        pose proof (IHA Hp _ HA') as EA;
+        pose proof (IHb Hp _ (nfE_conv _ _ _ _ _ _ Hb' Hp (tyeq_sym _ _ _ _ (tyeq_decode _ _ _ _ EA)))) as Eb
+      end end.
+    apply (code_up _ _ _ _ _ Hkle). apply cong_ext; [exact EA | apply eq_wkr; exact Eb].
+  - intros G k' Hp Hk' w' Hw' T1 T2. inv2 Hw'. apply eq_refl'. exact T1.
+  - intros G k' Hp Hk' w' Hw' T1 T2. inv2 Hw'. apply eq_refl'. exact T1.
+  - intros G k' Hp Hk' w' Hw' T1 T2. inv2 Hw'. apply eq_refl'. exact T1.
+  - (* ne *) intros G n k' v T kn Hn Hnn IHn Hkn Hc Hp Hk' w' Hw' T1 T2. inv2 Hw'.
+    match goal with Hnn' : nfneE G w' _ _ _ |- _ => destruct (IHn Hp _ _ _ Hnn') as (_ & _ & E) end.
+    exact (tmeq_tyeqc2 _ _ _ _ _ _ _ Hkn (usort_rel _ Hk') E Hc (isty_usort _ _ (typ_wf _ _ _ _ T1))).
+  all: admit.
+Admitted.
