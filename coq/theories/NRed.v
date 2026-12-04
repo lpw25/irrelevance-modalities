@@ -3,9 +3,14 @@
     A phase is the set of predicates that hold: none, [¶c], or [¶c] and
     [¶e]. Reduction is ordinary weak-head reduction, except that when [P]
     holds, [outS_P b x] reduces to its boundary [b] unless [x] is
-    syntactically [inS_P a] (Ext-Irr), and [H_P (refl x)] reduces to
-    [refl (unbox_P x)] unless [x] is syntactically [box_P a] (H-β with
-    ○-η). *)
+    syntactically [inS_P a] (Ext-Irr).
+
+    [H_P] records its left endpoint [a], and [H_P a (refl x)] reduces to
+    [refl a] at every phase, whatever [x] is. This is H-β combined with
+    [x ≡ box a], which the type of [refl x] forces. Reducing to [refl x']
+    (for [x = box x']) instead would be wrong outside [P]: [x'] is typed
+    only under [¶P], and at phase 0 it can even be a non-terminating
+    proof that [¶c] makes well typed. *)
 
 From Coq Require Import List Arith Lia Bool.
 Import ListNotations.
@@ -86,11 +91,7 @@ Fixpoint whnf (ph : phase) (t : tm) : Prop :=
   | tapp _ f _ => whnf ph f /\ match f with tlam _ _ _ => False | _ => True end
   | tinst _ f _ => whnf ph f /\ match f with tLam _ _ _ => False | _ => True end
   | tJ _ _ _ _ _ _ _ e => whnf ph e /\ match e with trefl _ _ => False | _ => True end
-  | tH P e =>
-      match e with
-      | trefl _ x => holds ph P = false /\ whnf ph x /\ match x with tbox Q _ => P <> Q | _ => True end
-      | _ => whnf ph e
-      end
+  | tH _ _ _ e => whnf ph e /\ match e with trefl _ _ => False | _ => True end
   | tunbox P a => whnf ph a /\ match a with tbox Q _ => P <> Q | _ => True end
   | tletbox P _ a _ => whnf ph a /\ match a with tcbox Q _ => P <> Q | _ => True end
   | toutS P _ x => holds ph P = false /\ whnf ph x /\ match x with tinS Q _ => P <> Q | _ => True end
@@ -119,10 +120,8 @@ Inductive red (ph : phase) : tm -> tm -> Prop :=
 | r_inst k f f' a : red ph f f' -> red ph (tinst k f a) (tinst k f' a)
 | r_Jbeta kA kB A B d a b k x : red ph (tJ kA kB A B d a b (trefl k x)) (inst1 d a)
 | r_J kA kB A B d a b e e' : red ph e e' -> red ph (tJ kA kB A B d a b e) (tJ kA kB A B d a b e')
-| r_Hbeta P k a : holds ph P = false -> red ph (tH P (trefl k (tbox P a))) (trefl k a)
-| r_H P e e' : red ph e e' -> red ph (tH P e) (tH P e')
-| r_Hrefl P k x x' : holds ph P = false -> red ph x x' -> red ph (tH P (trefl k x)) (tH P (trefl k x'))
-| r_Hirr P k x : holds ph P = true -> red ph (tH P (trefl k x)) (trefl k (tunbox P x))
+| r_Hbeta P k a k' x : red ph (tH P k a (trefl k' x)) (trefl k a)
+| r_H P k a e e' : red ph e e' -> red ph (tH P k a e) (tH P k a e')
 | r_unboxbeta P a : red ph (tunbox P (tbox P a)) a
 | r_unbox P a a' : red ph a a' -> red ph (tunbox P a) (tunbox P a')
 | r_letboxbeta P B a b : red ph (tletbox P B (tcbox P a) b) (inst1 b a)
@@ -155,7 +154,6 @@ Proof.
   induction 1; cbn; intros Hw;
     repeat match goal with H : _ /\ _ |- _ => destruct H end;
     try contradiction; try congruence; auto.
-  - destruct e; auto. inversion H.
 Qed.
 
 (** Determinism. *)
@@ -189,37 +187,18 @@ Proof. intros H a E. destruct x; cbn in E; try discriminate. injection E as -> _
 
 Lemma ren_red ph r t u : red ph t u -> red ph (ren r t) (ren r u).
 Proof.
-  induction 1; cbn [ren]; try rewrite ren_inst1;
-    first [ apply r_Hrefl; auto | econstructor; eauto using ren_not_inS, ren_not_box ].
+  induction 1; cbn [ren]; try rewrite ren_inst1; econstructor; eauto using ren_not_inS, ren_not_box.
 Qed.
 
 Lemma ren_reds ph r t u : reds ph t u -> reds ph (ren r t) (ren r u).
 Proof. induction 1; econstructor; eauto using ren_red. Qed.
 
-Lemma ren_whnf_aux ph r t :
-  (whnf ph t -> whnf ph (ren r t)) /\ (forall k x, t = trefl k x -> whnf ph x -> whnf ph (ren r x)).
-Proof.
-  induction t; split; intros; try discriminate;
-    try (match goal with E : trefl _ _ = trefl _ _ |- _ => injection E as -> ->; apply IHt; assumption end).
-  all: try (cbn; exact I).
-  all: try (match goal with H : whnf _ (tH _ ?e) |- _ =>
-              destruct e; cbn [ren whnf] in *; auto;
-              [destruct H as [? [? ?]]; repeat split; auto;
-               [apply (proj2 IHt _ _ eq_refl); assumption |
-                match goal with |- match ren _ ?x with _ => _ end => destruct x; cbn in *; auto; congruence end]] end).
-  all: cbn [ren whnf] in *;
-    repeat match goal with H : _ /\ _ |- _ => destruct H end; repeat split; auto;
-    try (match goal with IH : (whnf _ ?x -> _) /\ _ |- whnf _ (ren _ ?x) => apply IH; assumption end);
-    try (match goal with |- match ren _ ?x with _ => _ end => destruct x; cbn [ren] in *; auto; try congruence end).
-  destruct H as [? [? ?]]. repeat split; auto.
-  - apply (H1 _ _ eq_refl); assumption.
-  - destruct t; cbn in *; auto; congruence.
-Qed.
-
 Lemma ren_whnf ph r t : whnf ph t -> whnf ph (ren r t).
-Proof. apply ren_whnf_aux. Qed.
-
-
+Proof.
+  induction t; intros; cbn [ren whnf] in *;
+    repeat match goal with H : _ /\ _ |- _ => destruct H end; repeat split; auto;
+    try (match goal with |- match ren _ ?x with _ => _ end => destruct x; cbn [ren] in *; auto; try congruence end).
+Qed.
 
 Lemma ren_canonical r t : canonical t -> canonical (ren r t).
 Proof. destruct t; cbn; auto. Qed.

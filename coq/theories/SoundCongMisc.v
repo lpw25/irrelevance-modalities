@@ -238,10 +238,10 @@ Proof.
   - intros q Hq HW Hq1. destruct (low_EC _ _ _ _ q Hq HW HL) as [_ H1]. apply E_refl, H1, Hq1.
 Qed.
 
-Lemma sr_cong_Hc G A a b e e' k : Ptyp G a A k -> Ptyp G b A k ->
+Lemma sr_cong_Hc G A a a' b e e' k : Ptyp G a A k -> Ptyp G b A k -> Ptmeq G a a' A k ->
   Ptmeq G e e' (tid k (topen Pc k A) (tbox Pc a) (tbox Pc b)) (kT (lvl k)) ->
-  Ptmeq G (tH Pc e) (tH Pc e') (tid k A a b) (kT (lvl k)).
-Proof. intros _ _ IH q Hq HW. exact (IH q Hq HW). Qed.
+  Ptmeq G (tH Pc k a e) (tH Pc k a' e') (tid k A a b) (kT (lvl k)).
+Proof. intros _ _ _ IH q Hq HW. exact (IH q Hq HW). Qed.
 
 Lemma eq_EIdTy_downE Γ k X x y : twf Γ -> tty Γ X (codeTy k) -> tty Γ x (Ele k X) -> tty Γ y (Ele k X) ->
   teq Γ (EIdTy k (downE k X) x y) (EIdTy k X x y) (tSort (TU (lvl k))).
@@ -265,11 +265,11 @@ Proof.
   eapply E_trans; [apply eq_EIdTy_downE; auto | apply E_sym, (eq_Ele_idE Γ k X x y); auto].
 Qed.
 
-Lemma sr_cong_He G A a b e e' k : haspred G Pc -> Ptyp G a A k -> Ptyp G b A k ->
+Lemma sr_cong_He G A a a' b e e' k : haspred G Pc -> Ptyp G a A k -> Ptyp G b A k -> Ptmeq G a a' A k ->
   Ptmeq G e e' (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)) (kT (lvl k)) ->
-  Ptmeq G (tH Pe e) (tH Pe e') (tid k A a b) (kT (lvl k)).
+  Ptmeq G (tH Pe k a e) (tH Pe k a' e') (tid k A a b) (kT (lvl k)).
 Proof.
-  intros Hp IHa IHb IHe. destruct (lowT [] G e e' _ _ IHe) as [Le Le'].
+  intros Hp IHa IHb _ IHe. destruct (lowT [] G e e' _ _ IHe) as [Le Le'].
   pose proof (s_He (erestr Pc :: G) A a b e k (hp_restr _ _ _ Hp) (s_wkr _ _ _ _ _ IHa) (s_wkr _ _ _ _ _ IHb) Le) as HL.
   pose proof (s_He (erestr Pc :: G) A a b e' k (hp_restr _ _ _ Hp) (s_wkr _ _ _ _ _ IHa) (s_wkr _ _ _ _ _ IHb) Le') as HR.
   apply mk_Ptmeq; [| exact HL | exact HR | |].
@@ -277,7 +277,7 @@ Proof.
     apply Vty_id; auto; intros; [apply Ca | apply Cb]; lia.
   - intros q Hq HW. destruct (IHa q Hq HW) as ([EA _] & Ea & _). destruct (IHb q Hq HW) as (_ & Eb & _).
     destruct (IHe q Hq HW) as (_ & (_ & _ & Eee) & _). pose proof HW as (HwE & _).
-    change (E (tH Pe e)) with (E e). change (E (tH Pe e')) with (E e'). rewrite E_id. rewrite E_id in Eee. cbn [E] in Eee.
+    change (E (tH Pe k a e)) with (E e). change (E (tH Pe k a' e')) with (E e'). rewrite E_id. rewrite E_id in Eee. cbn [E] in Eee.
     eapply E_conv; [exact Eee | apply eq_He_ty; auto].
   - intros q Hq HW Hq1. destruct (IHa q Hq HW) as ([EA _] & Ea & _). destruct (IHb q Hq HW) as (_ & Eb & _).
     destruct (IHe q Hq HW) as (_ & (Ee & _ & _) & HC). destruct (HC Hq1) as (_ & _ & Cee).

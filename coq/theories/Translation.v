@@ -197,7 +197,7 @@ Fixpoint E (t : tm) : ttm :=
   | tid kA A a b => mkT (EIdTy kA (E A) (E a) (E b)) (tInr tTt) (tLam tUnit) (tLam tTt)
   | trefl kA a => tInl (if isT kA then tRefl else tTt)
   | Syntax.tJ kA kB A B d a b e => JE kA kB (tLam (tLam (tLam (E B)))) (tLam (E d)) (E a) (E b) (E e)
-  | tH P e => E e
+  | tH P _ _ e => E e
   | topen Pc kA A => E A
   | topen Pe kA A => downE kA (E A)
   | tbox P a => E a
@@ -365,7 +365,7 @@ Fixpoint C (t : tm) : ttm :=
   | trefl kA a => tTt
   | Syntax.tJ kA kB A B d a b e =>
       JC kA kB (tren ece (tLam (tLam (tLam (E B))))) (tren ece (tLam (E d))) (Ec a) (Ec b) (Ec e) (C a) (tLam (tLam (C d)))
-  | tH P e => C e
+  | tH P _ _ e => C e
   | topen P kA A => truePred kA
   | tbox Pc a => C a
   | tbox Pe a => tTt
@@ -501,7 +501,7 @@ Fixpoint V (t : tm) : ttm :=
          (Ev a) (Ev b) (Ev e) (Cv a) (Cv b) (Cv e) (tren evc (tLam (tLam (C d)))) (V a) (V b) (V e)
          (tLam (tLam (tLam (tLam (tLam (tLam (tLam (tLam (tLam (Cv B))))))))))
          (tLam (tLam (tLam (V d))))
-  | tH P e => V e
+  | tH P _ _ e => V e
   | tcbox Pc a => tSqI (tPair (Ev a) (tPair (Cv a) (V a)))
   | tcbox Pe a => V a
   | tletbox Pc B a b => lbVc (Cv B) (V a) (Cv a) (Ev a) (V b)

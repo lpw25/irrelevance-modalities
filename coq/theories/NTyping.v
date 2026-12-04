@@ -61,11 +61,11 @@ with typT : ctx -> tm -> tm -> kind -> Type :=
 | Tty_Hc G A a b e k :
     typT G a A k -> typT G b A k ->
     typT G e (tid k (topen Pc k A) (tbox Pc a) (tbox Pc b)) (kT (lvl k)) ->
-    typT G (tH Pc e) (tid k A a b) (kT (lvl k))
+    typT G (tH Pc k a e) (tid k A a b) (kT (lvl k))
 | Tty_He G A a b e k :
     haspred G Pc -> typT G a A k -> typT G b A k ->
     typT G e (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)) (kT (lvl k)) ->
-    typT G (tH Pe e) (tid k A a b) (kT (lvl k))
+    typT G (tH Pe k a e) (tid k A a b) (kT (lvl k))
 (* open modalities *)
 | Tty_openform G P A k : typT (erestr P :: G) A (tsort k) (usort k) -> typT G (topen P k A) (tsort k) (usort k)
 | Tty_box G P a A k : typT (erestr P :: G) a A k -> typT G (tbox P a) (topen P k A) k
@@ -162,8 +162,8 @@ with tmeqT : ctx -> tm -> tm -> tm -> kind -> Type :=
 | TJ_beta G A B d a kA kB :
     istyT G A kA -> istyT (Jctx G A kA) B kB -> typT (evar A kA :: G) d (reflinst kA B) kB -> typT G a A kA ->
     tmeqT G (tJ kA kB A B d a a (trefl kA a)) (inst1 d a) (inst3 B a a (trefl kA a)) kB
-| TH_beta G P A a k : typT G a A k -> typT G (tH P (trefl k (tbox P a))) (tid k A a a) (kT (lvl k)) ->
-    tmeqT G (tH P (trefl k (tbox P a))) (trefl k a) (tid k A a a) (kT (lvl k))
+| TH_beta G P A a k : typT G a A k -> typT G (tH P k a (trefl k (tbox P a))) (tid k A a a) (kT (lvl k)) ->
+    tmeqT G (tH P k a (trefl k (tbox P a))) (trefl k a) (tid k A a a) (kT (lvl k))
 | Topen_beta G P a A k : typT G a A k -> haspred G P -> tmeqT G (tunbox P (tbox P a)) a A k
 | Topen_eta G P a b A k : typT G a (topen P k A) k -> typT G b (topen P k A) k ->
     tmeqT (erestr P :: G) (tunbox P a) (tunbox P b) A k -> tmeqT G a b (topen P k A) k
@@ -208,12 +208,12 @@ with tmeqT : ctx -> tm -> tm -> tm -> kind -> Type :=
     tyeqT G A A' kA -> tyeqT (Jctx G A kA) B B' kB -> tmeqT (evar A kA :: G) d d' (reflinst kA B) kB ->
     tmeqT G a a' A kA -> tmeqT G b b' A kA -> tmeqT G e e' (tid kA A a b) (kT (lvl kA)) ->
     tmeqT G (tJ kA kB A B d a b e) (tJ kA kB A' B' d' a' b' e') (inst3 B a b e) kB
-| Tcong_Hc G A a b e e' k : typT G a A k -> typT G b A k ->
+| Tcong_Hc G A a a' b e e' k : typT G a A k -> typT G b A k -> tmeqT G a a' A k ->
     tmeqT G e e' (tid k (topen Pc k A) (tbox Pc a) (tbox Pc b)) (kT (lvl k)) ->
-    tmeqT G (tH Pc e) (tH Pc e') (tid k A a b) (kT (lvl k))
-| Tcong_He G A a b e e' k : haspred G Pc -> typT G a A k -> typT G b A k ->
+    tmeqT G (tH Pc k a e) (tH Pc k a' e') (tid k A a b) (kT (lvl k))
+| Tcong_He G A a a' b e e' k : haspred G Pc -> typT G a A k -> typT G b A k -> tmeqT G a a' A k ->
     tmeqT G e e' (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)) (kT (lvl k)) ->
-    tmeqT G (tH Pe e) (tH Pe e') (tid k A a b) (kT (lvl k))
+    tmeqT G (tH Pe k a e) (tH Pe k a' e') (tid k A a b) (kT (lvl k))
 | Tcong_open G P A A' k : tmeqT (erestr P :: G) A A' (tsort k) (usort k) ->
     tmeqT G (topen P k A) (topen P k A') (tsort k) (usort k)
 | Tcong_box G P a a' A k : tmeqT (erestr P :: G) a a' A k -> tmeqT G (tbox P a) (tbox P a') (topen P k A) k

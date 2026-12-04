@@ -477,7 +477,11 @@ its pairs and projections, sums and $\casename^{\kind,\kindb}$, where
 $\kind$ is the sort of a domain (or of the type of an identity or a
 sum) and $\kindb$ that of a codomain or motive.  $\JJname^{\kind,\kindb}$
 also carries the type $A$ of its endpoints, and $\outext{\pred}{a}$
-carries the boundary of the extension type.  The annotations are
+carries the boundary of the extension type.  $\tyfallname$ records the
+level of its ghost domain, and $\HH{\pred}{e}$ records the left endpoint
+$a$ of its type $\tyid{A}{a}{b}$: then $\HH{\pred}{\refl{x}}$ reduces to
+$\refl{a}$ at every phase, whereas $\refl{x'}$ for $x = \boxo{\pred}{x'}$
+is in general well typed only under $\PP{\pred}$.  The annotations are
 determined by the typing derivation, and the interpretation of
 Section~\ref{sec:model} reads them: it is directed by syntax, not by
 derivations.  In the mechanisation each typing judgement also records the

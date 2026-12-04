@@ -324,12 +324,12 @@ Qed.
 
 Lemma s_Hc G A a b e k : Ptyp G a A k -> Ptyp G b A k ->
   Ptyp G e (tid k (topen Pc k A) (tbox Pc a) (tbox Pc b)) (kT (lvl k)) ->
-  Ptyp G (tH Pc e) (tid k A a b) (kT (lvl k)).
+  Ptyp G (tH Pc k a e) (tid k A a b) (kT (lvl k)).
 Proof. intros _ _ IH q Hq HW. exact (IH q Hq HW). Qed.
 
 Lemma s_He G A a b e k : haspred G Pc -> Ptyp G a A k -> Ptyp G b A k ->
   Ptyp G e (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)) (kT (lvl k)) ->
-  Ptyp G (tH Pe e) (tid k A a b) (kT (lvl k)).
+  Ptyp G (tH Pe k a e) (tid k A a b) (kT (lvl k)).
 Proof.
   intros Hp IHa IHb IHe q Hq HW. pose proof (ph_bound _ _ Hp) as Hph. cbn in Hph.
   destruct (IHa q Hq HW) as (VA & Ea & Ca & _). destruct (IHb q Hq HW) as (_ & Eb & Cb & _).
@@ -368,8 +368,8 @@ Proof.
     eapply T_conv; [exact Ece | apply Hd; auto].
 Qed.
 
-Lemma s_H_beta G P A a k : Ptyp G a A k -> Ptyp G (tH P (trefl k (tbox P a))) (tid k A a a) (kT (lvl k)) ->
-  Ptmeq G (tH P (trefl k (tbox P a))) (trefl k a) (tid k A a a) (kT (lvl k)).
+Lemma s_H_beta G P A a k : Ptyp G a A k -> Ptyp G (tH P k a (trefl k (tbox P a))) (tid k A a a) (kT (lvl k)) ->
+  Ptmeq G (tH P k a (trefl k (tbox P a))) (trefl k a) (tid k A a a) (kT (lvl k)).
 Proof.
   intros _ IH q Hq HW. destruct (IH q Hq HW) as (V0 & E0' & C0' & _).
   split; [exact V0 | split; [split; [exact E0' | split; [exact E0' | apply E_refl, E0']] |]].

@@ -386,3 +386,67 @@ Changes found to be necessary along the way:
   `typ (Pe, G) A (tsort k)`, and likewise for type equality. So valid
   types are valid codes (`VTyEq_code`), and type formers can be treated
   through their codes.
+
+## 15. H records its left endpoint (found while designing layer 0)
+
+**The problem.** With the old reduction, phase-0 weak-head reduction does
+not terminate on some well-typed terms.
+- Under ¶c all prop types are equal, so `Ω := (λx:⊤. x x)(λx:⊤. x x)`
+  has type `⊤`, and also type `{○_c A | c ↪ box a}`, which is a prop.
+- So `z := outS_c (box a) Ω : ○_c A` under ¶c, with `z ≡ box a`.
+- Then `t := H_c (H_c (refl (box_c z))) : Id A a a` at phase 0, for any
+  phase-0 `a : A`.
+- Old reduction at phase 0: the inner H-β gives `refl z`. The outer `H`
+  then reduces `z`, and `outS_c` (stuck outside ¶c) reduces `Ω` forever.
+
+The culprit is H-β outside its phase. `H_P (refl (box x)) → refl x`
+moves `x` out of a box, but `x` is in general typed only under ¶P.
+Declaratively, H-β asks for `a` typed in the current context. No other
+rule moves a ¶P-only subterm into a position where it is reduced.
+
+**The fix.** `tH P k a e` records the sort `k` and the left endpoint `a`
+of its type `Id_A(a, b)`, as `J` records its endpoints.
+- Reduction: `H_P a (refl x) → refl a` at every phase, whatever `x`.
+  Typed because `a` is, and correct because `refl x`'s type forces
+  `x ≡ box a`, so `H(refl x) ≡ H(refl (box a)) ≡ refl a` (H-β).
+- `H` on a neutral is neutral. The phase-dependent rules for `H` are gone.
+- Congruence for `H` compares the endpoints too.
+- Like ∀'s domain level, the translation ignores the annotation, so
+  soundness is unchanged. Layer e needed only its `H` cases redone.
+
+The same example shows that phase-0 terms can contain non-terminating
+subterms in irrelevant positions (the argument of `refl`, or a proof
+under ¶c). So normalisation is weak-head, hereditary in relevant
+positions; strong normalisation fails.
+
+## 16. Layers 0 and c: design
+
+**Layer 0 (normalisation at phase 0).** A unary predicate, untyped in
+the terms.
+- Contexts and Kripke worlds have exactly phase 0. Premises under ¶P are
+  never needed: phase-0 reduction does not enter boxes, `inS`-boundaries
+  or `outS`-boundaries.
+- A type's structure is its **e-structure**: phase-0 type equality is
+  ¶c-equality of codes, which implies ¶e-equality, and layer e gives
+  canonical forms there. So `outS_c 𝟚 x` is a sum, which is right: its
+  phase-0 elements are `inl`, `inr` or neutral.
+- Clauses: `t →₀* w`, a whnf; at Π, ∀, Σ, sums, `○` and extension
+  types, the components hereditarily. At `Id`, `refl x` places no
+  condition on `x`. Neutrals are arbitrary.
+- Validity: substitutions typed under ¶e (so types have e-structure)
+  and satisfying the predicate. Type equality is handled by layer e.
+
+**Layer c.** A binary typed relation, as at layer e, with:
+- term reduction `→_c`, and props irrelevant (ghosts are relevant);
+- types e-structured: typed `→_e` reduction is valid at a ¶c-context,
+  through Decode-Erased;
+- the ∀ domain is a reducibility family like Π's, with irrelevant
+  arguments;
+- `Id` endpoints and types compared at ¶e, declaratively;
+- `○_e`, and extension types with `P = e`: η through `unbox`/`outS`
+  where available, otherwise compared at ¶e.
+
+Its role is completeness: ¶c-equal terms have structurally equal
+c-normal forms. Phase-0 term equality is ¶c-equality (Eq-Contracted), and
+phase-0 type equality is ¶c-equality of codes, so layer c (with code
+structure in universes) also decides phase 0.
