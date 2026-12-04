@@ -78,3 +78,8 @@ theories/NFundSum.v
 theories/NFund10.v
 theories/NFundId.v
 theories/NFundMain.v
+theories/NLRg.v
+theories/NLRgProps.v
+theories/NLRgWk.v
+theories/NLRgRefl.v
+theories/NLRgConv.v
