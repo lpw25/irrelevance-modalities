@@ -50,7 +50,9 @@ theories/NRen.v
 theories/NRed.v
 theories/NConfusion.v
 theories/NDecl.v
+theories/NLift.v
 theories/NLRe.v
 theories/NLReProps.v
 theories/NLReWk.v
 theories/NLReRefl.v
+theories/NLReConv.v
