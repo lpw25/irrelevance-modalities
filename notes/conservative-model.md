@@ -942,3 +942,76 @@ Theorem 2 supplies the transport.
 - **Consequence for Theorem 1.** Prove normalisation for IGTT♭ in
   arbitrary contexts, without funext; open terms already cover it. In
   Theorems 2 and 3, `fe` applications are just neutrals.
+
+## 23. Gap in §22: shadows cannot be defined by recursion on normal forms
+
+Found while fixing what layers c and 0 must deliver for Theorems 2
+and 3, before writing them in Coq. Layer e (Theorem 1 at ¶e) is
+unaffected.
+
+### Faithfulness is a corollary of inhabitation
+
+If `IGTT ⊢ a ≡ b : T` with a, b, T in N, then `IGTT ⊢ refl a : Id_T(a, b)`,
+and `Id_T(a, b)` is an N-type. So inhabitation alone gives
+`N+funext ⊢ Id_T(a, b)`. Only inhabitation needs proving.
+
+### Three terms with no compositional shadow
+
+Each is a closed, phase-0 IGTT term. Each type below is what the §22
+shadow map (∀ ↦ Π, `{A | P ↪ b} ↦ A`, `○_P A ↦ unit`, `outS ↦` its
+argument) assigns, and each is empty in N.
+
+1. **∀.** `λ (G : 𝔾₀) (g₁ g₂ : G) (f : ∀(y:G). 𝕋₀) (t : f • g₁). t`.
+   - It has type `… → f • g₁ → f • g₂`: under ¶c, `f • g₁ ≡ f • g₂` by
+     ∀-Irr, then Eq-Contracted.
+   - Shadow type: `Π (G : 𝕋₀) (g₁ g₂ : G) (f : G → 𝕋₀). f g₁ → f g₂`.
+2. **○_c with an extension type.**
+   `λ (z : ○_c 𝕋₀) (x y : {𝕋₀ | c ↪ unbox z}) (t : outS x). t`.
+   - It has type `… → outS x → outS y`: under ¶c both `outS`s equal
+     `unbox z` (Ext-Irr), then Eq-Contracted.
+   - Shadow type: `Π (z : 𝟏) (x y : 𝕋₀). x → y`.
+3. **A junk boundary.** Under ¶c, `⋆ : ⊥`, so `j := exfalso_{𝕋₀} ⋆` is a
+   ¶c-code.
+   `λ (x y : {𝕋₀ | c ↪ j}) (t : outS x). t` has type `… → outS x → outS y`.
+   - Shadow type: `Π (x y : 𝕋₀). x → y`.
+
+**They occur inside normal forms of N-types in N-contexts.** Take
+`p : Id_𝟏(⋆, ⋆)` and any such term d. Let the motive be
+`B := Σ 𝟚 (λ_. type of d)`. Then `fst (J_B((true, d), p)) : 𝟚` is a
+normal form. Theorem 3 recurses into the branch, so it must shadow d.
+
+Inhabitation itself is not refuted. In each case the troublesome
+binder can only be instantiated at arguments that make the two types
+equal at phase 0. But the proof plan is.
+
+### What the shadow has to know
+
+The shadow of a variable must record what IGTT knows about it at ¶c.
+- **∀.** `f` must be constant up to Id. For a dependent codomain this
+  is a heterogeneous relation between `B(y₁)` and `B(y₂)`, total in
+  the ghost variable: the relation of Theorem 2, internalised.
+- **○_c and `{A | c ↪ b}`.** x and y must be equal because they agree
+  with the same ¶c-value, which has no phase-0 shadow (cases 2–3).
+  - A shadow that works for both: `○_c A ↦` subsingleton predicates
+    on `A'`, and `{A | c ↪ b} ↦ Σ (a : A'). b'(a)`.
+  - Junk (`exfalso ⋆`) is then the empty predicate.
+  - This needs an N-interpretation of ¶c-terms *as predicates*,
+    invariant under ¶c-equality, where types are compared at ¶e. That
+    is a second translation, defined on ¶c-normal forms.
+- **Alternative: choose motives lazily.** A spine `E[J_B(d, p)]` that
+  ends at a phase-0 type is shadowed as a J whose motive is what E
+  needs (a commuting conversion), so exotic motives are never shadowed.
+  - For a spine whose arguments' types depend on p, the arguments must
+    be transported or generalised as well.
+  - Exotic binders can still occur outside motives (Π domains of
+    J-branches), so this alone may not suffice.
+
+### Status
+
+- Theorem 1 at ¶e is proved (`NFundMain.v`).
+- Layers c and 0 (normalisation and decidability of conversion at
+  every phase) are independent of the gap. They are still needed by
+  any route, and settle the paper's open problem on their own.
+- Theorems 2 and 3 need a new formulation first. Both candidate fixes
+  above are research. Each also needs N-derivations of transport and
+  funext lemmas, built in the deep embedding.
