@@ -211,3 +211,96 @@ Added after the core relation:
 - a lock in contexts;
 - Kripke worlds become modal renamings;
 - reducibility under the lock is reducibility in `Γ^♭`.
+
+## 10. Obstacle: no-confusion fails outside the phase (verified in Coq)
+
+`coq/theories/NConfusion.v` has the example.
+
+**The example.** Take `Γ := x : {𝕋₀ | ¶c ↪ Bool}`, which is a prop-sorted
+variable, and `T := outS_c Bool x`.
+- T is neutral at phase 0.
+- `Γ ⊢ T ≡ Bool : 𝕋₀`, by Ext-Irr under ¶c followed by Eq-Contracted.
+- `Γ ⊢ inl ⋆ : T`.
+
+So a neutral type is judgementally equal to a canonical one and has a
+canonical inhabitant. The same happens through large elimination:
+`case (outS_c true y) {A; B} ≡ A` for `y : {Bool | ¶c ↪ true}`.
+
+**One level up.** Under ¶c, types are compared at ¶e (Decode-Erased),
+so `El(outS_e B X) ≡ El(B)` at phase c.
+
+**Why it matters.**
+- Abel-style relations need no-confusion: a type that reduces to a
+  neutral has only neutral inhabitants, and Π is never equal to a
+  neutral.
+- Defining type structure by phase-0 reduction is therefore wrong.
+- Using the contracted reduct instead hits a different problem: that
+  reduct (`b` in `outS_c b x`) is in general typed only under ¶c, so it
+  has no phase-0 presentation.
+
+**This is intrinsic to IGTT.** Extension types are useful exactly
+because their boundaries are typed only under the phase. With a
+boundary typable outside it, `{A | ¶c ↪ b}` is the singleton `{b}`.
+Restricting Eq-Contracted at universes is not enough either, because
+of large elimination from `outS` of non-universe data.
+
+## 11. Revised design: analyse every type in the top phase
+
+At ¶e nothing is unstable:
+- both kinds of `outS` reduce by the phase rule;
+- ghosts and props are irrelevant;
+- type equality is code equality at ¶e, and no rule imports equations
+  from a higher phase.
+
+So no-confusion should hold at ¶e for relevant and ghost codes. Prop
+types are structureless there: all of them are equal.
+
+**Layer e (typed, standard).**
+- An Abel-style relation for contexts that prove ¶e: types, terms and
+  both equalities.
+- Ghost and prop elements are trivial.
+- Extension and closed-modality elements are trivial, since their
+  sorts are prop or ghost.
+- `○_P A ≅ A`.
+- Results: e-normalisation, e-injectivity and e-conversion
+  completeness.
+
+**Layers c and 0 (untyped, hereditary, over e-structures).** For a
+phase `p ∈ {0, c}`, define:
+- `HN_p(t)` over the e-structure of the type: hereditary
+  p-normalisation of t;
+- `EQ_c(t, u)`: equality at ¶c, as a structural, untyped comparison
+  after `→_c` reduction;
+- irrelevance at the right sorts: props at c; nothing at 0, whose
+  equality is EQ_c.
+
+The predicates are untyped, so no phase-p presentation of a type is
+ever needed. They are invariant under p-type equality, because
+p-equality implies e-equality and e-structures are invariant under
+e-equality.
+
+The fundamental lemma for p-typed derivations uses validity: semantic
+substitutions carry HN_p and e-reducibility.
+
+**Typed corollaries.**
+- **Subject reduction at c** comes from e-injectivity: `Π A₁ A₂ ≡_c
+  Π B₁ B₂` means the codes are e-equal, so `A₁ ≡_e B₁`, which is type
+  equality at c.
+- **Subject reduction at 0** needs injectivity of *code* equality at
+  c, from EQ_c's escape into an algorithmic code comparison at ¶c.
+  That comparison is clean: `outS_c` is resolved, `outS_e` stays
+  neutral, and codes are never collapsed at ¶c.
+
+## 12. Order of work, revised
+
+1. **Layer e.** A typed relation with the formers relevant at ¶e
+   (universes, Π, Σ, Id/J/H, sums, ⊤_rel, ○, ∀), plus structureless
+   prop types and trivial ghost and prop elements. Then its validity
+   and fundamental lemma for phase-e derivations.
+2. **Layer c.** HN_c and EQ_c over e-structures, with the fundamental
+   lemma for phase-c derivations.
+3. **Layer 0.** HN_0, with the fundamental lemma for phase-0
+   derivations.
+4. **Escape.** Algorithmic conversion at ¶c and ¶e; injectivity;
+   subject reduction.
+5. Conservativity: Theorems 2 and 3.
