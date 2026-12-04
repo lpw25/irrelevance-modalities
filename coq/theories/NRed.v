@@ -177,3 +177,56 @@ Proof.
     try (repeat f_equal; auto; fail);
     exfalso; match goal with H : forall a, _ <> _ |- _ => eapply H; reflexivity end.
 Qed.
+
+(** ** Stability under renaming *)
+
+Lemma ren_not_inS r P x : (forall a, x <> tinS P a) -> forall a, ren r x <> tinS P a.
+Proof. intros H a E. destruct x; cbn in E; try discriminate. injection E as -> _. eapply H; reflexivity. Qed.
+
+Lemma ren_not_box r P x : (forall a, x <> tbox P a) -> forall a, ren r x <> tbox P a.
+Proof. intros H a E. destruct x; cbn in E; try discriminate. injection E as -> _. eapply H; reflexivity. Qed.
+
+
+
+Lemma ren_red ph r t u : red ph t u -> red ph (ren r t) (ren r u).
+Proof.
+  induction 1; cbn [ren]; try rewrite ren_inst1;
+    first [ apply r_Hrefl; auto | econstructor; eauto using ren_not_inS, ren_not_box ].
+Qed.
+
+Lemma ren_reds ph r t u : reds ph t u -> reds ph (ren r t) (ren r u).
+Proof. induction 1; econstructor; eauto using ren_red. Qed.
+
+Lemma ren_whnf_aux ph r t :
+  (whnf ph t -> whnf ph (ren r t)) /\ (forall k x, t = trefl k x -> whnf ph x -> whnf ph (ren r x)).
+Proof.
+  induction t; split; intros; try discriminate;
+    try (match goal with E : trefl _ _ = trefl _ _ |- _ => injection E as -> ->; apply IHt; assumption end).
+  all: try (cbn; exact I).
+  all: try (match goal with H : whnf _ (tH _ ?e) |- _ =>
+              destruct e; cbn [ren whnf] in *; auto;
+              [destruct H as [? [? ?]]; repeat split; auto;
+               [apply (proj2 IHt _ _ eq_refl); assumption |
+                match goal with |- match ren _ ?x with _ => _ end => destruct x; cbn in *; auto; congruence end]] end).
+  all: cbn [ren whnf] in *;
+    repeat match goal with H : _ /\ _ |- _ => destruct H end; repeat split; auto;
+    try (match goal with IH : (whnf _ ?x -> _) /\ _ |- whnf _ (ren _ ?x) => apply IH; assumption end);
+    try (match goal with |- match ren _ ?x with _ => _ end => destruct x; cbn [ren] in *; auto; try congruence end).
+  destruct H as [? [? ?]]. repeat split; auto.
+  - apply (H1 _ _ eq_refl); assumption.
+  - destruct t; cbn in *; auto; congruence.
+Qed.
+
+Lemma ren_whnf ph r t : whnf ph t -> whnf ph (ren r t).
+Proof. apply ren_whnf_aux. Qed.
+
+
+
+Lemma ren_canonical r t : canonical t -> canonical (ren r t).
+Proof. destruct t; cbn; auto. Qed.
+
+Lemma ren_canonical_inv r t : canonical (ren r t) -> canonical t.
+Proof. destruct t; cbn; auto. Qed.
+
+Lemma ren_neutral ph r t : neutral ph t -> neutral ph (ren r t).
+Proof. intros [H1 H2]; split; [apply ren_whnf; assumption | intros H; apply H2; eapply ren_canonical_inv; eassumption]. Qed.

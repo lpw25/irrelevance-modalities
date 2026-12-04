@@ -52,3 +52,4 @@ theories/NConfusion.v
 theories/NDecl.v
 theories/NLRe.v
 theories/NLReProps.v
+theories/NLReWk.v

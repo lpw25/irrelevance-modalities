@@ -88,3 +88,19 @@ Proof. intros; eapply ty_discharge; eassumption. Qed.
 
 Lemma tyeq_refl' G A k : isty G A k -> tyeq G A A k.
 Proof. apply tyeq_refl. Qed.
+
+Lemma wren_up_isty G A k D r : isty D (ren r A) k -> wren D r G -> wren (evar (ren r A) k :: D) (upr r) (evar A k :: G).
+Proof.
+  intros HA [Hwf [Hl Hp]]. repeat split.
+  - constructor; assumption.
+  - intros n B k' Hn. inversion Hn; subst.
+    + cbn. rewrite <- wk_ren. apply look_here.
+    + cbn. rewrite <- wk_ren. apply look_there. apply Hl. assumption.
+  - intros P HP. constructor. apply Hp. eapply haspred_var_inv. eassumption.
+Qed.
+
+Lemma wren_haspred D r G P : wren D r G -> haspred G P -> haspred D P.
+Proof. intros [_ [_ Hp]]. apply Hp. Qed.
+
+Lemma wren_wf D r G : wren D r G -> wf D.
+Proof. intros [H _]. exact H. Qed.
