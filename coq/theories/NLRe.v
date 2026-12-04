@@ -144,7 +144,7 @@ Section Packs2.
       (fun p q => typ G p A k /\ typ G q A k /\ tmeq G p q A k /\ (rel k ->
          exists wp wq, redTm G p wp A k /\ redTm G q wq A k /\
          ((exists kx x ky y, wp = trefl kx x /\ wq = trefl ky y /\ pTmEq PA x y /\
-              pTmEq PA a x /\ pTmEq PA b x) \/
+              pTmEq PA a x /\ pTmEq PA b x /\ pTmEq PA a y /\ pTmEq PA b y) \/
           (neutral phe wp /\ neutral phe wq)))).
 
   (** [○_P A₀]: η, through [unbox]. *)

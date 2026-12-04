@@ -1,0 +1,87 @@
+(** * Reflexivity of the layer-e relation. *)
+
+From Coq Require Import List Arith Lia.
+Import ListNotations.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe NLReProps.
+
+Ltac destr := repeat match goal with
+                     | H : _ /\ _ |- _ => destruct H
+                     | H : exists _, _ |- _ => destruct H
+                     end.
+Ltac splits := repeat match goal with |- _ /\ _ => split end.
+
+Lemma redTy_isty_r G A B k : redTy G A B k -> isty G B k.
+Proof. intros (_ & _ & H & _); exact H. Qed.
+
+Lemma redTy_isty_l G A B k : redTy G A B k -> isty G A k.
+Proof. intros (_ & H & _ & _); exact H. Qed.
+
+Lemma redTy_refl_whnf G A B k : redTy G A B k -> redTy G B B k.
+Proof. intros (_ & _ & H & _). repeat split; [constructor | exact H | exact H | apply tyeq_refl; exact H]. Qed.
+
+Section Refl.
+  Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Type).
+  Hypothesis Hrec : forall G X k P, rec G X k P -> pEq P X.
+
+  Theorem LR_tmrefl G A k P : LR l rec G A k P -> forall t, pTm P t -> pTmEq P t t.
+  Proof.
+    induction 1; intros t Ht; cbn in *; unfold irrTm, irrTmEq, funTmEq, sigTmEq in *; destr;
+      splits; try assumption; try (apply eq_refl'; assumption).
+    all: try (apply eq_refl'; apply Ht).
+    all: try (unfold funTm, sigTm in Ht); destr; intros Hk;
+      repeat match goal with H : rel _ -> _ |- _ => specialize (H Hk) end; destr.
+    (* universe *)
+    - match goal with H : inhabited (rec _ _ _ ?P0) |- _ => destruct H as [X0] end.
+      eexists. splits; [constructor; exact X0 | eexists; constructor; exact X0 | apply (Hrec _ _ _ _ X0)].
+    (* neutral *)
+    - eexists; eexists; splits; eassumption.
+    (* unit *)
+    - split; assumption.
+    (* pi *)
+    - intros ?D ?r ?w ?a ?h. match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH end.
+      match goal with Ha : forall D r w a h, pTm _ _ |- _ => apply Ha end.
+    (* fall *)
+    - intros ?D ?r ?w ?a ?h. match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH end.
+      match goal with Ha : forall D r w a h, pTm _ _ |- _ => apply Ha end.
+    (* sig *)
+    - intros D0 r0 w0. match goal with Hc : forall D r w, exists h, _ |- _ => destruct (Hc D0 r0 w0) as [h0 Hs] end.
+      split.
+      + match goal with IH : forall D r w t, pTm _ t -> pTmEq _ t t |- _ => apply IH end. exact h0.
+      + intros h1. match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH end.
+        match goal with XG : forall D r w a h, LR _ _ _ _ _ _ |- _ =>
+          destruct (LR_irrel _ _ _ _ _ _ (XG D0 r0 w0 _ h0) _ (XG D0 r0 w0 _ h1)) as [_ [E _]] end.
+        apply E. exact Hs.
+    (* sum *)
+    - eexists; eexists. splits; try eassumption.
+      match goal with Hc : _ \/ _ |- _ => destruct Hc as [[k' [a [-> Ha]]] | [[k' [b [-> Hb]]] | Hn]] end.
+      + left. eexists; eexists; eexists; eexists. splits; [reflexivity | reflexivity |].
+        match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
+      + right; left. eexists; eexists; eexists; eexists. splits; [reflexivity | reflexivity |].
+        match goal with IH : forall t, pTm _ t -> pTmEq _ t t, IH2 : forall t, pTm _ t -> pTmEq _ t t |- _ =>
+          first [apply IH2; assumption | apply IH; assumption] end.
+      + right; right. split; assumption.
+    (* id *)
+    - eexists; eexists. splits; try eassumption.
+      match goal with Hc : _ \/ _ |- _ => destruct Hc as [[kx [x1 [Ex [Hx [Hax Hbx]]]]] | Hn] end.
+      + left. exists kx, x1, kx, x1. splits; auto.
+        all: match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
+      + right. split; assumption.
+    (* open *)
+    - splits; try assumption.
+      match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
+  Qed.
+
+  Theorem LR_tyrefl G A k P : LR l rec G A k P -> pEq P A.
+  Proof.
+    induction 1; cbn; unfold binderEq; splits;
+      try (apply tyeq_refl; first [assumption | eapply redTy_isty_l; eassumption]);
+      try assumption.
+    all: try (eexists; splits; [eassumption | assumption | apply tyeq_refl; eapply redTy_isty_r; eassumption]).
+    all: try (do 2 eexists; splits; [eassumption | assumption | assumption]).
+    all: try (do 3 eexists; splits; [eassumption | assumption | eapply LR_tmrefl; eassumption | eapply LR_tmrefl; eassumption]).
+    all: try (eexists; splits; [eassumption | assumption]).
+    all: try (do 2 eexists; splits; [eassumption | assumption | eapply LR_tmrefl; eassumption]).
+    all: do 2 eexists; splits; [eassumption | | assumption].
+    intros D0 r0 w0. cbn. eexists. apply tyeq_refl. eapply ren_isty; [eassumption | exact w0].
+  Qed.
+End Refl.

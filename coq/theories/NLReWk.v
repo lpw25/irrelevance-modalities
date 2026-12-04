@@ -289,7 +289,7 @@ Section Wk.
           -- right; apply ren_neutral; assumption.
         * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk. destruct (Hrel Hk) as [wt [wu [Hr1 [Hr2 Hc]]]]. exists (ren r0 wt), (ren r0 wu).
           split; [eapply redTm_ren; eassumption|]. split; [eapply redTm_ren; eassumption|].
-          destruct Hc as [[kx [x [ky [y [-> [-> [Hxy [Hx1 Hx2]]]]]]]] | [Hn1 Hn2]].
+          destruct Hc as [[kx [x [ky [y [-> [-> [Hxy [Hx1 [Hx2 [Hy1 Hy2]]]]]]]]]] | [Hn1 Hn2]].
           -- left; exists kx, (ren r0 x), ky, (ren r0 y); splits; auto.
           -- right; split; apply ren_neutral; assumption.
     - destruct (IHLR D0 r0 wr) as [PA' [RA (WAe & WAt & WAq)]].
