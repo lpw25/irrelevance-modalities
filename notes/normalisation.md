@@ -656,3 +656,43 @@ phase-c relation has to move to `¶c` contexts: type facts come from
 layer e at `¶e, Γ` via Decode-Eq-Erased; term facts need a syntactic
 substitution lemma and functionality (only renaming exists now). Phase e
 is self-contained and comes first.
+
+## 24. Normal forms at phase e (Coq, metatheory done)
+
+Files `NNfE` (judgement), `NNfEDet` (uniqueness), `NNfEAux`
+(inversion of whnf types at `¶e`, `tyeqc`, typing of normal forms),
+`NNfERen` (invariance under conversion renamings), `NNfESound`
+(soundness). All closed.
+
+**Inferred types are syntactic.** `nfneE G n v T kn` infers `T` as a
+function of `n` (and of whnfs of earlier inferred types), so
+determinism is plain syntactic uniqueness. The one place the syntax
+does not give the type is `H`: `tH P k a e` does not record `A` or the
+right endpoint `b`. Its inferred type is read off the inferred type of
+`e`: if that reduces to `Id X x y` with `X ⟶ ○_P A₁`, it is
+`Id A₁ a (unbox y)`. At sort `ℙ` the type component `X` need not reduce
+to a `○` (all prop types are equal under `¶e`, since their codes are
+ghosts), so a separate rule `nfneE_HP` infers `Id X a (unbox y)`.
+
+**Levels.** An inferred type and the type a neutral is used at can sit at
+different (relevant) levels. Type equality is never lowered: rules
+record `tyeqc G T A` (equal at *some* relevant level, an equivalence
+since levels can be raised) and terms move between the two by lifting,
+converting and lowering the element sort. Heads of relevant eliminations
+record that their inferred sort is relevant (`rel kn`), which is what
+the layer-e injectivity lemmas need.
+
+**Substitution at `¶e`.** Soundness needs functionality of
+substitution (`inst1`, `sinlI`, `reflinst`, `inst3`); it comes from the
+layer-e fundamental lemma at related substitutions (`VSubEq`), not from
+a syntactic lemma. Canonical forms (`tinl k₁ a : Σ k₀ …` forces
+`k₁ = k₀`, `refl`'s endpoints) come from the layer-e packs.
+
+**Next.** Completeness: the layer-e neutral clauses (neutral types,
+neutral alternatives of sums and `Id`) must carry neutral normal forms;
+escape and reflection then become mutual. After that, decidability: a
+fuel-indexed normaliser mirroring `nfE` (its rule choice depends only on
+computable data: sort class, whnfs, syntax), complete for `nfE` by
+determinism; deciding `tmeq` by searching the fuel
+(`constructive_indefinite_ground_description_nat`) and comparing normal
+forms with decidable equality of terms.
