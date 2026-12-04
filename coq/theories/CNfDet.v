@@ -2,7 +2,7 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe NLReProps NNfE NNfEDet NNfEAux CNf.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NLRe NLReProps NNfE NNfEDet NNfEAux CNf.
 
 Lemma neDataC_whnf X : neDataC X -> whnf phe X.
 Proof. destruct 1; [apply neutral_whnf; assumption | exact I | exact I | exact I]. Qed.
@@ -107,5 +107,19 @@ Theorem nfC_det :
 Proof.
   apply nfC_ind3; intros;
     match goal with H : _ |- _ => inversion H; subst; clear H end;
+    repeat detC_step;
+    (* the η-rule of extension types: instantiate both premises at the identity *)
+    try match goal with
+    | IH : forall D r A0' b', wrenc D r ?G -> _ -> _ -> forall k2 v', nfC D (toutS Pe b' (ren r ?t)) A0' k2 v' -> _ -> ren r ?v = v',
+      H : forall D r A0' b', wrenc D r ?G -> _ -> _ -> nfC D _ _ _ (ren r ?v2),
+      HA : isty ?G ?A0 ?k0, Hb : typ (erestr Pe :: ?G) ?b ?A0 ?k0 |- _ =>
+        tryif constr_eq v v2 then fail else
+        let w := constr:(wrenc_id _ (isty_wf _ _ _ HA)) in
+        let E := constr:(tyeq_refl _ _ _ HA) in
+        let Eb := constr:(eq_refl' _ _ _ _ Hb) in
+        pose proof (H _ _ _ _ w ltac:(rewrite ren_id; exact E) ltac:(rewrite ren_id; exact Eb)) as H';
+        pose proof (IH _ _ _ _ w ltac:(rewrite ren_id; exact E) ltac:(rewrite ren_id; exact Eb) _ _ H' (samecls_refl _)) as E';
+        rewrite !ren_id in E'; subst
+    end;
     repeat detC_step; auto; try (split; [reflexivity | split; [reflexivity | first [exact I | apply samecls_refl]]]).
 Qed.

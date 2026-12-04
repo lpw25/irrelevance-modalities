@@ -212,3 +212,101 @@ Section CInv.
   Lemma inv_U_c k' : redTy G A (tsort k') k -> kle (usort k') k.
   Proof. intros R. exact (inv_U _ _ _ _ (hp_here _ _) Hk (e_redTy _ _ _ _ R)). Qed.
 End CInv.
+
+(** ** Inversion of type equality *)
+
+Section CEInv.
+  Variables (G : ctx) (A B : tm) (k : kind).
+  Hypotheses (Hp : haspred G Pc) (Hw : wf G) (Hk : notP k) (HAB : tyeq G A B k).
+
+  Let Hp' : haspred (erestr Pe :: G) Pe := hp_here _ _.
+  Let HAB' := e_tyeq _ _ _ _ HAB.
+
+  Lemma c_pointwise F Gc G' kA kB :
+    (forall D r (w : wren D r (erestr Pe :: G)) a, typ D a (ren r F) kA ->
+       tyeq D (inst1 (ren (upr r) Gc) a) (inst1 (ren (upr r) G') a) kB) ->
+    forall D r (w : wren D r G) a, typ D a (ren r F) kA ->
+      tyeq D (inst1 (ren (upr r) Gc) a) (inst1 (ren (upr r) G') a) kB.
+  Proof.
+    intros H D r w a Ha. apply c_tyeq; [exact (wren_haspred _ _ _ _ w Hp) | exact (wren_wf _ _ _ w) |].
+    apply (H _ r (wren_restr Pe _ _ _ w)). exact (e_typ _ _ _ _ Ha).
+  Qed.
+
+  Lemma c_inv_pi kA kB F Gc : redTy G A (tpi kA kB F Gc) k ->
+    exists F' G', redTy G B (tpi kA kB F' G') k /\ tyeq G F F' kA /\
+      (forall D r (w : wren D r G) a, typ D a (ren r F) kA ->
+         tyeq D (inst1 (ren (upr r) Gc) a) (inst1 (ren (upr r) G') a) kB).
+  Proof.
+    intros R. destruct (e_inv_pi (erestr Pe :: G) A B k _ _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R)) as (F' & G' & R' & EF & Hpw).
+    exists F', G'. split; [exact (c_redTy _ _ _ _ Hp Hw R') | split; [exact (c_tyeq _ _ _ _ Hp Hw EF) |]].
+    exact (c_pointwise _ _ _ _ _ Hpw).
+  Qed.
+
+  Lemma c_inv_fall i kB F Gc : redTy G A (tfall i kB F Gc) k ->
+    exists F' G', redTy G B (tfall i kB F' G') k /\ tyeq G F F' (kG i) /\
+      (forall D r (w : wren D r G) a, typ D a (ren r F) (kG i) ->
+         tyeq D (inst1 (ren (upr r) Gc) a) (inst1 (ren (upr r) G') a) kB).
+  Proof.
+    intros R. destruct (e_inv_fall (erestr Pe :: G) A B k _ _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R)) as (F' & G' & R' & EF & Hpw).
+    exists F', G'. split; [exact (c_redTy _ _ _ _ Hp Hw R') | split; [exact (c_tyeq _ _ _ _ Hp Hw EF) |]].
+    exact (c_pointwise _ _ _ _ _ Hpw).
+  Qed.
+
+  Lemma c_inv_sig kA kB F Gc : redTy G A (tsig kA kB F Gc) k ->
+    exists F' G', redTy G B (tsig kA kB F' G') k /\ tyeq G F F' kA /\
+      (forall D r (w : wren D r G) a, typ D a (ren r F) kA ->
+         tyeq D (inst1 (ren (upr r) Gc) a) (inst1 (ren (upr r) G') a) kB).
+  Proof.
+    intros R. destruct (e_inv_sig (erestr Pe :: G) A B k _ _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R)) as (F' & G' & R' & EF & Hpw).
+    exists F', G'. split; [exact (c_redTy _ _ _ _ Hp Hw R') | split; [exact (c_tyeq _ _ _ _ Hp Hw EF) |]].
+    exact (c_pointwise _ _ _ _ _ Hpw).
+  Qed.
+
+  Lemma c_inv_sum k0 A1 A2 : redTy G A (tsum k0 A1 A2) k ->
+    exists A1' A2', redTy G B (tsum k0 A1' A2') k /\ tyeq G A1 A1' k0 /\ tyeq G A2 A2' k0.
+  Proof.
+    intros R. destruct (e_inv_sum (erestr Pe :: G) A B k _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R)) as (A1' & A2' & R' & E1 & E2).
+    exists A1', A2'. split; [exact (c_redTy _ _ _ _ Hp Hw R') | split; apply c_tyeq; assumption].
+  Qed.
+
+  Lemma c_inv_id kA A0 a b : redTy G A (tid kA A0 a b) k ->
+    exists A0' a' b', redTy G B (tid kA A0' a' b') k /\ tyeq G A0 A0' kA /\
+      tmeq (erestr Pe :: G) a a' A0 kA /\ tmeq (erestr Pe :: G) b b' A0 kA.
+  Proof.
+    intros R. destruct (e_inv_id (erestr Pe :: G) A B k _ _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R)) as (A0' & a' & b' & R' & E0 & Ea & Eb).
+    exists A0', a', b'. split; [exact (c_redTy _ _ _ _ Hp Hw R') | split; [apply c_tyeq; assumption | split; assumption]].
+  Qed.
+
+  Lemma c_inv_open P k0 A0 : redTy G A (topen P k0 A0) k ->
+    exists A0', redTy G B (topen P k0 A0') k /\ tyeq (erestr Pe :: G) A0 A0' k0.
+  Proof.
+    intros R. destruct (e_inv_open (erestr Pe :: G) A B k _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R)) as (A0' & R' & E0).
+    exists A0'. split; [exact (c_redTy _ _ _ _ Hp Hw R') | exact E0].
+  Qed.
+
+  Lemma c_inv_closed P k0 A0 : redTy G A (tclosed P k0 A0) k ->
+    exists A0', redTy G B (tclosed P k0 A0') k /\ tyeq G A0 A0' k0.
+  Proof.
+    intros R. destruct (e_inv_closed (erestr Pe :: G) A B k _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R)) as (A0' & R' & E0).
+    exists A0'. split; [exact (c_redTy _ _ _ _ Hp Hw R') | apply c_tyeq; assumption].
+  Qed.
+
+  Lemma c_inv_ext P k0 A0 b : redTy G A (text P k0 A0 b) k ->
+    exists A0' b', redTy G B (text P k0 A0' b') k /\ tyeq G A0 A0' k0 /\ tmeq (erestr Pe :: G) b b' A0 k0.
+  Proof.
+    intros R. destruct (e_inv_ext (erestr Pe :: G) A B k _ _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R)) as (A0' & b' & R' & E0 & Eb).
+    exists A0', b'. split; [exact (c_redTy _ _ _ _ Hp Hw R') | split; [apply c_tyeq; assumption | exact Eb]].
+  Qed.
+
+  Lemma c_inv_U k' : redTy G A (tsort k') k -> redTy G B (tsort k') k.
+  Proof. intros R. exact (c_redTy _ _ _ _ Hp Hw (e_inv_U _ _ _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R))). Qed.
+
+  Lemma c_inv_unit : redTy G A tunitT k -> redTy G B tunitT k.
+  Proof. intros R. exact (c_redTy _ _ _ _ Hp Hw (e_inv_unit _ _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R))). Qed.
+
+  Lemma c_inv_ne N : redTy G A N k -> neutral phe N -> exists N', redTy G B N' k /\ neutral phe N' /\ tyeq G N N' k.
+  Proof.
+    intros R Hn. destruct (e_inv_ne _ _ _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R) Hn) as (N' & R' & Hn' & E).
+    exists N'. split; [exact (c_redTy _ _ _ _ Hp Hw R') | split; [exact Hn' | apply c_tyeq; assumption]].
+  Qed.
+End CEInv.

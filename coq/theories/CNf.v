@@ -9,7 +9,11 @@
     - the argument of a [∀]-application is erased (∀-Irr);
     - [○_c] is η-expanded through [unbox_c], [○_e] through [unbox_e]
       normalised at phase e under [¶e];
-    - [{A | e ↪ b}] is η-expanded through [outS_e]; [●_e] is data;
+    - [{A | e ↪ b}] is η-expanded through [outS_e]. The boundary of
+      [outS_e] is an annotation that conversion of the type changes, so
+      the premise is asked at every conversion renaming, converted type
+      and convertible boundary: this makes normal forms invariant under
+      conversion by construction. [●_e] is data;
       [●_c] and [{A | c ↪ b}] are propositions;
     - types occurring in terms (motives) are compared as codes at phase e
       under [¶e] ([nfE]), since type equality is code equality under [¶e];
@@ -22,7 +26,7 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe NNfE.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NLRe NNfE.
 
 (** Typed reduction at phase c. *)
 Definition redTmC (G : ctx) (t u A : tm) (k : kind) : Prop :=
@@ -61,8 +65,11 @@ Inductive nfC : ctx -> tm -> tm -> kind -> tm -> Prop :=
     nfC G (tunbox Pc t) A0 k0 vu -> nfC G t A k (tbox Pc vu)
 | nfC_opene G t A k k0 A0 vu : notP k -> typ G t A k -> redTy G A (topen Pe k0 A0) k ->
     nfE (erestr Pe :: G) (tunbox Pe t) A0 k0 vu -> nfC G t A k (tbox Pe vu)
-| nfC_ext G t A k k0 A0 b vo : notP k -> typ G t A k -> redTy G A (text Pe k0 A0 b) k ->
-    nfC G (toutS Pe b t) A0 k0 vo -> nfC G t A k (tinS Pe vo)
+| nfC_ext G t A k k0 A0 b vo : notP k -> haspred G Pc -> typ G t A k -> redTy G A (text Pe k0 A0 b) k ->
+    isty G A0 k0 -> typ (erestr Pe :: G) b A0 k0 ->
+    (forall D r A0' b', wrenc D r G -> tyeq D A0' (ren r A0) k0 -> tmeq (erestr Pe :: D) (ren r b) b' A0' k0 ->
+       nfC D (toutS Pe b' (ren r t)) A0' k0 (ren r vo)) ->
+    nfC G t A k (tinS Pe vo)
 | nfC_ne G t A k X n v T kn : notP k -> redTy G A X k -> neDataC X -> redTmC G t n A k -> neutral phc n ->
     nfneC G n v T kn -> samecls kn k -> tyeqk G T A kn -> nfC G t A k v
 
@@ -119,13 +126,13 @@ with nfneC : ctx -> tm -> tm -> tm -> kind -> Prop :=
     nfE (erestr Pe :: Jctx G A kA) B (tsort kB) (usort kB) vB -> nfC (evar A kA :: G) d (reflinst kA B) kB vd ->
     nfC G a A kA va -> nfC G b A kA vb ->
     nfneC G (tJ kA kB A B d a b e) (tJ kA kB tstar vB vd va vb ve) (inst3 B a b e) kB
-| nfneC_H G P k A a b e ve T kn X x y A1 va : nfneC G e ve T kn -> notP kn -> notP k -> haspred G Pc ->
+| nfneC_H G P k A a b e ve T kn X x y A1 va : nfneC G e ve T kn -> rel kn -> notP k -> haspred G Pc ->
     redTy G T (tid k X x y) kn -> redTy G X (topen P k A1) k ->
     tyeqk G T (tid k (topen P k A) (tbox P a) (tbox P b)) kn ->
     typ G e (tid k (topen P k A) (tbox P a) (tbox P b)) (kT (lvl k)) -> typ G b A k ->
     nfC G a A1 k va ->
     nfneC G (tH P k a e) (tH P k va ve) (tid k A1 a (tunbox P y)) (kT (lvl k))
-| nfneC_HP G P A a b e ve T kn X x y : nfneC G e ve T kn -> notP kn -> haspred G Pc ->
+| nfneC_HP G P A a b e ve T kn X x y : nfneC G e ve T kn -> rel kn -> haspred G Pc ->
     redTy G T (tid kP X x y) kn -> tyeqk G T (tid kP (topen P kP A) (tbox P a) (tbox P b)) kn ->
     typ G e (tid kP (topen P kP A) (tbox P a) (tbox P b)) (kT 0) -> typ G b A kP -> typ G a A kP ->
     nfneC G (tH P kP a e) (tH P kP tstar ve) (tid kP X a (tunbox P y)) (kT 0)

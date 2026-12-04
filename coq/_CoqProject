@@ -143,3 +143,4 @@ theories/MDecide.v
 theories/CTy.v
 theories/CNf.v
 theories/CNfDet.v
+theories/CNfAux.v
