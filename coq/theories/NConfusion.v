@@ -51,8 +51,8 @@ Proof.
     + apply BoolC_ty. constructor. constructor. exact G0_wf.
 Qed.
 
-(** [T] is neutral in phase 0. *)
-Lemma T_neutral : neutral phc T.
+(** [T] is neutral in phase 0 (though not at phase c, where [outS_c] reduces). *)
+Lemma T_neutral : neutral ph0 T.
 Proof. split; [cbn; auto | cbn; auto]. Qed.
 
 (** ... and has a canonical inhabitant. *)

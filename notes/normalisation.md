@@ -539,3 +539,47 @@ in scope (`box_c`, `unbox_c`, `H_e`, discharge of `¶c`), and those under
 `¶e` at phase c. The files `NC*.v` (formerly `N0*.v`) carry over
 unchanged. Completeness (equalities, irrelevant `∀` arguments) is the
 next step of layer c.
+
+## 21. Normalisation at phase c (Coq, done)
+
+`NCMain.v` proves the fundamental lemma of the generic relation at phase
+c (relevant `∀` arguments) for every typing derivation at a context
+without `¶e`:
+
+    fundamental_c : typ G t A k -> nope G -> VT G t A k
+
+and its corollary
+
+    normalisation_c : typ G t A k -> nope G -> notP k -> hasnfg phc t
+
+(every such term of relevant or ghost sort has a weak-head normal form
+under phase-c reduction; `Print Assumptions` reports no axioms). The
+substitutions are instantiated at `¶e, Γ` with the identity renaming:
+variables are neutral and reflected, and the declarative side facts come
+from layer e.
+
+Case by case (`NC*.v`):
+
+- Codes are canonical (`v_codeform`); cumulativity and lifting move packs
+  up a level.
+- `Π`, `∀`, `Σ`: packs built from canonical component packs given by
+  packability (`C0`), eliminations by the Kripke clauses.
+- Sums, `J`, `H`, `letbox_e`: the scrutinee's pack gives a reduct that is
+  an introduction (β-step, then the branch's validity at the extended
+  substitution, converted along a layer-e type equality) or neutral (the
+  eliminator is neutral and is reflected). Each eliminator is handled one
+  substitution at a time (`case_side_*`, `J_side_*`, `H_side_*`,
+  `lb_side_*`) and the two sides are joined by anti-reduction. `H` is
+  typed on the right at the left-hand domain, since `tH` carries no type.
+- `○_c`: `unbox_c` from the open pack; `○_e`: the pack asks nothing under
+  `¶e` at phase c, so `box_e` needs only its typing (`v_box_e`), and
+  `unbox_e`/`dummy` cannot occur without `¶e`.
+- `outS_c` reduces to its boundary; `outS_e` uses the join lemma (on
+  `inS`) or reflection (otherwise).
+- `letbox_c`, `∗`, and everything at sort `P` are irrelevant.
+
+`NConfusion.v` keeps its phase-0 statement: `outS_c Bool x` is neutral at
+phase 0 (not at phase c) yet has a canonical inhabitant.
+
+Next: completeness of layer c (equalities, irrelevant `∀` arguments),
+then algorithmic conversion (#29) and conservativity (#24).
