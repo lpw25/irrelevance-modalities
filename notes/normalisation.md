@@ -476,3 +476,27 @@ without `¶` (premises under `¶P` are not needed at phase 0). Validity
 asks only the structural, phase-0 content: substitutions are typed and
 equal at `¶e` by layer e, and the packs of their types come from
 packability.
+
+## 18. Layer 0 needs relevant props, structured by layer c
+
+`{A | c ↪ b}` has sort `kpred Pc _ = kP`: it is a prop. Yet `outS_c b x :
+A` is relevant, and phase-0 reduction inspects `x` (`outS_c b (inS_c a)
+→₀ a`). Relevant data flows through prop terms: `x` may be `f y` with
+`f : Π(y:Y). {A | c ↪ b}`, itself a prop. So layer 0 cannot treat props
+as irrelevant; it needs hereditary phase-0 normalisation at prop types,
+with their structure (Π, Σ, ext, ... into props).
+
+That structure cannot come from layer e: at `¶e` (and for *types* under
+`¶c`) all prop types are equal. At phase 0, types are compared as codes
+at `¶c`, and prop codes are ghost terms of `U_P`, relevant at `¶c`. So
+the structure of prop types at phase 0 is the c-structure of their codes:
+- layer c must record, for codes in ghost universes, that `¶c`-equal
+  codes c-reduce to the same head with `¶c`-equal components ("code
+  c-structure in universes");
+- layer 0's relation takes relevant types' structure from layer e (as
+  now) and prop types' structure from layer c's codes.
+
+Order: layer e (done) → layer c (with code structure) → layer 0. The
+layer-0 files so far (`N0*.v`) treat props as irrelevant; their lemmas
+are true but the fundamental lemma cannot be closed (`outS_c`) until
+props are structured.
