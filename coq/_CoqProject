@@ -89,3 +89,4 @@ theories/NLRgAnti.v
 theories/NLRgLevel.v
 theories/NLRgCumul.v
 theories/NLRgPack.v
+theories/NLRgSum.v

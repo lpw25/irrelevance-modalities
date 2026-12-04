@@ -162,8 +162,7 @@ Section Reflect.
   Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
   (** Every type of a lower level has a pack (proved from layer e, in [NLRgPack]). *)
   Hypothesis Hrec_ne : forall G X k, rank k < l -> wf G -> haspred G Pe -> isty G X k ->
-    {P : Pack & (rec G X k P * (forall Y, isty G Y k -> tyeq G X Y k -> pEq P Y))%type}.
-  Hypothesis Hph : holds ph Pe = false.
+    exists P, rec G X k P /\ (forall Y, isty G Y k -> tyeq G X Y k -> pEq P Y).
 
   Ltac ne_tm_g := intros nt Hn Nn.
   Ltac ne_eq_g := intros nt mt Hn Hm Nn Nm Hnm.
