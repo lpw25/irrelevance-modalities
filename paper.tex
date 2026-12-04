@@ -1797,24 +1797,63 @@ work.  Identity types over functions would need function extensionality
 on the MLTT side, and identity types over universes something close to
 univalence.
 
-\subsection{Decidability of type checking}
+\subsection{Normalisation and decidability of conversion}
 
-Decidability of conversion and type checking is not yet proved.  The key
-observation for an algorithm is that, by weakening and
-\textsc{Eq-Contracted}, $\Gamma \turn a \termeq b \types A$ holds if and
-only if $\crestrict{\Gamma}{\contract} \turn a \termeq b \types A$: equality
-is decided in the contracted phase.  There, every proposition is
-definitionally irrelevant, and the sort annotations say where its
-inhabitants occur, as Rocq's relevance marks do for $\SProp$; type
-equality reduces, by \textsc{Decode-Eq-Erased}, to equality of codes under
-$\PP{\erase}$, where ghost subterms are irrelevant; and the arguments of
-irrelevant functions are ignored by \textsc{$\tyfallname$-Irr}.  We
-conjecture that conversion is decidable by comparing normal forms phase
-by phase with these irrelevance rules, and that a logical relation in the
-style of Abel et al.\ proves it, together with injectivity of type
-formers.  The interpretation does not help here: it is not known to
-reflect judgemental equality.  (Ghost type theory similarly leaves
-normalisation open and assumes injectivity of its $\Pi$-types.)
+\begin{theorem}[mechanised]\label{thm:decidable}
+In the deep embedding of IGTT, judgemental equality is decidable: for
+every context $\Gamma$, well-typed terms $\Gamma \turn a, b \types A$ and
+well-formed types $\Gamma \turn A, B$, it is decidable whether
+$\Gamma \turn a \termeq b \types A$ and whether $\Gamma \turn A \tyeq B$.
+Every well-typed term has a normal form, and two well-typed terms are
+equal if and only if their normal forms coincide.
+\end{theorem}
+
+The proof uses no axioms. A context either proves $\PP{\erase}$ or it
+does not.
+\begin{itemize}
+\item \emph{Under $\PP{\erase}$} ghost and proof arguments are irrelevant.
+  Normal forms are $\eta$-long, with irrelevant positions erased, and are
+  computed by weak-head reduction in the erased phase. Completeness is a
+  Kripke logical relation in the style of Abel et al., with universes
+  by levels and a fundamental lemma for every rule.
+\item \emph{Without $\PP{\erase}$} equality is decided in the contracted
+  phase. By weakening and \textsc{Eq-Contracted},
+  $\Gamma \turn a \termeq b \types A$ holds if and only if
+  $\crestrict{\Gamma}{\contract} \turn a \termeq b \types A$.
+  There propositions are irrelevant, ghosts are relevant, and the
+  arguments of $\tyfallname$ are ignored by \textsc{$\tyfallname$-Irr}.
+  Types are compared as codes under $\PP{\erase}$
+  (\textsc{Decode-Eq-Erased}), so the first case decides them.
+\end{itemize}
+
+A second logical relation lives at contracted contexts. It analyses types
+by erased-phase reduction and terms by contracted-phase reduction. A type
+may be known only through $\PP{\erase}$ (\textsc{Decode-Erased}). So every
+type at every world needs a reducibility pack, and these packs are built
+by induction on the erased-phase relation's derivations (packability).
+
+Normal-form data is required at every weakening of a world, so that
+packs are stable under weakening. The domain of $\tyfallname$ is a
+family of reducibility packs, as for $\Pi$, with applications at any two
+reducible arguments related. A domain of merely typed arguments would
+not validate $\Lambda$, because ghosts are relevant in the contracted
+phase.
+
+Judgements in contexts proving $\PP{\erase}$ are excluded from the
+contracted relation: there the equations include irrelevance rules
+that contracted normal forms do not respect, and the first case decides
+them instead.
+
+Type equality in a context without $\PP{\contract}$ reduces to code
+equality in the context itself, since such a context has no
+restrictions.
+
+The normal forms are computed by fuelled functions that are complete
+for the normal-form judgements, which gives the decision procedures.
+Decidability of type \emph{checking} needs, in addition, a bidirectional
+algorithm. We have not formalised one.
+(Ghost type theory leaves normalisation open and assumes injectivity of
+its $\Pi$-types.)
 
 
 \subsection{IGTT refutes function extensionality}
