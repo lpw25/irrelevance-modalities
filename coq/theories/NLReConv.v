@@ -275,19 +275,20 @@ Section Conv.
   Lemma props_U G A k k' : notP k -> redTy G A (tsort k') k -> LRprops G A k (uPack G A k rec k').
   Proof.
     intros Hk0 HA. start; cbn in *; destr.
-    - splits; auto using Typing.eq_sym. intros Hk. specialize (H2 Hk). destr.
-      destruct H2 as [X1]. destruct H3 as [X2].
-      exists x0. splits; [constructor; exact X2 | exists x; constructor; exact X1 |].
-      exact (proj1 (Hrec_conv _ _ _ _ X1 _ _ X2 H4)).
-    - splits; eauto using Typing.eq_trans. intros Hk.
-      repeat match goal with H : rel k -> _ |- _ => specialize (H Hk) end. destr.
-      repeat match goal with H : inhabited _ |- _ => destruct H end.
-      match goal with Xt : rec G t _ ?Pt, Xu : rec G u _ ?Pu, Xu' : rec G u _ ?Pu', Xv : rec G v _ ?Pv,
-                      E1 : pEq ?Pt u, E2 : pEq ?Pu' v |- _ =>
-        exists Pt; splits; [constructor; exact Xt | exists Pv; constructor; exact Xv |];
-        apply (proj2 (Hrec_conv _ _ _ _ Xt _ _ Xu E1));
-        apply (proj2 (Hrec_conv _ _ _ _ Xu' _ _ Xu (Hrec_refl _ _ _ _ Xu'))); exact E2
-      end.
+    - splits; [assumption | assumption | apply Typing.eq_sym; assumption |].
+      intros Hk. match goal with H : rel k -> _ |- _ => destruct (H Hk) as (Hn1 & Hn2 & Hu) end.
+      splits; [exact Hn2 | exact Hn1 |]. intros Ek. destruct (Hu Ek) as [P0 [[X1] [[P1 [X2]] HE]]].
+      exists P1. splits; [constructor; exact X2 | exists P0; constructor; exact X1 |].
+      exact (proj1 (Hrec_conv _ _ _ _ X1 _ _ X2 HE)).
+    - splits; [assumption | assumption | eapply Typing.eq_trans; eassumption |].
+      intros Hk.
+      match goal with H1 : rel k -> hasnf t /\ _, H2 : rel k -> hasnf u /\ hasnf v /\ _ |- _ =>
+        destruct (H1 Hk) as (Hn1 & _ & Hu1); destruct (H2 Hk) as (_ & Hn3 & Hu2) end.
+      splits; [exact Hn1 | exact Hn3 |]. intros Ek.
+      destruct (Hu1 Ek) as [Pt [[Xt] [[Pu [Xu]] E1]]]. destruct (Hu2 Ek) as [Pu' [[Xu'] [[Pv [Xv]] E2]]].
+      exists Pt; splits; [constructor; exact Xt | exists Pv; constructor; exact Xv |].
+      apply (proj2 (Hrec_conv _ _ _ _ Xt _ _ Xu E1)).
+      apply (proj2 (Hrec_conv _ _ _ _ Xu' _ _ Xu (Hrec_refl _ _ _ _ Xu'))). exact E2.
     - inv_second. cbn in *. split; [split; auto using tyeq_sym|]. conv_pack H.
   Qed.
 

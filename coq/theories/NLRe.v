@@ -40,6 +40,9 @@ Definition redTm (G : ctx) (t u A : tm) (k : kind) : Prop :=
 Definition wnf (G : ctx) (t A : tm) (k : kind) : Prop :=
   exists w, redTm G t w A k /\ whnf phe w.
 
+(** An untyped weak-head normal form. *)
+Definition hasnf (t : tm) : Prop := exists w, reds phe t w /\ whnf phe w.
+
 Record Pack : Type := mkPack {
   pEq : tm -> Prop;            (* [A ≡ B] *)
   pTm : tm -> Prop;            (* [t : A] *)
@@ -113,15 +116,21 @@ Section Packs2.
       (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ (rel k ->
          exists n m, redTm G t n A k /\ redTm G u m A k /\ neutral phe n /\ neutral phe m)).
 
-  (** Universes: elements are reducible types of a lower level. *)
+  (** Universes: elements have a normal form, and are reducible types of a
+      lower level when recorded at the universe's own sort [usort k'].
+      At a higher recorded sort (reached by lifting) an element can never
+      be decoded as a type, since [decode] and cumulativity of codes need
+      the universe's own sort, so no structure is needed there. *)
   Variable rec : ctx -> tm -> kind -> Pack -> Type.
 
   Definition uPack (k' : kind) : Pack :=
     mkPack
       (fun B => tyeq G A B k /\ redTy G B (tsort k') k)
-      (fun X => typ G X A k /\ (rel k -> exists P, inhabited (rec G X k' P)))
-      (fun X Y => typ G X A k /\ typ G Y A k /\ tmeq G X Y A k /\ (rel k ->
-         exists P, inhabited (rec G X k' P) /\ (exists P', inhabited (rec G Y k' P')) /\ pEq P Y)).
+      (fun X => typ G X A k /\ (rel k -> hasnf X /\
+         (k = usort k' -> exists P, inhabited (rec G X k' P))))
+      (fun X Y => typ G X A k /\ typ G Y A k /\ tmeq G X Y A k /\ (rel k -> hasnf X /\ hasnf Y /\
+         (k = usort k' ->
+          exists P, inhabited (rec G X k' P) /\ (exists P', inhabited (rec G Y k' P')) /\ pEq P Y))).
 
   (** The relevant unit: everything is equal (η). *)
   Definition unitPack : Pack :=

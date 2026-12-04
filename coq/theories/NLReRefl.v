@@ -31,7 +31,8 @@ Section Refl.
     all: try (unfold funTm, sigTm in Ht); destr; intros Hk;
       repeat match goal with H : rel _ -> _ |- _ => specialize (H Hk) end; destr.
     (* universe *)
-    - match goal with H : inhabited (rec _ _ _ ?P0) |- _ => destruct H as [X0] end.
+    - splits; try assumption. intros Ek.
+      match goal with H : _ = _ -> exists P, _ |- _ => destruct (H Ek) as [P0 [X0]] end.
       eexists. splits; [constructor; exact X0 | eexists; constructor; exact X0 | apply (Hrec _ _ _ _ X0)].
     (* neutral *)
     - eexists; eexists; splits; eassumption.
