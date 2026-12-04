@@ -7,13 +7,21 @@
     identity types and neutral types are weak-head normalised, and
     universe elements (codes) are normalised structurally ([nfcE]).
     Neutral terms have neutral normal forms ([nfneE]), and infer their
-    type and sort. Every clause records the typing it relies on, so that
-    equal normal forms give equal terms. Annotations that the type of a
-    neutral determines are erased; the others are kept. *)
+    type and sort; the inferred type is a function of the syntax, so normal
+    forms are unique (NNfEDet). Every clause records the typing it relies
+    on, so that equal normal forms give equal terms: in particular the
+    inferred type of a neutral is convertible ([tyeqc], at some relevant
+    level) to the type it is used at, and heads of relevant eliminations
+    have relevant inferred sorts. Annotations that the type of a neutral
+    determines are erased; the others are kept. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe.
+
+(** Type equality at some relevant level. Levels can always be raised, so
+    this is an equivalence relation. *)
+Definition tyeqc (G : ctx) (A B : tm) : Prop := exists i, tyeq G A B (kT i).
 
 Inductive nfE : ctx -> tm -> tm -> kind -> tm -> Prop :=
 | nfE_irr G t A k : typ G t A k -> ~ rel k -> nfE G t A k tstar
@@ -36,7 +44,7 @@ Inductive nfE : ctx -> tm -> tm -> kind -> tm -> Prop :=
 | nfE_open G t A k P k0 A0 vu : rel k -> typ G t A k -> redTy G A (topen P k0 A0) k ->
     nfE G (tunbox P t) A0 k0 vu -> nfE G t A k (tbox P vu)
 | nfE_ne G t A k X n v T kn : rel k -> redTy G A X k -> neData X -> redTm G t n A k -> neutral phe n ->
-    nfneE G n v T kn -> nfE G t A k v
+    nfneE G n v T kn -> rel kn -> tyeqc G T A -> nfE G t A k v
 
 (** Normal forms of codes in weak-head normal form, in the universe
     [tsort k']. *)
@@ -59,38 +67,43 @@ with nfcE : ctx -> tm -> kind -> tm -> Prop :=
 | nfcE_unit G k' : nfcE G tunit k' tunit
 | nfcE_empty G k' : nfcE G tempty k' tempty
 | nfcE_unitT G k' : nfcE G tunitT k' tunitT
-| nfcE_ne G n k' v T kn : neutral phe n -> nfneE G n v T kn -> nfcE G n k' v
+| nfcE_ne G n k' v T kn : neutral phe n -> nfneE G n v T kn -> rel kn -> tyeqc G T (tsort k') ->
+    nfcE G n k' v
 
-(** Neutral normal forms, inferring the type and sort of the neutral. *)
+(** Neutral normal forms, inferring the type and sort of the neutral. The
+    type inferred for [H] is read off the inferred type of its proof: if
+    that reduces to [Id X x y] with [X ⟶ ○_P A₁], it is [Id A₁ a (unbox y)]. *)
 with nfneE : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | nfneE_var G x T k : wf G -> lookup G x T k -> nfneE G (tvar x) (tvar x) T k
-| nfneE_app G kB n a vn va T kn kA F B : nfneE G n vn T kn -> redTy G T (tpi kA kB F B) kn ->
+| nfneE_app G kB n a vn va T kn kA F B : nfneE G n vn T kn -> rel kn -> redTy G T (tpi kA kB F B) kn ->
     typ G n (tpi kA kB F B) (kpi kA kB) -> nfE G a F kA va ->
     nfneE G (tapp kB n a) (tapp kB vn va) (inst1 B a) kB
-| nfneE_inst G kB n a vn T kn i F B : nfneE G n vn T kn -> redTy G T (tfall i kB F B) kn ->
+| nfneE_inst G kB n a vn T kn i F B : nfneE G n vn T kn -> rel kn -> redTy G T (tfall i kB F B) kn ->
     typ G n (tfall i kB F B) (kpi (kG i) kB) -> typ G a F (kG i) ->
     nfneE G (tinst kB n a) (tinst kB vn tstar) (inst1 B a) kB
-| nfneE_fst G kA kB n vn T kn F B : nfneE G n vn T kn -> redTy G T (tsig kA kB F B) kn ->
+| nfneE_fst G kA kB n vn T kn F B : nfneE G n vn T kn -> rel kn -> redTy G T (tsig kA kB F B) kn ->
     typ G n (tsig kA kB F B) (ksig kA kB) ->
     nfneE G (tfst kA kB n) (tfst kA kB vn) F kA
-| nfneE_snd G kA kB n vn T kn F B : nfneE G n vn T kn -> redTy G T (tsig kA kB F B) kn ->
+| nfneE_snd G kA kB n vn T kn F B : nfneE G n vn T kn -> rel kn -> redTy G T (tsig kA kB F B) kn ->
     typ G n (tsig kA kB F B) (ksig kA kB) ->
     nfneE G (tsnd kA kB n) (tsnd kA kB vn) (inst1 B (tfst kA kB n)) kB
-| nfneE_case G k kC A B C l r n vn T kn vC vl vr : nfneE G n vn T kn ->
+| nfneE_case G k kC A B C l r n vn T kn vC vl vr : nfneE G n vn T kn -> rel kn -> tyeqc G T (tsum k A B) ->
     typ G n (tsum k A B) k -> sumsort k -> elimok k kC ->
     nfE (evar (tsum k A B) k :: G) C (tsort kC) (usort kC) vC ->
     nfE (evar A k :: G) l (subst (sinlI k) C) kC vl -> nfE (evar B k :: G) r (subst (sinrI k) C) kC vr ->
     nfneE G (tcase k kC A B C l r n) (tcase k kC tstar tstar vC vl vr vn) (inst1 C n) kC
-| nfneE_J G kA kB A B d a b e ve T kn vB vd va vb : nfneE G e ve T kn ->
+| nfneE_J G kA kB A B d a b e ve T kn vB vd va vb : nfneE G e ve T kn -> rel kn -> tyeqc G T (tid kA A a b) ->
     typ G e (tid kA A a b) (kT (lvl kA)) ->
     nfE (Jctx G A kA) B (tsort kB) (usort kB) vB -> nfE (evar A kA :: G) d (reflinst kA B) kB vd ->
     nfE G a A kA va -> nfE G b A kA vb ->
     nfneE G (tJ kA kB A B d a b e) (tJ kA kB tstar vB vd va vb ve) (inst3 B a b e) kB
-| nfneE_H G P k A a b e ve T kn va : nfneE G e ve T kn ->
+| nfneE_H G P k A a b e ve T kn X x y A1 va : nfneE G e ve T kn -> rel kn ->
+    redTy G T (tid k X x y) kn -> redTy G X (topen P k A1) k ->
+    tyeqc G T (tid k (topen P k A) (tbox P a) (tbox P b)) ->
     typ G e (tid k (topen P k A) (tbox P a) (tbox P b)) (kT (lvl k)) -> typ G b A k ->
-    nfE G a A k va ->
-    nfneE G (tH P k a e) (tH P k va ve) (tid k A a b) (kT (lvl k))
-| nfneE_unbox G P n vn T kn k0 A0 : nfneE G n vn T kn -> redTy G T (topen P k0 A0) kn ->
+    nfE G a A1 k va ->
+    nfneE G (tH P k a e) (tH P k va ve) (tid k A1 a (tunbox P y)) (kT (lvl k))
+| nfneE_unbox G P n vn T kn k0 A0 : nfneE G n vn T kn -> rel kn -> redTy G T (topen P k0 A0) kn ->
     typ G n (topen P k0 A0) k0 ->
     nfneE G (tunbox P n) (tunbox P vn) A0 k0
 | nfneE_exfalso G k B a vB : typ G a tempty kP -> nfE G B (tsort k) (usort k) vB ->
