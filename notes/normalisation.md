@@ -304,3 +304,47 @@ substitutions carry HN_p and e-reducibility.
 4. **Escape.** Algorithmic conversion at ¶c and ¶e; injectivity;
    subject reduction.
 5. Conservativity: Theorems 2 and 3.
+
+## 13. Recorded sorts (found while proving layer e in Coq)
+
+The Coq presentation records the sort of a judgement's type, and lifts it
+(`ty_liftT`, `ty_liftG`). The paper records no sort. Nothing lowers a
+recorded sort. So an element recorded above its type's own sort can never
+be eliminated:
+- `x : 𝕋₀` declared at sort `𝕋₅` cannot be decoded;
+- `f : Π A B` at a lifted sort cannot be applied (`ty_app` asks for
+  `kpi kA kB`);
+- `∀` is worse: its own sort `kpi (kG i) kB` depends on a domain level `i`
+  that the syntax does not record.
+
+Neutral reflection fails for such variables if the relation demands
+eliminations at every sort. Two fixes were possible:
+1. add sort-lowering rules to Typing.v, sound in the model, since the
+   model reads only the sort's class;
+2. ask for eliminations only where they are well typed.
+
+(1) changes the rules of IGTT's Coq presentation, so this development
+takes (2). IGTT is unchanged.
+
+**What the relation now asks:**
+- **Universes:** an element is a reducible type only at the universe's
+  own sort (`k = usort k'`). At every sort it has an untyped normal form.
+- **`○_P A₀`:** `unbox` only at `A₀`'s own sort (`k = kA`), which `topen`
+  records.
+- **Π and ∀:** application at `a` is required to be reducible when
+  `elimOk` holds. `elimOk` says every element of the type at this sort can
+  be applied to `a`, congruently.
+  - The condition does not mention the element, so transitivity survives.
+  - It is stable under renaming and invariant under conversion.
+  - At the type's own sort it follows from `ty_app` and `ty_inst`.
+- **Σ:** the same, with `projOk`. The second projection is asked for only
+  where the first is reducible, so that conversion can relate the
+  codomains.
+
+**Proved in Coq, no admits.** Layer e has:
+- irrelevance, weakening, reflexivity;
+- symmetry, transitivity and conversion (one induction);
+- neutral reflection;
+- anti-reduction for types and terms;
+- level independence (`rank k ≤ l` suffices);
+- cumulativity along the sort order.
