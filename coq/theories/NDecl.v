@@ -336,25 +336,61 @@ Proof.
   exact (tmeq_phase_sharp _ _ _ _ _ _ E).
 Qed.
 
-Lemma ty_Lam_adm G A b B i k :
-  isty G A (kG i) -> typ (evar A (kG i) :: G) b B k ->
-  tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
-  typ G (tLam k A b) (tfall i k A B) (kpi (kG i) k).
-Proof. intros H1 H2 H3. exact (ty_Lam _ _ _ _ _ _ H1 H2 (tmeq_phase_sharp _ _ _ _ _ _ H3)). Qed.
+Lemma tyeq_phase_sharp P G A B k : tyeq (erestr P :: G) A B k -> tyeq (erestr P :: elock Msharp :: G) A B k.
+Proof.
+  intros H. pose proof (ren_tyeq _ _ _ _ _ _ H (wren_phase_sharp P G (wf_inv_restr _ _ (tyeq_wf _ _ _ _ H)))) as R.
+  rewrite !ren_id in R. exact R.
+Qed.
 
-Lemma fall_beta_adm G A b B a i k :
-  isty G A (kG i) -> typ (evar A (kG i) :: G) b B k ->
-  tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
-  typ G a A (kG i) -> tmeq G (tinst k (tLam k A b) a) (inst1 b a) (inst1 B a) k.
-Proof. intros H1 H2 H3 H4. exact (fall_beta _ _ _ _ _ _ _ H1 H2 (tmeq_phase_sharp _ _ _ _ _ _ H3) H4). Qed.
+Lemma tyeq_phase_unsharp P G A B k : tyeq (erestr P :: elock Msharp :: G) A B k -> tyeq (erestr P :: G) A B k.
+Proof.
+  intros H. pose proof (ren_tyeq _ _ _ _ _ _ H
+    (wren_phase_unsharp P G (wf_inv_lock _ _ (wf_inv_restr _ _ (tyeq_wf _ _ _ _ H))))) as R.
+  rewrite !ren_id in R. exact R.
+Qed.
 
-Lemma cong_Lam_adm G A A' b b' B i k : tyeq G A A' (kG i) -> tmeq (evar A (kG i) :: G) b b' B k ->
-  tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
-  tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b') (ren (upr S) b') (wk B) k ->
-  tmeq G (tLam k A b) (tLam k A' b') (tfall i k A B) (kpi (kG i) k).
+(** The [∀] rules with their premises in [Γ, x, y, ¶c] (without the lock). *)
+Lemma ty_fallform_adm G A B kA k :
+  typ G A (tsort kA) (usort kA) -> typ (evar A kA :: G) B (tsort k) (usort k) ->
+  tyeq (erestr Pc :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+  typ G (tfall kA k A B) (tsort (kpi kA k)) (usort (kpi kA k)).
+Proof. intros H1 H2 H3. exact (ty_fallform _ _ _ _ _ H1 H2 (tyeq_phase_sharp _ _ _ _ _ H3)). Qed.
+
+Lemma ty_Lam_adm G A b B kA k :
+  isty G A kA -> typ (evar A kA :: G) b B k ->
+  tmeq (erestr Pc :: evar (wk A) kA :: evar A kA :: G) (wk b) (ren (upr S) b) (wk B) k ->
+  tyeq (erestr Pc :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+  typ G (tLam kA k A b) (tfall kA k A B) (kpi kA k).
 Proof.
   intros H1 H2 H3 H4.
-  exact (cong_Lam _ _ _ _ _ _ _ _ H1 H2 (tmeq_phase_sharp _ _ _ _ _ _ H3) (tmeq_phase_sharp _ _ _ _ _ _ H4)).
+  exact (ty_Lam _ _ _ _ _ _ H1 H2 (tmeq_phase_sharp _ _ _ _ _ _ H3) (tyeq_phase_sharp _ _ _ _ _ H4)).
+Qed.
+
+Lemma ty_inst_adm G f a A B kA k : typ G f (tfall kA k A B) (kpi kA k) -> typ G a A kA ->
+  isty (evar A kA :: G) B k ->
+  tyeq (erestr Pc :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+  typ G (tinst k f a) (inst1 B a) k.
+Proof. intros H1 H2 H3 H4. exact (ty_inst _ _ _ _ _ _ _ H1 H2 H3 (tyeq_phase_sharp _ _ _ _ _ H4)). Qed.
+
+Lemma fall_beta_adm G A b B a kA k :
+  isty G A kA -> typ (evar A kA :: G) b B k ->
+  tmeq (erestr Pc :: evar (wk A) kA :: evar A kA :: G) (wk b) (ren (upr S) b) (wk B) k ->
+  tyeq (erestr Pc :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+  typ G a A kA -> tmeq G (tinst k (tLam kA k A b) a) (inst1 b a) (inst1 B a) k.
+Proof.
+  intros H1 H2 H3 H4 H5.
+  exact (fall_beta _ _ _ _ _ _ _ H1 H2 (tmeq_phase_sharp _ _ _ _ _ _ H3) (tyeq_phase_sharp _ _ _ _ _ H4) H5).
+Qed.
+
+Lemma cong_Lam_adm G A A' b b' B kA k : tyeq G A A' kA -> tmeq (evar A kA :: G) b b' B k ->
+  tmeq (erestr Pc :: evar (wk A) kA :: evar A kA :: G) (wk b) (ren (upr S) b) (wk B) k ->
+  tmeq (erestr Pc :: evar (wk A) kA :: evar A kA :: G) (wk b') (ren (upr S) b') (wk B) k ->
+  tyeq (erestr Pc :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+  tmeq G (tLam kA k A b) (tLam kA k A' b') (tfall kA k A B) (kpi kA k).
+Proof.
+  intros H1 H2 H3 H4 H5.
+  exact (cong_Lam _ _ _ _ _ _ _ _ H1 H2 (tmeq_phase_sharp _ _ _ _ _ _ H3) (tmeq_phase_sharp _ _ _ _ _ _ H4)
+           (tyeq_phase_sharp _ _ _ _ _ H5)).
 Qed.
 
 Lemma ty_inS_adm G P A a b k : typ G a A k -> tmeq (erestr P :: G) a b A k ->
@@ -371,3 +407,143 @@ Lemma ext_beta_adm G P A a b k : typ G a A k -> tmeq (erestr P :: G) a b A k ->
   typ G (tinS P a) (text P k A b) (kpred P (lvl k)) ->
   tmeq G (toutS P b (tinS P a)) a A k.
 Proof. intros H1 H2 H3. exact (ext_beta _ _ _ _ _ _ H1 (tmeq_phase_sharp _ _ _ _ _ _ H2) H3). Qed.
+
+(** ** Every type is a code, possibly only under [¶e] *)
+
+Lemma ren_upr_id0 t : ren (upr (fun n => n)) t = t.
+Proof. rewrite (ren_ext t (upr (fun n => n)) (fun n => n)); [apply ren_id | intros [|n]; reflexivity]. Qed.
+
+Lemma isty_code G A k : isty G A k ->
+  typ G A (tsort k) (usort k) \/ (haspred G Pc /\ typ (erestr Pe :: G) A (tsort k) (usort k)).
+Proof.
+  induction 1 as [G A k H | G A k Hp H | G A k B k' H IH HB _ | G P A k H IH | G P A k HP H IH
+                 | G A k B k' a H IH Ha | G A k B k' a H IH Ha].
+  - left; exact H.
+  - right; split; assumption.
+  - assert (Hw : wf (evar B k' :: G)) by (constructor; [exact (isty_wf _ _ _ HB) | exact HB]).
+    destruct IH as [IH | [Hp IH]].
+    + left. exact (ty_wk _ _ _ _ _ _ IH HB).
+    + right. split; [constructor; exact Hp|].
+      exact (ren_typ _ _ _ _ _ _ IH (wren_restr Pe _ _ _ (wren_wk1 _ _ _ Hw))).
+  - destruct IH as [IH | [Hp IH]].
+    + left. exact (ty_wkr _ _ _ _ _ IH).
+    + right. split; [constructor; exact Hp|].
+      exact (typ_wren_id _ _ _ _ _ IH (wren_restr Pe _ _ _ (wren_wkr _ _ (isty_wf _ _ _ H)))).
+  - destruct IH as [IH | [Hp IH]].
+    + left. exact (ty_discharge _ _ _ _ _ HP IH).
+    + right. split.
+      * destruct (haspred_restr_cases _ _ _ Hp) as [<- | [Hp' | [_ ->]]]; [exact HP | exact Hp' | exact (hp_erase _ HP)].
+      * pose proof (wf_inv_restr _ _ (isty_wf _ _ _ H)) as Hw.
+        exact (typ_wren_id _ _ _ _ _ IH (wren_restr Pe _ _ _ (wren_discharge _ _ Hw HP))).
+  - destruct IH as [IH | [Hp IH]].
+    + left. exact (ty_subst _ _ _ _ _ _ _ IH Ha).
+    + right. split; [exact (haspred_var_inv _ _ _ _ Hp)|].
+      pose proof (typ_wf _ _ _ _ Ha) as Hw. pose proof (proj2 (wf_inv_var _ _ _ (isty_wf _ _ _ H))) as HA.
+      assert (HA' : isty (erestr Pe :: G) (ren (fun n => n) A) k) by (rewrite ren_id; exact (isty_wkr _ _ _ _ HA)).
+      pose proof (wren_restr_r Pe _ _ _ (wren_up_isty _ _ _ _ _ HA' (wren_wkr _ _ Hw)) (hp_var _ _ _ _ (hp_here _ _))) as W.
+      pose proof (ren_typ _ _ _ _ _ _ IH W) as IH'. cbn [ren] in IH'. rewrite ren_upr_id0, ren_id in IH'.
+      exact (ty_subst _ _ _ _ _ _ _ IH' (ty_wkr _ _ _ _ _ Ha)).
+  - destruct IH as [IH | [Hp IH]].
+    + left. exact (ty_csubst _ _ _ _ _ _ _ IH Ha).
+    + right. split; [exact (haspred_crisp_inv _ _ _ _ Hp)|].
+      pose proof (wf_inv_lock _ _ (typ_wf _ _ _ _ Ha)) as Hw.
+      pose proof (proj2 (wf_inv_crisp _ _ _ (isty_wf _ _ _ H))) as HA.
+      assert (WL : wren (elock Mflat :: erestr Pe :: G) (fun n => n) (elock Mflat :: G))
+        by exact (wren_lock _ _ _ _ (wren_wkr _ _ Hw)).
+      assert (HR : RenCtx (ecrisp A k :: G)).
+      { split; [exact (proj1 renaming _ Hw) |]. intros D r w. exact (ren_isty _ _ _ _ _ HA w). }
+      pose proof (wren_restr_r Pe _ _ _ (wren_cup A _ k G _ _ HR (wren_wkr _ _ Hw) eq_refl) (hp_crisp _ _ _ _ (hp_here _ _))) as W.
+      pose proof (ren_typ _ _ _ _ _ _ IH W) as IH'. cbn [ren] in IH'. rewrite ren_upr_id0 in IH'.
+      rewrite ren_id in W, IH'.
+      exact (ty_csubst _ _ _ _ _ _ _ IH' (typ_wren_id _ _ _ _ _ Ha WL)).
+Qed.
+
+(** ** Prop-Collapse is admissible
+
+    [ℙ] is a ghost type, so under [¶e] any two codes of propositions are
+    equal (Ghost-Irr), and under [¶c] types are compared at [¶e]
+    (Decode-Eq-Erased). *)
+
+Lemma isty_code_e G A k : haspred G Pc -> isty G A k -> typ (erestr Pe :: G) A (tsort k) (usort k).
+Proof. intros Hp H. destruct (isty_code _ _ _ H) as [H' | [_ H']]; [exact (ty_wkr _ _ _ _ _ H') | exact H']. Qed.
+
+Theorem tyeq_prop_collapse G P Q : haspred G Pc -> isty G P kP -> isty G Q kP -> tyeq G P Q kP.
+Proof.
+  intros Hp HP HQ. pose proof (isty_code_e _ _ _ Hp HP) as TP. pose proof (isty_code_e _ _ _ Hp HQ) as TQ.
+  apply tyeq_decode_erased; [exact Hp|].
+  apply ghost_irr; [apply hp_here | apply decode, ty_propform, (typ_wf _ _ _ _ TP) | exact TP | exact TQ].
+Qed.
+
+(** ** Functionality of a code in a variable, by [β] *)
+
+Lemma ty_sort_sort G k : wf G -> typ G (tsort k) (tsort (usort k)) (usort (usort k)).
+Proof. intros H. destruct k; cbn; [apply ty_typeform | apply ty_ghostform | apply ty_propform]; exact H. Qed.
+
+Lemma code_cong G A kA B k a a' : isty G A kA -> typ (evar A kA :: G) B (tsort k) (usort k) ->
+  typ G a A kA -> typ G a' A kA -> tmeq G a a' A kA ->
+  tmeq G (inst1 B a) (inst1 B a') (tsort k) (usort k).
+Proof.
+  intros HA HB Ha Ha' E.
+  assert (HS : isty (evar A kA :: G) (tsort k) (usort k)) by (apply decode, ty_sort_sort, (typ_wf _ _ _ _ HB)).
+  pose proof (ty_lam _ _ _ _ _ _ HA HB) as Hf.
+  pose proof (pi_beta _ _ _ _ _ _ _ HB Ha) as B1. pose proof (pi_beta _ _ _ _ _ _ _ HB Ha') as B2.
+  pose proof (cong_app _ _ _ _ _ _ _ _ _ (eq_refl' _ _ _ _ Hf) E HS) as C. cbn in B1, B2, C.
+  exact (eq_trans _ _ _ _ _ _ (eq_sym _ _ _ _ _ B1) (eq_trans _ _ _ _ _ _ C B2)).
+Qed.
+
+(** ** [∀] over a ghost domain: the formation premise is derivable
+
+    Under [¶e] the two variables of the premise are equal (Ghost-Irr), so
+    the family agrees on them as a code, and under [¶c] types are compared
+    at [¶e] (Decode-Eq-Erased). *)
+
+Lemma inst1_ren_upr r t a : inst1 (ren (upr r) t) a = subst (scons a (fun n => tvar (r n))) t.
+Proof. unfold inst1. rewrite subst_ren. apply subst_ext. intros [|n]; reflexivity. Qed.
+
+Lemma fall_cst_ghost G A B i k : isty G A (kG i) -> isty (evar A (kG i) :: G) B k ->
+  tyeq (erestr Pc :: elock Msharp :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk B) (ren (upr S) B) k.
+Proof.
+  intros HA HBt. apply tyeq_decode_erased; [apply hp_here|].
+  assert (HB : typ (erestr Pe :: evar A (kG i) :: G) B (tsort k) (usort k))
+    by (destruct (isty_code _ _ _ HBt) as [H | [_ H]]; [exact (ty_wkr _ _ _ _ _ H) | exact H]).
+  set (G2 := evar (wk A) (kG i) :: evar A (kG i) :: G).
+  set (D := erestr Pe :: erestr Pc :: elock Msharp :: G2).
+  assert (Hw1 : wf (evar A (kG i) :: G)) by (constructor; [exact (isty_wf _ _ _ HA) | exact HA]).
+  assert (Hw2 : wf G2) by (constructor; [exact Hw1 | exact (isty_wk _ _ _ _ _ HA HA)]).
+  assert (HwD : wf D) by (apply wf_restr, wf_restr, wf_lock, Hw2).
+  assert (WD : wren D (fun n => n) G2).
+  { exact (wren_comp _ _ _ _ _ (wren_wkr _ _ (wf_restr _ _ (wf_lock _ _ Hw2)))
+             (wren_comp _ _ _ _ _ (wren_wkr _ _ (wf_lock _ _ Hw2)) (wren_sharp_in _ Hw2))). }
+  assert (W2 : wren G2 (fun n => S (S n)) G)
+    by exact (wren_comp _ _ _ _ _ (wren_wk1 _ _ _ Hw2) (wren_wk1 _ _ _ Hw1)).
+  pose proof (wren_comp _ _ _ _ _ WD W2) as W. cbn beta in W.
+  pose proof (ren_isty _ _ _ _ _ HA W) as HAD.
+  pose proof (wren_restr_r Pe _ _ _ (wren_up_isty _ _ _ _ _ HAD W) (hp_var _ _ _ _ (hp_here _ _))) as W'.
+  pose proof (ren_typ _ _ _ _ _ _ HB W') as HBD0. cbn [ren] in HBD0.
+  pose proof HBD0 as HBD.
+  assert (Hx : typ D (tvar 1) (ren (fun n => S (S n)) A) (kG i)).
+  { apply ty_var; [exact HwD|]. apply look_restr, look_restr, look_sharp.
+    replace (ren (fun n => S (S n)) A) with (wk (wk A)) by (unfold wk; rewrite ren_ren; reflexivity).
+    apply look_there, look_here. }
+  assert (Hy : typ D (tvar 0) (ren (fun n => S (S n)) A) (kG i)).
+  { apply ty_var; [exact HwD|]. apply look_restr, look_restr, look_sharp.
+    replace (ren (fun n => S (S n)) A) with (wk (wk A)) by (unfold wk; rewrite ren_ren; reflexivity).
+    apply look_here. }
+  pose proof (ghost_irr _ _ _ _ _ (hp_here _ _) HAD Hx Hy) as Exy.
+  pose proof (code_cong _ _ _ _ _ _ _ HAD HBD Hx Hy Exy) as R.
+  rewrite !inst1_ren_upr in R.
+  replace (wk B) with (subst (scons (tvar 1) (fun n => tvar (S (S n)))) B)
+    by (unfold wk; rewrite ren_as_subst; apply subst_ext; intros [|n]; reflexivity).
+  replace (ren (upr S) B) with (subst (scons (tvar 0) (fun n => tvar (S (S n)))) B)
+    by (rewrite ren_as_subst; apply subst_ext; intros [|n]; reflexivity).
+  exact R.
+Qed.
+
+(** The old ghost-domain [∀]-formation. *)
+Lemma ty_fallform_ghost G A B i k :
+  typ G A (tsort (kG i)) (usort (kG i)) -> typ (evar A (kG i) :: G) B (tsort k) (usort k) ->
+  typ G (tfall (kG i) k A B) (tsort (kpi (kG i) k)) (usort (kpi (kG i) k)).
+Proof.
+  intros HA HB. apply ty_fallform; [exact HA | exact HB |].
+  exact (fall_cst_ghost _ _ _ _ _ (decode _ _ _ HA) (decode _ _ _ HB)).
+Qed.

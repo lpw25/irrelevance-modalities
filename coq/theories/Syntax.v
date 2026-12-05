@@ -68,8 +68,8 @@ Inductive tm : Type :=
 | tinS (P : pred) (a : tm)
 | toutS (P : pred) (b s : tm)                 (* b is the boundary *)
 | tdummy (B : tm)
-| tfall (i : nat) (kB : kind) (A B : tm)                (* B binds 1 *)
-| tLam (kB : kind) (A b : tm)                 (* b binds 1 *)
+| tfall (kA kB : kind) (A B : tm)              (* B binds 1 *)
+| tLam (kA kB : kind) (A b : tm)              (* b binds 1 *)
 | tinst (kB : kind) (f a : tm)
 (* the relevant unit, with η *)
 | tunitT | tstarT
@@ -123,7 +123,7 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
   | toutS P b s => toutS P (ren r b) (ren r s)
   | tdummy B => tdummy (ren r B)
   | tfall i kB A B => tfall i kB (ren r A) (ren (upr r) B)
-  | tLam kB A b => tLam kB (ren r A) (ren (upr r) b)
+  | tLam kA kB A b => tLam kA kB (ren r A) (ren (upr r) b)
   | tinst kB f a => tinst kB (ren r f) (ren r a)
   | tunitT => tunitT | tstarT => tstarT
   | tsig kA kB A B => tsig kA kB (ren r A) (ren (upr r) B)
@@ -175,7 +175,7 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
   | toutS P b x => toutS P (subst s b) (subst s x)
   | tdummy B => tdummy (subst s B)
   | tfall i kB A B => tfall i kB (subst s A) (subst (ups s) B)
-  | tLam kB A b => tLam kB (subst s A) (subst (ups s) b)
+  | tLam kA kB A b => tLam kA kB (subst s A) (subst (ups s) b)
   | tinst kB f a => tinst kB (subst s f) (subst s a)
   | tunitT => tunitT | tstarT => tstarT
   | tsig kA kB A B => tsig kA kB (subst s A) (subst (ups s) B)

@@ -247,6 +247,15 @@ Qed.
 Lemma tren_Supr r X : tren (Syntax.upr r) X = tren (upr r) X.
 Proof. reflexivity. Qed.
 
+Lemma fallE_ren' kA EA EB r : tren r (fallE kA EA EB) = fallE kA (tren r EA) (tren (upr r) EB).
+Proof.
+  unfold fallE, tinst. rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|n]; [destruct kA; reflexivity|].
+  reflexivity.
+Qed.
+
+Lemma fallE_sub' kA EA EB s : tsubst s (fallE kA EA EB) = fallE kA (tsubst s EA) (tsubst (ups s) EB).
+Proof. unfold fallE. rewrite tsubst_tinst. destruct kA; reflexivity. Qed.
+
 (** ** The erased layer *)
 
 Lemma E_ren t : forall r, E (ren r t) = tren r (E t).
@@ -257,6 +266,11 @@ Proof.
       cbn [ren E]; rewrite sigE_ren, IHt1, IHt2, tren_Supr; reflexivity
   | |- E (ren _ (tsum _ _ _)) = _ =>
       cbn [ren E]; rewrite sumE_ren, IHt1, IHt2; reflexivity
+  | |- E (ren _ (tfall _ _ _ _)) = _ =>
+      cbn [ren E]; rewrite fallE_ren', IHt1, IHt2, tren_Supr; reflexivity
+  | |- E (ren _ (Syntax.tLam _ _ _ _)) = _ =>
+      cbn [ren E]; rewrite fallE_ren', IHt1, IHt2, tren_Supr; reflexivity
+  | |- E (ren _ (Syntax.tinst _ _ _)) = _ => cbn [ren E]; apply IHt1
   | |- E (ren _ (tflet _ _ _ _ _ _)) = _ =>
       cbn [ren E]; rewrite IHt3, IHt4, tren_Supr, tsubst_tren, tren_tsubst;
       apply tsubst_ext; intros [|n]; reflexivity
@@ -292,6 +306,11 @@ Proof.
       cbn [subst E]; rewrite sigE_sub, IHt1, IHt2, tsubst_E_ups; reflexivity
   | |- E (subst _ (tsum _ _ _)) = _ =>
       cbn [subst E]; rewrite sumE_sub, IHt1, IHt2; reflexivity
+  | |- E (subst _ (tfall _ _ _ _)) = _ =>
+      cbn [subst E]; rewrite fallE_sub', IHt1, IHt2, tsubst_E_ups; reflexivity
+  | |- E (subst _ (Syntax.tLam _ _ _ _)) = _ =>
+      cbn [subst E]; rewrite fallE_sub', IHt1, IHt2, tsubst_E_ups; reflexivity
+  | |- E (subst _ (Syntax.tinst _ _ _)) = _ => cbn [subst E]; apply IHt1
   | |- E (subst _ (tflet _ _ _ _ _ _)) = _ =>
       cbn [subst E]; rewrite IHt3, IHt4, !tsubst_tsubst;
       apply tsubst_ext; intros [|n]; [reflexivity|];
@@ -389,12 +408,12 @@ Lemma piC_sub kA kB EcA CA CB s :
   tsubst s (piC kA kB EcA CA CB) = piC kA kB (tsubst s EcA) (tsubst s CA) (tsubst (ups (ups s)) CB).
 Proof. destruct kB; cbn; elsb; ssrw; reflexivity. Qed.
 
-Lemma fallC_ren kB EcA CA CB r :
-  tren r (fallC kB EcA CA CB) = fallC kB (tren r EcA) (tren r CA) (tren (upr (upr r)) CB).
+Lemma fallC_ren kA kB EcA CA CB r :
+  tren r (fallC kA kB EcA CA CB) = fallC kA kB (tren r EcA) (tren r CA) (tren (upr (upr r)) CB).
 Proof. destruct kB; cbn; elrw; shrw; reflexivity. Qed.
 
-Lemma fallC_sub kB EcA CA CB s :
-  tsubst s (fallC kB EcA CA CB) = fallC kB (tsubst s EcA) (tsubst s CA) (tsubst (ups (ups s)) CB).
+Lemma fallC_sub kA kB EcA CA CB s :
+  tsubst s (fallC kA kB EcA CA CB) = fallC kA kB (tsubst s EcA) (tsubst s CA) (tsubst (ups (ups s)) CB).
 Proof. destruct kB; cbn; elsb; ssrw; reflexivity. Qed.
 
 Lemma idC_ren kA EcA Eca Ecb Ca Cb r :
@@ -406,20 +425,17 @@ Lemma idC_sub kA EcA Eca Ecb Ca Cb s :
 Proof. destruct kA; cbn; rewrite ?transp_unfold; cbn; do 3 (elsb; ssrw; cbn [tsubst]); reflexivity. Qed.
 
 
-Lemma errsub_ren EcA X r :
-  tren (upr r) (tsubst (errsub EcA) X) = tsubst (errsub (tren r EcA)) (tren (upr (upr r)) X).
+Lemma errsub_ren kA EcA X r :
+  tren r (tsubst (errsub kA EcA) X) = tsubst (errsub kA (tren r EcA)) (tren (upr (upr r)) X).
 Proof.
-  rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|[|n]]; cbn; unfold twk;
-  rewrite ?tren_tren; reflexivity.
+  rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|[|n]]; cbn; repeat elrw; reflexivity.
 Qed.
 
-Lemma errsub_sub EcA X s :
-  tsubst (ups s) (tsubst (errsub EcA) X) = tsubst (errsub (tsubst s EcA)) (tsubst (ups (ups s)) X).
+Lemma errsub_sub kA EcA X s :
+  tsubst s (tsubst (errsub kA EcA) X) = tsubst (errsub kA (tsubst s EcA)) (tsubst (ups (ups s)) X).
 Proof.
-  rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|n]]; cbn.
-  - rewrite tsubst_twk. reflexivity.
-  - reflexivity.
-  - unfold twk. rewrite !tsubst_tren, tren_as_tsubst. reflexivity.
+  rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|n]]; cbn; repeat elsb; [reflexivity | reflexivity |].
+  unfold twk. rewrite !tsubst_tren. symmetry. apply tsubst_id_ext. intros; reflexivity.
 Qed.
 
 (** [Σ], sums and [case] in the contracted and valid layers. *)

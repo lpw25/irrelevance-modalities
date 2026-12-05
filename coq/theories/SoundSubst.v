@@ -3,7 +3,7 @@
 From Coq Require Import List Arith Lia Bool.
 Import ListNotations.
 From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TFunc TLemmas Translation TransSubst SoundBase SoundCodes
-  Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul.
+  Sound SoundPi SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul.
 
 (** ** The three layers of a single substitution, as target substitutions *)
 
