@@ -132,6 +132,14 @@ derivable in IGTT. Proof irrelevance comes from `Prop-Irr` and
 `Eq-Contracted`. `FunextDerivation.v` checks the funext refutation as an
 explicit typing derivation. Since the deep embedding includes ♭ and ♯
 (below), the refutation is at `♭(𝟎→ℙ)`: `¬Id(♭(𝟎→ℙ), f♭, g♭)`.
+`HDerivation.v` derives `H_c` at ♭-types from `J` (`ty_Hterm`): for
+crisp `A`, `a`, `b` and `e : Id(♭(○_c A), (box a)♭, (box b)♭)`, it
+transports `λt. let s♭ ≔ t in refl(a♭)` along `e` in the motive
+`D(x) := let u♭ ≔ x in Π(t : ♭T(u)). let s♭ ≔ t in Id(♭A, a♭, (outS s)♭)`,
+where `T(u) := {A | ¶c ↪ unbox u}`, and applies the result to
+`(inS b)♭`. The base case uses `Ext-Irr` and `Eq-Contracted` under the
+♭-lock. The term does not use `H`. Its type is the one `ty_Hc` gives
+`H_c(a, e)` (`ty_Hc_same`).
 
 ## ♭ and ♯
 

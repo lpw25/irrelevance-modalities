@@ -15,6 +15,7 @@ theories/Syntax.v
 theories/SyntaxLemmas.v
 theories/Typing.v
 theories/FunextDerivation.v
+theories/HDerivation.v
 theories/Extension.v
 theories/TSyntax.v
 theories/TTyping.v
