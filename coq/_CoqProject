@@ -146,3 +146,4 @@ theories/CFundFlat.v
 theories/CFundMain.v
 theories/CComplete.v
 theories/Decide.v
+theories/TyCong.v
