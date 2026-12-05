@@ -2558,9 +2558,17 @@ no axioms.
 The deep embedding is of SepTT with its ghost extension as presented
 in Sections~\ref{sec:septt} and~\ref{sec:ghosts}, including
 cumulativity, $\flat$, $\sharp$, crisp variables and locks,
-\textsc{Prop-Collapse}~\todo{update once Coq lands}, intersections over
-an index of any sort~\todo{update once Coq lands}, and a congruence rule
-for each term former. Intersections are translated as in
+intersections over an index of any sort (with the constancy premise as
+a type equality under $\sharp$ and $\PP{\contract}$, and
+$\forall$-\textsc{Irr} stated in a context with the $\sharp$-lock and
+$\PP{\contract}$), and a congruence rule for each term former. In the
+full system \textsc{Prop-Collapse} is admissible, by
+\textsc{Ghost-Irr} on codes and \textsc{Decode-Eq-Erased}
+(\texttt{tyeq\_prop\_collapse}); the old ghost-index formation rule
+(\texttt{ty\_fallform\_ghost}) and the old unlocked form of
+$\forall$-\textsc{Irr} (\texttt{fall\_irr\_adm}) are admissible too.
+The core with $\prop : \typel{0}$ is covered through the embedding of
+Section~\ref{sec:ghosts}; we have not mechanised it separately. Intersections are translated as in
 Fig.~\ref{fig:model-core}: their erased and contracted layers are those
 of the body at the index's default element, and their validity is a
 $\Pi$-type over the index. Over a ghost index this is the translation of
@@ -2860,9 +2868,10 @@ packs are stable under weakening. The index domain of $\tyfallname$ is a
 family of reducibility packs, as for $\Pi$, with applications at any two
 reducible arguments related. A domain of merely typed arguments would
 not validate $\Lambda$, because indices, ghost ones included, are
-relevant in the contracted phase. The proof covers intersections over
-ghost indices; the general index and \textsc{Prop-Collapse} are being
-added~\todo{update once Coq lands}.
+relevant in the contracted phase. The constancy premise of $\tyfallname$ is part of its reducibility
+data, giving equal codomains at any two reducible arguments; in the
+contracted relation it is recovered by inversion, using
+\textsc{Prop-Collapse} when the codomain is a proposition.
 
 Judgements in contexts proving $\PP{\erase}$ are excluded from the
 contracted relation: there the equations include irrelevance rules
