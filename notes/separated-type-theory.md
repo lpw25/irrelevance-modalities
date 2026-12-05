@@ -1,10 +1,13 @@
-# Separated Type Theory (SepTT): name, layering, Prop-Collapse, general ∀, type-level congruences
+# Separated Type Theory (SepTT): name, layering, Prop-Collapse, general ∀, type-level congruences, closed-lock extension types
 
 Status: design decisions taken by the author; the paper (`paper.tex`)
 is written to them. Later additions: type-level congruences (§9, paper
 §2.2, Fig. "Type-level congruences"; Coq names pending, marked
 `\todo{Coq: type-level congruences}`) and the guiding vector example
-(§10, paper §2.6), with a rejected alternative (§11). The Coq development is being updated in parallel
+(§10, paper §2.6), with a rejected alternative (§11); closed-lock
+extension types, H primitive, the H-based funext refutation, the
+∀-encoding counterexample, Ext-Irr-Id and the completed vector example
+(§12, paper §2.4–2.8, §3.2; Coq pending, marked `\todo{Coq: …}`). The Coq development is being updated in parallel
 for the two new items (Prop-Collapse, ∀ over any index sort); the paper
 marks the corresponding mechanisation claims with
 `\todo{update once Coq lands}`. Everything else below is already in the
@@ -69,8 +72,9 @@ keeps its glyph.
 - the contracted phase `¶` with Prop-Irr and **Prop-Collapse** (§4);
 - `○` / `●`;
 - `♭` / `♯`, Eq-Structural, Eq-Contracted♯; Eq-Contracted admissible;
-- crisp extension types `{A | ¶ ↪ a}`; H at ♭-types (derivable,
-  `HDerivation`);
+- closed-lock extension types `{A | ¶ ↪ a}` (§12); H at ♭-types, a
+  primitive rule (derivable only with the earlier crisp extension
+  types, `HDerivation`);
 - the **general ∀** (§5).
 
 Narrative order: base, contracted phase, ♭/♯, extension types, ∀,
@@ -84,7 +88,8 @@ discussion.
 - ghost sums eliminate only into ghosts and propositions;
 - `¶_e` with Pred-Erase (`¶_e ⇒ ¶`), Ghost-Irr, Dummy;
 - Decode-Erased, Decode-Eq-Erased;
-- `○_e` / `●_e`, extension types for `¶_e`, H_e, Id-β-Erased;
+- `○_e` / `●_e`, extension types for `¶_e`, H_e, Id-β-Erased,
+  Ext-Irr-Id (§12.6);
 - ∀ over a ghost index: the formation premise is derivable (§7).
 
 **Sort of ℙ (decided).** The core keeps `ℙ : 𝕋₀`. In the ghost
@@ -113,8 +118,8 @@ world makes every type inhabited (`⋆ : 𝟎` via `𝟏 ≅ 𝟎`, then
   `ℙ` is ghost, so `P ≡ Q : ℙ` under `¶_e` by Ghost-Irr, and
   Decode-Eq-Erased gives `P ≅ Q` under `¶`. Without ghosts nothing gives
   it, yet the core needs it: `⋆ : 𝟎` under `¶` is what makes
-  `{ℙ | ¶ ↪ h ⋆}` well formed (the ♭-funext refutation), creates the
-  error points of `○`, and shows `¶` is semantically false.
+  `box(u ⋆) : ○ℙ` well typed (the ♭-funext refutation, §12.3), creates
+  the error points of `○`, and shows `¶` is semantically false.
 - **Type equality only.** The codes stay distinct: `¶ ⊬ 𝟏 ≡ 𝟎 : ℙ`.
   A code-level version `¶ ⊢ P ≡ Q : ℙ` would be **inconsistent**: it
   would hold in `Γ, 🔒♯, ¶`, then Eq-Contracted♯ gives
@@ -209,14 +214,15 @@ Both are pullbacks of the unit `η : A → ○A`:
 |-----------------|---------------------------|---------------------------------|
 | boundary        | a point (external)        | the diagonal (internal)         |
 | sort            | prop (`𝕂(¶)`): η mono, so a pullback along a point is subterminal | sort of `T` |
-| restriction     | boundary crisp            | family constant under 🔒♯, ¶    |
+| restriction     | boundary natural (closed lock, §12) | family constant under 🔒♯, ¶ |
 | intro premise   | `Γ, 🔒♯, ¶ ⊢ a ≡ b : A`    | `Γ, i, j, 🔒♯, ¶ ⊢ u ≡ u[j/i] : T` |
 
 The intro premises have the same shape: the element agrees structurally
 with its boundary under ¶. An extension type's boundary is an external
-point, so a family of extension types over that point observes its
-structure (hence crispness). ∀'s boundary is internal, so the only
-family involved is `i ↦ T(i)` and constancy suffices.
+point, so a family of extension types over the point's parameters
+observes its structure (hence naturality, §12.2; formerly crispness).
+∀'s boundary is internal, so the only family involved is `i ↦ T(i)` and
+constancy suffices.
 
 ## 7. ∀ over a ghost index (ghost extension)
 
@@ -238,12 +244,13 @@ An unrestricted fracture/glue former `Glue(X; r.P)` — arbitrary raw part
 `X`, arbitrary validity family `r.P` over it, no constancy condition —
 is unsound. Informally: unrestricted, every type is the glue of its open
 part and the fibres of `η : A → ○A`; for `A := ℙ` the fibre over an
-*ordinary* `r : ○ℙ` is `{ℙ | ¶ ↪ unbox r}`, an extension type with a
-non-crisp boundary. So there is a family `P` with
+*ordinary* `r : ○ℙ` is `{ℙ | ¶ ↪ unbox r}`, an extension type whose
+boundary uses `r` relevantly (rejected by the closed lock). So there is
+a family `P` with
 `P(box(h ⋆)) = T(h) := {ℙ | ¶ ↪ h ⋆}`, which refutes funext
 (`flat-sharp.md` §2, paper §2.8). The same freedom makes ∀ derivable as
 `Σ(r : ○T₀). Π(i:I). {T | ¶ ↪ unbox r}` with ordinary `r` (the "old
-encoding"). ∀ is the restriction in which the raw part is determined by
+encoding"), and that encoding refutes funext (§12.4). ∀ is the restriction in which the raw part is determined by
 the family itself and is constant under ¶ behind ♯: validity varies
 with `i`, structure does not.
 
@@ -348,7 +355,8 @@ With `c` abstract this needs transport along `e` to be the identity in
 Prop-Irr doesn't apply (Id is relevant). **SepTT as presented does not
 provide this.**
 
-**Future work: transport via extension types (not a rule).** Transport
+**Resolved in §12.7** (the text below is the earlier future-work
+sketch, kept for the reasoning). Transport
 along a *type of equalities between two types* which is known, as an
 extension type with boundary under ¶, to be refl under the contraction.
 In `Δ` such an equality reduces to refl (Ext-Irr) and the transport
@@ -357,9 +365,10 @@ Subtlety: refl as boundary of an extension type of the identity type on
 **codes**, `{Id_𝒰(Vec A n, Vec A m) | ¶ ↪ refl}`, would need
 `Vec A n ≡ Vec A m : 𝒰` under ¶, which is inconsistent (only the type
 equality `Vec A n ≅ Vec A m` holds). So the type of equalities must
-compare *types*, not codes. Open: what that former is, and how it meets
-the crispness of extension types (`Ext-Form` needs the type and boundary
-in `Γ, 🔒♭`, while `A`, `n`, `m` here are ordinary variables).
+compare *types*, not codes. The answer (§12.6–12.7): use `¶_e` instead of
+`¶`, where the *codes* `Vec A n`, `Vec A m` are equal, and closed-lock
+extension types, which allow ordinary `A`, `n`, `m` in `refl`'s
+annotation.
 
 ## 11. Rejected: J-regularity / "J-Structural"
 
@@ -375,3 +384,172 @@ variable path its contracted layer is a stuck case, not `d`; and the
 target MLTT has no regularity (transport along a path in a constant
 family is not judgementally the identity). Not to be presented in the
 paper.
+
+## 12. Extension types: closed lock, naturality; H primitive (decided)
+
+### 12.1 Keep ♭, ♯ and H
+
+♭/♯ stay. They are what make Eq-Contracted♯ and its propositional
+counterpart H safe: Eq-Contracted♯ is judgemental, H is the same
+principle for structural identity types `Id(♭A, a♭, b♭)`. A principle
+holding only for judgemental equality and failing propositionally would
+be suspicious; with ♭ it holds for both, for *structural* equality.
+H stays a **primitive rule** at ♭-types.
+
+**Rejected: dropping ♭/♯.** Considered and rejected for that reason:
+they are what make Eq-Contracted♯ and H work. Without the ♯-lock,
+Eq-Contracted itself would have to be a rule (unsound in an
+observational model, where every equation holds under the false ¶);
+without ♭ there is no safe place to state H (at `A` itself it
+identifies all elements, since `Id(○A, …)` is observationally trivial).
+
+### 12.2 Closed-lock extension types; the naturality criterion
+
+```
+ Γ ⊢ A : K_i     Γ, 🔒●_P, ¶_P ⊢ a : A
+─────────────────────────────────────── Ext-Form
+ Γ ⊢ {A | ¶_P ↪ a} : 𝕂(¶_P)_i
+
+ x : X usable in Γ                      (Δ: variables, restrictions)
+──────────────────────────────── Var-Closed
+ Γ, 🔒●_P, Δ ⊢ box_●(x) : ●_P X
+```
+
+- `A` is formed in `Γ`: ordinary variables freely (type families
+  transport fine).
+- The boundary is checked behind the **closed lock** `🔒●_P` then `¶_P`:
+  variables of `Γ` (ordinary *and crisp*, no exception) are usable only
+  as `box_●(x) : ●_P X`, or in **annotation positions** (type
+  information erased in every layer, e.g. `refl`'s annotation; the type
+  of the boundary itself is formed in `Γ`). **Open point:** the precise
+  formulation of "annotation positions".
+- Lock weakening: `Γ, 🔒●_P ⊢ J ⟹ Γ ⊢ J` (Var-Closed read as ●-Intro).
+- Ext-Intro/Ext-β keep the structural premise `Γ, 🔒♯, ¶_P ⊢ a ≡ b`.
+  Ext-Cong: `Γ ⊢ A ≅ A'`, `Γ, 🔒●_P, ¶_P ⊢ a ≡ a' : A`.
+
+**Naturality of the boundary (rationale).** Ext-Irr + Eq-Contracted♯ +
+Eq-Structural make the boundary a judgemental fact about every element
+(`outS s ≡ a`, out of the phase whenever both sides are typed there);
+J makes `outS` commute with transport. So in a family
+`x ↦ {A(x) | ¶ ↪ a(x)}`, transport along any path in the parameters
+must carry `a(x)` to `a(x')`. Transport changes only validity, so it
+suffices that the boundary's structure is constant under `¶_P` in the
+ordinary variables. `●_P X` is contractible under `¶_P` (and `●_P`
+eliminates only into `𝕂(¶_P)`, whose elements have no structure
+there), so anything built from `●_P`-wrapped variables is constant;
+annotations carry no structure. Crispness met this vacuously (J never
+transports over crisp variables). This is a design criterion, not a
+theorem: the structural model does not need it; an observational model
+would have to validate it.
+
+Checks:
+- `T(h) := {ℙ | ¶ ↪ h ⋆}`, ordinary `h : 𝟎 → ℙ`: **rejected** in the
+  core (`●` eliminates only into propositions, not into the universe ℙ).
+- `{ℙ | ¶_e ↪ let box k = box_e h in k ⋆}`: **formable** (`●_e`
+  eliminates into ghost data, ℙ is ghost) but **harmless** (all codes of
+  propositions are equal under `¶_e` by Ghost-Irr; no Eq-Contracted for
+  `¶_e`).
+- The ∀-encoding (§12.4): **rejected** (`unbox r` is relevant data).
+- `{Id_A(a,b) | ¶_P ↪ refl_a}` for ordinary `A, a, b` with
+  `Γ, ¶_P ⊢ a ≡ b`: **formable** (variables only in refl's annotation).
+
+**Crisp boundaries are neither derivable nor needed.** Not derivable:
+a crisp `u` used relevantly (`unbox u`) cannot be put under `●` (the
+only comparison map `♭A → ●♭A` wraps rather than unwraps), and forming
+the type under `🔒♭` makes the crisp variables ordinary, which the
+closed lock hides again. Not needed: their two uses were deriving H
+(now primitive) and refuting structural funext (now via H, §12.3).
+The paper keeps the derivation as a remark ("in a system with crisp
+extension types, H is derivable"), mechanised for the previous crisp
+rules (`HDerivation.v`, `ty_Hterm`).
+
+### 12.3 Structural funext refuted via H (paper Theorem "funext")
+
+`e : Id(♭(𝟎→ℙ), f♭, g♭)`, `f = λx.𝟏`, `g = λx.𝟎`.
+- `φ : ♭(𝟎→ℙ) → ♭○ℙ`, `φ z := let u♭ = z in (box(u ⋆))♭` (u crisp;
+  `⋆ : 𝟎` under ¶ by Prop-Collapse).
+- β: `φ(f♭) ≡ (box 𝟏)♭`, `φ(g♭) ≡ (box 𝟎)♭`, so
+  `ap φ e : Id(♭○ℙ, (box 𝟏)♭, (box 𝟎)♭)`.
+- H: `Id(♭ℙ, 𝟏♭, 𝟎♭)`; counit: `Id(ℙ, 𝟏, 𝟎)`; transport `⋆ : 𝟏` to `𝟎`.
+
+No extension types involved. For an ordinary `p : Id(𝟎→ℙ, f, g)`
+there is no such argument (φ needs crisp input, H needs ♭-types).
+The mechanised version (`FunextDerivation.v`, `flat_funext_refuted`) is
+still the old one via crisp extension types; `\todo{Coq: funext
+refutation via H}`.
+
+### 12.4 The ∀-encoding refutes funext (paper §2.5, Proposition)
+
+`∀(x:A).B := Σ(r : ○B₀). Π(x:A). {B | ¶ ↪ unbox r}` is inconsistent
+with funext. `A = 𝟏`, `B = Bool`, `w = (box true, λx. inS true)`.
+`Φ : (𝟎 → ○Bool) → ○Bool`, `Φ k := box(unbox(k ⋆))` (`⋆ : 𝟎` under ¶).
+Funext identifies `λ_. box true` and `λ_. box false` (exfalso), so
+`ap Φ` gives `α : box true = box false` in `○Bool`. Transport `π₂ w`
+along `α` in `r ↦ Π x. {Bool | ¶ ↪ unbox r}` to get `c`. In
+`Γ, 🔒♯, ¶`, Ext-Irr: `outS(c ⋆) ≡ unbox(box false) ≡ false`;
+Eq-Contracted♯ + Eq-Structural: `outS(c ⋆) ≡ false` in Γ. But `outS`
+commutes with transport (J on α): `outS(c ⋆) = outS(inS true) ≡ true`.
+So `true = false`. **No restriction admitting that encoding is
+funext-safe.** ∀ (internal boundary: pullback along the diagonal) stays
+primitive; extension types are pullbacks along a point (external
+boundary).
+
+### 12.5 What the structural model says (paper §4)
+
+Locks are erased in the translation (`ctxE/ctxC/ctxV (elock _ :: G) =
+… G` in `SoundBase.v`), so the old `🔒♭` in Ext-Form's premises was
+never used for soundness; the closed lock is erased the same way,
+Var-Closed is ●-Intro on a variable, and closed-lock Ext-Form/Ext-Cong
+are instances of the existing cases (`SoundMod.v`). The restriction is
+for funext-compatibility (§12.2), pending an observational model. Coq
+still has crisp ext types: `\todo{Coq: closed-lock ext types}`.
+
+### 12.6 Ext-Irr for identity types under ¶; the type of type equalities
+
+```
+ Γ ⊢ ¶     Γ ⊢ r : {Id_A(a,b) | ¶_e ↪ refl_a}
+─────────────────────────────────────────────── Ext-Irr-Id
+ Γ ⊢ outS_e r ≡ refl_a : Id_A(a,b)
+```
+
+- Mirrors H_e (which holds under ¶ because identity types have trivial
+  contracted data). `refl_a : Id_A(a,b)` under ¶ since types are
+  compared through codes under `¶_e` (Decode-Eq-Erased).
+- Soundness in the translation (`Translation.v`): phase e = Ext-Irr.
+  Phase c: `E(toutS Pe b r) = E b = E refl = inl refl` (outS carries its
+  boundary; refl's translation ignores its annotation);
+  `C(toutS Pe b r) = C r : 𝟏` (Id's contracted family is `λ_. 𝟏`), equal
+  to `C refl = tt` by unit-η. Not yet in Coq: `\todo{Coq: Ext-Irr for Id
+  under ¶}`.
+- Consequence via Eq-Contracted: if `refl_a : Id_A(a,b)` is typable
+  without any phase (i.e. `a ≡ b`), then `outS_e r ≡ refl_a` outright:
+  a K-like judgemental principle, but only for paths in this extension
+  type (valid in the model; not UIP).
+
+**Type of type equalities.**
+`R(X, Y) := {Id_𝒰(X, Y) | ¶_e ↪ refl_X}` (paper: `𝓡(X, Y)`), formable
+for ordinary `X, Y : 𝒰` with `Γ, ¶_e ⊢ X ≡ Y : 𝒰`. Needs the ghost
+extension: ℙ is ghost, so codes of propositions collapse under `¶_e`,
+and `Vec A n ≡ Vec A m : 𝒰` there (under ¶ only `≅`, and code equality
+under ¶ would be inconsistent).
+
+### 12.7 The vector example, completed (paper §2.6 (iv))
+
+```
+r_p     := J_{y.y'.q. R(Vec A y, Vec A y')}(z. inS_e refl, a, b, p)
+                                        : R(Vec A a, Vec A b)
+coe_q w := J_{Y.Y'.q. Y → Y'}(Z. λw.w, X₀, X₁, q) w      (q : Id_𝒰(X₀,X₁))
+tr_p w  := coe_{outS_e r_p} w
+```
+
+The motive of `r_p` is a family of closed-lock extension types over
+ordinary `y, y'`: legitimate because the boundary is natural. So
+transport is coercion along a type equality built from `e`, not J on
+`e` in the family `Vec A`.
+
+Proof of `Γ ⊢ L ≡ R`: Eq-Structural + Eq-Contracted♯ reduce to
+`Δ = Γ, 🔒♯, ¶`. In Δ: `outS_e r_p ≡ refl` (Ext-Irr-Id); the coercion is
+`J(…; refl)` with `refl : Id_𝒰(Vec A a, Vec A b)` in Δ and
+`Δ, ¶_e ⊢ Vec A a ≡ Vec A b`, so Id-β-Erased gives `tr_p w ≡ w`;
+∀-Irr gives `c • m ≡ c • n`; so `L ≡ c • n x v ≡ R`. Uses the ghost
+extension (¶_e).
