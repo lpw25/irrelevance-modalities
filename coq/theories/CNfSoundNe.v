@@ -115,7 +115,7 @@ Proof.
   eapply Typing.eq_trans; [exact E1|]. eapply Typing.eq_trans; [exact E|]. apply Typing.eq_sym. exact E2.
 Qed.
 
-(** ** Context conversion for the motive of [J], at [¶c] *)
+(** ** Context conversion for the motive of [J], at [¶] *)
 
 Lemma wrenc_Jctx_conv_c G A A2 kA : haspred G Pc -> isty G A kA -> tyeq G A A2 kA ->
   wrenc (Jctx G A kA) (upr_n 3 (fun n => n)) (Jctx G A2 kA).
@@ -143,7 +143,7 @@ Proof.
   - apply eq_refl'. exact (e_typ _ _ _ _ Hv0).
 Qed.
 
-(** ** [H] at [¶c] *)
+(** ** [H] at [¶] *)
 
 Lemma cong_H_c G P A a a' b e e' k : haspred G Pc -> isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k ->
   typ (elock Mflat :: G) b A k -> tmeq (elock Mflat :: G) a a' A k ->
@@ -171,7 +171,7 @@ Proof.
     eapply ty_conv; [exact Ty | apply tyeq_sym; exact EFX].
 Qed.
 
-(** ** [♭]-instantiation of a motive at [¶c] *)
+(** ** [♭]-instantiation of a motive at [¶] *)
 
 Lemma flatinst_tyeq_c G A k C C' kC : haspred G Pc -> isty (elock Mflat :: G) A k ->
   tyeq (evar (tflat k A) k :: G) C C' kC -> tyeq (ecrisp A k :: G) (flatinst C) (flatinst C') kC.
@@ -182,7 +182,7 @@ Proof.
   exact (tyeq_bind_e [evar (tflat k A) k] G _ _ _ E).
 Qed.
 
-(** ** Soundness of neutral eliminations at [¶c] *)
+(** ** Soundness of neutral eliminations at [¶] *)
 
 Section NeSoundC.
   Variables (G : ctx) (Hp : haspred G Pc) (Hw : wf G).
@@ -207,27 +207,26 @@ Section NeSoundC.
     - eapply cong_app; [exact (tmeq_down _ _ _ _ _ _ _ R Hkle (isty_pi_c _ Hp _ _ _ _ HF HB) En) | exact Ea | exact HB].
   Qed.
 
-  Lemma L_inst_c kB n a T kn i F B n2 a2 T2 kn2 i2 F2 B2 :
-    notP kn -> redTy G T (tfall i kB F B) kn -> redTy G T2 (tfall i2 kB F2 B2) kn2 -> samecls kn kn2 ->
-    tyeqk G T T2 kn -> tmeq G n n2 T kn -> typ G n (tfall i kB F B) (kpi (kG i) kB) ->
-    typ G a F (kG i) -> typ G a2 F2 (kG i2) ->
+  Lemma L_inst_c kB n a T kn kA F B n2 a2 T2 kn2 kA2 F2 B2 :
+    notP kn -> redTy G T (tfall kA kB F B) kn -> redTy G T2 (tfall kA2 kB F2 B2) kn2 -> samecls kn kn2 ->
+    tyeqk G T T2 kn -> tmeq G n n2 T kn -> typ G n (tfall kA kB F B) (kpi kA kB) ->
+    typ G a F kA -> typ G a2 F2 kA2 ->
     tyeq G (inst1 B a) (inst1 B2 a2) kB /\ tmeq G (tinst kB n a) (tinst kB n2 a2) (inst1 B a) kB.
   Proof.
     intros Hkn R R2 Hs ET En Tn Ta Ta2.
     destruct (tyeqk_whnf _ _ _ _ _ _ _ Hs R R2 ET) as [m Em].
     pose proof (proj1 (c_tyeq_isty _ _ _ _ Hp Em)) as HiX.
     destruct (c_inv_fall _ _ _ _ Hp Hw (notP_kcls _ _ Hkn) Em _ _ _ _ (redTy_refl _ _ _ HiX)) as (F' & B' & R' & EF & Hpw).
-    apply redTy_whnf_eq in R'; [| exact I]. injection R' as E1 E2 E3. subst i2 F2 B2.
+    apply redTy_whnf_eq in R'; [| exact I]. injection R' as E1 E2 E3. subst kA2 F2 B2.
     pose proof (ty_conv _ _ _ _ _ Ta2 (tyeq_sym _ _ _ _ EF)) as Ta2'.
-    destruct (inv_fall_c _ _ _ Hp Hw Hkn _ _ _ _ R) as (Hkle & HF & HB).
-    pose proof (ghost_irr _ _ _ _ _ (hp_here _ _) (e_isty _ _ _ HF) (e_typ _ _ _ _ Ta) (e_typ _ _ _ _ Ta2')) as Ea.
-    pose proof (inst_tyeq_c _ Hp _ _ _ _ _ _ _ (tyeq_refl _ _ _ HB) Ea) as EI.
+    destruct (inv_fall_c _ _ _ Hp Hw Hkn _ _ _ _ R) as (Hkle & HF & HB & HC).
+    pose proof (c_fall_cst _ _ _ Hp Hw Hkn _ _ _ _ _ _ R Ta Ta2') as EI.
     split.
     - eapply tyeq_trans; [exact EI | exact (body_at _ _ _ _ _ _ _ Hpw Ta2')].
-    - eapply Typing.eq_trans; [exact (fall_irr _ _ _ _ _ _ _ _ Hp Tn HB Ta Ta2')|].
+    - eapply Typing.eq_trans; [exact (fall_irr_adm _ _ _ _ _ _ _ _ Hp Tn HB (tyeq_phase_sharp _ _ _ _ _ HC) Ta Ta2')|].
       eapply eq_conv; [| apply tyeq_sym; exact EI].
-      eapply cong_inst; [exact (tmeq_down _ _ _ _ _ _ _ R Hkle (isty_fall_c _ Hp _ _ _ _ HF HB) En)
-                        | apply eq_refl'; exact Ta2' | exact HB].
+      eapply cong_inst; [exact (tmeq_down _ _ _ _ _ _ _ R Hkle (isty_fall_c _ Hp _ _ _ _ HF HB HC) En)
+                        | apply eq_refl'; exact Ta2' | exact HB | exact (tyeq_phase_sharp _ _ _ _ _ HC)].
   Qed.
 
   Lemma L_sig_c kA kB n T kn F B n2 T2 kn2 F2 B2 :

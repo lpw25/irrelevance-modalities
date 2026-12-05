@@ -1,7 +1,7 @@
 (** * Base: contexts, types, terms and substitutions of the shallow model.
 
     This is a shallow embedding of the model of the paper's model section:
-    every IGTT context, type and term is interpreted by Coq data, layer by
+    every SepTT context, type and term is interpreted by Coq data, layer by
     layer.
 
     - layer e (erased): visible under [P_erase];

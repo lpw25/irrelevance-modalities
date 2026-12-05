@@ -209,11 +209,11 @@ Section Wk.
         by (intros; apply PackEq_refl2).
       assert (Hb : forall D' r' (w' : wren D' r' D0) a h h0, PackEq (PG' D' r' w' a h) (PG D' _ (wcompc w' wr) a h0))
         by (intros; eapply LRC_irrel; apply l1).
-      exists (mkPack (fun B => binderEqC D0 (ren r0 A) k PF' PG' B (tfall i kB))
+      exists (mkPack (fun B => binderEqC D0 (ren r0 A) k PF' PG' B (tfall kA kB))
                     (funTmC D0 (ren r0 A) k PF' PG' (tinst kB) (ren (upr r0) Gc) kB True)
                     (funTmEqC D0 (ren r0 A) k PF' PG' (tinst kB) (ren (upr r0) Gc) kB True)).
       split.
-      + apply (LRCfall _ _ _ i kB (ren r0 F) (ren (upr r0) Gc) PF' PG'); binder_wk_fieldsC wr l0 l1 p.
+      + apply (LRCfall _ _ _ kA kB (ren r0 F) (ren (upr r0) Gc) PF' PG'); binder_wk_fieldsC wr l0 l1 p.
       + split; [|split]; intros; cbn in *.
         * eapply binderEqC_wk; [exact Ha | exact Hb | reflexivity | eassumption].
         * eapply funTmC_wk; [exact Ha | exact Hb | eassumption].

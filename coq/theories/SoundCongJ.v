@@ -3,7 +3,7 @@
 From Coq Require Import List Arith Lia Bool.
 Import ListNotations.
 From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TFunc TLemmas Translation TransSubst SoundBase SoundCodes
-  Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul.
+  Sound SoundPi SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul.
 
 #[local] Hint Extern 1 (twf _) => tw : core.
 
@@ -300,7 +300,7 @@ Proof.
   apply sr_cong_J_gen; try assumption; apply Ptmeq_PtmeqE; assumption.
 Qed.
 
-(** ** [J] on a [refl] whose endpoints agree only at [¶e] *)
+(** ** [J] on a [refl] whose endpoints agree only at [¶ₑ] *)
 
 Lemma E_inst3_eqb G A B kA kB a b b' e : twf (ctxE G) -> tty (ctxE G) (E A) (codeTy kA) ->
   tty (ctxE (Jctx G A kA)) (E B) (codeTy kB) ->

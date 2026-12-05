@@ -22,13 +22,13 @@ Definition exfalsoG {G} (B : TyG G) (t : TmP G (ElP (@zero G))) : TmG G B :=
 
 (** ** Extension types for [P_contract]
 
-    [{A | ¶_c ↪ a}] is a proposition: its validity is the validity of the
+    [{A | ¶ ↪ a}] is a proposition: its validity is the validity of the
     boundary [a], which is only given in phase c. *)
 
 Definition ExtC {G} (A : TyR G) (a : TmRC (toC G) (toRC A)) : TyP G :=
   @Build_TyP G (fun g h => V A g h (ke a g) (kc a g h)).
 
-(** [Ext-Intro]: the premise [Γ; ¶_c ⊢ t ≡ a] is an equation in phase c. *)
+(** [Ext-Intro]: the premise [Γ; ¶ ⊢ t ≡ a] is an equation in phase c. *)
 Definition inSC {G} {A : TyR G} {a : TmRC (toC G) (toRC A)} (t : TmR G A) (H : tmRC t = a)
   : TmP G (ExtC A a) :=
   @Build_TmP G (ExtC A a)
@@ -51,7 +51,7 @@ Proof. apply Rules.eq_contracted_R. exact (eq_sym H). Qed.
 
 (** ** Extension types for [P_erase]
 
-    [{A | ¶_e ↪ a}] is a ghost type. The boundary only has an erased
+    [{A | ¶ₑ ↪ a}] is a ghost type. The boundary only has an erased
     component. Elements keep their contracted data and validity. *)
 
 Definition ExtE {G} (A : TyR G) (ae : forall g, E A g) : TyG G :=
@@ -85,11 +85,11 @@ Proof. reflexivity. Qed.
 
 (** ** The open modality for [P_erase]
 
-    [○_e A] is formed from an erased type, which exists only under [¶_e].
+    [○ₑ A] is formed from an erased type, which exists only under [¶ₑ].
     It keeps the erased layer. Its contracted family is trivial and its
     validity is trivial.
 
-    [○_e-η] needs unit-eta: two elements with the same erased component may
+    [○ₑ-η] needs unit-eta: two elements with the same erased component may
     differ in their contracted [unit]. We prove it with the propositional
     eta of [unit]. In the paper's target, which has unit-eta, it is
     judgemental. *)
@@ -117,11 +117,11 @@ Lemma openE_eta_pointwise {G} {A : TyE G} (t : TmR G (OpenE A)) g h :
   tc (boxE (unboxE t)) g h = tc t g h.
 Proof. symmetry. apply unit_eta. Qed.
 
-(** Under [¶_e], [○_e A] and [A] have the same erased layer. *)
+(** Under [¶ₑ], [○ₑ A] and [A] have the same erased layer. *)
 Lemma openE_restrict {G} (A : TyR G) : E (OpenE (toE A)) = E A.
 Proof. reflexivity. Qed.
 
-(** [H_e]: under [¶_c], [Id(○_e A, box a, box b)] and [Id(A, a, b)] have the
+(** [H_e]: under [¶], [Id(○ₑ A, box a, box b)] and [Id(A, a, b)] have the
     same erased carrier and both have trivial contracted families, so they
     are the same type in phase c and [H_e] is the identity. *)
 Lemma H_erase {G} (A : TyR G) (a b : TmR G A) :

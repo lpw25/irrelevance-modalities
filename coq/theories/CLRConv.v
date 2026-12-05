@@ -613,12 +613,12 @@ Section ConvC.
         * apply funTmEqC_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | exact HC].
   Qed.
 
-  Lemma props_fallC G A k i kB F Gc PF PG : notP k -> redTy G A (tfall i kB F Gc) k ->
-    (forall D r (w : wren D r G), LRC D (ren r F) (kG i) (PF D r w)) ->
-    (forall D r (w : wren D r G), LRpropsC D (ren r F) (kG i) (PF D r w)) ->
+  Lemma props_fallC G A k kA kB F Gc PF PG : notP k -> redTy G A (tfall kA kB F Gc) k ->
+    (forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w)) ->
+    (forall D r (w : wren D r G), LRpropsC D (ren r F) kA (PF D r w)) ->
     (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
     (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRpropsC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-    LRpropsC G A k (mkPack (fun B => binderEqC G A k PF PG B (tfall i kB))
+    LRpropsC G A k (mkPack (fun B => binderEqC G A k PF PG B (tfall kA kB))
                           (funTmC G A k PF PG (tinst kB) Gc kB True) (funTmEqC G A k PF PG (tinst kB) Gc kB True)).
   Proof.
     intros Hk0 HA XF IF XG IG.

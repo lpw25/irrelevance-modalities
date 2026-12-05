@@ -182,15 +182,16 @@ Section ElimOk.
     - intros f g Hfg. exact (cong_app _ _ _ _ _ _ _ _ _ (tmeq_down _ _ _ _ _ _ _ RD Hkle HS Hfg) (eq_refl' _ _ _ _ Ha) HBD).
   Qed.
 
-  Lemma elimOk_fall i kB F Gc D r a : redTy G A (tfall i kB F Gc) k -> wren D r G -> typ D a (ren r F) (kG i) ->
+  Lemma elimOk_fall kA kB F Gc D r a : redTy G A (tfall kA kB F Gc) k -> wren D r G -> typ D a (ren r F) kA ->
     elimOk A k (tinst kB) Gc kB D r a.
   Proof.
-    intros R w Ha. destruct (inv_fall _ _ _ _ _ _ _ Hp Hk R) as (Hkle & HF & HB).
-    pose proof (redTy_ren2 _ _ _ _ _ _ R w) as RD. pose proof (wren_haspred _ _ _ _ w Hp) as HpD.
-    pose proof (ren_isty _ _ _ _ _ HF w) as HFD. pose proof (ren_isty _ _ _ _ _ HB (wren_up_isty _ _ _ _ _ HFD w)) as HBD.
-    pose proof (isty_fall_e _ _ _ _ _ HpD HFD HBD) as HS. unfold elimOk, codT. split.
-    - intros f Hf. exact (ty_inst _ _ _ _ _ _ _ (tm_down _ _ _ _ _ _ RD Hkle HS Hf) Ha HBD).
-    - intros f g Hfg. exact (cong_inst _ _ _ _ _ _ _ _ _ (tmeq_down _ _ _ _ _ _ _ RD Hkle HS Hfg) (eq_refl' _ _ _ _ Ha) HBD).
+    intros R w Ha.
+    pose proof (redTy_ren2 _ _ _ _ _ _ R w) as RD. pose proof (wren_haspred _ _ _ _ w Hp) as HpD. cbn [ren] in RD.
+    destruct (inv_fall _ _ _ _ _ _ _ HpD Hk RD) as (Hkle & HFD & HBD & HCD).
+    pose proof (isty_fall_e _ _ _ _ _ HpD HFD HBD HCD) as HS. unfold elimOk, codT. split.
+    - intros f Hf. exact (ty_inst_adm _ _ _ _ _ _ _ (tm_down _ _ _ _ _ _ RD Hkle HS Hf) Ha HBD HCD).
+    - intros f g Hfg. exact (cong_inst _ _ _ _ _ _ _ _ _ (tmeq_down _ _ _ _ _ _ _ RD Hkle HS Hfg) (eq_refl' _ _ _ _ Ha) HBD
+                               (tyeq_phase_sharp _ _ _ _ _ HCD)).
   Qed.
 
   Lemma projOk_sig kA kB F Gc PF D r (w : wren D r G) : redTy G A (tsig kA kB F Gc) k ->
@@ -535,40 +536,41 @@ Section Reflect.
       apply nfcE_pi; [exact HvF'|]. eapply nfE_ctx; [exact Hp | exact HvB' | exact (proj2 (e_tyeq_isty _ _ _ _ Hp EF)) | apply tyeq_sym; exact EF].
   Qed.
 
-  Lemma esc_fall G A k i kB F Gc PF PG : wf G -> haspred G Pe -> notP k -> redTy G A (tfall i kB F Gc) k ->
-    isty G F (kG i) -> isty (evar F (kG i) :: G) Gc kB ->
-    (forall D r (w : wren D r G), LR2 l rec D (ren r F) (kG i) (PF D r w)) ->
-    (forall D r (w : wren D r G), Esc2 D (ren r F) (kG i) (PF D r w)) ->
-    (forall D r (w : wren D r G) a (h : pTm (ghostDom2 G F i PF D r w) a),
+  Lemma esc_fall G A k kA kB F Gc PF PG : wf G -> haspred G Pe -> notP k -> redTy G A (tfall kA kB F Gc) k ->
+    isty G F kA -> isty (evar F kA :: G) Gc kB ->
+    (forall D r (w : wren D r G), LR2 l rec D (ren r F) kA (PF D r w)) ->
+    (forall D r (w : wren D r G), Esc2 D (ren r F) kA (PF D r w)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
        LR2 l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-    (forall D r (w : wren D r G) a (h : pTm (ghostDom2 G F i PF D r w) a),
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
        Esc2 D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
-    Esc2 G A k (mkPack (fun B => binderEq G A k (ghostDom2 G F i PF) PG B (tfall i kB))
-                       (funTm G A k (ghostDom2 G F i PF) PG (tinst kB) Gc kB True)
-                       (funTmEq G A k (ghostDom2 G F i PF) PG (tinst kB) Gc kB True)).
+    Esc2 G A k (mkPack (fun B => binderEq G A k PF PG B (tfall kA kB))
+                       (funTm G A k PF PG (tinst kB) Gc kB True)
+                       (funTmEq G A k PF PG (tinst kB) Gc kB True)).
   Proof.
     intros Hw Hp Hk0 r HF HGc XF IF XG IG.
     pose proof (wf_var _ _ _ Hw HF) as Hw1. pose (w1 := wren_wk1 _ _ _ Hw1).
-    assert (h0 : pTm (ghostDom2 G F i PF _ _ w1) (tvar 0)) by exact (var0_typ _ _ _ Hw HF).
+    pose (h0 := proj1 (IF _ _ w1) (tvar 0) (var0_typ _ _ _ Hw HF) (ne_var_r 0) (var0_nf _ _ _ Hw HF)).
     pose proof (wren_id _ Hw) as wid.
-    assert (HGD : forall D r0 (w : wren D r0 G), isty (evar (ren r0 F) (kG i) :: D) (ren (upr r0) Gc) kB)
+    assert (HGD : forall D r0 (w : wren D r0 G), isty (evar (ren r0 F) kA :: D) (ren (upr r0) Gc) kB)
       by (intros D r0 w; exact (ren_isty _ _ _ _ _ HGc (wren_up_isty _ _ _ _ _ (ren_isty _ _ _ _ _ HF w) w))).
-    assert (N1 : forall n D r0 (w : wren D r0 G) a (h : pTm (ghostDom2 G F i PF D r0 w) a), rel k -> neNf G n A -> rel kB ->
+    assert (N1 : forall n D r0 (w : wren D r0 G) a (h : pTm (PF D r0 w) a), rel k -> neNf G n A -> rel kB ->
                neNf D (tinst kB (ren r0 n) a) (codT Gc r0 a)).
     { intros n D r0 w a h Hk Hn HkB.
       exact (neNf_inst _ (wren_haspred _ _ _ _ w Hp) _ _ _ _ _ _ _ _ Hk (redTy_ren2 _ _ _ _ _ _ r w)
-               (neNf_ren _ _ _ _ _ Hp w Hn) h HkB). }
-    assert (N2 : forall n m D r0 (w : wren D r0 G) a b (h : pTm (ghostDom2 G F i PF D r0 w) a),
-               pTm (ghostDom2 G F i PF D r0 w) b ->
-               (True \/ pTmEq (ghostDom2 G F i PF D r0 w) a b) -> rel k -> neNf2 G n m A -> rel kB ->
+               (neNf_ren _ _ _ _ _ Hp w Hn) (LR_pTm2 _ _ _ _ _ _ _ (XF D r0 w) h) HkB). }
+    assert (N2 : forall n m D r0 (w : wren D r0 G) a b (h : pTm (PF D r0 w) a),
+               pTm (PF D r0 w) b ->
+               (True \/ pTmEq (PF D r0 w) a b) -> rel k -> neNf2 G n m A -> rel kB ->
                neNf2 D (tinst kB (ren r0 n) a) (tinst kB (ren r0 m) b) (codT Gc r0 a)).
     { intros n m D r0 w a b h hb _ Hk Hn HkB.
       exact (neNf2_inst _ (wren_haspred _ _ _ _ w Hp) _ _ _ _ _ _ _ _ _ _ Hk (redTy_ren2 _ _ _ _ _ _ r w)
-               (neNf2_ren _ _ _ _ _ _ Hp w Hn) h hb HkB (HGD D r0 w)). }
-    assert (N3 : forall n m D r0 (w : wren D r0 G) a (h : pTm (ghostDom2 G F i PF D r0 w) a), rel k -> neNf2 G n m A ->
+               (neNf2_ren _ _ _ _ _ _ Hp w Hn)
+               (LR_pTm2 _ _ _ _ _ _ _ (XF D r0 w) h) (LR_pTm2 _ _ _ _ _ _ _ (XF D r0 w) hb) HkB (HGD D r0 w)). }
+    assert (N3 : forall n m D r0 (w : wren D r0 G) a (h : pTm (PF D r0 w) a), rel k -> neNf2 G n m A ->
                rel kB -> neNf2 D (tinst kB (ren r0 n) a) (tinst kB (ren r0 m) a) (codT Gc r0 a))
       by (intros n m D r0 w a h Hk Hn HkB; exact (N2 n m D r0 w a a h h (or_introl I) Hk Hn HkB)).
-    assert (Eok : elimOk A k (tinst kB) Gc kB (evar F (kG i) :: G) S (tvar 0))
+    assert (Eok : elimOk A k (tinst kB) Gc kB (evar F kA :: G) S (tvar 0))
       by (exact (elimOk_fall _ _ _ Hp Hk0 _ _ _ _ _ _ _ r w1 (var0_typ _ _ _ Hw HF))).
     cbn. split; [|split; [|split; [|split; [|split]]]].
     - intros n Hn Nn Hnf. apply funTm_ne2; first [assumption | intros; apply ne_inst2; assumption].
@@ -576,20 +578,20 @@ Section Reflect.
     - intros f (Hf & Hr). destruct (rel_dec k) as [Hk|Hk]; [|exists tstar; apply nfE_irr; assumption].
       destruct (Hr Hk) as (_ & Happ & _). pose proof (Happ _ _ w1 _ h0 Eok) as Ha.
       destruct (proj1 (proj2 (proj2 (IG _ _ w1 _ h0))) _ Ha) as [vb Hvb]. rewrite inst1_upS_var0 in Hvb.
-      exists (tLam kB tstar vb). eapply nfE_fall; [exact Hk | exact Hf | exact r | exact Hvb].
+      exists (tLam kA kB tstar vb). eapply nfE_fall; [exact Hk | exact Hf | exact r | exact Hvb].
     - intros f g (Hf & Hg & _ & Hr). destruct (rel_dec k) as [Hk|Hk]; [|exists tstar; split; apply nfE_irr; first [exact (proj1 Hf) | exact (proj1 Hg) | exact Hk]].
       pose proof (Hr Hk _ _ w1 _ h0 Eok) as Ha.
       destruct (proj1 (proj2 (proj2 (proj2 (IG _ _ w1 _ h0)))) _ _ Ha) as (vb & Hvb & Hvb'). rewrite !inst1_upS_var0 in Hvb. rewrite !inst1_upS_var0 in Hvb'.
-      exists (tLam kB tstar vb). split; (eapply nfE_fall; [exact Hk | first [exact (proj1 Hf) | exact (proj1 Hg)] | exact r | eassumption]).
+      exists (tLam kA kB tstar vb). split; (eapply nfE_fall; [exact Hk | first [exact (proj1 Hf) | exact (proj1 Hg)] | exact r | eassumption]).
     - intros _. destruct (Esc2_code _ _ _ _ _ _ (XF _ _ wid) (IF _ _ wid)) as [vF HvF]. rewrite ren_id in HvF.
       destruct (Esc2_code _ _ _ _ _ _ (XG _ _ w1 _ h0) (IG _ _ w1 _ h0)) as [vB HvB]. rewrite inst1_upS_var0 in HvB.
-      exists (tfall i kB F Gc), (tfall i kB vF vB). split; [exact r | apply nfcE_fall; assumption].
+      exists (tfall kA kB F Gc), (tfall kA kB vF vB). split; [exact r | apply nfcE_fall; assumption].
     - intros B (_ & F' & G' & RB & H1 & H2) _.
       destruct (Esc2_code2 _ _ _ _ _ _ _ (XF _ _ wid) (IF _ _ wid) (H1 _ _ wid)) as (vF & HvF & HvF'). rewrite !ren_id in HvF. rewrite !ren_id in HvF'.
       destruct (Esc2_code2 _ _ _ _ _ _ _ (XG _ _ w1 _ h0) (IG _ _ w1 _ h0) (H2 _ _ w1 _ h0)) as (vB & HvB & HvB').
       rewrite !inst1_upS_var0 in HvB. rewrite !inst1_upS_var0 in HvB'.
       pose proof (LR_pEq2 _ _ _ _ _ _ _ (XF _ _ wid) (H1 _ _ wid)) as EF. rewrite !ren_id in EF.
-      exists (tfall i kB F Gc), (tfall i kB F' G'), (tfall i kB vF vB). splits2; [exact r | exact RB | apply nfcE_fall; assumption |].
+      exists (tfall kA kB F Gc), (tfall kA kB F' G'), (tfall kA kB vF vB). splits2; [exact r | exact RB | apply nfcE_fall; assumption |].
       apply nfcE_fall; [exact HvF'|]. eapply nfE_ctx; [exact Hp | exact HvB' | exact (proj2 (e_tyeq_isty _ _ _ _ Hp EF)) | apply tyeq_sym; exact EF].
   Qed.
 

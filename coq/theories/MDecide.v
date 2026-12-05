@@ -1,4 +1,4 @@
-(** * Decidability of conversion at [¶e].
+(** * Decidability of conversion at [¶ₑ].
 
     A normaliser with fuel mirrors the normal-form judgement [nfE]; it is
     complete (every derivation is computed, given enough fuel) and
@@ -31,7 +31,7 @@ Fixpoint step (ph : phase) (t : tm) : option tm :=
   | tapp kB f a =>
       match f with tlam _ _ b => Some (inst1 b a) | _ => let? f' := step ph f in Some (tapp kB f' a) end
   | tinst k f a =>
-      match f with tLam _ _ b => Some (inst1 b a) | _ => let? f' := step ph f in Some (tinst k f' a) end
+      match f with tLam _ _ _ b => Some (inst1 b a) | _ => let? f' := step ph f in Some (tinst k f' a) end
   | tJ kA kB A B d a b e =>
       match e with trefl _ _ => Some (inst1 d a) | _ => let? e' := step ph e in Some (tJ kA kB A B d a b e') end
   | tH P k a e =>
@@ -149,8 +149,8 @@ Fixpoint nf (n : nat) (G : ctx) (t A : tm) (k : kind) {struct n} : option tm :=
     | tsort k' => let? w := wh n t in nfc n G w k'
     | tpi kA kB F B =>
         let? vb := nf n (evar F kA :: G) (tapp kB (wk t) (tvar 0)) B kB in Some (tlam kB tstar vb)
-    | tfall i kB F B =>
-        let? vb := nf n (evar F (kG i) :: G) (tinst kB (wk t) (tvar 0)) B kB in Some (tLam kB tstar vb)
+    | tfall kA kB F B =>
+        let? vb := nf n (evar F kA :: G) (tinst kB (wk t) (tvar 0)) B kB in Some (tLam kA kB tstar vb)
     | tsig kA kB F B =>
         let? v1 := nf n G (tfst kA kB t) F kA in
         let? v2 := nf n G (tsnd kA kB t) (inst1 B (tfst kA kB t)) kB in Some (tpair kA kB v1 v2)
@@ -189,9 +189,9 @@ with nfc (n : nat) (G : ctx) (w : tm) (k' : kind) {struct n} : option tm :=
   | tpi kA kB F B =>
       let? vF := nf n G F (tsort kA) (usort kA) in
       let? vB := nf n (evar F kA :: G) B (tsort kB) (usort kB) in Some (tpi kA kB vF vB)
-  | tfall i kB F B =>
-      let? vF := nf n G F (tsort (kG i)) (usort (kG i)) in
-      let? vB := nf n (evar F (kG i) :: G) B (tsort kB) (usort kB) in Some (tfall i kB vF vB)
+  | tfall kA kB F B =>
+      let? vF := nf n G F (tsort kA) (usort kA) in
+      let? vB := nf n (evar F kA :: G) B (tsort kB) (usort kB) in Some (tfall kA kB vF vB)
   | tsig kA kB F B =>
       let? vF := nf n G F (tsort kA) (usort kA) in
       let? vB := nf n (evar F kA :: G) B (tsort kB) (usort kB) in Some (tsig kA kB vF vB)
@@ -421,7 +421,7 @@ Proof.
   rewrite E1 in E2. injection E2 as ->. exact Hv.
 Defined.
 
-(** ** Decidability of conversion at [¶e] *)
+(** ** Decidability of conversion at [¶ₑ] *)
 
 Theorem tmeq_dec_e G t u A k : haspred G Pe -> typ G t A k -> typ G u A k ->
   {tmeq G t u A k} + {~ tmeq G t u A k}.

@@ -1,7 +1,7 @@
 (** * Validity for the layer-e relation.
 
     A judgement is valid when every pair of reducibly equal substitutions
-    into a context that proves [¶e] sends it to a reducible one. Validity
+    into a context that proves [¶ₑ] sends it to a reducible one. Validity
     is a [Prop]; families of packs are chosen canonically ([canon]). *)
 
 From Coq Require Import List Arith Lia.
@@ -55,7 +55,7 @@ Definition VEnt (D : ctx) (s s' : nat -> tm) (A : tm) (k : kind) : Prop :=
 
 (** Valid substitutions. Behind a [♭]-lock only the crisply accessible
     variables are constrained ([VSubEqC]): the crisp ones, and all of them
-    when the context proves [¶c] (or behind a [♯]-lock). *)
+    when the context proves [¶] (or behind a [♯]-lock). *)
 Fixpoint VSubEq (D : ctx) (s s' : nat -> tm) (G : ctx) : Prop :=
   match G with
   | [] => True

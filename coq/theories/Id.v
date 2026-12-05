@@ -53,7 +53,7 @@ Definition reflG {G} {A : TyG G} (a : TmG G A) : TmR G (IdG A a a) :=
 
 (** ** [H_c]
 
-    [Id(○_c A, box a, box b)] and [Id(A, a, b)] have the same interpretation,
+    [Id(○ A, box a, box b)] and [Id(A, a, b)] have the same interpretation,
     so [H_c] is the identity and [H-β] is trivial. *)
 Lemma H_contract {G} (A : TyR G) (a b : TmR G A) :
   IdR (OpenC (toRC A)) (boxC (tmRC a)) (boxC (tmRC b)) = IdR A a b.

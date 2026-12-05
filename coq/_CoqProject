@@ -28,7 +28,6 @@ theories/SoundBase.v
 theories/SoundCodes.v
 theories/Sound.v
 theories/SoundPi.v
-theories/SoundFall.v
 theories/SoundMod.v
 theories/SoundId.v
 theories/SoundLet.v
@@ -37,9 +36,10 @@ theories/SoundCongPi.v
 theories/SoundJ.v
 theories/SoundCumul.v
 theories/SoundSubst.v
-theories/SoundCongFall.v
 theories/SoundCongJ.v
 theories/SoundCongMisc.v
+theories/SoundFall.v
+theories/SoundCongFall.v
 theories/SoundCongFun.v
 theories/SoundUnit.v
 theories/SoundSig.v

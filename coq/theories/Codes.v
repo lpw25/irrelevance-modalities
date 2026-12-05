@@ -122,8 +122,8 @@ End Codes.
 
 (** ** [Decode-Eq-Erased] in action
 
-    [{A | ¶_e ↪ a}] for two boundaries with the same erased component are
-    equal types under [¶_c], even when the codes differ. *)
+    [{A | ¶ₑ ↪ a}] for two boundaries with the same erased component are
+    equal types under [¶], even when the codes differ. *)
 Lemma ext_codes_same_type_in_c {G} (A : TmR G (UT G)) (a1 a2 : TmR G (ElT A)) :
   te a1 = te a2 -> toGC (ElG (extET A (te a1))) = toGC (ElG (extET A (te a2))).
 Proof. intros H. now rewrite H. Qed.

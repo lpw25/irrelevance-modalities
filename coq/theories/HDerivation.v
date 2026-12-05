@@ -1,14 +1,14 @@
 (** * [H_c] at ♭-types is derivable from [J].
 
     In the context of crisp variables [A : 𝕌_k], [a b : A] and an
-    ordinary variable [e : Id(♭(○_c A), (box a)♭, (box b)♭)], we derive a
+    ordinary variable [e : Id(♭(○ A), (box a)♭, (box b)♭)], we derive a
     term of type [Id(♭A, a♭, b♭)] without [H]. This is the type that
     [ty_Hc] gives [H_c(a, e)]. The derivation is the one in the notes:
-    - [T(u) := {A | ¶_c ↪ unbox u}], for crisp [u : ○_c A];
+    - [T(u) := {A | ¶ ↪ unbox u}], for crisp [u : ○ A];
     - the motive [D(x) := let u♭ ≔ x in Π(t : ♭T(u)). let s♭ ≔ t in
-      Id(♭A, a♭, (outS s)♭)] over [x : ♭(○_c A)];
+      Id(♭A, a♭, (outS s)♭)] over [x : ♭(○ A)];
     - at [x ≡ (box a)♭] it is inhabited by [λt. let s♭ ≔ t in refl(a♭)],
-      since under [¶_c] we have [outS s ≡ unbox (box a) ≡ a] ([Ext-Irr]),
+      since under [¶] we have [outS s ≡ unbox (box a) ≡ a] ([Ext-Irr]),
       and so [outS s ≡ a] under the ♭-lock by [Eq-Contracted];
     - transport along [e] by [J] and apply to [(inS b)♭], using [Ext-β].
 
@@ -43,7 +43,7 @@ Proof. intros HG. apply decode. now apply ty_UI. Qed.
 
 Definition OA (A : tm) : tm := topen Pc k A.
 Definition bx (a : tm) : tm := tfint (tbox Pc a).
-(** [T(u) = {A | ¶_c ↪ unbox u}]. *)
+(** [T(u) = {A | ¶ ↪ unbox u}]. *)
 Definition Tu (A u : tm) : tm := text Pc k A (tunbox Pc u).
 (** [Id(♭A, a♭, (outS s)♭)] for the crisp variable [s = tvar 0]. *)
 Definition NB (A a u : tm) : tm := tid k (tflat k A) (tfint a) (tfint (toutS Pc (tunbox Pc u) (tvar 0))).
@@ -197,7 +197,7 @@ Hypothesis HG : wf G.
 
 (** [A : 𝕌_k, a : A, b : A], all crisp. *)
 Definition G0 : ctx := ecrisp (tvar 1) k :: ecrisp (tvar 0) k :: ecrisp (tsort k) (usort k) :: G.
-(** [e : Id(♭(○_c A), (box a)♭, (box b)♭)]. *)
+(** [e : Id(♭(○ A), (box a)♭, (box b)♭)]. *)
 Definition Eab : tm := tid k (tflat k (OA (tvar 2))) (bx (tvar 1)) (bx (tvar 0)).
 Definition G1 : ctx := evar Eab kI :: G0.
 

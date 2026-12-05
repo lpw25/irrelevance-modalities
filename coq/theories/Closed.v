@@ -1,11 +1,11 @@
 (** * Closed modalities.
 
-    - [●_c A] is a proposition: the strict truncation of a valid element of
+    - [● A] is a proposition: the strict truncation of a valid element of
       [A]. It eliminates into propositions.
-    - [●_e A] is a ghost type whose contracted values are the full erased
+    - [●ₑ A] is a ghost type whose contracted values are the full erased
       and contracted values of [A]. It eliminates into ghost types.
 
-    The [●_e] eliminator feeds the contracted value of the scrutinee in as
+    The [●ₑ] eliminator feeds the contracted value of the scrutinee in as
     the *erased* component of the bound variable. That is well typed
     because the motive is ghost, so it has no erased layer that could
     depend on it: this is "ghost data may only be used in ghost positions". *)
@@ -16,7 +16,7 @@ Set Primitive Projections.
 Set Universe Polymorphism.
 Set Polymorphic Inductive Cumulativity.
 
-(** ** [●_c] *)
+(** ** [●] *)
 
 Definition ClosedC {G} (A : TyR G) : TyP G :=
   @Build_TyP G (fun g h => sEx (Sg (E A g) (C A g)) (fun p => V A g h (fst p) (snd p))).
@@ -38,7 +38,7 @@ Section ClosedC_elim.
                     end).
 End ClosedC_elim.
 
-(** ** [●_e] *)
+(** ** [●ₑ] *)
 
 Definition ClosedE {G} (A : TyR G) : TyG G :=
   @Build_TyG G (fun g => Sg (E A g) (C A g)) (fun g => pair (E0 A g) (C0 A g (E0 A g)))
@@ -65,5 +65,5 @@ Section ClosedE_elim.
   Proof. reflexivity. Qed.
 End ClosedE_elim.
 
-(** Under [¶_e], [●_e A] has no erased layer: like every ghost type, all its
+(** Under [¶ₑ], [●ₑ A] has no erased layer: like every ghost type, all its
     elements agree there. *)

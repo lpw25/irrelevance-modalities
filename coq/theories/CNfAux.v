@@ -61,7 +61,7 @@ Proof.
   - eapply eq_conv; eassumption.
 Qed.
 
-(** ** Presuppositions at [¶c] *)
+(** ** Presuppositions at [¶] *)
 
 Lemma c_typ_isty G t A k : haspred G Pc -> typ G t A k -> isty G A k.
 Proof.
@@ -69,7 +69,7 @@ Proof.
   exact (e_typ_isty _ _ _ _ (hp_here _ _) (e_typ _ _ _ _ Ht)).
 Qed.
 
-(** A type whose code has a normal form at [¶e] (as motives do). *)
+(** A type whose code has a normal form at [¶ₑ] (as motives do). *)
 Lemma c_isty_nfE G A k v : haspred G Pc -> nfE (erestr Pe :: G) A (tsort k) (usort k) v -> isty G A k.
 Proof. intros Hp H. apply decode_erased; [exact Hp | exact (nfE_typ _ _ _ _ _ H)]. Qed.
 
@@ -152,8 +152,8 @@ Proof.
       eapply ty_app; [eassumption | eapply nfC_typ; eassumption |
                       exact (proj2 (proj2 (inv_pi_c _ _ _ Hp (typ_wf _ _ _ _ Tn) Hk _ _ _ _ R)))] end.
   - (* inst *) match goal with Hp : haspred ?G Pc, Hk : notP ?k, R : redTy ?G _ (tfall _ _ _ _) ?k, Tn : typ ?G _ _ _ |- _ =>
-      eapply ty_inst; [eassumption | eassumption |
-                       exact (proj2 (proj2 (inv_fall_c _ _ _ Hp (typ_wf _ _ _ _ Tn) Hk _ _ _ _ R)))] end.
+      destruct (inv_fall_c _ _ _ Hp (typ_wf _ _ _ _ Tn) Hk _ _ _ _ R) as (_ & _ & HB & HC) end.
+    eapply ty_inst_adm; eassumption.
   - (* fst *) match goal with Hp : haspred ?G Pc, Hk : notP ?k, R : redTy ?G ?T (tsig _ _ _ _) ?k, Tn : typ ?G _ _ _ |- _ =>
       destruct (inv_sig_c _ _ _ Hp (typ_wf _ _ _ _ Tn) Hk _ _ _ _ R) as (_ & HF & HB) end.
     eapply ty_fst; eassumption.

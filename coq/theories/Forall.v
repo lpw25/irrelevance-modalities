@@ -33,7 +33,7 @@ Section Forall.
   Let pp : Sub D G := compS (pG A) (pG A').
   Let swap : Sub D (extG G A) := consG pp (qG A').
 
-  (** The premise of [∀-Intro]: [Γ, x : A, y : A; ¶_c ⊢ b ≡ b[y/x] : B].
+  (** The premise of [∀-Intro]: [Γ, x : A, y : A; ¶ ⊢ b ≡ b[y/x] : B].
       In phase c the erased components of both sides are definitionally
       [te b], so the premise is an equation between contracted components.
       Both sides have the same type only because the contracted family of
@@ -73,7 +73,7 @@ Section Forall.
       (fun g h => tc f g h)
       (fun g h k => tv f g h k (uc t g h) (uv t g h k)).
 
-  (** [∀-Irr]: under [¶_c], [f [a] ≡ f [b]]. Its statement is well typed
+  (** [∀-Irr]: under [¶], [f [a] ≡ f [b]]. Its statement is well typed
       because [B[a/x]] and [B[b/x]] are convertible in phase c. *)
   Lemma forall_irr (f : TmR G (Forall A B)) (a b : TmG G A) :
     tmRC (Inst f a) = tmRC (Inst f b).

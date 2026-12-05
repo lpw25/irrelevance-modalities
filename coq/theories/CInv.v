@@ -31,13 +31,13 @@ Section Inv.
                        (funTmC G A k PF PG (tapp kB) B kB False) (funTmEqC G A k PF PG (tapp kB) B kB False)).
   Proof. inv_fin 2. Qed.
 
-  Lemma inv_fallC i kB F B : notP k -> redTy G A (tfall i kB F B) k ->
+  Lemma inv_fallC kA kB F B : notP k -> redTy G A (tfall kA kB F B) k ->
     exists PF PG,
-      (forall D r (w : wren D r G), LRC D (ren r F) (kG i) (PF D r w)) /\
+      (forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w)) /\
       (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRC D (inst1 (ren (upr r) B) a) kB (PG D r w a h)) /\
       (forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
          pEq (PG D r w a ha) (inst1 (ren (upr r) B) b)) /\
-      PackEq P (mkPack (fun C => binderEqC G A k PF PG C (tfall i kB))
+      PackEq P (mkPack (fun C => binderEqC G A k PF PG C (tfall kA kB))
                        (funTmC G A k PF PG (tinst kB) B kB True)
                        (funTmEqC G A k PF PG (tinst kB) B kB True)).
   Proof. inv_fin 2. Qed.

@@ -1,9 +1,9 @@
 (** * Validity for the phase-c relation.
 
-    A judgement in a context that does not prove [¶e] is valid when every
-    pair of reducibly equal substitutions into a [¶c]-world sends it to a
-    reducible one. Contexts proving [¶e] are left to layer e: under [¶e]
-    the equations of IGTT include irrelevance rules that phase-c normal
+    A judgement in a context that does not prove [¶ₑ] is valid when every
+    pair of reducibly equal substitutions into a [¶]-world sends it to a
+    reducible one. Contexts proving [¶ₑ] are left to layer e: under [¶ₑ]
+    the equations of SepTT include irrelevance rules that phase-c normal
     forms do not respect. Type judgements need no induction: substituted
     types are well formed and equal by layer e, and have packs by
     packability. *)
@@ -18,8 +18,8 @@ From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl
 
     As in layer e ([NValid]), behind a [♭]-lock only the crisply
     accessible variables are constrained ([VSubEqCr]): the crisp ones, and
-    all of them when the context proves [¶c] (or behind a [♯]-lock). The
-    world [D] is the same on both sides of a lock: it proves [¶c], where
+    all of them when the context proves [¶] (or behind a [♯]-lock). The
+    world [D] is the same on both sides of a lock: it proves [¶], where
     every variable is crisp and the [♭]-lock is transparent. *)
 
 Definition VEntC (D : ctx) (s s' : nat -> tm) (A : tm) (k : kind) : Prop :=
@@ -172,7 +172,7 @@ Proof. exact (proj1 (VSubEqC_Cr_both D G s s')). Qed.
 Lemma VSubEqC_lock m D s s' G : VSubEqC D s s' G -> VSubEqC D s s' (elock m :: G).
 Proof. intros V. destruct m; cbn; [destruct (hasp G Pc); [exact V | exact (VSubEqC_Cr _ _ _ _ V)] | exact V]. Qed.
 
-(** ... and conversely when [G] proves [¶c]. *)
+(** ... and conversely when [G] proves [¶]. *)
 Lemma VSubEqC_unlock D s s' G : haspred G Pc -> VSubEqC D s s' (elock Mflat :: G) -> VSubEqC D s s' G.
 Proof. intros H V. cbn in V. rewrite (proj2 (hasp_haspred _ _) H) in V. exact V. Qed.
 
@@ -305,7 +305,7 @@ Section Subst.
   Lemma VSubEqC_e2 G : VSubEqC D s s' G -> VSubEq (erestr Pe :: D) s s' (erestr Pe :: G).
   Proof. intros V. split; [exact (VSubEqC_e _ _ _ _ Hw Hp V) | apply hp_here]. Qed.
 
-  (** Judgements under [¶e]. *)
+  (** Judgements under [¶ₑ]. *)
   Lemma subst_e_isty G A k : isty (erestr Pe :: G) A k -> VSubEqC D s s' G ->
     isty (erestr Pe :: D) (subst s A) k /\ tyeq (erestr Pe :: D) (subst s A) (subst s' A) k.
   Proof.

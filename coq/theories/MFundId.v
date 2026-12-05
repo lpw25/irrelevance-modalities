@@ -507,7 +507,7 @@ Proof.
   intros H. inversion H; subst; [reflexivity | match goal with H : red _ _ _ |- _ => inversion H end].
 Qed.
 
-(** [J] on a [refl] whose endpoints agree only at [¶e]. *)
+(** [J] on a [refl] whose endpoints agree only at [¶ₑ]. *)
 Lemma f_J_beta_refl2 G A B d a b x kA kB : VTy2 G A kA -> VTy2 (Jctx G A kA) B kB ->
   VTm2 (evar A kA :: G) d (reflinst kA B) kB -> VTm2 G a A kA -> VTm2 G b A kA ->
   VTm2 G (trefl kA x) (tid kA A a b) (kT (lvl kA)) -> VTmEq2 (erestr Pe :: G) a b A kA ->

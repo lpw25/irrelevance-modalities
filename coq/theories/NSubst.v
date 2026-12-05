@@ -1,4 +1,4 @@
-(** * Substitution calculus for IGTT syntax, for the normalisation proof. *)
+(** * Substitution calculus for SepTT syntax, for the normalisation proof. *)
 
 From Coq Require Import List Arith Lia FunctionalExtensionality.
 Import ListNotations.

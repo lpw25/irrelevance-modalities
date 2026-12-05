@@ -1,6 +1,6 @@
 (** * Normalisation at phase c: the fundamental lemma.
 
-    Every term typed in a context without [¶e] is valid at phase c, so its
+    Every term typed in a context without [¶ₑ] is valid at phase c, so its
     closing instances are reducible: they have weak-head normal forms at
     phase c, hereditarily through the relevant structure. *)
 
@@ -11,8 +11,8 @@ From IGTT Require Import Syntax SyntaxLemmas Typing Sound NSubst NRen NRed NDecl
   NLRg NLRgProps NLRgWk NLRgRefl NLRgConv NLRgReflect NLRgAnti NLRgLevel NLRgCumul NLRgPack NLRgSum
   NCValid NCFund1 NCAux NCPi NCFall NCSig NCMisc NCMod NCExt NCSum NCId NCLetbox.
 
-(** [box_e]: at phase c the open pack of [○_e] asks nothing of the
-    contents, which live under [¶e]. *)
+(** [box_e]: at phase c the open pack of [○ₑ] asks nothing of the
+    contents, which live under [¶ₑ]. *)
 Lemma v_box_e G a A k : typ (erestr Pe :: G) a A k -> VT G (tbox Pe a) (topen Pe k A) k.
 Proof.
   intros Ta. vstart. cbn [subst].
@@ -148,7 +148,7 @@ Proof.
   - split; [exact (IH _ _ (wren_unrestr _ _ _ _ w) Hp) | exact (proj2 (proj2 w) Q (hp_here _ _))].
 Qed.
 
-(** Every term typed without [¶e], at a relevant or ghost sort, has a
+(** Every term typed without [¶ₑ], at a relevant or ghost sort, has a
     weak-head normal form at phase c. *)
 Theorem normalisation_c G t A k : typ G t A k -> nope G -> notP k -> hasnfg phc t.
 Proof.

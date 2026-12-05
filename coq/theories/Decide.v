@@ -1,10 +1,10 @@
 (** * Decidability of conversion (Theorem 1)
 
     Term and type equality of well-formed terms and types are decidable in
-    every context. A context either proves [¶e] (decided by phase-e normal
+    every context. A context either proves [¶ₑ] (decided by phase-e normal
     forms, [MDecide]) or does not (decided by phase-c normal forms at
-    [Γ, ¶c], [CDecide]/[CComplete]). Type equality reduces to equality of
-    codes: under [¶e] when the context proves [¶c], and in the context
+    [Γ, ¶], [CDecide]/[CComplete]). Type equality reduces to equality of
+    codes: under [¶ₑ] when the context proves [¶], and in the context
     itself when it does not (such a context has no restrictions, so every
     type and type equality comes from a code). *)
 
@@ -36,7 +36,7 @@ Proof.
     right. intros H'. exact (H (haspred_lock_inv _ _ _ H')).
 Defined.
 
-(** ** Contexts without [¶c]: types are codes *)
+(** ** Contexts without [¶]: types are codes *)
 
 Lemma nopc_var G A k : ~ haspred G Pc -> ~ haspred (evar A k :: G) Pc.
 Proof. intros H H'. exact (H (haspred_var_inv _ _ _ _ H')). Qed.

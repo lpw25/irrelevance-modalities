@@ -1,16 +1,16 @@
-(** * IGTT♭ refutes structural function extensionality, syntactically.
+(** * SepTT♭ refutes structural function extensionality, syntactically.
 
     The derivation from the paper, carried out in the deep embedding
     (Typing.v), at [♭]. Let [f := λ(x : 𝟎). 𝟏] and [g := λ(x : 𝟎). 𝟎] of
     type [𝟎 → ℙ]. In the context [e : Id(♭(𝟎 → ℙ), f♭, g♭)] we derive a
     term of type [𝟎]. Extension types are crisp, so the families below
     are formed by [let u♭ ≔ x in …] over [x : ♭(𝟎 → ℙ)]; for the ordinary
-    identity type [Id(𝟎 → ℙ, f, g)] there is no such family, and IGTT♭ is
+    identity type [Id(𝟎 → ℙ, f, g)] there is no such family, and SepTT♭ is
     consistent with function extensionality.
 
-    1. Under [¶_c], [⋆ : 𝟎], since [𝟏 ≅ 𝟎] by [Ghost-Irr] and
+    1. Under [¶], [⋆ : 𝟎], since [𝟏 ≅ 𝟎] by [Ghost-Irr] and
        [Decode-Eq-Erased].
-    2. [T(u) := {ℙ | ¶_c ↪ u ⋆}] is a well-formed proposition for crisp
+    2. [T(u) := {ℙ | ¶ ↪ u ⋆}] is a well-formed proposition for crisp
        [u], and [inS 𝟏 : T(f)].
     3. Transporting along [e] in [x ↦ let u♭ ≔ x in T(u)] gives [c : T(g)].
     4. [Ext-Irr] and [Eq-Contracted] give [outS c ≡ 𝟎].
@@ -23,7 +23,7 @@
     [𝟎 → 𝟎]-like types are propositions ([kP]); [𝟎 → ℙ] has sort
     [kpi kP (kG 0) = 𝔾₀]; identity types on [ℙ] and on [𝟎 → ℙ] have sort
     [kT (lvl (kG 0)) = 𝕋₀]; and [T(h)], an extension type of [ℙ] along
-    [¶_c], has sort [kpred Pc 0 = kP]. *)
+    [¶], has sort [kpred Pc 0 = kP]. *)
 
 From Coq Require Import List.
 Import ListNotations.
@@ -94,7 +94,7 @@ Proof.
   intros HG. exact (ty_lam G tempty tempty P kP (kG 0) (isty_empty G HG) (ty_empty _ (wf_empty G HG))).
 Qed.
 
-(** Under [¶_c], [𝟏 ≅ 𝟎]: by [Ghost-Irr] under [¶_e] (since [ℙ : 𝔾₀]) and
+(** Under [¶], [𝟏 ≅ 𝟎]: by [Ghost-Irr] under [¶ₑ] (since [ℙ : 𝔾₀]) and
     [Decode-Eq-Erased]. *)
 Lemma one_zero_c G : wf G -> haspred G Pc -> tyeq G tunit tempty kP.
 Proof.
@@ -110,7 +110,7 @@ Qed.
 Lemma star_c G : wf G -> haspred G Pc -> typ G tstar tempty kP.
 Proof. intros. apply ty_conv with (A := tunit); [now apply ty_star | now apply one_zero_c]. Qed.
 
-(** [h ⋆ : ℙ] under [¶_c]. *)
+(** [h ⋆ : ℙ] under [¶]. *)
 Lemma ty_hstar G h : wf G -> haspred G Pc -> typ G h ZP (kG 0) -> typ G (tapp (kG 0) h tstar) P (kG 0).
 Proof.
   intros HG Hc Hh. change (typ G (tapp (kG 0) h tstar) (inst1 P tstar) (kG 0)).
@@ -120,7 +120,7 @@ Proof.
   - apply isty_P. now apply wf_empty.
 Qed.
 
-(** [T(h) := {ℙ | ¶_c ↪ h ⋆}] is a proposition, for crisp [h]. *)
+(** [T(h) := {ℙ | ¶ ↪ h ⋆}] is a proposition, for crisp [h]. *)
 Lemma ty_T G h : wf G -> typ (elock Mflat :: G) h ZP (kG 0) -> typ G (T h) (tsort kP) (usort kP).
 Proof.
   intros HG Hh. assert (HL : wf (elock Mflat :: G)) by now apply wf_lock.
@@ -332,7 +332,7 @@ Qed.
 Lemma ty_e : typ G1 (tvar 0) (tid (kG 0) FZP fb gb) (kT 0).
 Proof. apply ty_var; [exact wf_G1 | unfold G1; lk]. Qed.
 
-(** [𝟏 ≡ f ⋆ : ℙ] under [¶_c]. *)
+(** [𝟏 ≡ f ⋆ : ℙ] under [¶]. *)
 Lemma one_eq_fstar G : wf G -> tmeq (erestr Pc :: G) tunit (tapp (kG 0) f tstar) P (kG 0).
 Proof.
   intros HG. apply eq_sym.
@@ -357,7 +357,7 @@ Proof.
            wf_G1 ty_e (ty_inS1 G1 wf_G1)).
 Qed.
 
-(** ** Step 4: [outS c ≡ 𝟎], by [Ext-Irr] under [¶_c] and [Eq-Contracted]. *)
+(** ** Step 4: [outS c ≡ 𝟎], by [Ext-Irr] under [¶] and [Eq-Contracted]. *)
 
 Lemma outc_zero : tmeq G1 (toutS Pc (tapp (kG 0) g tstar) c) tempty P (kG 0).
 Proof.
@@ -375,7 +375,7 @@ Qed.
 
 (** ** Step 5: [Id(ℙ, outS c, 𝟏)], hence [Id(ℙ, 𝟎, 𝟏)]. *)
 
-(** [λ(t : T(f)). refl 𝟏 : Π(t : T(f)). Id(ℙ, outS t, 𝟏)]: under [¶_c],
+(** [λ(t : T(f)). refl 𝟏 : Π(t : T(f)). Id(ℙ, outS t, 𝟏)]: under [¶],
     [outS t ≡ f ⋆ ≡ 𝟏]. *)
 Definition dq : tm := tlam (kT 0) (T f) (trefl (kG 0) tunit).
 

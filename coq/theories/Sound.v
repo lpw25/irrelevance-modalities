@@ -1,4 +1,4 @@
-(** * Soundness of the translation of IGTT into MLTT + SProp + unit-η.
+(** * Soundness of the translation of SepTT into MLTT + SProp + unit-η.
 
     For a context [Γ] of phase [ph Γ], and any [q ≤ ph Γ], the translation
     of a judgement is derivable in the layers that phase [q] provides:

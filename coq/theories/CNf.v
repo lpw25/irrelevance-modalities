@@ -1,22 +1,22 @@
 (** * Normal forms at phase c.
 
     [nfC Γ t A k v]: the term [t : A] (of sort [k]) has the η-long normal
-    form [v] at phase c. The context is meant to prove [¶c]; it may or may
-    not prove [¶e]. Compared with [nfE] (phase e):
+    form [v] at phase c. The context is meant to prove [¶]; it may or may
+    not prove [¶ₑ]. Compared with [nfE] (phase e):
     - only propositions are irrelevant (erased to [⋆]); ghosts are data;
     - the argument of [refl] is kept: [refl a] and [refl b] are equal only
       if [a] and [b] are;
     - the argument of a [∀]-application is erased (∀-Irr);
-    - [○_c] is η-expanded through [unbox_c], [○_e] through [unbox_e]
-      normalised at phase e under [¶e];
+    - [○] is η-expanded through [unbox_c], [○ₑ] through [unbox_e]
+      normalised at phase e under [¶ₑ];
     - [{A | e ↪ b}] is η-expanded through [outS_e]. The boundary of
       [outS_e] is an annotation that conversion of the type changes, so
       the premise is asked at every boundary convertible to [b] (at the
       same context): this makes normal forms invariant under conversion
-      of the type and of the context. [●_e] is data;
-      [●_c] and [{A | c ↪ b}] are propositions;
+      of the type and of the context. [●ₑ] is data;
+      [●] and [{A | c ↪ b}] are propositions;
     - types occurring in terms (motives) are compared as codes at phase e
-      under [¶e] ([nfE]), since type equality is code equality under [¶e];
+      under [¶ₑ] ([nfE]), since type equality is code equality under [¶ₑ];
       codes as terms of a universe are compared at phase c ([nfcC]), their
       parts under [¶P] at phase P.
     Types are analysed by phase-e weak-head reduction ([redTy]), terms by
@@ -47,8 +47,8 @@ Inductive nfC : ctx -> tm -> tm -> kind -> tm -> Prop :=
     nfC G t A k v
 | nfC_pi G t A k kA kB F B vb : notP k -> typ G t A k -> redTy G A (tpi kA kB F B) k ->
     nfC (evar F kA :: G) (tapp kB (wk t) (tvar 0)) B kB vb -> nfC G t A k (tlam kB tstar vb)
-| nfC_fall G t A k i kB F B vb : notP k -> typ G t A k -> redTy G A (tfall i kB F B) k ->
-    nfC (evar F (kG i) :: G) (tinst kB (wk t) (tvar 0)) B kB vb -> nfC G t A k (tLam kB tstar vb)
+| nfC_fall G t A k kA kB F B vb : notP k -> typ G t A k -> redTy G A (tfall kA kB F B) k ->
+    nfC (evar F kA :: G) (tinst kB (wk t) (tvar 0)) B kB vb -> nfC G t A k (tLam kA kB tstar vb)
 | nfC_sig G t A k kA kB F B v1 v2 : notP k -> typ G t A k -> redTy G A (tsig kA kB F B) k ->
     nfC G (tfst kA kB t) F kA v1 -> nfC G (tsnd kA kB t) (inst1 B (tfst kA kB t)) kB v2 ->
     nfC G t A k (tpair kA kB v1 v2)
@@ -83,8 +83,8 @@ with nfcC : ctx -> tm -> kind -> tm -> Prop :=
 | nfcC_sort G k0 k' : nfcC G (tsort k0) k' (tsort k0)
 | nfcC_pi G kA kB F B k' vF vB : kle (kpi kA kB) k' -> nfC G F (tsort kA) (usort kA) vF ->
     nfC (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcC G (tpi kA kB F B) k' (tpi kA kB vF vB)
-| nfcC_fall G i kB F B k' vF vB : kle (kpi (kG i) kB) k' -> nfC G F (tsort (kG i)) (usort (kG i)) vF ->
-    nfC (evar F (kG i) :: G) B (tsort kB) (usort kB) vB -> nfcC G (tfall i kB F B) k' (tfall i kB vF vB)
+| nfcC_fall G kA kB F B k' vF vB : kle (kpi kA kB) k' -> nfC G F (tsort kA) (usort kA) vF ->
+    nfC (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcC G (tfall kA kB F B) k' (tfall kA kB vF vB)
 | nfcC_sig G kA kB F B k' vF vB : kle (ksig kA kB) k' -> nfC G F (tsort kA) (usort kA) vF ->
     nfC (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcC G (tsig kA kB F B) k' (tsig kA kB vF vB)
 | nfcC_sum G k0 A1 A2 k' v1 v2 : sumsort k0 -> kle k0 k' -> nfC G A1 (tsort k0) (usort k0) v1 -> nfC G A2 (tsort k0) (usort k0) v2 ->
@@ -116,8 +116,8 @@ with nfneC : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | nfneC_app G kB n a vn va T kn kA F B : nfneC G n vn T kn -> notP kn -> redTy G T (tpi kA kB F B) kn ->
     typ G n (tpi kA kB F B) (kpi kA kB) -> nfC G a F kA va ->
     nfneC G (tapp kB n a) (tapp kB vn va) (inst1 B a) kB
-| nfneC_inst G kB n a vn T kn i F B : nfneC G n vn T kn -> notP kn -> redTy G T (tfall i kB F B) kn ->
-    typ G n (tfall i kB F B) (kpi (kG i) kB) -> typ G a F (kG i) ->
+| nfneC_inst G kB n a vn T kn kA F B : nfneC G n vn T kn -> notP kn -> redTy G T (tfall kA kB F B) kn ->
+    typ G n (tfall kA kB F B) (kpi kA kB) -> typ G a F kA ->
     nfneC G (tinst kB n a) (tinst kB vn tstar) (inst1 B a) kB
 | nfneC_fst G kA kB n vn T kn F B : nfneC G n vn T kn -> notP kn -> redTy G T (tsig kA kB F B) kn ->
     typ G n (tsig kA kB F B) (ksig kA kB) ->

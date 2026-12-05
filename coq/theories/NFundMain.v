@@ -1,6 +1,6 @@
 (** * The fundamental lemma for layer e
 
-    Every judgement derivable in IGTT is valid. *)
+    Every judgement derivable in SepTT is valid. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -12,7 +12,8 @@ From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode
 Ltac cvN := first [ eassumption
   | match goal with H : _ |- _ => exact (VTmEq_unlock_restr _ _ _ _ _ _ _ H) end
   | match goal with H : _ |- _ => exact (tmeq_phase_unsharp _ _ _ _ _ _ H) end
-  | unfold VIrr; match goal with H : _ |- _ => exact (VTmEq_unlock_restr _ _ _ _ _ _ _ H) end ].
+  | unfold VIrr; match goal with H : _ |- _ => exact (VTmEq_unlock_restr _ _ _ _ _ _ _ H) end
+  | unfold VCst; match goal with H : _ |- _ => exact (VTyEq_unlock_restr _ _ _ _ _ _ H) end ].
 
 
 Theorem fundamental :
@@ -71,9 +72,9 @@ Proof.
   - (* ty_inS *) eapply f_inS; cvN.
   - (* ty_outS *) solve [eapply f_outS; eauto | eapply f_outS; unfold VIrr; eauto].
   - (* ty_dummy *) solve [eapply f_dummy; eauto | eapply f_dummy; unfold VIrr; eauto].
-  - (* ty_fallform *) solve [eapply f_fallform; eauto | eapply f_fallform; unfold VIrr; eauto].
+  - (* ty_fallform *) eapply f_fallform; cvN.
   - (* ty_Lam *) eapply f_Lam; cvN.
-  - (* ty_inst *) solve [eapply f_inst; eauto | eapply f_inst; unfold VIrr; eauto].
+  - (* ty_inst *) eapply f_inst; cvN.
   - (* ty_unitTform *) solve [eapply f_unitTform; eauto | eapply f_unitTform; unfold VIrr; eauto].
   - (* ty_starT *) solve [eapply f_starT; eauto | eapply f_starT; unfold VIrr; eauto].
   - (* ty_sigform *) solve [eapply f_sigform; eauto | eapply f_sigform; unfold VIrr; eauto].
@@ -132,8 +133,8 @@ Proof.
   - (* ext_eta *) solve [eapply f_ext_eta; eauto | eapply f_ext_eta; unfold VIrr; eauto].
   - (* ext_irr *) solve [eapply f_ext_irr; eauto | eapply f_ext_irr; unfold VIrr; eauto].
   - (* fall_beta *) eapply f_fall_beta; cvN.
-  - (* fall_eta *) solve [eapply f_fall_eta; eauto | eapply f_fall_eta; unfold VIrr; eauto].
-  - (* fall_irr *) solve [eapply f_fall_irr; eauto | eapply f_fall_irr; unfold VIrr; eauto].
+  - (* fall_eta *) eapply f_fall_eta; cvN.
+  - (* fall_irr *) eapply f_fall_irr; [apply hp_here | cvN ..].
   - (* cong_pi *) solve [eapply f_cong_pi; eauto | eapply f_cong_pi; unfold VIrr; eauto].
   - (* cong_app *) solve [eapply f_cong_app; eauto | eapply f_cong_app; unfold VIrr; eauto].
   - (* cong_id *) solve [eapply f_cong_id; eauto | eapply f_cong_id; unfold VIrr; eauto].
@@ -153,9 +154,9 @@ Proof.
   - (* cong_ext *) eapply f_cong_ext; [eapply VTmEq_unlock | eapply VTmEq_unlock_restr]; eassumption.
   - (* cong_inS *) eapply f_cong_inS; cvN.
   - (* cong_dummy *) solve [eapply f_cong_dummy; eauto | eapply f_cong_dummy; unfold VIrr; eauto].
-  - (* cong_fall *) solve [eapply f_cong_fall; eauto | eapply f_cong_fall; unfold VIrr; eauto].
+  - (* cong_fall *) eapply f_cong_fall; cvN.
   - (* cong_Lam *) eapply f_cong_Lam; cvN.
-  - (* cong_inst *) solve [eapply f_cong_inst; eauto | eapply f_cong_inst; unfold VIrr; eauto].
+  - (* cong_inst *) eapply f_cong_inst; cvN.
   - (* unitT_eta *) solve [eapply f_unitT_eta; eauto | eapply f_unitT_eta; unfold VIrr; eauto].
   - (* sig_beta1 *) solve [eapply f_sig_beta1; eauto | eapply f_sig_beta1; unfold VIrr; eauto].
   - (* sig_beta2 *) solve [eapply f_sig_beta2; eauto | eapply f_sig_beta2; unfold VIrr; eauto].
@@ -220,7 +221,7 @@ Qed.
 Lemma hasp_false_haspred G P : hasp G Pc = false -> ~ haspred G P.
 Proof. intros E H. rewrite (haspred_hasPc _ _ H) in E. discriminate. Qed.
 
-(** Behind a [♭]-lock outside [¶c], only the crisp variables need to be
+(** Behind a [♭]-lock outside [¶], only the crisp variables need to be
     accessible. *)
 Lemma VSubEq_ren_both D : wf D -> haspred D Pe -> forall G, wf G ->
   (forall r, wren D r G -> VSubEq D (fun n => tvar (r n)) (fun n => tvar (r n)) G) /\
@@ -273,7 +274,7 @@ Proof. intros Hw Hp HG w. exact (proj1 (VSubEq_ren_both D Hw Hp G HG) r w). Qed.
 Lemma VSubEq_id G : wf G -> haspred G Pe -> VSubEq G tvar tvar G.
 Proof. intros Hw Hp. exact (VSubEq_ren G (fun n => n) G Hw Hp Hw (wren_id _ Hw)). Qed.
 
-(** ** Reducibility of well-typed terms under [¶e] *)
+(** ** Reducibility of well-typed terms under [¶ₑ] *)
 
 Theorem reducible G t A k : haspred G Pe -> typ G t A k ->
   exists P, LRl (rank k) G A k P /\ pTm P t.
@@ -313,7 +314,7 @@ Proof.
 Qed.
 
 (** Every well-typed term of relevant sort has a weak-head normal form
-    under [¶e]. *)
+    under [¶ₑ]. *)
 Corollary normalising_e G t A k : haspred G Pe -> rel k -> typ G t A k -> hasnf t.
 Proof.
   intros Hp Hr Ht. destruct (reducible _ _ _ _ Hp Ht) as [P (X & H)].

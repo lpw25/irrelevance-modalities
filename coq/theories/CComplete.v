@@ -1,7 +1,7 @@
 (** * Normalisation and completeness at phase c
 
-    Every well-typed term in a context [Γ] without [¶e] has a phase-c
-    normal form at [Γ, ¶c]; judgementally equal terms have the same one;
+    Every well-typed term in a context [Γ] without [¶ₑ] has a phase-c
+    normal form at [Γ, ¶]; judgementally equal terms have the same one;
     and terms with the same normal form are judgementally equal. *)
 
 From Coq Require Import List Arith Lia.
@@ -24,7 +24,7 @@ Proof.
 Qed.
 
 (** A renaming of the crisp variables of [G] into [D] is a renaming of
-    [♭::G], when [G] does not prove [¶c]. *)
+    [♭::G], when [G] does not prove [¶]. *)
 Lemma wren_flat_crisp D r G : wf D -> hasp G Pc = false ->
   (forall n A k, clookup G n A k -> clookup D (r n) (ren r A) k) -> wren D r (elock Mflat :: G).
 Proof.
@@ -90,7 +90,7 @@ Proof.
   intros Hw. exact (VSubEqC_ren (erestr Pc :: G) (fun n => n) G (wf_restr _ _ Hw) (hp_here _ _) Hw (wren_wkr _ _ Hw)).
 Qed.
 
-(** ** Reducibility at [Γ, ¶c] *)
+(** ** Reducibility at [Γ, ¶] *)
 
 Theorem reducibleC G t u A k : ~ haspred G Pe -> tmeq G t u A k ->
   exists P, LRC (erestr Pc :: G) A k P /\ pTmEq P t u.
@@ -122,7 +122,7 @@ Proof.
   exact (proj1 nfC_sound _ _ _ _ _ Nt (hp_here _ _) _ _ Nu (samecls_refl _)).
 Qed.
 
-(** Hence: equality at [Γ] without [¶e] is equality of normal forms. *)
+(** Hence: equality at [Γ] without [¶ₑ] is equality of normal forms. *)
 Theorem conv_iff_nf_c G t u A k v : ~ haspred G Pe -> nfC (erestr Pc :: G) t A k v ->
   typ G t A k -> typ G u A k ->
   (tmeq G t u A k <-> nfC (erestr Pc :: G) u A k v).

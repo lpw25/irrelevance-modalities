@@ -151,7 +151,7 @@ Proof. exact (f_eq_substC G A k t t B k' a). Qed.
 Lemma VTmEqC_unlock m G t u A k : VTmEqC (elock m :: G) t u A k -> VTmEqC G t u A k.
 Proof. intros VA. vstartC. exact (VA (notPe_lock' m _ Hn) D s s' Hw Hp (VSubEqC_lock m _ _ _ _ V)). Qed.
 
-(** At a context proving [¶c] the [♭]-lock is transparent. *)
+(** At a context proving [¶] the [♭]-lock is transparent. *)
 Lemma VTmEqC_flat_in G t u A k : haspred G Pc -> VTmEqC G t u A k -> VTmEqC (elock Mflat :: G) t u A k.
 Proof. intros Hc VA. vstartC. exact (VA (notPe_lock _ _ Hn) D s s' Hw Hp (VSubEqC_unlock _ _ _ _ Hc V)). Qed.
 

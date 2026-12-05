@@ -2,12 +2,12 @@
 
     The generic relation at phase c with relevant [∀] arguments. Its
     fundamental lemma covers typing derivations at contexts without
-    [¶e]. At phase c, [outS_c b x] reduces to its boundary whatever [x]
+    [¶ₑ]. At phase c, [outS_c b x] reduces to its boundary whatever [x]
     is: the relevant content of an element of the prop [{A | c ↪ b}] is
     already in its type. So no prop is ever inspected, and phase-0
-    normalisation follows (phase-0 term equality is [¶c]-equality).
+    normalisation follows (phase-0 term equality is [¶]-equality).
     Validity asks only the structural content: substitutions are typed
-    and equal at [¶e] by layer e, and the packs of their types come from
+    and equal at [¶ₑ] by layer e, and the packs of their types come from
     packability. *)
 
 From Coq Require Import List Arith Lia.
@@ -24,7 +24,7 @@ Ltac destr := repeat match goal with
                      end.
 Ltac splits := repeat match goal with |- _ /\ _ => split end.
 
-(** ** Contexts without [¶e] *)
+(** ** Contexts without [¶ₑ] *)
 
 Fixpoint nope (G : ctx) : Prop :=
   match G with

@@ -1,7 +1,7 @@
-(** * Phase-indexed weak-head reduction for IGTT.
+(** * Phase-indexed weak-head reduction for SepTT.
 
-    A phase is the set of predicates that hold: none, [¶c], or [¶c] and
-    [¶e]. Reduction is ordinary weak-head reduction, except that when [P]
+    A phase is the set of predicates that hold: none, [¶], or [¶] and
+    [¶ₑ]. Reduction is ordinary weak-head reduction, except that when [P]
     holds, [outS_P b x] reduces to its boundary [b] unless [x] is
     syntactically [inS_P a] (Ext-Irr).
 
@@ -10,7 +10,7 @@
     [x ≡ box a], which the type of [refl x] forces. Reducing to [refl x']
     (for [x = box x']) instead would be wrong outside [P]: [x'] is typed
     only under [¶P], and at phase 0 it can even be a non-terminating
-    proof that [¶c] makes well typed. *)
+    proof that [¶] makes well typed. *)
 
 From Coq Require Import List Arith Lia Bool.
 Import ListNotations.
@@ -81,7 +81,7 @@ Qed.
     irrelevant when [k] is ghost at phase e, or [ℙ] at phases c and e. Then
     [M] is equal to any other element of [♭A], and the [let] reduces to
     [N] at a canonical element of [A]: the dummy at phase e, [⋆] for a
-    proposition (under [¶c] every proposition is [𝟏] as a type). *)
+    proposition (under [¶] every proposition is [𝟏] as a type). *)
 Definition fletirr (ph : phase) (k : kind) (A : tm) : option tm :=
   match k, ph with
   | kG _, phe => Some (tdummy A)
@@ -112,12 +112,12 @@ Fixpoint whnf (ph : phase) (t : tm) : Prop :=
   | tvar _ => True
   | tsort _ | tpi _ _ _ _ | tlam _ _ _ | tunit | tstar | tempty | tid _ _ _ _ | trefl _ _
   | topen _ _ _ | tbox _ _ | tclosed _ _ _ | tcbox _ _ | text _ _ _ _ | tinS _ _ | tdummy _
-  | tfall _ _ _ _ | tLam _ _ _ | tunitT | tstarT | tsig _ _ _ _ | tpair _ _ _ _
+  | tfall _ _ _ _ | tLam _ _ _ _ | tunitT | tstarT | tsig _ _ _ _ | tpair _ _ _ _
   | tsum _ _ _ | tinl _ _ | tinr _ _
   | tflat _ _ | tfint _ | tsharp _ _ | tsint _ => True
   | texfalso _ _ _ => True
   | tapp _ f _ => whnf ph f /\ match f with tlam _ _ _ => False | _ => True end
-  | tinst _ f _ => whnf ph f /\ match f with tLam _ _ _ => False | _ => True end
+  | tinst _ f _ => whnf ph f /\ match f with tLam _ _ _ _ => False | _ => True end
   | tJ _ _ _ _ _ _ _ e => whnf ph e /\ match e with trefl _ _ => False | _ => True end
   | tH _ _ _ e => whnf ph e /\ match e with trefl _ _ => False | _ => True end
   | tunbox P a => whnf ph a /\ match a with tbox Q _ => P <> Q | _ => True end
@@ -134,7 +134,7 @@ Definition canonical (t : tm) : Prop :=
   match t with
   | tsort _ | tpi _ _ _ _ | tlam _ _ _ | tunit | tstar | tempty | tid _ _ _ _ | trefl _ _
   | topen _ _ _ | tbox _ _ | tclosed _ _ _ | tcbox _ _ | text _ _ _ _ | tinS _ _ | tdummy _
-  | tfall _ _ _ _ | tLam _ _ _ | tunitT | tstarT | tsig _ _ _ _ | tpair _ _ _ _
+  | tfall _ _ _ _ | tLam _ _ _ _ | tunitT | tstarT | tsig _ _ _ _ | tpair _ _ _ _
   | tsum _ _ _ | tinl _ _ | tinr _ _
   | tflat _ _ | tfint _ | tsharp _ _ | tsint _ => True
   | _ => False
@@ -147,7 +147,7 @@ Definition neutral (ph : phase) (t : tm) : Prop := whnf ph t /\ ~ canonical t.
 Inductive red (ph : phase) : tm -> tm -> Prop :=
 | r_beta kB kB' A b a : red ph (tapp kB (tlam kB' A b) a) (inst1 b a)
 | r_app kB f f' a : red ph f f' -> red ph (tapp kB f a) (tapp kB f' a)
-| r_ibeta k k' A b a : red ph (tinst k (tLam k' A b) a) (inst1 b a)
+| r_ibeta k kA k' A b a : red ph (tinst k (tLam kA k' A b) a) (inst1 b a)
 | r_inst k f f' a : red ph f f' -> red ph (tinst k f a) (tinst k f' a)
 | r_Jbeta kA kB A B d a b k x : red ph (tJ kA kB A B d a b (trefl k x)) (inst1 d a)
 | r_J kA kB A B d a b e e' : red ph e e' -> red ph (tJ kA kB A B d a b e) (tJ kA kB A B d a b e')
@@ -198,7 +198,7 @@ Proof.
   intros H; revert v; induction H; intros v Hv; inversion Hv; subst;
     try reflexivity;
     try match goal with H : red _ (tlam _ _ _) _ |- _ => inversion H end;
-    try match goal with H : red _ (tLam _ _ _) _ |- _ => inversion H end;
+    try match goal with H : red _ (tLam _ _ _ _) _ |- _ => inversion H end;
     try match goal with H : red _ (trefl _ _) _ |- _ => inversion H end;
     try match goal with H : red _ (tbox _ _) _ |- _ => inversion H end;
     try match goal with H : red _ (tcbox _ _) _ |- _ => inversion H end;

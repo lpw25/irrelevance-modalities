@@ -1,16 +1,16 @@
-(** * The translation of IGTT into the target theory.
+(** * The translation of SepTT into the target theory.
 
     Three functions, one per layer:
-    - [E t]: the erased component, in the erased context [Γₑ]. IGTT
+    - [E t]: the erased component, in the erased context [Γₑ]. SepTT
       variable [n] is target variable [n].
     - [C t]: the contracted component, in the contracted context [Γ_c].
-      IGTT variable [n] has its erased part at [2n+1] and its contracted
+      SepTT variable [n] has its erased part at [2n+1] and its contracted
       part at [2n].
-    - [V t]: the validity component, in the valid context [Γ_v]. IGTT
+    - [V t]: the validity component, in the valid context [Γ_v]. SepTT
       variable [n] has parts at [3n+2] (erased), [3n+1] (contracted) and
       [3n] (validity).
 
-    Every IGTT variable has a component in every layer. Ghost variables
+    Every SepTT variable has a component in every layer. Ghost variables
     have an erased component of type [unit], and propositional variables
     erased and contracted components of type [unit]. This uniformity is
     what the target's unit-η pays for. *)
@@ -99,18 +99,10 @@ Definition piE (kA kB : kind) (EA EB : ttm) : ttm :=
   | kP => tTt
   end.
 
-(** [∀]: the domain is ghost, so its erased part is [unit], and the
-    contracted family does not take the argument's contracted part. *)
-Definition fallE (kB : kind) (EB : ttm) : ttm :=
-  match kB with
-  | kT _ =>
-      mkT (tPi tUnit (Ele kB EB))
-          (tLam (erre kB EB))
-          (tLam (tPi tUnit (Elc kB (tren (upr S) EB) (tApp (tV 1) (tV 0)))))
-          (tLam (tLam (errc kB (tren (upr S) EB) (tApp (tV 1) (tV 0)))))
-  | kG _ => mkG (tPi tUnit (Elc kB EB tTt)) (tLam (errc kB EB tTt))
-  | kP => tTt
-  end.
+(** [∀] is an intersection: its erased code is that of the codomain at
+    the domain's error point. The formation premise makes this the code of
+    the codomain at every point. *)
+Definition fallE (kA : kind) (EA EB : ttm) : ttm := tinst EB (erre kA EA).
 
 Definition EIdTy (kA : kind) (EA Ea Eb : ttm) : ttm :=
   match kA with kT _ => tSum (tId (Ele kA EA) Ea Eb) tUnit | _ => tSum tUnit tUnit end.
@@ -213,9 +205,9 @@ Fixpoint E (t : tm) : ttm :=
   | tinS P a => tTt
   | toutS P b s => E b
   | tdummy B => tTt
-  | tfall _ kB A B => fallE kB (E B)
-  | Syntax.tLam kB A b => if isT kB then tLam (E b) else tTt
-  | Syntax.tinst kB f a => if isT kB then tApp (E f) (E a) else tTt
+  | tfall kA _ A B => fallE kA (E A) (E B)
+  | Syntax.tLam kA _ A b => fallE kA (E A) (E b)
+  | Syntax.tinst _ f a => E f
   | tunitT => errT 0
   | tstarT => tTt
   | tsig kA kB A B => sigE kA kB (E A) (E B)
@@ -263,22 +255,24 @@ Definition piC (kA kB : kind) (EcA CA CB : ttm) : ttm :=
             (Elv kB (tren (rC 3) CB) tTt tTt)))
   end.
 
-Definition fallC (kB : kind) (EcA CA CB : ttm) : ttm :=
+(** The validity predicate of a [∀]-code: an element is valid at every
+    point of the domain, with the codomain's predicate at that point. *)
+Definition fallC (kA kB : kind) (EcA CA CB : ttm) : ttm :=
   match kB with
   | kT _ =>
-      tLam (tLam (tPi tUnit
-        (tPi (tFst (tren (plus 3) EcA))
-          (tPi (tApp (tren (plus 4) CA) (tV 0))
-            (Elv kB (tren (rC 5) CB) (tApp (tV 4) (tV 2)) (tApp (tV 3) (tV 2)))))))
+      tLam (tLam (tPi (Ele kA (tren (plus 2) EcA))
+        (tPi (Elc kA (tren (plus 3) EcA) (tV 0))
+          (tPi (Elv kA (tren (plus 4) CA) (tV 1) (tV 0))
+            (Elv kB (tren (rC 5) CB) (tV 4) (tV 3))))))
   | kG _ =>
-      tLam (tPi tUnit
-        (tPi (tFst (tren (plus 2) EcA))
-          (tPi (tApp (tren (plus 3) CA) (tV 0))
-            (Elv kB (tren (rC 4) CB) tTt (tApp (tV 3) (tV 2))))))
+      tLam (tPi (Ele kA (twk EcA))
+        (tPi (Elc kA (tren (plus 2) EcA) (tV 0))
+          (tPi (Elv kA (tren (plus 3) CA) (tV 1) (tV 0))
+            (Elv kB (tren (rC 4) CB) tTt (tV 3)))))
   | kP =>
-      tPi tUnit
-        (tPi (tFst (twk EcA))
-          (tPi (tApp (tren (plus 2) CA) (tV 0))
+      tPi (Ele kA EcA)
+        (tPi (Elc kA (twk EcA) (tV 0))
+          (tPi (Elv kA (tren (plus 2) CA) (tV 1) (tV 0))
             (Elv kB (tren (rC 3) CB) tTt tTt)))
   end.
 
@@ -298,9 +292,10 @@ Definition idC (kA : kind) (EcA Eca Ecb Ca Cb : ttm) : ttm :=
     end in
   tLam (tLam (tCase (tSort TS) ok tBot (tV 1))).
 
-(** Instantiate the contracted part of the bound variable with the error
-    point; used for [∀]. *)
-Definition errsub (EcA : ttm) : nat -> ttm := scons (tSnd (twk EcA)) (scons (tV 0) (fun n => tV (S n))).
+(** Instantiate the bound variable (contracted part at [0], erased part at
+    [1]) with the error point of its type; used for [Λ]. *)
+Definition errsub (kA : kind) (EcA : ttm) : nat -> ttm :=
+  scons (errc kA EcA (erre kA EcA)) (scons (erre kA EcA) tV).
 
 (** [letbox] in the contracted layer: the body with the bound variable's
     erased and contracted parts taken from the pair [C a]. *)
@@ -392,11 +387,9 @@ Fixpoint C (t : tm) : ttm :=
   | toutS Pc b s => C b
   | toutS Pe b s => C s
   | tdummy B => tTt
-  | tfall _ kB A B => fallC kB (Ec A) (C A) (C B)
-  | Syntax.tLam kB A b =>
-      if isP kB then tTt
-      else tLam (tsubst (errsub (Ec A)) (C b))
-  | Syntax.tinst kB f a => if isP kB then tTt else tApp (C f) (Ec a)
+  | tfall kA kB A B => fallC kA kB (Ec A) (C A) (C B)
+  | Syntax.tLam kA _ A b => tsubst (errsub kA (Ec A)) (C b)
+  | Syntax.tinst _ f a => C f
   | tunitT => tLam (tLam tTop)
   | tstarT => tTt
   | tsig kA kB A B => sigC kA kB (C A) (C B)
@@ -521,7 +514,7 @@ Fixpoint V (t : tm) : ttm :=
   | tletbox Pe B a b => lbVe (V b) (V a) (Cv a)
   | tinS P a => V a
   | toutS P b s => V s
-  | Syntax.tLam kB A b => tLam (tLam (tLam (V b)))
+  | Syntax.tLam _ _ A b => tLam (tLam (tLam (V b)))
   | Syntax.tinst kB f a => tApp3 (V f) (Ev a) (Cv a) (V a)
   | tpair kA kB a b => tPair (V a) (V b)
   | tfst kA kB p => tFst (V p)

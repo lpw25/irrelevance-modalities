@@ -1,9 +1,9 @@
-(** * Completeness of normal forms at [¶e].
+(** * Completeness of normal forms at [¶ₑ].
 
-    Declaratively equal terms of a context where [¶e] holds have a common
+    Declaratively equal terms of a context where [¶ₑ] holds have a common
     normal form ([nfE]), and equal types a common normal form as codes.
     With soundness ([NNfESound]) and uniqueness ([NNfEDet]) of normal
-    forms, this characterises conversion at [¶e]: two terms are equal
+    forms, this characterises conversion at [¶ₑ]: two terms are equal
     exactly when they have the same normal form. *)
 
 From Coq Require Import List Arith Lia.
@@ -39,7 +39,7 @@ Proof.
   rewrite !subst_id in X. rewrite !subst_id in H. exact (LRl_code_eq2 _ _ _ _ _ X _ H).
 Qed.
 
-(** Conversion at [¶e] is the identity of normal forms. *)
+(** Conversion at [¶ₑ] is the identity of normal forms. *)
 Theorem conv_iff_nf_e G t u A k v : haspred G Pe -> nfE G t A k v ->
   (tmeq G t u A k <-> nfE G u A k v).
 Proof.

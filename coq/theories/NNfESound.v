@@ -1,4 +1,4 @@
-(** * Normal forms at [¶e] are sound: equal normal forms give equal terms. *)
+(** * Normal forms at [¶ₑ] are sound: equal normal forms give equal terms. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -6,7 +6,7 @@ From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl
   NLReWk NLReRefl NLReConv NLReReflect NValid NFund0 NFundSum NFund10 NFundId NFundMain NEInv
   NNfE NNfEDet NNfEAux NNfERen.
 
-(** ** Substitution at [¶e], through the fundamental lemma of layer e *)
+(** ** Substitution at [¶ₑ], through the fundamental lemma of layer e *)
 
 Definition fVTy := proj1 (proj2 fundamental).
 Definition fVTyEq := proj1 (proj2 (proj2 (proj2 fundamental))).
@@ -123,9 +123,13 @@ Proof. destruct k0, k; cbn; tauto. Qed.
 Lemma isty_pi_e G kA kB F B : haspred G Pe -> isty G F kA -> isty (evar F kA :: G) B kB -> isty G (tpi kA kB F B) (kpi kA kB).
 Proof. intros Hp HF HB. apply decode, ty_piform; apply isty_code_e; try assumption. apply hp_var; exact Hp. Qed.
 
-Lemma isty_fall_e G i kB F B : haspred G Pe -> isty G F (kG i) -> isty (evar F (kG i) :: G) B kB ->
-  isty G (tfall i kB F B) (kpi (kG i) kB).
-Proof. intros Hp HF HB. apply decode, ty_fallform; apply isty_code_e; try assumption. apply hp_var; exact Hp. Qed.
+Lemma isty_fall_e G kA kB F B : haspred G Pe -> isty G F kA -> isty (evar F kA :: G) B kB ->
+  tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB ->
+  isty G (tfall kA kB F B) (kpi kA kB).
+Proof.
+  intros Hp HF HB HC. apply decode, ty_fallform_adm; [apply isty_code_e; assumption | | exact HC].
+  apply isty_code_e; [apply hp_var; exact Hp | exact HB].
+Qed.
 
 Lemma isty_sig_e G kA kB F B : haspred G Pe -> isty G F kA -> isty (evar F kA :: G) B kB -> isty G (tsig kA kB F B) (ksig kA kB).
 Proof. intros Hp HF HB. apply decode, ty_sigform; apply isty_code_e; try assumption. apply hp_var; exact Hp. Qed.
@@ -140,7 +144,7 @@ Proof. intros Hp HA Ha Hb. apply decode, ty_idform; [apply isty_code_e|..]; assu
 Lemma isty_unitT G : wf G -> isty G tunitT (kT 0).
 Proof. intros Hw. apply decode, ty_unitTform. exact Hw. Qed.
 
-(** ** Canonical forms at [¶e] *)
+(** ** Canonical forms at [¶ₑ] *)
 
 Lemma e_LR0_tm G t A k : haspred G Pe -> typ G t A k -> exists l P0, LR0 l (recl l) G A k P0 /\ pTm P0 t.
 Proof.
@@ -343,21 +347,25 @@ Section NeSound.
     - eapply cong_app; [exact (tmeq_down _ _ _ _ _ _ _ R Hkle (isty_pi_e _ _ _ _ _ Hp HF HB) En) | exact Ea | exact HB].
   Qed.
 
-  Lemma L_inst kB n a T kn i F B n2 a2 T2 i2 F2 B2 :
-    rel kn -> redTy G T (tfall i kB F B) kn -> redTy G T2 (tfall i2 kB F2 B2) kn ->
-    tyeq G T T2 kn -> tmeq G n n2 T kn -> typ G a F (kG i) -> typ G a2 F2 (kG i2) ->
+  Lemma L_inst kB n a T kn kA F B n2 a2 T2 kA2 F2 B2 :
+    rel kn -> redTy G T (tfall kA kB F B) kn -> redTy G T2 (tfall kA2 kB F2 B2) kn ->
+    tyeq G T T2 kn -> tmeq G n n2 T kn -> typ G n (tfall kA kB F B) (kpi kA kB) ->
+    typ G a F kA -> typ G a2 F2 kA2 ->
     tyeq G (inst1 B a) (inst1 B2 a2) kB /\ tmeq G (tinst kB n a) (tinst kB n2 a2) (inst1 B a) kB.
   Proof.
-    intros Hkn R R2 ET En Ta Ta2.
+    intros Hkn R R2 ET En Tn Ta Ta2.
     destruct (e_inv_fall _ _ _ _ _ _ _ _ Hp (rel_notP _ Hkn) ET R) as (F' & B' & R' & EF & Hpw).
-    pose proof (redTy_det _ _ _ _ _ _ R' I R2 I) as E. injection E as E1 E2 E3. subst i2 F' B'.
+    pose proof (redTy_det _ _ _ _ _ _ R' I R2 I) as E. injection E as E1 E2 E3. subst kA2 F' B'.
     pose proof (ty_conv _ _ _ _ _ Ta2 (tyeq_sym _ _ _ _ EF)) as Ta2'.
-    destruct (inv_fall _ _ _ _ _ _ _ Hp (rel_notP _ Hkn) R) as (Hkle & HF & HB).
-    pose proof (ghost_irr _ _ _ _ _ Hp HF Ta Ta2') as Ea.
+    destruct (inv_fall _ _ _ _ _ _ _ Hp (rel_notP _ Hkn) R) as (Hkle & HF & HB & HC).
+    pose proof (e_fall_cst _ _ _ _ _ _ _ Hp (rel_notP _ Hkn) R _ _ Ta Ta2') as EBa.
+    assert (Hpc : haspred G Pc) by (apply hp_erase; exact Hp).
+    pose proof (tmeq_down _ _ _ _ _ _ _ R Hkle (isty_fall_e _ _ _ _ _ Hp HF HB HC) En) as En'.
     split.
-    - eapply tyeq_trans; [exact (inst_tyeq _ _ _ _ _ _ _ _ Hp (tyeq_refl _ _ _ HB) Ea)|].
-      exact (body_at _ _ _ _ _ _ _ Hpw Ta2').
-    - eapply cong_inst; [exact (tmeq_down _ _ _ _ _ _ _ R Hkle (isty_fall_e _ _ _ _ _ Hp HF HB) En) | exact Ea | exact HB].
+    - eapply tyeq_trans; [exact EBa|]. exact (body_at _ _ _ _ _ _ _ Hpw Ta2').
+    - eapply Typing.eq_trans; [exact (fall_irr_adm _ _ _ _ _ _ _ _ Hpc Tn HB (tyeq_phase_sharp _ _ _ _ _ HC) Ta Ta2')|].
+      eapply eq_conv; [|apply tyeq_sym; exact EBa].
+      exact (cong_inst _ _ _ _ _ _ _ _ _ En' (eq_refl' _ _ _ _ Ta2') HB (tyeq_phase_sharp _ _ _ _ _ HC)).
   Qed.
 
   Lemma L_sig kA kB n T kn F B n2 T2 F2 B2 :
@@ -604,11 +612,12 @@ Proof.
     apply (tmeq_up _ _ _ _ _ _ _ R Hkle). apply pi_eta; [exact HF | exact (tm_down _ _ _ _ _ _ R Hkle HP Tt)
                                                        | eapply tm_down; eassumption |].
     apply IHb; [apply hp_var; exact Hp | assumption].
-  - (* fall *) intros G t A k i kB F B vb Hk Tt R Hb IHb Hp u Hu. inv2 Hu.
-    destruct (inv_fall _ _ _ _ _ _ _ Hp (rel_notP _ Hk) R) as (Hkle & HF & HB).
-    pose proof (isty_fall_e _ _ _ _ _ Hp HF HB) as HP.
+  - (* fall *) intros G t A k kA kB F B vb Hk Tt R Hb IHb Hp u Hu. inv2 Hu.
+    destruct (inv_fall _ _ _ _ _ _ _ Hp (rel_notP _ Hk) R) as (Hkle & HF & HB & HC).
+    pose proof (isty_fall_e _ _ _ _ _ Hp HF HB HC) as HP.
     apply (tmeq_up _ _ _ _ _ _ _ R Hkle). apply fall_eta; [exact HF | exact (tm_down _ _ _ _ _ _ R Hkle HP Tt)
-                                                         | eapply tm_down; eassumption |].
+                                                         | eapply tm_down; eassumption |
+                                                         | apply tyeq_phase_sharp; exact HC].
     apply IHb; [apply hp_var; exact Hp | assumption].
   - (* sig *) intros G t A k kA kB F B v1 v2 Hk Tt R H1 IH1 H2 IH2 Hp u Hu. inv2 Hu.
     destruct (inv_sig _ _ _ _ _ _ _ Hp (rel_notP _ Hk) R) as (Hkle & HF & HB).
@@ -701,14 +710,16 @@ Proof.
         pose proof (IHB (hp_var _ _ _ _ Hp) _ (nfE_ctx _ _ _ _ _ _ _ _ Hp HB2 HF0 (tyeq_decode _ _ _ _ EF))) as EB
       end end.
     apply (code_up _ _ _ _ _ Hkle). apply cong_pi; assumption.
-  - (* fall *) intros G i kB F B k' vF vB HF IHF HB IHB Hp Hk' w' Hw' T1 T2. inv2 Hw'.
-    destruct (inv_fall _ _ _ _ _ _ _ Hp Hk' (redTy_refl _ _ _ (decode _ _ _ T1))) as (Hkle & HF0 & HB0).
+  - (* fall *) intros G kA kB F B k' vF vB HF IHF HB IHB Hp Hk' w' Hw' T1 T2. inv2 Hw'.
+    destruct (inv_fall _ _ _ _ _ _ _ Hp Hk' (redTy_refl _ _ _ (decode _ _ _ T1))) as (Hkle & HF0 & HB0 & HC0).
+    destruct (inv_fall _ _ _ _ _ _ _ Hp Hk' (redTy_refl _ _ _ (decode _ _ _ T2))) as (_ & _ & _ & HC2).
     match type of T2 with typ _ (tfall _ _ ?F2 ?B2) _ _ =>
       match goal with HF2 : nfE G F2 _ _ _, HB2 : nfE _ B2 _ _ _ |- _ =>
         pose proof (IHF Hp _ HF2) as EF;
         pose proof (IHB (hp_var _ _ _ _ Hp) _ (nfE_ctx _ _ _ _ _ _ _ _ Hp HB2 HF0 (tyeq_decode _ _ _ _ EF))) as EB
       end end.
-    apply (code_up _ _ _ _ _ Hkle). apply cong_fall; assumption.
+    apply (code_up _ _ _ _ _ Hkle).
+    apply cong_fall; [assumption | assumption | apply tyeq_phase_sharp; exact HC0 | apply tyeq_phase_sharp; exact HC2].
   - (* sig *) intros G kA kB F B k' vF vB HF IHF HB IHB Hp Hk' w' Hw' T1 T2. inv2 Hw'.
     destruct (inv_sig _ _ _ _ _ _ _ Hp Hk' (redTy_refl _ _ _ (decode _ _ _ T1))) as (Hkle & HF0 & HB0).
     match type of T2 with typ _ (tsig _ _ ?F2 ?B2) _ _ =>
@@ -774,10 +785,10 @@ Proof.
     split; [reflexivity|].
     match goal with R2 : redTy G _ (tpi _ _ _ _) _, Ha2 : nfE G _ _ _ _ |- _ =>
       exact (L_app _ Hp _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn R R2 ET En (IHa Hp) Ha2) end.
-  - (* inst *) intros G kB n a vn T kn i F B Hn IHn Hkn R Tn Ta Hp n' T' kn' Hn'. inv2 Hn'. getIH Hn IHn Hp.
+  - (* inst *) intros G kB n a vn T kn kA F B Hn IHn Hkn R Tn Ta Hp n' T' kn' Hn'. inv2 Hn'. getIH Hn IHn Hp.
     split; [reflexivity|].
-    match goal with R2 : redTy G _ (tfall _ _ _ _) _, Ta2 : typ G _ _ (kG _) |- _ =>
-      exact (L_inst _ Hp _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn R R2 ET En Ta Ta2) end.
+    match goal with R2 : redTy G _ (tfall _ _ ?F2 _) _, Ta2 : typ G _ ?F2 _ |- _ =>
+      exact (L_inst _ Hp _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn R R2 ET En Tn Ta Ta2) end.
   - (* fst *) intros G kA kB n vn T kn F B Hn IHn Hkn R Tn Hp n' T' kn' Hn'. inv2 Hn'. getIH Hn IHn Hp.
     split; [reflexivity|].
     match goal with R2 : redTy G _ (tsig _ _ _ _) _ |- _ =>

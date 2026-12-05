@@ -368,7 +368,7 @@ Qed.
 
 (** ** The flat modality *)
 
-(** Worlds under a [♭]-lock: at [¶e] every variable is crisp, so a valid
+(** Worlds under a [♭]-lock: at [¶ₑ] every variable is crisp, so a valid
     substitution into [Γ] is also one at [♭, Δ]. *)
 
 Lemma VEnt_pw D s1 s1' s2 s2' A k : (forall n, s1 n = s2 n) -> (forall n, s1' n = s2' n) ->
@@ -440,7 +440,7 @@ Proof.
   exact (VSubEq_pw _ _ _ _ _ _ (fun n => ren_id (s n)) (fun n => ren_id (s' n)) V').
 Qed.
 
-(** Packs move between [Δ] and [♭, Δ] (at [¶e]). *)
+(** Packs move between [Δ] and [♭, Δ] (at [¶ₑ]). *)
 Lemma LRl_flat_in L D A k P : wf D -> haspred D Pe -> LRl L D A k P ->
   exists P', LRl L (elock Mflat :: D) A k P' /\ PackWk (fun n => n) P P'.
 Proof.
@@ -1087,4 +1087,6 @@ Qed.
 Lemma VTm_unlock_restr P m G t A k : VTm (erestr P :: elock m :: G) t A k -> VTm (erestr P :: G) t A k.
 Proof. intros VA. vstart. exact (VA D s s' Hw Hp (conj (VSubEq_lock m _ _ _ _ (proj1 V)) (proj2 V))). Qed.
 Lemma VTmEq_unlock_restr P m G t u A k : VTmEq (erestr P :: elock m :: G) t u A k -> VTmEq (erestr P :: G) t u A k.
+Proof. intros VA. vstart. exact (VA D s s' Hw Hp (conj (VSubEq_lock m _ _ _ _ (proj1 V)) (proj2 V))). Qed.
+Lemma VTyEq_unlock_restr P m G A B k : VTyEq (erestr P :: elock m :: G) A B k -> VTyEq (erestr P :: G) A B k.
 Proof. intros VA. vstart. exact (VA D s s' Hw Hp (conj (VSubEq_lock m _ _ _ _ (proj1 V)) (proj2 V))). Qed.

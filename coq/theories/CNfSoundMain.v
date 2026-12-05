@@ -58,15 +58,16 @@ Proof.
       apply pi_eta; [exact HF | exact (tm_down _ _ _ _ _ _ R Hkle HP Tt)
                     | exact (tm_down _ _ _ _ _ _ R Hkle HP (typ_samecls _ _ _ _ _ Hs HA Tu))
                     | exact (IHb (hp_var _ _ _ _ Hp) _ _ Hb' (samecls_refl _))] end.
-  - (* fall *) intros G t A k i kB F B vb Hk Tt R Hb IHb Hp k2 u Hu Hs. inv2C Hu.
+  - (* fall *) intros G t A k kA kB F B vb Hk Tt R Hb IHb Hp k2 u Hu Hs. inv2C Hu.
     pose proof (typ_wf _ _ _ _ Tt) as Hw. pose proof (redTy_isty_l _ _ _ _ R) as HA.
-    destruct (inv_fall_c _ _ _ Hp Hw Hk _ _ _ _ R) as (Hkle & HF & HB).
-    pose proof (isty_fall_c _ Hp _ _ _ _ HF HB) as HP.
+    destruct (inv_fall_c _ _ _ Hp Hw Hk _ _ _ _ R) as (Hkle & HF & HB & HC).
+    pose proof (isty_fall_c _ Hp _ _ _ _ HF HB HC) as HP.
     apply (tmeq_up _ _ _ _ _ _ _ R Hkle).
     match goal with Tu : typ G u A k2, Hb' : nfC _ (tinst _ (wk u) _) _ _ _ |- _ =>
       apply fall_eta; [exact HF | exact (tm_down _ _ _ _ _ _ R Hkle HP Tt)
                       | exact (tm_down _ _ _ _ _ _ R Hkle HP (typ_samecls _ _ _ _ _ Hs HA Tu))
-                      | exact (IHb (hp_var _ _ _ _ Hp) _ _ Hb' (samecls_refl _))] end.
+                      | exact (IHb (hp_var _ _ _ _ Hp) _ _ Hb' (samecls_refl _))
+                      | exact (tyeq_phase_sharp _ _ _ _ _ HC)] end.
   - (* sig *) intros G t A k kA kB F B v1 v2 Hk Tt R H1 IH1 H2 IH2 Hp k2 u Hu Hs. inv2C Hu.
     pose proof (typ_wf _ _ _ _ Tt) as Hw. pose proof (redTy_isty_l _ _ _ _ R) as HA.
     destruct (inv_sig_c _ _ _ Hp Hw Hk _ _ _ _ R) as (Hkle & HF & HB).
@@ -185,14 +186,17 @@ Proof.
                                                    (tyeq_decode _ _ _ _ EF)) (samecls_refl _)) as EB
       end end.
     apply (code_up _ _ _ _ _ Hle). apply cong_pi; assumption.
-  - (* fall *) intros G i kB F B k' vF vB Hle HF IHF HB IHB Hp w' Hw' T1 T2. inv2C Hw'.
+  - (* fall *) intros G kA kB F B k' vF vB Hle HF IHF HB IHB Hp w' Hw' T1 T2. inv2C Hw'.
     match type of T2 with typ _ (tfall _ _ ?F2 ?B2) _ _ =>
       match goal with HF2 : nfC G F2 _ _ _, HB2 : nfC _ B2 _ _ _ |- _ =>
         pose proof (IHF Hp _ _ HF2 (samecls_refl _)) as EF;
         pose proof (IHB (hp_var _ _ _ _ Hp) _ _ (nfC_ctx _ _ _ _ _ _ _ _ HB2 Hp (isty_nfC_code _ _ _ _ HF)
-                                                   (tyeq_decode _ _ _ _ EF)) (samecls_refl _)) as EB
+                                                   (tyeq_decode _ _ _ _ EF)) (samecls_refl _)) as EB;
+        pose proof (c_fall_cst_code _ _ _ _ _ _ Hp Hle T1 (isty_nfC_code _ _ _ _ HB)) as C1;
+        pose proof (c_fall_cst_code _ _ _ _ _ _ Hp Hle T2 (isty_nfC_code _ _ _ _ HB2)) as C2
       end end.
-    apply (code_up _ _ _ _ _ Hle). apply cong_fall; assumption.
+    apply (code_up _ _ _ _ _ Hle).
+    apply cong_fall; [assumption | assumption | exact (tyeq_phase_sharp _ _ _ _ _ C1) | exact (tyeq_phase_sharp _ _ _ _ _ C2)].
   - (* sig *) intros G kA kB F B k' vF vB Hle HF IHF HB IHB Hp w' Hw' T1 T2. inv2C Hw'.
     match type of T2 with typ _ (tsig _ _ ?F2 ?B2) _ _ =>
       match goal with HF2 : nfC G F2 _ _ _, HB2 : nfC _ B2 _ _ _ |- _ =>
@@ -274,9 +278,9 @@ Proof.
       tryif first [constr_eq R2 R | constr_eq Ha2 Ha] then fail else
       destruct (L_app_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn R R2 Hs ET En (IHa Hp) Ha2) as [E1 E2] end.
     ne_done E1 E2.
-  - (* inst *) intros G kB n a vn T kn i F B Hn IHn Hkn R Tn Ta Hp n' T' kn' Hn'. inv2C Hn'. getIHC Hn IHn Hp.
+  - (* inst *) intros G kB n a vn T kn kA F B Hn IHn Hkn R Tn Ta Hp n' T' kn' Hn'. inv2C Hn'. getIHC Hn IHn Hp.
     pose proof (typ_wf _ _ _ _ Tn) as Hw.
-    match goal with R2 : redTy G _ (tfall _ _ _ _) _, Ta2 : typ G _ _ (kG _) |- _ =>
+    match goal with R2 : redTy G _ (tfall _ _ ?F2 _) _, Ta2 : typ G _ ?F2 _ |- _ =>
       tryif first [constr_eq R2 R | constr_eq Ta2 Ta] then fail else
       destruct (L_inst_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn R R2 Hs ET En Tn Ta Ta2) as [E1 E2] end.
     ne_done E1 E2.
