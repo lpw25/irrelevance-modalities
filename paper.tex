@@ -3041,37 +3041,41 @@ $\closedm{\contract}{A}$.
 The extension also covers the relevant unit, $\Sigma$-types (in $\SProp$
 when both components are propositions) and sums of relevant types.
 
-\subsection{SepTT is not a conservative extension}
+\subsection{Conservativity}
 
-Let $\mathrm{Bool} \defn \tysum{\tyunitT}{\tyunitT}$ and consider
+\begin{conjecture}
+SepTT extended with function extensionality as an ordinary assumption is
+conservative over MLTT with $\SProp$ and function extensionality.
+\end{conjecture}
+
+We know of no counterexample. Proving the conjecture needs a model of
+SepTT that validates function extensionality, which is open
+(Section~\ref{sec:obs-model}).
+
+Function extensionality must be part of the base theory. SepTT ignores
+propositions occurring in annotations, so it identifies terms that MLTT
+with $\SProp$ distinguishes. It then proves instances of function
+extensionality between them, as every added definitional equality does
+for identity types at function types. Let $\mathrm{Bool} \defn
+\tysum{\tyunitT}{\tyunitT}$ and consider
 \begin{gather*}
 f \defn \lam{p}{\tyid{\tyunitT}{\unitT}{\unitT}}{\fst{(\JJ{B_1}{(\mathrm{true}, \unit)}{\unitT}{\unitT}{p})}} \\
 g \defn \lam{p}{\tyid{\tyunitT}{\unitT}{\unitT}}{\fst{(\JJ{B_2}{(\mathrm{true}, (\unit, \unit))}{\unitT}{\unitT}{p})}}
 \end{gather*}
 with constant motives $B_1 \defn \tysig{z}{\mathrm{Bool}}{\tyunit}$ and
-$B_2 \defn \tysig{z}{\mathrm{Bool}}{(\tyunit \wedge \tyunit)}$. Both are
-closed MLTT terms of type $\tyid{\tyunitT}{\unitT}{\unitT} \to
-\mathrm{Bool}$. Under $\PP{\contract}$, $B_1 \tyeq B_2$: in the core by
-\textsc{$\tysigname$-Cong} and \textsc{Prop-Collapse}
-(Fig.~\ref{fig:tycong}), and in the ghost extension also by
-\textsc{Decode-Eq-Erased}, since $\prop$ is a ghost type and the codes
-$\tyunit$ and $\tyunit \wedge \tyunit$ are equal under $\PP{\erase}$.
-The two refl-branches are equal there by \textsc{Prop-Irr}. Congruence
-for $\JJname$ takes its motive up to type equality, so $f \termeq g$
-under $\PP{\contract}$, and by Proposition~\ref{prop:eq-contracted}, $f
-\termeq g$. Hence SepTT inhabits $\tyid{}{f}{g}$ by $\refl{}$. In MLTT
-with $\SProp$, $f$ and $g$ are distinct normal forms, and by canonicity
-there is no closed proof of $\tyid{}{f}{g}$. So SepTT, already its core,
-is not conservative, even for inhabitation of closed types: it
-identifies terms that differ only in the propositions occurring in their
-annotations.
-
-The gap is an instance of function extensionality: $f$ and $g$ agree
-pointwise, provably in MLTT, by $\JJname$ on $p$. We conjecture that
-SepTT extended with function extensionality as an ordinary assumption is
-conservative over MLTT with $\SProp$ and function extensionality. This
-needs a model of SepTT that validates function extensionality, which is
-open (Section~\ref{sec:obs-model}).
+$B_2 \defn \tysig{z}{\mathrm{Bool}}{(\tyunit \wedge \tyunit)}$, closed
+MLTT terms of type $\tyid{\tyunitT}{\unitT}{\unitT} \to \mathrm{Bool}$.
+Under $\PP{\contract}$, $B_1 \tyeq B_2$ by \textsc{$\tysigname$-Cong} and
+\textsc{Prop-Collapse} (Fig.~\ref{fig:tycong}), and the two
+refl-branches are equal by \textsc{Prop-Irr}. Congruence for $\JJname$
+takes its motive up to type equality, so $f \termeq g$ under
+$\PP{\contract}$, and by Proposition~\ref{prop:eq-contracted}, $f \termeq
+g$. Hence SepTT inhabits $\tyid{}{f}{g}$ by $\refl{}$. In MLTT with
+$\SProp$, $f$ and $g$ are distinct normal forms, and by canonicity there
+is no closed proof of $\tyid{}{f}{g}$. With function extensionality
+there is: $f$ and $g$ agree pointwise, by $\JJname$ on $p$. So the
+example is a counterexample only to conservativity over MLTT with
+$\SProp$ without function extensionality, which we do not expect.
 
 \subsection{Normalisation and decidability of conversion}
 

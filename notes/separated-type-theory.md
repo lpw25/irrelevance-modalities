@@ -133,9 +133,11 @@ world makes every type inhabited (`⋆ : 𝟎` via `𝟏 ≅ 𝟎`, then
   proposition; it still fails when `i` occurs in relevant data, e.g.
   `Id_ℕ(i, 0)`; (b) the non-conservativity example
   (`B₁ = Σ(z:Bool).𝟏`, `B₂ = Σ(z:Bool).(𝟏∧𝟏)`) works in the core:
-  `B₁ ≅ B₂` under ¶ by Σ-Cong + Prop-Collapse, so the core is **not**
-  conservative over MLTT+SProp either (paper §5.2 retitled "SepTT is
-  not a conservative extension").
+  `B₁ ≅ B₂` under ¶ by Σ-Cong + Prop-Collapse. This example only
+  shows non-conservativity over MLTT+SProp *without* funext (it is an
+  instance of funext); the intended conjecture, conservativity of
+  SepTT+funext over MLTT+SProp+funext, has no known counterexample
+  (paper §5.2 "Conservativity").
 - **Soundness (structural model).** In phase c type equality is
   equality of erased codes, and every proposition's erased code is `⋆`.
 - In the ghost extension Prop-Collapse is derivable (as above).
