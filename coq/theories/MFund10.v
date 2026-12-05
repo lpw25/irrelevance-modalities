@@ -1108,5 +1108,7 @@ Qed.
 
 Lemma VTm_unlock_restr2 P m G t A k : VTm2 (erestr P :: elock m :: G) t A k -> VTm2 (erestr P :: G) t A k.
 Proof. intros VA. vstart2. exact (VA D s s' Hw Hp (conj (VSubEq_lock2 m _ _ _ _ (proj1 V)) (proj2 V))). Qed.
+Lemma VTyEq_unlock_restr2 P m G A B k : VTyEq2 (erestr P :: elock m :: G) A B k -> VTyEq2 (erestr P :: G) A B k.
+Proof. intros VA. vstart2. exact (VA D s s' Hw Hp (conj (VSubEq_lock2 m _ _ _ _ (proj1 V)) (proj2 V))). Qed.
 Lemma VTmEq_unlock_restr2 P m G t u A k : VTmEq2 (erestr P :: elock m :: G) t u A k -> VTmEq2 (erestr P :: G) t u A k.
 Proof. intros VA. vstart2. exact (VA D s s' Hw Hp (conj (VSubEq_lock2 m _ _ _ _ (proj1 V)) (proj2 V))). Qed.

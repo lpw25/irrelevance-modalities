@@ -122,10 +122,13 @@ Section CFormers.
     exact (isty_pi_e _ _ _ _ _ (hp_here _ _) (e_isty _ _ _ HF) (isty_bind_e [evar F kA] G _ _ HB)).
   Qed.
 
-  Lemma isty_fall_c i kB F B : isty G F (kG i) -> isty (evar F (kG i) :: G) B kB -> isty G (tfall i kB F B) (kpi (kG i) kB).
+  Lemma isty_fall_c kA kB F B : isty G F kA -> isty (evar F kA :: G) B kB ->
+    tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB ->
+    isty G (tfall kA kB F B) (kpi kA kB).
   Proof.
-    intros HF HB. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HF) |].
-    exact (isty_fall_e _ _ _ _ _ (hp_here _ _) (e_isty _ _ _ HF) (isty_bind_e [evar F (kG i)] G _ _ HB)).
+    intros HF HB HC. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HF) |].
+    exact (isty_fall_e _ _ _ _ _ (hp_here _ _) (e_isty _ _ _ HF) (isty_bind_e [evar F kA] G _ _ HB)
+             (tyeq_bind_e [erestr Pc; evar (wk F) kA; evar F kA] G _ _ _ HC)).
   Qed.
 
   Lemma isty_sig_c kA kB F B : isty G F kA -> isty (evar F kA :: G) B kB -> isty G (tsig kA kB F B) (ksig kA kB).

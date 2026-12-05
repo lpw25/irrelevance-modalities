@@ -62,8 +62,9 @@ Lemma inv_pi G A k kA kB F B : haspred G Pe -> notP k -> redTy G A (tpi kA kB F 
   kle (kpi kA kB) k /\ isty G F kA /\ isty (evar F kA :: G) B kB.
 Proof. winv_start. Qed.
 
-Lemma inv_fall G A k i kB F B : haspred G Pe -> notP k -> redTy G A (tfall i kB F B) k ->
-  kle (kpi (kG i) kB) k /\ isty G F (kG i) /\ isty (evar F (kG i) :: G) B kB.
+Lemma inv_fall G A k kA kB F B : haspred G Pe -> notP k -> redTy G A (tfall kA kB F B) k ->
+  kle (kpi kA kB) k /\ isty G F kA /\ isty (evar F kA :: G) B kB /\
+  tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB.
 Proof. winv_start. Qed.
 
 Lemma inv_sig G A k kA kB F B : haspred G Pe -> notP k -> redTy G A (tsig kA kB F B) k ->
@@ -285,8 +286,9 @@ Proof.
   - (* var *) apply ty_var; assumption.
   - (* app *) eapply ty_app; [eassumption | eapply nfE_typ; eassumption |].
     eapply (fun H => proj2 (proj2 H)). eapply inv_pi; [eassumption | apply rel_notP; eassumption | eassumption].
-  - (* inst *) eapply ty_inst; [eassumption | eassumption |].
-    eapply (fun H => proj2 (proj2 H)). eapply inv_fall; [eassumption | apply rel_notP; eassumption | eassumption].
+  - (* inst *) match goal with Hp : haspred _ Pe, Hk : rel _, R : redTy _ _ (tfall _ _ _ _) _ |- _ =>
+      destruct (inv_fall _ _ _ _ _ _ _ Hp (rel_notP _ Hk) R) as (_ & _ & HB & HC) end.
+    eapply ty_inst_adm; eassumption.
   - (* fst *) match goal with Hp : haspred _ Pe, Hk : rel _, R : redTy _ _ (tsig _ _ _ _) _ |- _ =>
       destruct (inv_sig _ _ _ _ _ _ _ Hp (rel_notP _ Hk) R) as (_ & HF & HB) end.
     eapply ty_fst; eassumption.

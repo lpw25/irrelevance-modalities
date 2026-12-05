@@ -446,7 +446,20 @@ Proof.
   - renc_case ext_irr.
   - renc_case fall_beta.
   - renc_case fall_eta.
-  - renc_case fall_irr.
+  - (* fall_irr: the admissible form in Δ (which proves ¶c) *)
+    destr_C; split; [renc_ctx | intros ?D ?r ?Hr].
+    rename H7 into IHf, H4 into IHB, H8 into IHc, H6 into IHa, H5 into IHb, H0 into HR.
+    pose proof Hr as (HwD & _ & HpD & _).
+    pose proof (HpD _ (hp_here _ _)) as HpcD.
+    assert (W1 : wrenc (evar (ren r A) kA :: D) (upr r) (evar A kA :: erestr Pc :: elock Msharp :: G))
+      by (apply wrenc_up; [exact HR | exact Hr | reflexivity]).
+    assert (W2 : wrenc (evar (wk (ren r A)) kA :: evar (ren r A) kA :: D) (upr (upr r))
+                       (evar (wk A) kA :: evar A kA :: erestr Pc :: elock Msharp :: G))
+      by (apply wrenc_up; [renc_ctx | exact W1 | apply wk_ren]).
+    pose proof (IHc _ _ (wrenc_restr Pc _ _ _ (wrenc_lock Msharp _ _ _ W2))) as Hc.
+    rewrite ren_wk, ren_uprS_wk_ren in Hc.
+    pose proof (IHf _ _ Hr) as Tf. cbn [ren] in Tf |- *. rewrite ren_inst1.
+    exact (fall_irr_adm _ _ _ _ _ _ _ _ HpcD Tf (IHB _ _ W1) Hc (IHa _ _ Hr) (IHb _ _ Hr)).
   - renc_case cong_pi.
   - renc_case cong_app.
   - renc_case cong_id.

@@ -228,9 +228,13 @@ with tmeqT : ctx -> tm -> tm -> tm -> kind -> Type :=
     tmeqT (evar A kA :: G) (tinst k (wk f) (tvar 0)) (tinst k (wk g) (tvar 0)) B k ->
     tyeqT (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
     tmeqT G f g (tfall kA k A B) (kpi kA k)
-| Tfall_irr G A B f a b kA k : haspred G Pc -> typT G f (tfall kA k A B) (kpi kA k) -> istyT (evar A kA :: G) B k ->
-    tyeqT (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
-    typT G a A kA -> typT G b A kA -> tmeqT G (tinst k f a) (tinst k f b) (inst1 B a) k
+| Tfall_irr G A B f a b kA k :
+    typT (erestr Pc :: elock Msharp :: G) f (tfall kA k A B) (kpi kA k) ->
+    istyT (evar A kA :: erestr Pc :: elock Msharp :: G) B k ->
+    tyeqT (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: erestr Pc :: elock Msharp :: G)
+      (wk B) (ren (upr S) B) k ->
+    typT (erestr Pc :: elock Msharp :: G) a A kA -> typT (erestr Pc :: elock Msharp :: G) b A kA ->
+    tmeqT (erestr Pc :: elock Msharp :: G) (tinst k f a) (tinst k f b) (inst1 B a) k
 (* congruence rules *)
 | Tcong_pi G A A' B B' kA kB :
     tmeqT G A A' (tsort kA) (usort kA) -> tmeqT (evar A kA :: G) B B' (tsort kB) (usort kB) ->

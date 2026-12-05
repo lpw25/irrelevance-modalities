@@ -49,9 +49,9 @@ Section Heads.
     eapply ty_conv; [exact Tn | exact (proj2 (proj2 (proj2 RTn)))].
   Qed.
 
-  Lemma ne_head_fall A k i kB F B n : rel k -> redTy D A (tfall i kB F B) k -> neNf D n A ->
-    exists vn T kn F' B', nfneE D n vn T kn /\ rel kn /\ redTy D T (tfall i kB F' B') kn /\
-      typ D n (tfall i kB F' B') (kpi (kG i) kB) /\ tyeq D F F' (kG i) /\ Pointwise D F B B' (kG i) kB.
+  Lemma ne_head_fall A k kA kB F B n : rel k -> redTy D A (tfall kA kB F B) k -> neNf D n A ->
+    exists vn T kn F' B', nfneE D n vn T kn /\ rel kn /\ redTy D T (tfall kA kB F' B') kn /\
+      typ D n (tfall kA kB F' B') (kpi kA kB) /\ tyeq D F F' kA /\ Pointwise D F B B' kA kB.
   Proof.
     intros Hk R (vn & T & kn & Hn & Hkn & Hc). destruct k as [j| |]; try contradiction.
     destruct (tyeqc_split _ _ _ j Hc) as (M & HM & E).
@@ -59,10 +59,10 @@ Section Heads.
     destruct (e_inv_fall _ _ _ (kT M) _ _ _ _ Hp I (tyeq_sym _ _ _ _ E) RA) as (F' & B' & RT & EF & Hpw).
     pose proof (nfneE_typ _ _ _ _ _ Hn Hp) as Tn. pose proof (e_typ_isty _ _ _ _ Hp Tn) as HT.
     pose proof (redTy_at _ _ _ _ Hp (rel_notP _ Hkn) HT (proj1 RT) I) as RTn.
-    destruct (inv_fall _ _ _ _ _ _ _ Hp (rel_notP _ Hkn) RTn) as (Hkle & HF' & HB').
+    destruct (inv_fall _ _ _ _ _ _ _ Hp (rel_notP _ Hkn) RTn) as (Hkle & HF' & HB' & HC').
     exists vn, T, kn, F', B'. split; [exact Hn|]. split; [exact Hkn|]. split; [exact RTn|].
     split; [|split; assumption].
-    eapply typ_lower; [exact (kle_kleq0 _ _ Hkle) | exact (isty_fall_e _ _ _ _ _ Hp HF' HB') |].
+    eapply typ_lower; [exact (kle_kleq0 _ _ Hkle) | exact (isty_fall_e _ _ _ _ _ Hp HF' HB' HC') |].
     eapply ty_conv; [exact Tn | exact (proj2 (proj2 (proj2 RTn)))].
   Qed.
 
@@ -141,8 +141,8 @@ Section Elims.
     exact (inst_tyeq _ _ _ _ _ _ _ _ Hp (tyeq_refl _ _ _ HB) (Typing.eq_sym _ _ _ _ _ Eab)).
   Qed.
 
-  Lemma neNf_inst A k i kB F B n a : rel k -> redTy D A (tfall i kB F B) k -> neNf D n A ->
-    typ D a F (kG i) -> rel kB -> neNf D (tinst kB n a) (inst1 B a).
+  Lemma neNf_inst A k kA kB F B n a : rel k -> redTy D A (tfall kA kB F B) k -> neNf D n A ->
+    typ D a F kA -> rel kB -> neNf D (tinst kB n a) (inst1 B a).
   Proof.
     intros Hk R Hn Ta HkB.
     destruct (ne_head_fall _ Hp _ _ _ _ _ _ _ Hk R Hn) as (vn & T & kn & F' & B' & Hnn & Hkn & RT & Tn & EF & Hpw).
@@ -151,15 +151,14 @@ Section Elims.
     split; [exact HkB|]. apply (tyeqc_rel _ _ _ kB HkB). apply tyeq_sym. exact (body_at _ _ _ _ _ _ _ Hpw Ta).
   Qed.
 
-  Lemma neNf2_inst A k i kB F B n m a b : rel k -> redTy D A (tfall i kB F B) k -> neNf2 D n m A ->
-    typ D a F (kG i) -> typ D b F (kG i) -> rel kB -> isty (evar F (kG i) :: D) B kB ->
+  Lemma neNf2_inst A k kA kB F B n m a b : rel k -> redTy D A (tfall kA kB F B) k -> neNf2 D n m A ->
+    typ D a F kA -> typ D b F kA -> rel kB -> isty (evar F kA :: D) B kB ->
     neNf2 D (tinst kB n a) (tinst kB m b) (inst1 B a).
   Proof.
     intros Hk R H2 Ta Tb HkB HB. pose proof H2 as (v & T0 & kn0 & T2 & kn2 & Hn0 & _ & _ & Hm0 & _ & _).
     destruct (ne_head_fall _ Hp _ _ _ _ _ _ _ Hk R (neNf2_l _ _ _ _ H2)) as (vn & T & kn & F' & B' & Hnn & Hkn & RT & Tn & EF & Hpw).
     destruct (ne_head_fall _ Hp _ _ _ _ _ _ _ Hk R (neNf2_r _ _ _ _ H2)) as (vm & Tm & knm & Fm & Bm & Hmm & Hknm & RTm & Tm' & EFm & Hpwm).
     destruct (nfneE_det _ _ _ _ _ _ _ _ Hn0 Hnn) as (<- & _ & _). destruct (nfneE_det _ _ _ _ _ _ _ _ Hm0 Hmm) as (<- & _ & _).
-    pose proof (ghost_irr _ _ _ _ _ Hp (e_typ_isty _ _ _ _ Hp Ta) Ta Tb) as Eab.
     exists (tinst kB v tstar), (inst1 B' a), kB, (inst1 Bm b), kB.
     split; [eapply nfneE_inst; [exact Hnn | exact Hkn | exact RT | exact Tn | exact (ty_conv _ _ _ _ _ Ta EF)]|].
     split; [exact HkB|].
@@ -167,7 +166,7 @@ Section Elims.
     split; [eapply nfneE_inst; [exact Hmm | exact Hknm | exact RTm | exact Tm' | exact (ty_conv _ _ _ _ _ Tb EFm)]|].
     split; [exact HkB|]. apply (tyeqc_rel _ _ _ kB HkB).
     eapply tyeq_trans; [apply tyeq_sym; exact (body_at _ _ _ _ _ _ _ Hpwm Tb)|].
-    exact (inst_tyeq _ _ _ _ _ _ _ _ Hp (tyeq_refl _ _ _ HB) (Typing.eq_sym _ _ _ _ _ Eab)).
+    exact (e_fall_cst _ _ _ _ _ _ _ Hp (rel_notP _ Hk) R _ _ Tb Ta).
   Qed.
 
   Lemma neNf_fst A k kA kB F B n : rel k -> redTy D A (tsig kA kB F B) k -> neNf D n A -> rel kA ->

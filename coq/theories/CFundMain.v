@@ -12,7 +12,8 @@ From IGTT Require Import Syntax SyntaxLemmas Typing Sound NSubst NRen NRenC NRed
 (** Premises under [Γ/♯, ¶P]: under a phase the [♯]-lock is invisible. *)
 Ltac cvC := first [ eassumption
   | match goal with H : _ |- _ => exact (VTmEqC_unlock_restr _ _ _ _ _ _ H) end
-  | match goal with H : _ |- _ => exact (tmeq_phase_unsharp _ _ _ _ _ _ H) end ].
+  | match goal with H : _ |- _ => exact (tmeq_phase_unsharp _ _ _ _ _ _ H) end
+  | match goal with H : _ |- _ => exact (tyeq_phase_unsharp _ _ _ _ _ H) end ].
 
 
 Theorem fundamentalC :
@@ -71,9 +72,9 @@ Proof.
   - (* ty_inS *) eapply f_inSC; cvC.
   - (* ty_outS *) eapply f_outSC; eassumption.
   - (* ty_dummy *) eapply f_dummyC; eassumption.
-  - (* ty_fallform *) eapply f_fallformC; eassumption.
+  - (* ty_fallform *) eapply f_fallformC; cvC.
   - (* ty_Lam *) eapply f_LamC; cvC.
-  - (* ty_inst *) eapply f_instC; eassumption.
+  - (* ty_inst *) eapply f_instC; cvC.
   - (* ty_unitTform *) eapply f_ty_unitTformC; eassumption.
   - (* ty_starT *) eapply f_ty_starTC; eassumption.
   - (* ty_sigform *) eapply f_ty_sigformC; eassumption.
@@ -132,8 +133,8 @@ Proof.
   - (* ext_eta *) eapply f_ext_etaC; eassumption.
   - (* ext_irr *) eapply f_ext_irrC; eassumption.
   - (* fall_beta *) eapply f_fall_betaC; cvC.
-  - (* fall_eta *) eapply f_fall_etaC; eassumption.
-  - (* fall_irr *) eapply f_fall_irrC; eassumption.
+  - (* fall_eta *) eapply f_fall_etaC; cvC.
+  - (* fall_irr *) eapply f_fall_irrC; [apply hp_here | cvC ..].
   - (* cong_pi *) eapply f_cong_piC; eassumption.
   - (* cong_app *) eapply f_cong_appC; eassumption.
   - (* cong_id *) eapply f_cong_idC; eassumption.
@@ -153,9 +154,9 @@ Proof.
   - (* cong_ext *) eapply f_cong_extC; eassumption.
   - (* cong_inS *) eapply f_cong_inSC; cvC.
   - (* cong_dummy *) eapply f_cong_dummyC; eassumption.
-  - (* cong_fall *) eapply f_cong_fallC; eassumption.
+  - (* cong_fall *) eapply f_cong_fallC; cvC.
   - (* cong_Lam *) eapply f_cong_LamC; cvC.
-  - (* cong_inst *) eapply f_cong_instC; eassumption.
+  - (* cong_inst *) eapply f_cong_instC; cvC.
   - (* unitT_eta *) eapply f_unitT_etaC; eassumption.
   - (* sig_beta1 *) eapply f_sig_beta1C; eassumption.
   - (* sig_beta2 *) eapply f_sig_beta2C; eassumption.

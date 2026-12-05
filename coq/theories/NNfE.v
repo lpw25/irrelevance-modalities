@@ -34,8 +34,8 @@ Inductive nfE : ctx -> tm -> tm -> kind -> tm -> Prop :=
     nfE G t A k v
 | nfE_pi G t A k kA kB F B vb : rel k -> typ G t A k -> redTy G A (tpi kA kB F B) k ->
     nfE (evar F kA :: G) (tapp kB (wk t) (tvar 0)) B kB vb -> nfE G t A k (tlam kB tstar vb)
-| nfE_fall G t A k i kB F B vb : rel k -> typ G t A k -> redTy G A (tfall i kB F B) k ->
-    nfE (evar F (kG i) :: G) (tinst kB (wk t) (tvar 0)) B kB vb -> nfE G t A k (tLam kB tstar vb)
+| nfE_fall G t A k kA kB F B vb : rel k -> typ G t A k -> redTy G A (tfall kA kB F B) k ->
+    nfE (evar F kA :: G) (tinst kB (wk t) (tvar 0)) B kB vb -> nfE G t A k (tLam kA kB tstar vb)
 | nfE_sig G t A k kA kB F B v1 v2 : rel k -> typ G t A k -> redTy G A (tsig kA kB F B) k ->
     nfE G (tfst kA kB t) F kA v1 -> nfE G (tsnd kA kB t) (inst1 B (tfst kA kB t)) kB v2 ->
     nfE G t A k (tpair kA kB v1 v2)
@@ -62,8 +62,8 @@ with nfcE : ctx -> tm -> kind -> tm -> Prop :=
 | nfcE_sort G k0 k' : nfcE G (tsort k0) k' (tsort k0)
 | nfcE_pi G kA kB F B k' vF vB : nfE G F (tsort kA) (usort kA) vF ->
     nfE (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcE G (tpi kA kB F B) k' (tpi kA kB vF vB)
-| nfcE_fall G i kB F B k' vF vB : nfE G F (tsort (kG i)) (usort (kG i)) vF ->
-    nfE (evar F (kG i) :: G) B (tsort kB) (usort kB) vB -> nfcE G (tfall i kB F B) k' (tfall i kB vF vB)
+| nfcE_fall G kA kB F B k' vF vB : nfE G F (tsort kA) (usort kA) vF ->
+    nfE (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcE G (tfall kA kB F B) k' (tfall kA kB vF vB)
 | nfcE_sig G kA kB F B k' vF vB : nfE G F (tsort kA) (usort kA) vF ->
     nfE (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcE G (tsig kA kB F B) k' (tsig kA kB vF vB)
 | nfcE_sum G k0 A1 A2 k' v1 v2 : nfE G A1 (tsort k0) (usort k0) v1 -> nfE G A2 (tsort k0) (usort k0) v2 ->
@@ -95,8 +95,8 @@ with nfneE : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | nfneE_app G kB n a vn va T kn kA F B : nfneE G n vn T kn -> rel kn -> redTy G T (tpi kA kB F B) kn ->
     typ G n (tpi kA kB F B) (kpi kA kB) -> nfE G a F kA va ->
     nfneE G (tapp kB n a) (tapp kB vn va) (inst1 B a) kB
-| nfneE_inst G kB n a vn T kn i F B : nfneE G n vn T kn -> rel kn -> redTy G T (tfall i kB F B) kn ->
-    typ G n (tfall i kB F B) (kpi (kG i) kB) -> typ G a F (kG i) ->
+| nfneE_inst G kB n a vn T kn kA F B : nfneE G n vn T kn -> rel kn -> redTy G T (tfall kA kB F B) kn ->
+    typ G n (tfall kA kB F B) (kpi kA kB) -> typ G a F kA ->
     nfneE G (tinst kB n a) (tinst kB vn tstar) (inst1 B a) kB
 | nfneE_fst G kA kB n vn T kn F B : nfneE G n vn T kn -> rel kn -> redTy G T (tsig kA kB F B) kn ->
     typ G n (tsig kA kB F B) (ksig kA kB) ->

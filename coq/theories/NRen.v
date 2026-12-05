@@ -223,6 +223,50 @@ Qed.
 Lemma ren_wk_shift r t : ren r (wk t) = ren (fun n => r (S n)) t.
 Proof. unfold wk. rewrite ren_ren. reflexivity. Qed.
 
+Lemma wren_comp D E G r s : wren E s D -> wren D r G -> wren E (fun n => s (r n)) G.
+Proof.
+  intros (Hw & Hl & Hp & Hc) (_ & Hl' & Hp' & Hc'). repeat split; auto.
+  - intros n A k H. rewrite <- ren_ren. apply Hl, Hl', H.
+  - intros n A k H. rewrite <- ren_ren. apply Hc, Hc', H.
+Qed.
+
+Lemma haspred_phase_unsharp P G Q : haspred (erestr P :: elock Msharp :: G) Q -> haspred (erestr P :: G) Q.
+Proof.
+  intros HQ. destruct (haspred_restr_cases _ _ _ HQ) as [-> | [HQ' | [-> ->]]].
+  - apply hp_here.
+  - apply hp_restr. exact (haspred_lock_inv _ _ _ HQ').
+  - apply hp_erase. apply hp_here.
+Qed.
+
+Lemma wren_phase_unsharp P G : wf G -> wren (erestr P :: G) (fun n => n) (erestr P :: elock Msharp :: G).
+Proof.
+  intros H.
+  assert (Hl : forall n A k, lookup (erestr P :: elock Msharp :: G) n A k -> lookup (erestr P :: G) n A k).
+  { intros n A k Hn. inversion Hn; subst. match goal with L : lookup (elock Msharp :: G) _ _ _ |- _ =>
+      inversion L; subst end. constructor. assumption. }
+  assert (HPc : haspred (erestr P :: G) Pc) by (destruct P; [apply hp_here | apply hp_erase; apply hp_here]).
+  repeat split.
+  - constructor; assumption.
+  - intros n A k Hn. rewrite ren_id. auto.
+  - intros Q HQ. exact (haspred_phase_unsharp _ _ _ HQ).
+  - intros n A k Hn. rewrite ren_id. apply cl_phase; [apply Hl; exact (clookup_lookup _ _ _ _ Hn) | exact HPc].
+Qed.
+
+(** Constancy of a family gives equal instances (lock-free form). *)
+Lemma cst_inst0 G F B kA k a b : haspred G Pc -> isty G F kA ->
+  tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) k ->
+  typ G a F kA -> typ G b F kA -> tyeq G (inst1 B a) (inst1 B b) k.
+Proof.
+  intros Hp HF H Ha Hb.
+  pose proof (tyeq_discharge _ _ _ _ _ (hp_var _ _ _ _ (hp_var _ _ _ _ Hp)) H) as H1.
+  pose proof (tyeq_subst _ _ _ _ _ _ _ H1 (ty_wk _ _ _ _ _ _ Hb HF)) as H2.
+  rewrite inst1_wk in H2.
+  replace (inst1 (ren (upr S) B) (wk b)) with (wk (inst1 B b)) in H2
+    by (unfold inst1, wk; rewrite subst_ren, ren_subst; apply subst_ext; intros [|n]; reflexivity).
+  pose proof (tyeq_subst _ _ _ _ _ _ _ H2 Ha) as H3.
+  rewrite inst1_wk in H3. exact H3.
+Qed.
+
 (** ** Statements *)
 
 Definition Rwf G := RenCtx G.
@@ -242,10 +286,10 @@ Proof.
   - cbn. rewrite <- !wk_ren. reflexivity.
 Qed.
 
-Lemma wren_Lam G A i D r :
-  RenCtx (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) -> wren D r G ->
-  wren (erestr Pc :: evar (wk (ren r A)) (kG i) :: evar (ren r A) (kG i) :: D) (upr (upr r))
-       (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G).
+Lemma wren_Lam G A kA D r :
+  RenCtx (erestr Pc :: evar (wk A) kA :: evar A kA :: G) -> wren D r G ->
+  wren (erestr Pc :: evar (wk (ren r A)) kA :: evar (ren r A) kA :: D) (upr (upr r))
+       (erestr Pc :: evar (wk A) kA :: evar A kA :: G).
 Proof.
   intros HR Hr. apply wren_restr. cbn [RenCtx] in HR.
   apply wren_up; [exact HR | |].
@@ -431,7 +475,54 @@ Proof.
   - ren_case ext_irr.
   - ren_case fall_beta.
   - ren_case fall_eta.
-  - ren_case fall_irr.
+  - (* fall_irr: conclude at [Δ/♯, ¶c], then [Eq-Contracted♯] and [Eq-Structural] *)
+    destr_R; split; [ren_ctx | intros ?D ?r ?Hr].
+    rename H7 into IHf, H4 into IHB, H8 into IHc, H6 into IHa, H5 into IHb, H0 into HR.
+    assert (TI : forall E, wren E r (erestr Pc :: elock Msharp :: G) ->
+      typ E (tinst k (ren r f) (ren r a)) (inst1 (ren (upr r) B) (ren r a)) k /\
+      typ E (tinst k (ren r f) (ren r b)) (inst1 (ren (upr r) B) (ren r a)) k).
+    { intros E HE. pose proof HE as (HwE & _ & HpE & _).
+      pose proof (HpE _ (hp_here _ _)) as HpcE.
+      pose proof (proj2 HR _ _ HE) as HAE.
+      assert (W1 : wren (evar (ren r A) kA :: E) (upr r) (evar A kA :: erestr Pc :: elock Msharp :: G))
+        by (apply wren_up; [exact HR | exact HE | reflexivity]).
+      pose proof (IHB _ _ W1) as HBE.
+      assert (W2 : wren (evar (wk (ren r A)) kA :: evar (ren r A) kA :: E) (upr (upr r))
+                        (evar (wk A) kA :: evar A kA :: erestr Pc :: elock Msharp :: G))
+        by (apply wren_up; [ren_ctx | exact W1 | apply wk_ren]).
+      pose proof (wren_restr Pc _ _ _ (wren_lock Msharp _ _ _ W2)) as W3.
+      pose proof (IHc _ _ W3) as HcE. rewrite ren_wk, ren_uprS_wk_ren in HcE.
+      assert (HcU : tyeq (erestr Pc :: evar (wk (ren r A)) kA :: evar (ren r A) kA :: E)
+                 (ren (upr (upr r)) (wk B)) (ren (upr (upr r)) (ren (upr S) B)) k)
+        by exact (IHc _ _ (wren_comp _ _ _ _ _ (wren_phase_unsharp Pc _ (proj1 W2)) W3)).
+      rewrite ren_wk, ren_uprS_wk_ren in HcU.
+      pose proof (IHf _ _ HE) as TfE. cbn [ren] in TfE.
+      pose proof (IHa _ _ HE) as TaE. pose proof (IHb _ _ HE) as TbE.
+      pose proof (ty_inst _ _ _ _ _ _ _ TfE TaE HBE HcE) as T1.
+      pose proof (ty_inst _ _ _ _ _ _ _ TfE TbE HBE HcE) as T2.
+      split; [exact T1|].
+      apply (ty_conv _ _ _ _ _ T2). apply tyeq_sym.
+      exact (cst_inst0 _ _ _ _ _ _ _ HpcE HAE HcU TaE TbE). }
+    cbn [ren]. rewrite ren_inst1.
+    pose proof Hr as (HwD & _ & HpD & _).
+    pose proof (HpD _ (hp_here _ _)) as HpcD.
+    pose proof (wren_sharp_both _ _ _ (wren_unrestr _ _ _ _ Hr)) as Hs.
+    pose proof (wren_restr Pc _ _ _ Hs) as Hs2.
+    assert (Hs1 : wren (elock Msharp :: D) r (erestr Pc :: elock Msharp :: G))
+      by (apply wren_restr_r; [exact Hs | apply hp_lock; exact HpcD]).
+    destruct (TI _ Hr) as [T1 T2]. destruct (TI _ Hs1) as [S1 S2].
+    apply eq_structural; [exact T1 | exact T2 |].
+    apply eq_contracted_sharp; [exact S1 | exact S2 |].
+    assert (W1 : wren (evar (ren r A) kA :: erestr Pc :: elock Msharp :: D) (upr r)
+                      (evar A kA :: erestr Pc :: elock Msharp :: G))
+      by (apply wren_up; [exact HR | exact Hs2 | reflexivity]).
+    assert (W2 : wren (evar (wk (ren r A)) kA :: evar (ren r A) kA :: erestr Pc :: elock Msharp :: D) (upr (upr r))
+                      (evar (wk A) kA :: evar A kA :: erestr Pc :: elock Msharp :: G))
+      by (apply wren_up; [ren_ctx | exact W1 | apply wk_ren]).
+    pose proof (IHc _ _ (wren_restr Pc _ _ _ (wren_lock Msharp _ _ _ W2))) as Hc.
+    rewrite ren_wk, ren_uprS_wk_ren in Hc.
+    pose proof (IHf _ _ Hs2) as Tf. cbn [ren] in Tf.
+    exact (fall_irr _ _ _ _ _ _ _ _ Tf (IHB _ _ W1) Hc (IHa _ _ Hs2) (IHb _ _ Hs2)).
   - ren_case cong_pi.
   - ren_case cong_app.
   - ren_case cong_id.

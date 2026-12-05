@@ -414,7 +414,7 @@ Proof.
   - eapply s_ext_irr; eassumption.
   - eapply s_fall_beta; eassumption.
   - eapply s_fall_eta; eassumption.
-  - eapply s_fall_irr; eassumption.
+  - eapply s_fall_irr; [apply hp_here | eassumption ..].
   - eapply s_cong_pi; eassumption.
   - eapply s_cong_app; eassumption.
   - eapply s_cong_id; eassumption.

@@ -97,7 +97,7 @@ Proof.
   - destruct k1; cbn in L, Hk1; contradiction.
   - eapply nfC_code; [exact Hk1 | lowW; whnf_ofC (tsort k') | eapply redTmC_lowerk; eassumption | eassumption].
   - eapply nfC_pi; [exact Hk1 | eapply typ_lower; eassumption | lowW; whnf_ofC (tpi kA kB F B) | eassumption].
-  - eapply nfC_fall; [exact Hk1 | eapply typ_lower; eassumption | lowW; whnf_ofC (tfall i kB F B) | eassumption].
+  - eapply nfC_fall; [exact Hk1 | eapply typ_lower; eassumption | lowW; whnf_ofC (tfall kA kB F B) | eassumption].
   - eapply nfC_sig; [exact Hk1 | eapply typ_lower; eassumption | lowW; whnf_ofC (tsig kA kB F B)
                     | eassumption | eassumption].
   - eapply nfC_unit; [exact Hk1 | eapply typ_lower; eassumption | lowW; whnf_ofC tunitT].

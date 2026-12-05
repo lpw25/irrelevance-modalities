@@ -150,6 +150,32 @@ Qed.
 
 (** ** Inversion of weak-head normal types *)
 
+(** The constancy premise of a [∀]-code, from layer e (for a prop
+    codomain it is Prop-Collapse). *)
+Lemma c_fall_cst_code G kA kB F B k' : haspred G Pc -> kle (kpi kA kB) k' ->
+  typ G (tfall kA kB F B) (tsort k') (usort k') -> isty (evar F kA :: G) B kB ->
+  tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB.
+Proof.
+  intros Hp Hle T HB. pose proof (typ_wf _ _ _ _ T) as Hw.
+  assert (Gen : notP k' -> tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB).
+  { intros Hk. pose proof (decode _ _ _ T) as HiT.
+    assert (RT : redTy (erestr Pe :: G) (tfall kA kB F B) (tfall kA kB F B) k').
+    { apply e_redTy. repeat split; [constructor | exact HiT | exact HiT | apply tyeq_refl; exact HiT]. }
+    destruct (inv_fall _ _ _ _ _ _ _ (hp_here _ _) Hk RT) as (_ & HF & _ & HC).
+    pose proof (c_isty _ _ _ Hp Hw HF) as HF'.
+    assert (Hw1 : wf (evar F kA :: G)) by (constructor; assumption).
+    assert (Hw3 : wf (erestr Pc :: evar (wk F) kA :: evar F kA :: G)).
+    { constructor. constructor; [exact Hw1 | exact (isty_wk _ _ _ _ _ HF' HF')]. }
+    exact (c_tyeq_mid [erestr Pc; evar (wk F) kA; evar F kA] G _ _ _ I Hp Hw3 HC). }
+  destruct kB as [j|j|]; [apply Gen; destruct k'; cbn in Hle |- *; tauto .. |].
+  - destruct (wf_inv_var _ _ _ (isty_wf _ _ _ HB)) as [Hw0 HF].
+    pose proof (isty_wk _ _ _ _ _ HF HF) as HwF.
+    pose proof (wf_var _ _ _ (isty_wf _ _ _ HB) HwF) as Hw2.
+    apply tyeq_prop_collapse; [apply hp_here | apply isty_wkr | apply isty_wkr].
+    + exact (isty_wk _ _ _ _ _ HB HwF).
+    + exact (ren_isty _ _ _ _ _ HB (wren_up_isty _ _ _ _ _ HwF (wren_wk1 _ _ _ (isty_wf _ _ _ HB)))).
+Qed.
+
 Lemma inv_closed G A k P k0 A0 : haspred G Pe -> notP k -> redTy G A (tclosed P k0 A0) k ->
   kle (kpred P (lvl k0)) k /\ isty G A0 k0.
 Proof. winv_start. Qed.
@@ -170,12 +196,25 @@ Section CInv.
     split; [exact K | split; [exact HF' | apply c_isty1; [exact Hp | constructor; assumption | exact HB]]].
   Qed.
 
-  Lemma inv_fall_c i kB F B : redTy G A (tfall i kB F B) k ->
-    kle (kpi (kG i) kB) k /\ isty G F (kG i) /\ isty (evar F (kG i) :: G) B kB.
+  Lemma inv_fall_c kA kB F B : redTy G A (tfall kA kB F B) k ->
+    kle (kpi kA kB) k /\ isty G F kA /\ isty (evar F kA :: G) B kB /\
+    tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB.
   Proof.
-    intros R. destruct (inv_fall _ _ _ _ _ _ _ (hp_here _ _) Hk (e_redTy _ _ _ _ R)) as (K & HF & HB).
+    intros R. destruct (inv_fall _ _ _ _ _ _ _ (hp_here _ _) Hk (e_redTy _ _ _ _ R)) as (K & HF & HB & HC).
     pose proof (c_isty _ _ _ Hp Hw HF) as HF'.
-    split; [exact K | split; [exact HF' | apply c_isty1; [exact Hp | constructor; assumption | exact HB]]].
+    assert (Hw1 : wf (evar F kA :: G)) by (constructor; assumption).
+    assert (Hw3 : wf (erestr Pc :: evar (wk F) kA :: evar F kA :: G)).
+    { constructor. constructor; [exact Hw1 | exact (isty_wk _ _ _ _ _ HF' HF')]. }
+    split; [exact K | split; [exact HF' | split; [apply c_isty1; [exact Hp | exact Hw1 | exact HB] |]]].
+    exact (c_tyeq_mid [erestr Pc; evar (wk F) kA; evar F kA] G _ _ _ I Hp Hw3 HC).
+  Qed.
+
+  (** The codomain of a [∀] is constant on its domain. *)
+  Lemma c_fall_cst kA kB F Gc a b : redTy G A (tfall kA kB F Gc) k -> typ G a F kA -> typ G b F kA ->
+    tyeq G (inst1 Gc a) (inst1 Gc b) kB.
+  Proof.
+    intros R Ha Hb. apply c_tyeq; [exact Hp | exact Hw |].
+    exact (e_fall_cst _ _ _ _ _ _ _ (hp_here _ _) Hk (e_redTy _ _ _ _ R) _ _ (e_typ _ _ _ _ Ha) (e_typ _ _ _ _ Hb)).
   Qed.
 
   Lemma inv_sig_c kA kB F B : redTy G A (tsig kA kB F B) k ->
@@ -276,9 +315,9 @@ Section CEInv.
     exact (c_pointwise _ _ _ _ _ Hpw).
   Qed.
 
-  Lemma c_inv_fall i kB F Gc : redTy G A (tfall i kB F Gc) k ->
-    exists F' G', redTy G B (tfall i kB F' G') k /\ tyeq G F F' (kG i) /\
-      (forall D r (w : wren D r G) a, typ D a (ren r F) (kG i) ->
+  Lemma c_inv_fall kA kB F Gc : redTy G A (tfall kA kB F Gc) k ->
+    exists F' G', redTy G B (tfall kA kB F' G') k /\ tyeq G F F' kA /\
+      (forall D r (w : wren D r G) a, typ D a (ren r F) kA ->
          tyeq D (inst1 (ren (upr r) Gc) a) (inst1 (ren (upr r) G') a) kB).
   Proof.
     intros R. destruct (e_inv_fall (erestr Pe :: G) A B k _ _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R)) as (F' & G' & R' & EF & Hpw).

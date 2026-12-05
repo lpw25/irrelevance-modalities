@@ -140,19 +140,6 @@ Section Packable.
     rewrite ren_id in Y. rewrite ren_up_comp_eq2. exact (LRC_canon _ _ _ _ Y).
   Qed.
 
-  Lemma pk_cod_ghost G' F Gc i kB
-    (IHG : forall W r (w : wren W r G') a (h : pTm (ghostDom G' F i W r w) a), PackableW W (inst1 (ren (upr r) Gc) a) kB)
-    D r0 (w0 : wren (erestr Pe :: D) r0 G') (HpD : haspred D Pc) E s (ws : wren E s D) a :
-    typ E a (ren s (ren r0 F)) (kG i) ->
-    LRC E (inst1 (ren (upr s) (ren (upr r0) Gc)) a) kB (canonC E (inst1 (ren (upr s) (ren (upr r0) Gc)) a) kB).
-  Proof.
-    intros Ta. pose (w1 := wcompc (wren_restr Pe _ _ _ ws) w0). pose proof (wren_wf _ _ _ ws) as HwE.
-    rewrite ren_comp_eq2 in Ta.
-    assert (he : pTm (ghostDom G' F i _ _ w1) a) by (exact (e_typ _ _ _ _ Ta)).
-    destruct (IHG _ _ w1 a he E (fun n => n) (wren_id _ (wf_restr _ _ HwE)) (wren_haspred _ _ _ _ ws HpD)) as [P Y].
-    rewrite ren_id in Y. rewrite ren_up_comp_eq2. exact (LRC_canon _ _ _ _ Y).
-  Qed.
-
   Lemma pk_peq E kA kB F B a b P PB : haspred E Pc -> isty (evar F kA :: E) B kB ->
     LRC E F kA P -> pTmEq P a b -> LRC E (inst1 B a) kB PB -> pEq PB (inst1 B b).
   Proof.
@@ -189,23 +176,21 @@ Section Packable.
         exact (ren_isty _ _ _ _ _ HB (wren_up_isty _ _ _ _ _ (proj2 (proj2 (LRC_wf _ _ _ _ XF))) ws)).
     (* fall *)
     - eexists. pose proof (redTy_at _ _ _ _ _ _ HpD w0 r) as R. cbn [ren] in R.
-      destruct (inv_fall_c _ _ _ HpD HwD n _ _ _ _ R) as (Hkle & HF & HB).
-      apply (LRCfall _ _ _ i kB (ren r0 F) (ren (upr r0) Gc)
-               (fun E s _ => canonC E (ren s (ren r0 F)) (kG i))
+      destruct (inv_fall_c _ _ _ HpD HwD n _ _ _ _ R) as (Hkle & HF & HB & _).
+      apply (LRCfall _ _ _ kA kB (ren r0 F) (ren (upr r0) Gc)
+               (fun E s _ => canonC E (ren s (ren r0 F)) kA)
                (fun E s _ a _ => canonC E (inst1 (ren (upr s) (ren (upr r0) Gc)) a) kB));
         [exact HwD | exact HpD | exact n | exact R | exact Hkle | exact HF | exact HB | | |].
       + intros E s ws. exact (pk_dom _ _ _ H0 _ _ w0 HpD E s ws).
-      + intros E s ws a ha. apply (pk_cod_ghost _ _ _ _ _ H _ _ w0 HpD E s ws a).
+      + intros E s ws a ha. apply (pk_cod _ _ _ _ _ _ l2 H _ _ w0 HpD E s ws a).
         exact (LRC_pTm _ _ _ _ _ (pk_dom _ _ _ H0 _ _ w0 HpD E s ws) ha).
       + intros E s ws a b ha0 hb0. cbn.
         pose proof (pk_dom _ _ _ H0 _ _ w0 HpD E s ws) as XF.
         pose proof (LRC_pTm _ _ _ _ _ XF ha0) as ha. pose proof (LRC_pTm _ _ _ _ _ XF hb0) as hb.
-        apply (LRC_pEq_complete _ _ _ _ (pk_cod_ghost _ _ _ _ _ H _ _ w0 HpD E s ws a ha)).
+        apply (LRC_pEq_complete _ _ _ _ (pk_cod _ _ _ _ _ _ l2 H _ _ w0 HpD E s ws a ha)).
         pose proof (wren_haspred _ _ _ _ ws HpD) as HpE.
-        pose proof (ren_isty _ _ _ _ _ HF ws) as HFE.
-        apply (inst_tyeq_c _ HpE (ren s (ren r0 F)) (kG i));
-          [apply tyeq_refl; exact (ren_isty _ _ _ _ _ HB (wren_up_isty _ _ _ _ _ HFE ws))|].
-        exact (ghost_irr _ _ _ _ _ (hp_here _ _) (e_isty _ _ _ HFE) (e_typ _ _ _ _ ha) (e_typ _ _ _ _ hb)).
+        pose proof (redTy_ren _ _ _ _ _ _ R ws) as RE. cbn [ren] in RE.
+        exact (c_fall_cst _ _ _ HpE (wren_wf _ _ _ ws) n _ _ _ _ _ _ RE ha hb).
     (* sig *)
     - eexists. pose proof (redTy_at _ _ _ _ _ _ HpD w0 r) as R. cbn [ren] in R.
       destruct (inv_sig_c _ _ _ HpD HwD n _ _ _ _ R) as (Hkle & HF & HB).

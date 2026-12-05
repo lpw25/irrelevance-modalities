@@ -40,10 +40,10 @@ Section RedElim.
     - exact (O2 _ _ (ren_tmeq _ _ _ _ _ _ _ E w1)).
   Qed.
 
-  Lemma redC_inst0 t t' A k i kB F B : notP k -> redTy G A (tfall i kB F B) k -> redTmC G t t' A k ->
-    redTmC (evar F (kG i) :: G) (tinst kB (wk t) (tvar 0)) (tinst kB (wk t') (tvar 0)) B kB.
+  Lemma redC_inst0 t t' A k kA kB F B : notP k -> redTy G A (tfall kA kB F B) k -> redTmC G t t' A k ->
+    redTmC (evar F kA :: G) (tinst kB (wk t) (tvar 0)) (tinst kB (wk t') (tvar 0)) B kB.
   Proof.
-    intros Hk R (Rd & Tt & Tt' & E). destruct (inv_fall_c _ _ _ Hp Hw Hk _ _ _ _ R) as (_ & HF & _).
+    intros Hk R (Rd & Tt & Tt' & E). destruct (inv_fall_c _ _ _ Hp Hw Hk _ _ _ _ R) as (_ & HF & _ & _).
     pose proof (wf_var _ _ _ Hw HF) as Hw1. pose proof (wren_wk1 _ _ _ Hw1) as w1.
     pose proof (elimOk_fall_c _ _ _ Hp Hw Hk _ _ _ _ _ _ _ R w1 (var0_typC _ _ _ Hw HF)) as [O1 O2].
     unfold codT in O1, O2. rewrite inst1_upS_var0 in O1, O2.

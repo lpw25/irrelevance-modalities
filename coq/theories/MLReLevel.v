@@ -97,24 +97,23 @@ Section Transfer.
                    (fun D r w a h h' => PackEq_sym2 _ _ (HG D r w a h' h))); assumption.
     (* fall *)
     - destruct (rank_pi2 _ _ _ n k0) as [HrA HrB].
-      pose (PF' := fun D r (w : wren D r G) => canon2 l' rec' D (ren r F) (kG i)).
-      assert (HF0 : forall D r w, PackEq (PF D r w) (PF' D r w)).
+      pose (PF' := fun D r (w : wren D r G) => canon2 l' rec' D (ren r F) kA).
+      assert (HF : forall D r w, PackEq (PF D r w) (PF' D r w)).
       { intros D' r' w'. destruct (H0 D' r' w' ltac:(lia)) as [Q [Y E]].
         eapply PackEq_trans2; [exact E | apply canon_eq2; exact Y]. }
-      pose (PG' := fun D r (w : wren D r G) a (h : pTm (ghostDom2 G F i PF' D r w) a) =>
+      pose (PG' := fun D r (w : wren D r G) a (h : pTm (PF' D r w) a) =>
                      canon2 l' rec' D (inst1 (ren (upr r) Gc) a) kB).
       assert (HG : forall D r w a h h', PackEq (PG D r w a h) (PG' D r w a h')).
       { intros D' r' w' a' h1 h1'. destruct (H D' r' w' a' h1 ltac:(lia)) as [Q [Y E]].
         eapply PackEq_trans2; [exact E | apply canon_eq2; exact Y]. }
-      assert (HF : forall D r w, PackEq (ghostDom2 G F i PF D r w) (ghostDom2 G F i PF' D r w))
-        by (apply ghostDom2_PackEq; exact HF0).
-      exists (mkPack (fun B => binderEq G A k (ghostDom2 G F i PF') PG' B (tfall i kB))
-                (funTm G A k (ghostDom2 G F i PF') PG' (tinst kB) Gc kB True)
-                (funTmEq G A k (ghostDom2 G F i PF') PG' (tinst kB) Gc kB True)).
+      exists (mkPack (fun B => binderEq G A k PF' PG' B (tfall kA kB))
+                (funTm G A k PF' PG' (tinst kB) Gc kB True) (funTmEq G A k PF' PG' (tinst kB) Gc kB True)).
       split.
-      + apply (LRfall2 _ _ _ _ _ i kB F Gc PF' PG'); try assumption.
-        * intros D' r' w' a' h'. destruct (H D' r' w' a' h' ltac:(lia)) as [Q [Y _]]. exact (LR_canon2 _ _ _ _ _ _ Y).
-        * intros D' r' w' a' b' ha hb. apply (HG D' r' w' a' ha ha). apply p; exact hb.
+      + apply (LRfall2 _ _ _ _ _ kA kB F Gc PF' PG'); try assumption.
+        * intros D' r' w' a' h'. assert (h1 : pTm (PF D' r' w') a') by (apply (HF D' r' w'); exact h').
+          destruct (H D' r' w' a' h1 ltac:(lia)) as [Q [Y _]]. exact (LR_canon2 _ _ _ _ _ _ Y).
+        * intros D' r' w' a' b' ha hb. assert (h1 : pTm (PF D' r' w') a') by (apply (HF D' r' w'); exact ha).
+          apply (HG D' r' w' a' h1 ha). apply p. apply (HF D' r' w'); exact hb.
         * intros D' r' w'. destruct (H0 D' r' w' ltac:(lia)) as [Q [Y _]]. exact (LR_canon2 _ _ _ _ _ _ Y).
       + apply binder_PackEq2; [exact HF | exact HG | | | |]; intros.
         * eapply funTm_resp2; [exact HF | exact HG | assumption].

@@ -152,8 +152,8 @@ Proof.
       eapply ty_app; [eassumption | eapply nfC_typ; eassumption |
                       exact (proj2 (proj2 (inv_pi_c _ _ _ Hp (typ_wf _ _ _ _ Tn) Hk _ _ _ _ R)))] end.
   - (* inst *) match goal with Hp : haspred ?G Pc, Hk : notP ?k, R : redTy ?G _ (tfall _ _ _ _) ?k, Tn : typ ?G _ _ _ |- _ =>
-      eapply ty_inst; [eassumption | eassumption |
-                       exact (proj2 (proj2 (inv_fall_c _ _ _ Hp (typ_wf _ _ _ _ Tn) Hk _ _ _ _ R)))] end.
+      destruct (inv_fall_c _ _ _ Hp (typ_wf _ _ _ _ Tn) Hk _ _ _ _ R) as (_ & _ & HB & HC) end.
+    eapply ty_inst_adm; eassumption.
   - (* fst *) match goal with Hp : haspred ?G Pc, Hk : notP ?k, R : redTy ?G ?T (tsig _ _ _ _) ?k, Tn : typ ?G _ _ _ |- _ =>
       destruct (inv_sig_c _ _ _ Hp (typ_wf _ _ _ _ Tn) Hk _ _ _ _ R) as (_ & HF & HB) end.
     eapply ty_fst; eassumption.

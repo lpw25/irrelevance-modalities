@@ -49,12 +49,6 @@ Proof.
   intros H. repeat split; auto; intros n A k Hl; rewrite ren_id; assumption.
 Qed.
 
-Lemma wren_comp D E G r s : wren E s D -> wren D r G -> wren E (fun n => s (r n)) G.
-Proof.
-  intros (Hw & Hl & Hp & Hc) (_ & Hl' & Hp' & Hc'). repeat split; auto.
-  - intros n A k H. rewrite <- ren_ren. apply Hl, Hl', H.
-  - intros n A k H. rewrite <- ren_ren. apply Hc, Hc', H.
-Qed.
 
 Lemma wren_wk1 G B k : wf (evar B k :: G) -> wren (evar B k :: G) S G.
 Proof.
@@ -290,28 +284,6 @@ Proof. intros HA HC Ha HN. eapply ty_flet; [exact HA | exact HC | apply ty_fint;
 Lemma wren_phase_sharp P G : wf G -> wren (erestr P :: elock Msharp :: G) (fun n => n) (erestr P :: G).
 Proof. intros H. apply wren_restr. exact (wren_sharp_in _ H). Qed.
 
-Lemma haspred_phase_unsharp P G Q : haspred (erestr P :: elock Msharp :: G) Q -> haspred (erestr P :: G) Q.
-Proof.
-  intros HQ. destruct (haspred_restr_cases _ _ _ HQ) as [-> | [HQ' | [-> ->]]].
-  - apply hp_here.
-  - apply hp_restr. exact (haspred_lock_inv _ _ _ HQ').
-  - apply hp_erase. apply hp_here.
-Qed.
-
-Lemma wren_phase_unsharp P G : wf G -> wren (erestr P :: G) (fun n => n) (erestr P :: elock Msharp :: G).
-Proof.
-  intros H.
-  assert (Hl : forall n A k, lookup (erestr P :: elock Msharp :: G) n A k -> lookup (erestr P :: G) n A k).
-  { intros n A k Hn. inversion Hn; subst. match goal with L : lookup (elock Msharp :: G) _ _ _ |- _ =>
-      inversion L; subst end. constructor. assumption. }
-  assert (HPc : haspred (erestr P :: G) Pc) by (destruct P; [apply hp_here | apply hp_erase; apply hp_here]).
-  repeat split.
-  - constructor; assumption.
-  - intros n A k Hn. rewrite ren_id. auto.
-  - intros Q HQ. exact (haspred_phase_unsharp _ _ _ HQ).
-  - intros n A k Hn. rewrite ren_id. apply cl_phase; [apply Hl; exact (clookup_lookup _ _ _ _ Hn) | exact HPc].
-Qed.
-
 Lemma tmeq_phase_sharp P G a b A k : tmeq (erestr P :: G) a b A k -> tmeq (erestr P :: elock Msharp :: G) a b A k.
 Proof.
   intros H. pose proof (ren_tmeq _ _ _ _ _ _ _ H (wren_phase_sharp P G (wf_inv_restr _ _ (tmeq_wf _ _ _ _ _ H)))) as R.
@@ -546,4 +518,54 @@ Lemma ty_fallform_ghost G A B i k :
 Proof.
   intros HA HB. apply ty_fallform; [exact HA | exact HB |].
   exact (fall_cst_ghost _ _ _ _ _ (decode _ _ _ HA) (decode _ _ _ HB)).
+Qed.
+
+(** The constancy premise of [∀], instantiated at two arguments (at [¶c]). *)
+Lemma cst_inst G F B kA k a b : haspred G Pc ->
+  tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) k ->
+  typ G a F kA -> typ G b F kA -> tyeq G (inst1 B a) (inst1 B b) k.
+Proof.
+  intros Hp H Ha Hb.
+  pose proof (wf_inv_restr _ _ (tyeq_wf _ _ _ _ H)) as Hw2.
+  destruct (wf_inv_var _ _ _ Hw2) as [Hw1 _]. destruct (wf_inv_var _ _ _ Hw1) as [_ HF].
+  pose proof (tyeq_discharge _ _ _ _ _ (hp_var _ _ _ _ (hp_var _ _ _ _ Hp)) H) as H1.
+  pose proof (tyeq_subst _ _ _ _ _ _ _ H1 (ty_wk _ _ _ _ _ _ Hb HF)) as H2.
+  rewrite inst1_wk in H2.
+  replace (inst1 (ren (upr S) B) (wk b)) with (wk (inst1 B b)) in H2
+    by (unfold inst1, wk; rewrite subst_ren, ren_subst; apply subst_ext; intros [|n]; reflexivity).
+  pose proof (tyeq_subst _ _ _ _ _ _ _ H2 Ha) as H3.
+  rewrite inst1_wk in H3. exact H3.
+Qed.
+
+Lemma ren_upr2_id0 t : ren (upr (upr (fun n => n))) t = t.
+Proof. rewrite (ren_ext t _ (fun n => n)); [apply ren_id | intros [|[|n]]; reflexivity]. Qed.
+
+(** [∀-Irr] in a context that proves [¶c], with its premises there: the
+    rule (stated under [🔒♯, ¶c]) followed by [Eq-Contracted♯] and
+    [Eq-Structural]. *)
+Lemma fall_irr_adm G A B f a b kA k : haspred G Pc ->
+  typ G f (tfall kA k A B) (kpi kA k) -> isty (evar A kA :: G) B k ->
+  tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+  typ G a A kA -> typ G b A kA -> tmeq G (tinst k f a) (tinst k f b) (inst1 B a) k.
+Proof.
+  intros Hp Hf HB Hc Ha Hb.
+  pose proof (typ_wf _ _ _ _ Hf) as Hw.
+  destruct (wf_inv_var _ _ _ (isty_wf _ _ _ HB)) as [_ HA].
+  pose proof (wren_comp _ _ _ _ _ (wren_wkr _ Pc (wf_lock _ _ Hw)) (wren_sharp_in _ Hw)) as W0. cbn beta in W0.
+  pose proof (ren_isty _ _ _ _ _ HA W0) as HA0.
+  pose proof (wren_up_isty _ _ _ _ _ HA0 W0) as W1. rewrite ren_id in HA0, W1.
+  pose proof (ren_isty _ _ _ _ _ HB W1) as HB'. rewrite ren_upr_id0 in HB'.
+  assert (HA2 : isty (evar A kA :: erestr Pc :: elock Msharp :: G) (ren (upr (fun n => n)) (wk A)) kA)
+    by (rewrite ren_upr_id0; exact (isty_wk _ _ _ _ _ HA0 HA0)).
+  pose proof (wren_up_isty _ _ _ _ _ HA2 W1) as W2. rewrite ren_upr_id0 in W2.
+  pose proof (wren_restr Pc _ _ _ (wren_lock Msharp _ _ _ W2)) as W3.
+  pose proof (ren_tyeq _ _ _ _ _ _ Hc W3) as Hc'. rewrite !ren_upr2_id0 in Hc'.
+  pose proof (ren_typ _ _ _ _ _ _ Hf W0) as Hf'. pose proof (ren_typ _ _ _ _ _ _ Ha W0) as Ha'.
+  pose proof (ren_typ _ _ _ _ _ _ Hb W0) as Hb'. rewrite !ren_id in Hf', Ha', Hb'.
+  pose proof (fall_irr _ _ _ _ _ _ _ _ Hf' HB' Hc' Ha' Hb') as E.
+  pose proof (cst_inst _ _ _ _ _ _ _ Hp (tyeq_phase_unsharp _ _ _ _ _ Hc) Hb Ha) as Eba.
+  pose proof (ty_inst _ _ _ _ _ _ _ Hf Ha HB Hc) as T1.
+  pose proof (ty_conv _ _ _ _ _ (ty_inst _ _ _ _ _ _ _ Hf Hb HB Hc) Eba) as T2.
+  apply eq_structural; [exact T1 | exact T2 |].
+  apply eq_contracted_sharp; [exact (typ_sharp_in _ _ _ _ T1) | exact (typ_sharp_in _ _ _ _ T2) | exact E].
 Qed.
