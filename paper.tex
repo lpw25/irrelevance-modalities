@@ -1125,7 +1125,9 @@ to $\refl{\flatin{a}}$, which is \textsc{H-$\beta$}.
 The same construction with non-crisp $u$ derives the unrestricted
 $\HH{\contract}{}$ from unrestricted extension types, which is one way
 to see why both had to be restricted. We keep \textsc{H-$\contract$} as
-a rule. \textsc{H-$\erase$} (Section~\ref{sec:erased}) is not derivable
+a rule; the derivation is mechanised for variables $a$, $b$ and $e$
+(\texttt{HDerivation}, \texttt{ty\_Hterm}). \textsc{H-$\erase$}
+(Section~\ref{sec:erased}) is not derivable
 in this way, since there is no structural counterpart of
 \textsc{Eq-Contracted} for $\PP{\erase}$.
 
@@ -2253,8 +2255,9 @@ Section~\ref{sec:igtt}, including cumulativity, $\flat$, $\sharp$,
 crisp variables and locks, and a congruence rule for each term former.
 \textsc{Eq-Contracted} is replaced by \textsc{Eq-Structural} and
 \textsc{Eq-Contracted$\sharp$} (constructors \texttt{eq\_structural}
-and \texttt{eq\_contracted\_sharp}\todo{confirm the constructor names
-once the mechanisation uses the new rules}). It deviates from the
+and \texttt{eq\_contracted\_sharp}). The old rule is the admissible lemma
+\texttt{eq\_contracted\_adm}, and the old forms of the moved premises are
+admissible too (\texttt{ty\_Lam\_adm}, \texttt{ty\_inS\_adm}, \ldots). It deviates from the
 presentation in a few places:
 \begin{itemize}
 \item every typing judgement records the sort of its type, and terms
@@ -2316,10 +2319,9 @@ pointwise. The translation does not have this limitation, because the
 target has unit-$\eta$.
 
 Separately, Theorem~\ref{thm:funext} is checked as an explicit IGTT
-typing derivation in the deep embedding.\todo{The derivation in
-\texttt{FunextDerivation} refutes funext at $\tyempty \to \prop$ in the
-earlier version; confirm it is updated to $\flatty{(\tyempty \to
-\prop)}$ with crisp extension types.}
+typing derivation in the deep embedding (\texttt{FunextDerivation},
+\texttt{flat\_funext\_refuted}), at $\flatty{(\tyempty \to \prop)}$ with
+crisp extension types.
 
 \paragraph{Remaining checks.}
 \begin{itemize}
@@ -2449,9 +2451,8 @@ $A$ a proposition, lock weakening gives the same judgements in
 $\locks{\Gamma}$, \textsc{Prop-Irr} gives
 $\crestrict{(\locks{\Gamma})}{\contract} \turn a \termeq b \types A$,
 \textsc{Eq-Contracted$\sharp$} removes the restriction and
-\textsc{Eq-Structural} removes the lock.
-\todo{confirm the mechanised proof of this theorem once it uses
-\texttt{eq\_structural} and \texttt{eq\_contracted\_sharp}}
+\textsc{Eq-Structural} removes the lock. This is the mechanised
+proof (\texttt{Extension}, via \texttt{eq\_contracted\_adm}).
 There is no code for $\SProp$ itself in a relevant universe, since
 $\prop$ is a ghost type in IGTT. The truncation $\truncated{A}$ is the closed modality
 $\closedm{\contract}{A}$.
@@ -2546,10 +2547,11 @@ carries an annotation, and reduces on $\flatin{a}$. $\sharpty{A}$ has
 $\eta$, so its normal forms are $\sharpin{a}$, like a record. Locks
 constrain which variables a substitution may use across them, and
 under $\PP{\contract}$ every variable is crisp, so the contracted
-relation needs no separate treatment of crisp variables.
-\todo{confirm once the normalisation proof is ported to
-\texttt{eq\_structural} and \texttt{eq\_contracted\_sharp}; it
-currently uses \texttt{eq\_contracted} as a rule}
+relation needs no separate treatment of crisp variables. The
+fundamental lemmas have a case for each of \textsc{Eq-Structural} and
+\textsc{Eq-Contracted$\sharp$}; the $\sharp$-lock is transparent in
+every validity relation, and soundness of normal forms uses the
+admissible \texttt{eq\_contracted\_adm}.
 
 The normal forms are computed by fuelled functions that are complete
 for the normal-form judgements, which gives the decision procedures.
