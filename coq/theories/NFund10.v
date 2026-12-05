@@ -287,9 +287,9 @@ Proof.
   pose proof (isty_flat_in_e _ _ _ Hp (proj2 (proj2 (LRl_wf _ _ _ _ _ XA0)))) as HiA.
   pose proof (ty_wkr _ P _ _ _ (typ_flat_in_e _ _ _ _ Hp Tb)) as Tb'.
   splits.
-  - exact (ty_inS _ _ _ _ _ _ Ta (eq_wkr _ P _ _ _ _ Tab) HiA Tb').
-  - exact (ty_inS _ _ _ _ _ _ Ta' (eq_wkr _ P _ _ _ _ (eq_trans _ _ _ _ _ _ (eq_sym _ _ _ _ _ Taa') Tab)) HiA Tb').
-  - exact (cong_inS _ _ _ _ _ _ _ Taa' (eq_wkr _ P _ _ _ _ Tab) HiA Tb').
+  - exact (ty_inS_adm _ _ _ _ _ _ Ta (eq_wkr _ P _ _ _ _ Tab) HiA Tb').
+  - exact (ty_inS_adm _ _ _ _ _ _ Ta' (eq_wkr _ P _ _ _ _ (eq_trans _ _ _ _ _ _ (eq_sym _ _ _ _ _ Taa') Tab)) HiA Tb').
+  - exact (cong_inS_adm _ _ _ _ _ _ _ Taa' (eq_wkr _ P _ _ _ _ Tab) HiA Tb').
 Qed.
 
 Lemma f_inS G P A a b k : VTm G a A k -> VTmEq (erestr P :: G) a b A k ->

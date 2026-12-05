@@ -281,3 +281,93 @@ Lemma flat_beta_lhs G A C a N k kC :
   typ (elock Mflat :: G) a A k -> typ (ecrisp A k :: G) N (flatinst C) kC ->
   typ G (tflet kC k A C (tfint a) N) (inst1 C (tfint a)) kC.
 Proof. intros HA HC Ha HN. eapply ty_flet; [exact HA | exact HC | apply ty_fint; assumption | exact HN]. Qed.
+
+(** ** Under a phase the [♯]-lock is invisible
+
+    [Γ, ¶P] and [Γ/♯, ¶P] prove the same judgements: both renamings are
+    the identity. *)
+
+Lemma wren_phase_sharp P G : wf G -> wren (erestr P :: elock Msharp :: G) (fun n => n) (erestr P :: G).
+Proof. intros H. apply wren_restr. exact (wren_sharp_in _ H). Qed.
+
+Lemma haspred_phase_unsharp P G Q : haspred (erestr P :: elock Msharp :: G) Q -> haspred (erestr P :: G) Q.
+Proof.
+  intros HQ. destruct (haspred_restr_cases _ _ _ HQ) as [-> | [HQ' | [-> ->]]].
+  - apply hp_here.
+  - apply hp_restr. exact (haspred_lock_inv _ _ _ HQ').
+  - apply hp_erase. apply hp_here.
+Qed.
+
+Lemma wren_phase_unsharp P G : wf G -> wren (erestr P :: G) (fun n => n) (erestr P :: elock Msharp :: G).
+Proof.
+  intros H.
+  assert (Hl : forall n A k, lookup (erestr P :: elock Msharp :: G) n A k -> lookup (erestr P :: G) n A k).
+  { intros n A k Hn. inversion Hn; subst. match goal with L : lookup (elock Msharp :: G) _ _ _ |- _ =>
+      inversion L; subst end. constructor. assumption. }
+  assert (HPc : haspred (erestr P :: G) Pc) by (destruct P; [apply hp_here | apply hp_erase; apply hp_here]).
+  repeat split.
+  - constructor; assumption.
+  - intros n A k Hn. rewrite ren_id. auto.
+  - intros Q HQ. exact (haspred_phase_unsharp _ _ _ HQ).
+  - intros n A k Hn. rewrite ren_id. apply cl_phase; [apply Hl; exact (clookup_lookup _ _ _ _ Hn) | exact HPc].
+Qed.
+
+Lemma tmeq_phase_sharp P G a b A k : tmeq (erestr P :: G) a b A k -> tmeq (erestr P :: elock Msharp :: G) a b A k.
+Proof.
+  intros H. pose proof (ren_tmeq _ _ _ _ _ _ _ H (wren_phase_sharp P G (wf_inv_restr _ _ (tmeq_wf _ _ _ _ _ H)))) as R.
+  rewrite !ren_id in R. exact R.
+Qed.
+
+Lemma tmeq_phase_unsharp P G a b A k : tmeq (erestr P :: elock Msharp :: G) a b A k -> tmeq (erestr P :: G) a b A k.
+Proof.
+  intros H. pose proof (ren_tmeq _ _ _ _ _ _ _ H
+    (wren_phase_unsharp P G (wf_inv_lock _ _ (wf_inv_restr _ _ (tmeq_wf _ _ _ _ _ H))))) as R.
+  rewrite !ren_id in R. exact R.
+Qed.
+
+(** ** The rules with their premises under [Γ, ¶P] are admissible *)
+
+(** The old one-step [Eq-Contracted]: lift the premise into [Γ/♯, ¶c], then
+    apply [Eq-Contracted♯] and [Eq-Structural]. *)
+Lemma eq_contracted_adm G a b A k : typ G a A k -> typ G b A k -> tmeq (erestr Pc :: G) a b A k -> tmeq G a b A k.
+Proof.
+  intros Ha Hb E. apply eq_structural; [exact Ha | exact Hb |].
+  apply eq_contracted_sharp; [exact (typ_sharp_in _ _ _ _ Ha) | exact (typ_sharp_in _ _ _ _ Hb) |].
+  exact (tmeq_phase_sharp _ _ _ _ _ _ E).
+Qed.
+
+Lemma ty_Lam_adm G A b B i k :
+  isty G A (kG i) -> typ (evar A (kG i) :: G) b B k ->
+  tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
+  typ G (tLam k A b) (tfall i k A B) (kpi (kG i) k).
+Proof. intros H1 H2 H3. exact (ty_Lam _ _ _ _ _ _ H1 H2 (tmeq_phase_sharp _ _ _ _ _ _ H3)). Qed.
+
+Lemma fall_beta_adm G A b B a i k :
+  isty G A (kG i) -> typ (evar A (kG i) :: G) b B k ->
+  tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
+  typ G a A (kG i) -> tmeq G (tinst k (tLam k A b) a) (inst1 b a) (inst1 B a) k.
+Proof. intros H1 H2 H3 H4. exact (fall_beta _ _ _ _ _ _ _ H1 H2 (tmeq_phase_sharp _ _ _ _ _ _ H3) H4). Qed.
+
+Lemma cong_Lam_adm G A A' b b' B i k : tyeq G A A' (kG i) -> tmeq (evar A (kG i) :: G) b b' B k ->
+  tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
+  tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b') (ren (upr S) b') (wk B) k ->
+  tmeq G (tLam k A b) (tLam k A' b') (tfall i k A B) (kpi (kG i) k).
+Proof.
+  intros H1 H2 H3 H4.
+  exact (cong_Lam _ _ _ _ _ _ _ _ H1 H2 (tmeq_phase_sharp _ _ _ _ _ _ H3) (tmeq_phase_sharp _ _ _ _ _ _ H4)).
+Qed.
+
+Lemma ty_inS_adm G P A a b k : typ G a A k -> tmeq (erestr P :: G) a b A k ->
+  isty (elock Mflat :: G) A k -> typ (erestr P :: elock Mflat :: G) b A k ->
+  typ G (tinS P a) (text P k A b) (kpred P (lvl k)).
+Proof. intros H1 H2 H3 H4. exact (ty_inS _ _ _ _ _ _ H1 (tmeq_phase_sharp _ _ _ _ _ _ H2) H3 H4). Qed.
+
+Lemma cong_inS_adm G P A a a' b k : tmeq G a a' A k -> tmeq (erestr P :: G) a b A k ->
+  isty (elock Mflat :: G) A k -> typ (erestr P :: elock Mflat :: G) b A k ->
+  tmeq G (tinS P a) (tinS P a') (text P k A b) (kpred P (lvl k)).
+Proof. intros H1 H2 H3 H4. exact (cong_inS _ _ _ _ _ _ _ H1 (tmeq_phase_sharp _ _ _ _ _ _ H2) H3 H4). Qed.
+
+Lemma ext_beta_adm G P A a b k : typ G a A k -> tmeq (erestr P :: G) a b A k ->
+  typ G (tinS P a) (text P k A b) (kpred P (lvl k)) ->
+  tmeq G (toutS P b (tinS P a)) a A k.
+Proof. intros H1 H2 H3. exact (ext_beta _ _ _ _ _ _ H1 (tmeq_phase_sharp _ _ _ _ _ _ H2) H3). Qed.

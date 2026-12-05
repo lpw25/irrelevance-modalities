@@ -7,7 +7,7 @@
 
 From Coq Require Import List.
 Import ListNotations.
-From IGTT Require Import Syntax Typing NRed.
+From IGTT Require Import Syntax Typing NRed NDecl.
 
 Definition U0 : tm := tsort (kT 0).
 Definition BoolC : tm := tsum (kT 0) tunitT tunitT.
@@ -42,7 +42,7 @@ Qed.
 (** [outS_c Bool x ≡ Bool] in phase 0. *)
 Lemma T_eq_Bool : tmeq G0 T BoolC U0 (kT 1).
 Proof.
-  apply eq_contracted.
+  apply eq_contracted_adm.
   - exact T_ty.
   - apply BoolC_ty. exact G0_wf.
   - apply (ext_irr (erestr Pc :: G0) Pc U0 (tvar 0) BoolC (kT 1)).

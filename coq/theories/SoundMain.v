@@ -396,7 +396,8 @@ Proof.
   - exact (s_eq_lift G a b A (kG i) H).
   - exact (s_eq_lower G a b A (kT i) H H0).
   - exact (s_eq_lower G a b A (kG i) H H0).
-  - eapply s_eq_contracted; eassumption.
+  - (* eq_structural *) match goal with H : Ptmeq (elock Msharp :: _) _ _ _ _ |- _ => exact H end.
+  - (* eq_contracted_sharp *) eapply s_eq_contracted; eassumption.
   - eapply s_prop_irr; eassumption.
   - eapply s_ghost_irr; eassumption.
   - eapply s_pi_beta; eassumption.

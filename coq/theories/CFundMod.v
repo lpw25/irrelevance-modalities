@@ -276,11 +276,11 @@ Lemma mod_outS_inS E A0 k x b0 b1 : haspred E Pc -> typ E x A0 k -> tmeq (erestr
 Proof.
   intros Hp Tx Ex Eb. pose proof (eq_trans _ _ _ _ _ _ Ex Eb) as Ex1.
   pose proof (proj2 (e_tmeq_typ _ _ _ _ _ (hp_here _ _) Ex1)) as Tb1.
-  pose proof (ty_inS _ _ _ _ _ _ Tx Ex1 (isty_flat_c _ Hp _ _ (c_typ_isty _ _ _ _ Hp Tx))
+  pose proof (ty_inS_adm _ _ _ _ _ _ Tx Ex1 (isty_flat_c _ Hp _ _ (c_typ_isty _ _ _ _ Hp Tx))
                 (typ_restr_flat_c _ _ _ _ _ Hp Tb1)) as Tin.
   split.
   - apply ty_outS; [exact Tin | exact Tb1 | exact (c_typ_isty _ _ _ _ Hp Tx)].
-  - apply ext_beta; [exact Tx | exact Ex1 | exact Tin].
+  - apply ext_beta_adm; [exact Tx | exact Ex1 | exact Tin].
 Qed.
 
 Lemma f_cong_inSC G P A a a' b k : tmeq G a a' A k -> tmeq (erestr P :: G) a b A k ->
@@ -289,7 +289,7 @@ Lemma f_cong_inSC G P A a a' b k : tmeq G a a' A k -> tmeq (erestr P :: G) a b A
   VTmEqC G (tinS P a) (tinS P a') (text P k A b) (kpred P (lvl k)).
 Proof.
   intros Ea Eab HAf Tbf Va Vab Vb. vstartC.
-  destruct (mod_concl_eq _ _ _ _ _ _ _ _ (cong_inS _ _ _ _ _ _ _ Ea Eab HAf Tbf) Hw Hp V) as [Q (Y & EY)].
+  destruct (mod_concl_eq _ _ _ _ _ _ _ _ (cong_inS_adm _ _ _ _ _ _ _ Ea Eab HAf Tbf) Hw Hp V) as [Q (Y & EY)].
   exists Q. split; [exact Y|]. split; [exact EY|]. cbn [subst] in Y |- *.
   destruct (Va Hn D s s' Hw Hp V) as [R (XR & _ & H)].
   pose proof (LRC_pTmEq_l _ _ _ _ _ _ XR H) as T1. pose proof (LRC_pTmEq_r _ _ _ _ _ _ XR H) as T2.
@@ -302,8 +302,8 @@ Proof.
   { eapply eq_trans; [apply eq_wkr; apply eq_sym; exact E12 | exact Eb]. }
   pose proof (mod_bnd_c _ _ _ _ _ _ _ _ Tbf Vb Hn Hw Hp V) as Tbw.
   pose proof (isty_flat_c _ Hp _ _ (c_typ_isty _ _ _ _ Hp T1)) as HAw.
-  pose proof (ty_inS _ _ _ _ _ _ T1 Eb HAw Tbw) as C1. pose proof (ty_inS _ _ _ _ _ _ T2 Eb' HAw Tbw) as C2.
-  pose proof (cong_inS _ _ _ _ _ _ _ E12 Eb HAw Tbw) as CE.
+  pose proof (ty_inS_adm _ _ _ _ _ _ T1 Eb HAw Tbw) as C1. pose proof (ty_inS_adm _ _ _ _ _ _ T2 Eb' HAw Tbw) as C2.
+  pose proof (cong_inS_adm _ _ _ _ _ _ _ E12 Eb HAw Tbw) as CE.
   destruct P.
   - exact (mod_prop_pack _ _ _ _ _ Y C1 C2 CE).
   - destruct (inv_extC _ _ _ _ Y _ _ _ I (mod_refl _ _ _ _ Y)) as (PF & XF & EP).
@@ -376,7 +376,7 @@ Proof.
     pose proof (VTmEqC_tmeq _ _ _ _ _ _ _ _ Vab (notPe_restrc _ Hn) Hw Hp (conj (VSubEqC_refl_l _ _ _ _ V) Hp)) as Eab'.
     pose proof (LRC_pTmEq_l _ _ _ _ _ _ XR Hba) as Tb1.
     assert (Tin' : typ D (tinS Pc (subst s a)) (text Pc k (subst s A) (subst s b)) (kpred Pc (lvl k)))
-      by (apply ty_inS; [exact T1 | apply eq_wkr; exact Eab' | exact (isty_flat_c _ Hp _ _ HA)
+      by (apply ty_inS_adm; [exact T1 | apply eq_wkr; exact Eab' | exact (isty_flat_c _ Hp _ _ HA)
                         | apply (typ_restr_flat_c _ _ _ _ _ Hp); apply ty_wkr; exact Tb1]).
     apply (mod_anti _ _ _ _ _ _ _ XR (mod_red1 _ _ (r_outSirr phc Pc _ _ eq_refl))); [| | exact Hba].
     + apply ty_outS; [exact Tin' | apply ty_wkr; exact Tb1 | exact HA].

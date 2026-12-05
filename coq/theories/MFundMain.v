@@ -8,6 +8,13 @@ From IGTT Require Import Syntax SyntaxLemmas Typing Sound NSubst NRen NRed NDecl
   MLReRefl MLReConv MLReReflect MLReAnti MLReLevel MLReCumul MValid MFund0 MFund1 MFund2 MFund3 MFund4 MFund5
   MFund6 MFund7 MFund8 MFund9 MFundSig MFundSum MFund10 MFundId.
 
+(** Premises under [Γ/♯, ¶P]: under a phase the [♯]-lock is invisible. *)
+Ltac cvM := first [ eassumption
+  | match goal with H : _ |- _ => exact (VTmEq_unlock_restr2 _ _ _ _ _ _ _ H) end
+  | match goal with H : _ |- _ => exact (tmeq_phase_unsharp _ _ _ _ _ _ H) end
+  | unfold VIrr2; match goal with H : _ |- _ => exact (VTmEq_unlock_restr2 _ _ _ _ _ _ _ H) end ].
+
+
 Theorem fundamental2 :
   (forall G, wf G -> True) /\
   (forall G A k, isty G A k -> VTy2 G A k) /\
@@ -61,11 +68,11 @@ Proof.
   - (* ty_cbox *) solve [eapply f_cbox2; eauto | eapply f_cbox2; unfold VIrr2; eauto].
   - (* ty_letbox *) solve [eapply f_letbox2; eauto | eapply f_letbox2; unfold VIrr2; eauto].
   - (* ty_extform *) eapply f_extform2; [eapply VTm_unlock2 | eapply VTm_unlock_restr2]; eassumption.
-  - (* ty_inS *) solve [eapply f_inS2; eauto | eapply f_inS2; unfold VIrr2; eauto].
+  - (* ty_inS *) eapply f_inS2; cvM.
   - (* ty_outS *) solve [eapply f_outS2; eauto | eapply f_outS2; unfold VIrr2; eauto].
   - (* ty_dummy *) solve [eapply f_dummy2; eauto | eapply f_dummy2; unfold VIrr2; eauto].
   - (* ty_fallform *) solve [eapply f_fallform2; eauto | eapply f_fallform2; unfold VIrr2; eauto].
-  - (* ty_Lam *) solve [eapply f_Lam2; eauto | eapply f_Lam2; unfold VIrr2; eauto].
+  - (* ty_Lam *) eapply f_Lam2; cvM.
   - (* ty_inst *) solve [eapply f_inst2; eauto | eapply f_inst2; unfold VIrr2; eauto].
   - (* ty_unitTform *) solve [eapply f_unitTform2; eauto | eapply f_unitTform2; unfold VIrr2; eauto].
   - (* ty_starT *) solve [eapply f_starT2; eauto | eapply f_starT2; unfold VIrr2; eauto].
@@ -108,7 +115,8 @@ Proof.
   - (* eq_liftG *) solve [eapply f_eq_liftG2; eauto | eapply f_eq_liftG2; unfold VIrr2; eauto].
   - (* eq_lowerT *) eapply f_eq_lowerT2; eassumption.
   - (* eq_lowerG *) eapply f_eq_lowerG2; eassumption.
-  - (* eq_contracted *) solve [eapply f_eq_contracted2; eauto | eapply f_eq_contracted2; unfold VIrr2; eauto].
+  - (* eq_structural *) eapply VTmEq_unlock2; eassumption.
+  - (* eq_contracted_sharp *) eapply f_eq_contracted2; eassumption.
   - (* prop_irr *) solve [eapply f_prop_irr2; eauto | eapply f_prop_irr2; unfold VIrr2; eauto].
   - (* ghost_irr *) solve [eapply f_ghost_irr2; eauto | eapply f_ghost_irr2; unfold VIrr2; eauto].
   - (* pi_beta *) solve [eapply f_pi_beta2; eauto | eapply f_pi_beta2; unfold VIrr2; eauto].
@@ -120,10 +128,10 @@ Proof.
   - (* open_beta *) solve [eapply f_open_beta2; eauto | eapply f_open_beta2; unfold VIrr2; eauto].
   - (* open_eta *) solve [eapply f_open_eta2; eauto | eapply f_open_eta2; unfold VIrr2; eauto].
   - (* closed_beta *) solve [eapply f_closed_beta2; eauto | eapply f_closed_beta2; unfold VIrr2; eauto].
-  - (* ext_beta *) solve [eapply f_ext_beta2; eauto | eapply f_ext_beta2; unfold VIrr2; eauto].
+  - (* ext_beta *) eapply f_ext_beta2; cvM.
   - (* ext_eta *) solve [eapply f_ext_eta2; eauto | eapply f_ext_eta2; unfold VIrr2; eauto].
   - (* ext_irr *) solve [eapply f_ext_irr2; eauto | eapply f_ext_irr2; unfold VIrr2; eauto].
-  - (* fall_beta *) solve [eapply f_fall_beta2; eauto | eapply f_fall_beta2; unfold VIrr2; eauto].
+  - (* fall_beta *) eapply f_fall_beta2; cvM.
   - (* fall_eta *) solve [eapply f_fall_eta2; eauto | eapply f_fall_eta2; unfold VIrr2; eauto].
   - (* fall_irr *) solve [eapply f_fall_irr2; eauto | eapply f_fall_irr2; unfold VIrr2; eauto].
   - (* cong_pi *) solve [eapply f_cong_pi2; eauto | eapply f_cong_pi2; unfold VIrr2; eauto].
@@ -143,10 +151,10 @@ Proof.
   - (* cong_cbox *) solve [eapply f_cong_cbox2; eauto | eapply f_cong_cbox2; unfold VIrr2; eauto].
   - (* cong_letbox *) solve [eapply f_cong_letbox2; eauto | eapply f_cong_letbox2; unfold VIrr2; eauto].
   - (* cong_ext *) eapply f_cong_ext2; [eapply VTmEq_unlock2 | eapply VTmEq_unlock_restr2]; eassumption.
-  - (* cong_inS *) solve [eapply f_cong_inS2; eauto | eapply f_cong_inS2; unfold VIrr2; eauto].
+  - (* cong_inS *) eapply f_cong_inS2; cvM.
   - (* cong_dummy *) solve [eapply f_cong_dummy2; eauto | eapply f_cong_dummy2; unfold VIrr2; eauto].
   - (* cong_fall *) solve [eapply f_cong_fall2; eauto | eapply f_cong_fall2; unfold VIrr2; eauto].
-  - (* cong_Lam *) solve [eapply f_cong_Lam2; eauto | eapply f_cong_Lam2; unfold VIrr2; eauto].
+  - (* cong_Lam *) eapply f_cong_Lam2; cvM.
   - (* cong_inst *) solve [eapply f_cong_inst2; eauto | eapply f_cong_inst2; unfold VIrr2; eauto].
   - (* unitT_eta *) solve [eapply f_unitT_eta2; eauto | eapply f_unitT_eta2; unfold VIrr2; eauto].
   - (* sig_beta1 *) solve [eapply f_sig_beta12; eauto | eapply f_sig_beta12; unfold VIrr2; eauto].

@@ -133,6 +133,19 @@ Proof.
       exact (tyeq_wren_id _ _ _ _ _ (tyeq_sharp_in _ _ _ _ HE) (wren_flat_sharp _ Hwf)).
 Qed.
 
+(** A renaming out of [Γ/♯] also renames into [Δ/♯]. *)
+Lemma wrenc_sharp_both G D r : wrenc D r (elock Msharp :: G) -> wrenc (elock Msharp :: D) r (elock Msharp :: G).
+Proof.
+  intros Hr. pose proof Hr as (Hwf & Hl & Hp & Hc). repeat split.
+  - constructor. exact Hwf.
+  - intros n A k Hn. destruct (Hl _ _ _ Hn) as [A' [HL HE]].
+    exists A'. split; [apply look_sharp; exact HL | exact (tyeq_sharp_in _ _ _ _ HE)].
+  - intros P HP. apply hp_lock. apply Hp. exact HP.
+  - intros n A k Hn. destruct (Hl _ _ _ (clookup_lookup _ _ _ _ Hn)) as [A' [HL HE]].
+    exists A'. split; [apply cl_sharp; exact HL|].
+    exact (tyeq_wren_id _ _ _ _ _ (tyeq_sharp_in _ _ _ _ HE) (wren_flat_sharp _ Hwf)).
+Qed.
+
 Lemma wrenc_cext A A' k G D r :
   wrenc D r G -> isty (elock Mflat :: D) A' k -> tyeq (elock Mflat :: D) A' (ren r A) k ->
   wrenc (ecrisp A' k :: D) (upr r) (ecrisp A k :: G).
@@ -405,7 +418,18 @@ Proof.
   - renc_case eq_liftG.
   - renc_case eq_lowerT.
   - renc_case eq_lowerG.
-  - renc_case eq_contracted.
+  - renc_case eq_structural.
+  - (* eq_contracted_sharp: conclude at [Δ/♯], then [eq_structural] *)
+    destr_C; split; [renc_ctx | intros ?D ?r ?Hr].
+    pose proof (wrenc_sharp_both _ _ _ Hr) as Hs.
+    apply eq_structural.
+    + match goal with H : forall D r, wrenc D r (elock Msharp :: _) -> typ D _ _ _ |- _ => exact (H _ _ Hr) end.
+    + match goal with H : forall D r, wrenc D r (elock Msharp :: _) -> typ D _ _ _ |- _ => exact (H _ _ Hr) end.
+    + apply eq_contracted_sharp.
+      * match goal with H : forall D r, wrenc D r (elock Msharp :: _) -> typ D _ _ _ |- _ => exact (H _ _ Hs) end.
+      * match goal with H : forall D r, wrenc D r (elock Msharp :: _) -> typ D _ _ _ |- _ => exact (H _ _ Hs) end.
+      * match goal with H : forall D r, wrenc D r (erestr Pc :: elock Msharp :: _) -> tmeq D _ _ _ _ |- _ =>
+          exact (H _ _ (wrenc_restr _ _ _ _ Hs)) end.
   - renc_case prop_irr.
   - renc_case ghost_irr.
   - renc_case pi_beta.

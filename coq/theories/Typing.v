@@ -137,7 +137,7 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
 | ty_extform G P A a k :
     typ (elock Mflat :: G) A (tsort k) (usort k) -> typ (erestr P :: elock Mflat :: G) a A k ->
     typ G (text P k A a) (tsort (kpred P (lvl k))) (usort (kpred P (lvl k)))
-| ty_inS G P A a b k : typ G a A k -> tmeq (erestr P :: G) a b A k ->
+| ty_inS G P A a b k : typ G a A k -> tmeq (erestr P :: elock Msharp :: G) a b A k ->
     isty (elock Mflat :: G) A k -> typ (erestr P :: elock Mflat :: G) b A k ->
     typ G (tinS P a) (text P k A b) (kpred P (lvl k))
 | ty_outS G P A a b k : typ G a (text P k A b) (kpred P (lvl k)) -> typ (erestr P :: G) b A k -> isty G A k ->
@@ -150,7 +150,7 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
     typ G (tfall i k A B) (tsort (kpi (kG i) k)) (usort (kpi (kG i) k))
 | ty_Lam G A b B i k :
     isty G A (kG i) -> typ (evar A (kG i) :: G) b B k ->
-    tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
+    tmeq (erestr Pc :: elock Msharp :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
     typ G (tLam k A b) (tfall i k A B) (kpi (kG i) k)
 | ty_inst G f a A B i k : typ G f (tfall i k A B) (kpi (kG i) k) -> typ G a A (kG i) -> isty (evar A (kG i) :: G) B k ->
     typ G (tinst k f a) (inst1 B a) k
@@ -220,7 +220,9 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | eq_lowerT G a b A i : tmeq G a b A (kT (S i)) -> isty G A (kT i) -> tmeq G a b A (kT i)
 | eq_lowerG G a b A i : tmeq G a b A (kG (S i)) -> isty G A (kG i) -> tmeq G a b A (kG i)
 (* contracted equality and irrelevance *)
-| eq_contracted G a b A k : typ G a A k -> typ G b A k -> tmeq (erestr Pc :: G) a b A k -> tmeq G a b A k
+| eq_structural G a b A k : typ G a A k -> typ G b A k -> tmeq (elock Msharp :: G) a b A k -> tmeq G a b A k
+| eq_contracted_sharp G a b A k : typ (elock Msharp :: G) a A k -> typ (elock Msharp :: G) b A k ->
+    tmeq (erestr Pc :: elock Msharp :: G) a b A k -> tmeq (elock Msharp :: G) a b A k
 | prop_irr G a b A : haspred G Pc -> isty G A kP -> typ G a A kP -> typ G b A kP -> tmeq G a b A kP
 | ghost_irr G a b A i : haspred G Pe -> isty G A (kG i) -> typ G a A (kG i) -> typ G b A (kG i) ->
     tmeq G a b A (kG i)
@@ -254,7 +256,7 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     typ G a A k -> isty (evar (tclosed P k A) (kpred P (lvl k)) :: G) B (kpred P i) ->
     typ (evar A k :: G) b (boxinst P B) (kpred P i) ->
     tmeq G (tletbox P B (tcbox P a) b) (inst1 b a) (inst1 B (tcbox P a)) (kpred P i)
-| ext_beta G P A a b k : typ G a A k -> tmeq (erestr P :: G) a b A k ->
+| ext_beta G P A a b k : typ G a A k -> tmeq (erestr P :: elock Msharp :: G) a b A k ->
     typ G (tinS P a) (text P k A b) (kpred P (lvl k)) ->
     tmeq G (toutS P b (tinS P a)) a A k
 | ext_eta G P A a b c k : typ G a (text P k A c) (kpred P (lvl k)) -> typ G b (text P k A c) (kpred P (lvl k)) ->
@@ -263,7 +265,7 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     tmeq G (toutS P b a) b A k
 | fall_beta G A b B a i k :
     isty G A (kG i) -> typ (evar A (kG i) :: G) b B k ->
-    tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
+    tmeq (erestr Pc :: elock Msharp :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
     typ G a A (kG i) -> tmeq G (tinst k (tLam k A b) a) (inst1 b a) (inst1 B a) k
 | fall_eta G A B f g i k : isty G A (kG i) ->
     typ G f (tfall i k A B) (kpi (kG i) k) -> typ G g (tfall i k A B) (kpi (kG i) k) ->
@@ -317,7 +319,7 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | cong_ext G P A A' a a' k : tmeq (elock Mflat :: G) A A' (tsort k) (usort k) ->
     tmeq (erestr P :: elock Mflat :: G) a a' A k ->
     tmeq G (text P k A a) (text P k A' a') (tsort (kpred P (lvl k))) (usort (kpred P (lvl k)))
-| cong_inS G P A a a' b k : tmeq G a a' A k -> tmeq (erestr P :: G) a b A k ->
+| cong_inS G P A a a' b k : tmeq G a a' A k -> tmeq (erestr P :: elock Msharp :: G) a b A k ->
     isty (elock Mflat :: G) A k -> typ (erestr P :: elock Mflat :: G) b A k ->
     tmeq G (tinS P a) (tinS P a') (text P k A b) (kpred P (lvl k))
 | cong_dummy G B B' i : haspred G Pe -> tyeq G B B' (kG i) -> tmeq G (tdummy B) (tdummy B') B (kG i)
@@ -325,8 +327,8 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     tmeq G A A' (tsort (kG i)) (usort (kG i)) -> tmeq (evar A (kG i) :: G) B B' (tsort k) (usort k) ->
     tmeq G (tfall i k A B) (tfall i k A' B') (tsort (kpi (kG i) k)) (usort (kpi (kG i) k))
 | cong_Lam G A A' b b' B i k : tyeq G A A' (kG i) -> tmeq (evar A (kG i) :: G) b b' B k ->
-    tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
-    tmeq (erestr Pc :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b') (ren (upr S) b') (wk B) k ->
+    tmeq (erestr Pc :: elock Msharp :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b) (ren (upr S) b) (wk B) k ->
+    tmeq (erestr Pc :: elock Msharp :: evar (wk A) (kG i) :: evar A (kG i) :: G) (wk b') (ren (upr S) b') (wk B) k ->
     tmeq G (tLam k A b) (tLam k A' b') (tfall i k A B) (kpi (kG i) k)
 | cong_inst G f f' a a' A B i k : tmeq G f f' (tfall i k A B) (kpi (kG i) k) -> tmeq G a a' A (kG i) ->
     isty (evar A (kG i) :: G) B k -> tmeq G (tinst k f a) (tinst k f' a') (inst1 B a) k

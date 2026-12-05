@@ -27,7 +27,7 @@
 
 From Coq Require Import List.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NDecl.
 
 Ltac lkJ := unfold Jctx; lk.
 
@@ -344,7 +344,7 @@ Qed.
 Lemma ty_inS1 G : wf G -> typ G (tinS Pc tunit) (T f) kP.
 Proof.
   intros HG. assert (HL : wf (elock Mflat :: G)) by now apply wf_lock.
-  apply (ty_inS G Pc P tunit (tapp (kG 0) f tstar) (kG 0) (ty_unit G HG) (one_eq_fstar G HG)).
+  apply (ty_inS_adm G Pc P tunit (tapp (kG 0) f tstar) (kG 0) (ty_unit G HG) (one_eq_fstar G HG)).
   - now apply isty_P.
   - apply ty_hstar; [now apply wf_restr | constructor | apply ty_f; now apply wf_restr].
 Qed.
@@ -363,7 +363,7 @@ Lemma outc_zero : tmeq G1 (toutS Pc (tapp (kG 0) g tstar) c) tempty P (kG 0).
 Proof.
   assert (HC : wf (erestr Pc :: G1)) by (apply wf_restr; exact wf_G1).
   assert (HCC : wf (erestr Pc :: erestr Pc :: G1)) by (apply wf_restr; exact HC).
-  apply (eq_contracted G1 _ _ P (kG 0)).
+  apply (eq_contracted_adm G1 _ _ P (kG 0)).
   - exact (ty_outS G1 Pc P c (tapp (kG 0) g tstar) (kG 0) ty_c
              (ty_hstar _ g HC (hp_here _ _) (ty_g _ HC)) (isty_P _ wf_G1)).
   - exact (ty_empty _ wf_G1).
@@ -396,7 +396,7 @@ Proof.
   - apply ty_refl; [now apply isty_P | now apply ty_unit].
   - apply (tyeq_decode _ _ _ (kT 0)).
     refine (cong_id _ _ _ _ _ _ _ (kG 0) _ _ _); [apply eq_refl'; now apply ty_P | | apply eq_refl'; now apply ty_unit].
-    apply eq_sym. apply (eq_contracted _ _ _ P (kG 0)); [exact Hout | now apply ty_unit|].
+    apply eq_sym. apply (eq_contracted_adm _ _ _ P (kG 0)); [exact Hout | now apply ty_unit|].
     apply eq_trans with (b := tapp (kG 0) f tstar).
     + assert (HCrr : wf (erestr Pc :: erestr Pc :: evar (T f) kP :: G)) by now apply wf_restr.
       exact (ext_irr _ Pc P (tvar 0) (tapp (kG 0) f tstar) (kG 0) (hp_here _ _) (ty_wkr _ _ _ _ _ Ht)
