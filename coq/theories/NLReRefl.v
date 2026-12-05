@@ -74,6 +74,15 @@ Section Refl.
     (* open *)
     - splits; try assumption.
       match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
+    (* flat *)
+    - eexists; eexists. splits; try eassumption.
+      match goal with Hc : _ \/ _ |- _ => destruct Hc as [[a [-> Ha]] | Hn] end.
+      + left. eexists; eexists. splits; [reflexivity | reflexivity |].
+        match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
+      + right. split; assumption.
+    (* sharp *)
+    - splits; try assumption.
+      match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
   Qed.
 
   Theorem LR_tyrefl G A k P : LR l rec G A k P -> pEq P A.

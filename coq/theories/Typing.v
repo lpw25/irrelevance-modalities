@@ -62,6 +62,8 @@ Inductive wf : ctx -> Prop :=
 | wf_nil : wf nil
 | wf_var G A k : wf G -> isty G A k -> wf (evar A k :: G)
 | wf_restr G P : wf G -> wf (erestr P :: G)
+| wf_crisp G A k : wf G -> isty (elock Mflat :: G) A k -> wf (ecrisp A k :: G)
+| wf_lock G m : wf G -> wf (elock m :: G)
 
 with isty : ctx -> tm -> kind -> Prop :=
 | decode G A k : typ G A (tsort k) (usort k) -> isty G A k
@@ -70,6 +72,7 @@ with isty : ctx -> tm -> kind -> Prop :=
 | isty_wkr G P A k : isty G A k -> isty (erestr P :: G) A k
 | isty_discharge G P A k : haspred G P -> isty (erestr P :: G) A k -> isty G A k
 | isty_subst G A k B k' a : isty (evar A k :: G) B k' -> typ G a A k -> isty G (inst1 B a) k'
+| isty_csubst G A k B k' a : isty (ecrisp A k :: G) B k' -> typ (elock Mflat :: G) a A k -> isty G (inst1 B a) k'
 
 with typ : ctx -> tm -> tm -> kind -> Prop :=
 (* structural *)
@@ -110,13 +113,14 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
     typ G a A kA -> typ G b A kA -> typ G e (tid kA A a b) (kT (lvl kA)) ->
     typ G (tJ kA kB A B d a b e) (inst3 B a b e) kB
 | ty_Hc G A a b e k :
-    typ G a A k -> typ G b A k ->
-    typ G e (tid k (topen Pc k A) (tbox Pc a) (tbox Pc b)) (kT (lvl k)) ->
-    typ G (tH Pc k a e) (tid k A a b) (kT (lvl k))
+    isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k -> typ (elock Mflat :: G) b A k ->
+    typ G e (tid k (tflat k (topen Pc k A)) (tfint (tbox Pc a)) (tfint (tbox Pc b))) (kT (lvl k)) ->
+    typ G (tH Pc k a e) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
 | ty_He G A a b e k :
-    haspred G Pc -> typ G a A k -> typ G b A k ->
-    typ G e (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)) (kT (lvl k)) ->
-    typ G (tH Pe k a e) (tid k A a b) (kT (lvl k))
+    haspred G Pc ->
+    isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k -> typ (elock Mflat :: G) b A k ->
+    typ G e (tid k (tflat k (topen Pe k A)) (tfint (tbox Pe a)) (tfint (tbox Pe b))) (kT (lvl k)) ->
+    typ G (tH Pe k a e) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
 (* open modalities *)
 | ty_openform G P A k : typ (erestr P :: G) A (tsort k) (usort k) -> typ G (topen P k A) (tsort k) (usort k)
 | ty_box G P a A k : typ (erestr P :: G) a A k -> typ G (tbox P a) (topen P k A) k
@@ -131,9 +135,10 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
     typ (evar A k :: G) b (boxinst P B) (kpred P i) -> typ G (tletbox P B a b) (inst1 B a) (kpred P i)
 (* extension types *)
 | ty_extform G P A a k :
-    typ G A (tsort k) (usort k) -> typ (erestr P :: G) a A k ->
+    typ (elock Mflat :: G) A (tsort k) (usort k) -> typ (erestr P :: elock Mflat :: G) a A k ->
     typ G (text P k A a) (tsort (kpred P (lvl k))) (usort (kpred P (lvl k)))
 | ty_inS G P A a b k : typ G a A k -> tmeq (erestr P :: G) a b A k ->
+    isty (elock Mflat :: G) A k -> typ (erestr P :: elock Mflat :: G) b A k ->
     typ G (tinS P a) (text P k A b) (kpred P (lvl k))
 | ty_outS G P A a b k : typ G a (text P k A b) (kpred P (lvl k)) -> typ (erestr P :: G) b A k -> isty G A k ->
     typ G (toutS P b a) A k
@@ -171,8 +176,19 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
     isty (evar (tsum k A B) k :: G) C kC ->
     typ (evar A k :: G) l (subst (sinlI k) C) kC -> typ (evar B k :: G) r (subst (sinrI k) C) kC ->
     typ G s (tsum k A B) k -> typ G (tcase k kC A B C l r s) (inst1 C s) kC
+(* the cohesive modalities *)
+| ty_flatform G A k : typ (elock Mflat :: G) A (tsort k) (usort k) -> typ G (tflat k A) (tsort k) (usort k)
+| ty_fint G A a k : isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k -> typ G (tfint a) (tflat k A) k
+| ty_flet G A C M N k kC : isty (elock Mflat :: G) A k -> isty (evar (tflat k A) k :: G) C kC ->
+    typ G M (tflat k A) k -> typ (ecrisp A k :: G) N (flatinst C) kC -> typ G (tflet kC k A C M N) (inst1 C M) kC
+| ty_sharpform G A k : typ G A (tsort k) (usort k) -> typ G (tsharp k A) (tsort k) (usort k)
+| ty_sint G A a k : isty G A k -> typ (elock Msharp :: G) a A k -> typ G (tsint a) (tsharp k A) k
+| ty_sel G A M k : isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) M (tsharp k A) k -> typ G (tsel M) A k
 (* substitution (admissible in the paper; primitive here, like weakening) *)
 | ty_subst G A k t B k' a : typ (evar A k :: G) t B k' -> typ G a A k -> typ G (inst1 t a) (inst1 B a) k'
+(* crisp substitution: a term typed under a ♭-lock for a crisp variable *)
+| ty_csubst G A k t B k' a : typ (ecrisp A k :: G) t B k' -> typ (elock Mflat :: G) a A k ->
+    typ G (inst1 t a) (inst1 B a) k'
 
 with tyeq : ctx -> tm -> tm -> kind -> Prop :=
 | tyeq_decode G A B k : tmeq G A B (tsort k) (usort k) -> tyeq G A B k
@@ -184,6 +200,8 @@ with tyeq : ctx -> tm -> tm -> kind -> Prop :=
 | tyeq_discharge G P A B k : haspred G P -> tyeq (erestr P :: G) A B k -> tyeq G A B k
 | tyeq_wk G A B k C k' : tyeq G A B k -> isty G C k' -> tyeq (evar C k' :: G) (wk A) (wk B) k
 | tyeq_subst G A k B B' k' a : tyeq (evar A k :: G) B B' k' -> typ G a A k -> tyeq G (inst1 B a) (inst1 B' a) k'
+| tyeq_csubst G A k B B' k' a : tyeq (ecrisp A k :: G) B B' k' -> typ (elock Mflat :: G) a A k ->
+    tyeq G (inst1 B a) (inst1 B' a) k'
 
 with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 (* structural *)
@@ -215,8 +233,9 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | J_beta G A B d a kA kB :
     isty G A kA -> isty (Jctx G A kA) B kB -> typ (evar A kA :: G) d (reflinst kA B) kB -> typ G a A kA ->
     tmeq G (tJ kA kB A B d a a (trefl kA a)) (inst1 d a) (inst3 B a a (trefl kA a)) kB
-| H_beta G P A a k : typ G a A k -> typ G (tH P k a (trefl k (tbox P a))) (tid k A a a) (kT (lvl k)) ->
-    tmeq G (tH P k a (trefl k (tbox P a))) (trefl k a) (tid k A a a) (kT (lvl k))
+| H_beta G P A a k : typ (elock Mflat :: G) a A k ->
+    typ G (tH P k a (trefl k (tfint (tbox P a)))) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k)) ->
+    tmeq G (tH P k a (trefl k (tfint (tbox P a)))) (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k))
 (* [J] and [H] compute on any reflexivity: its argument and the right
    endpoint agree with the left endpoint at [¶e], which is all that the
    type of [refl] says under [¶c] (types are compared at [¶e]). *)
@@ -224,9 +243,10 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     isty G A kA -> isty (Jctx G A kA) B kB -> typ (evar A kA :: G) d (reflinst kA B) kB -> typ G a A kA ->
     typ G b A kA -> typ G (trefl kA x) (tid kA A a b) (kT (lvl kA)) -> tmeq (erestr Pe :: G) a b A kA ->
     tmeq G (tJ kA kB A B d a b (trefl kA x)) (inst1 d a) (inst3 B a b (trefl kA x)) kB
-| H_beta_refl G P A a b x k : typ G a A k -> typ G (tH P k a (trefl k x)) (tid k A a b) (kT (lvl k)) ->
-    typ G (trefl k a) (tid k A a b) (kT (lvl k)) ->
-    tmeq G (tH P k a (trefl k x)) (trefl k a) (tid k A a b) (kT (lvl k))
+| H_beta_refl G P A a b x k : typ (elock Mflat :: G) a A k ->
+    typ G (tH P k a (trefl k x)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)) ->
+    typ G (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)) ->
+    tmeq G (tH P k a (trefl k x)) (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
 | open_beta G P a A k : typ G a A k -> haspred G P -> tmeq G (tunbox P (tbox P a)) a A k
 | open_eta G P a b A k : typ G a (topen P k A) k -> typ G b (topen P k A) k ->
     tmeq (erestr P :: G) (tunbox P a) (tunbox P b) A k -> tmeq G a b (topen P k A) k
@@ -271,12 +291,16 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     tyeq G A A' kA -> tyeq (Jctx G A kA) B B' kB -> tmeq (evar A kA :: G) d d' (reflinst kA B) kB ->
     tmeq G a a' A kA -> tmeq G b b' A kA -> tmeq G e e' (tid kA A a b) (kT (lvl kA)) ->
     tmeq G (tJ kA kB A B d a b e) (tJ kA kB A' B' d' a' b' e') (inst3 B a b e) kB
-| cong_Hc G A a a' b e e' k : typ G a A k -> typ G b A k -> tmeq G a a' A k ->
-    tmeq G e e' (tid k (topen Pc k A) (tbox Pc a) (tbox Pc b)) (kT (lvl k)) ->
-    tmeq G (tH Pc k a e) (tH Pc k a' e') (tid k A a b) (kT (lvl k))
-| cong_He G A a a' b e e' k : haspred G Pc -> typ G a A k -> typ G b A k -> tmeq G a a' A k ->
-    tmeq G e e' (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)) (kT (lvl k)) ->
-    tmeq G (tH Pe k a e) (tH Pe k a' e') (tid k A a b) (kT (lvl k))
+| cong_Hc G A a a' b e e' k :
+    isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k -> typ (elock Mflat :: G) b A k ->
+    tmeq (elock Mflat :: G) a a' A k ->
+    tmeq G e e' (tid k (tflat k (topen Pc k A)) (tfint (tbox Pc a)) (tfint (tbox Pc b))) (kT (lvl k)) ->
+    tmeq G (tH Pc k a e) (tH Pc k a' e') (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
+| cong_He G A a a' b e e' k : haspred G Pc ->
+    isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k -> typ (elock Mflat :: G) b A k ->
+    tmeq (elock Mflat :: G) a a' A k ->
+    tmeq G e e' (tid k (tflat k (topen Pe k A)) (tfint (tbox Pe a)) (tfint (tbox Pe b))) (kT (lvl k)) ->
+    tmeq G (tH Pe k a e) (tH Pe k a' e') (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
 | cong_open G P A A' k : tmeq (erestr P :: G) A A' (tsort k) (usort k) ->
     tmeq G (topen P k A) (topen P k A') (tsort k) (usort k)
 | cong_box G P a a' A k : tmeq (erestr P :: G) a a' A k -> tmeq G (tbox P a) (tbox P a') (topen P k A) k
@@ -290,9 +314,11 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     tmeq G a a' (tclosed P k A) (kpred P (lvl k)) ->
     tmeq (evar A k :: G) b b' (boxinst P B) (kpred P i) ->
     tmeq G (tletbox P B a b) (tletbox P B' a' b') (inst1 B a) (kpred P i)
-| cong_ext G P A A' a a' k : tmeq G A A' (tsort k) (usort k) -> tmeq (erestr P :: G) a a' A k ->
+| cong_ext G P A A' a a' k : tmeq (elock Mflat :: G) A A' (tsort k) (usort k) ->
+    tmeq (erestr P :: elock Mflat :: G) a a' A k ->
     tmeq G (text P k A a) (text P k A' a') (tsort (kpred P (lvl k))) (usort (kpred P (lvl k)))
 | cong_inS G P A a a' b k : tmeq G a a' A k -> tmeq (erestr P :: G) a b A k ->
+    isty (elock Mflat :: G) A k -> typ (erestr P :: elock Mflat :: G) b A k ->
     tmeq G (tinS P a) (tinS P a') (text P k A b) (kpred P (lvl k))
 | cong_dummy G B B' i : haspred G Pe -> tyeq G B B' (kG i) -> tmeq G (tdummy B) (tdummy B') B (kG i)
 | cong_fall G A A' B B' i k :
@@ -339,5 +365,33 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     tmeq (evar A k :: G) l l' (subst (sinlI k) C) kC -> tmeq (evar B k :: G) r r' (subst (sinrI k) C) kC ->
     tmeq G s s' (tsum k A B) k ->
     tmeq G (tcase k kC A B C l r s) (tcase k kC A' B' C' l' r' s') (inst1 C s) kC
+(* the cohesive modalities *)
+| flat_beta G A C a N k kC : isty (elock Mflat :: G) A k -> isty (evar (tflat k A) k :: G) C kC ->
+    typ (elock Mflat :: G) a A k -> typ (ecrisp A k :: G) N (flatinst C) kC ->
+    tmeq G (tflet kC k A C (tfint a) N) (inst1 N a) (inst1 C (tfint a)) kC
+| sharp_beta G A a k : isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k -> tmeq G (tsel (tsint a)) a A k
+| sharp_eta G A M k : isty G A k -> typ G M (tsharp k A) k -> tmeq G M (tsint (tsel M)) (tsharp k A) k
+| cong_flat G A A' k : tmeq (elock Mflat :: G) A A' (tsort k) (usort k) ->
+    tmeq G (tflat k A) (tflat k A') (tsort k) (usort k)
+| cong_fint G A a a' k : isty (elock Mflat :: G) A k -> tmeq (elock Mflat :: G) a a' A k ->
+    tmeq G (tfint a) (tfint a') (tflat k A) k
+| cong_flet G A A' C C' M M' N N' k kC : isty (elock Mflat :: G) A k -> tyeq (elock Mflat :: G) A A' k ->
+    tyeq (evar (tflat k A) k :: G) C C' kC ->
+    tmeq G M M' (tflat k A) k -> tmeq (ecrisp A k :: G) N N' (flatinst C) kC ->
+    tmeq G (tflet kC k A C M N) (tflet kC k A' C' M' N') (inst1 C M) kC
+| cong_sharp G A A' k : tmeq G A A' (tsort k) (usort k) -> tmeq G (tsharp k A) (tsharp k A') (tsort k) (usort k)
+| cong_sint G A a a' k : isty G A k -> tmeq (elock Msharp :: G) a a' A k ->
+    tmeq G (tsint a) (tsint a') (tsharp k A) k
+| cong_sel G A M M' k : isty (elock Mflat :: G) A k -> tmeq (elock Mflat :: G) M M' (tsharp k A) k ->
+    tmeq G (tsel M) (tsel M') A k
 (* substitution *)
-| eq_subst G A k t u B k' a : tmeq (evar A k :: G) t u B k' -> typ G a A k -> tmeq G (inst1 t a) (inst1 u a) (inst1 B a) k'.
+| eq_subst G A k t u B k' a : tmeq (evar A k :: G) t u B k' -> typ G a A k -> tmeq G (inst1 t a) (inst1 u a) (inst1 B a) k'
+| eq_csubst G A k t u B k' a : tmeq (ecrisp A k :: G) t u B k' -> typ (elock Mflat :: G) a A k ->
+    tmeq G (inst1 t a) (inst1 u a) (inst1 B a) k'.
+
+Scheme wf_mut := Induction for wf Sort Prop
+  with isty_mut := Induction for isty Sort Prop
+  with typ_mut := Induction for typ Sort Prop
+  with tyeq_mut := Induction for tyeq Sort Prop
+  with tmeq_mut := Induction for tmeq Sort Prop.
+Combined Scheme igtt_mut from wf_mut, isty_mut, typ_mut, tyeq_mut, tmeq_mut.

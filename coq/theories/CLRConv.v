@@ -24,15 +24,15 @@ Section DeclConvC.
   Proof.
     pose proof (fun D r (w : wren D r G) => ren_tyeq _ _ _ _ _ _ HAB w) as E.
     split; intros H D r w; destruct (H D r w) as [v Hv]; exists v;
-      (eapply nfC_conv; [exact Hv | exact (proj2 (proj2 w) _ Hp) | first [exact (E _ _ w) | apply tyeq_sym; exact (E _ _ w)]]).
+      (eapply nfC_conv; [exact Hv | exact (proj1 (proj2 (proj2 w)) _ Hp) | first [exact (E _ _ w) | apply tyeq_sym; exact (E _ _ w)]]).
   Qed.
 
   Lemma nfK2_iff (Hp : haspred G Pc) t u : nfK2 G t u A k <-> nfK2 G t u B k.
   Proof.
     pose proof (fun D r (w : wren D r G) => ren_tyeq _ _ _ _ _ _ HAB w) as E.
     split; intros H D r w; destruct (H D r w) as [v [Hv Hv']]; exists v;
-      (split; eapply nfC_conv; [exact Hv | exact (proj2 (proj2 w) _ Hp) | first [exact (E _ _ w) | apply tyeq_sym; exact (E _ _ w)]
-                               | exact Hv' | exact (proj2 (proj2 w) _ Hp) | first [exact (E _ _ w) | apply tyeq_sym; exact (E _ _ w)]]).
+      (split; eapply nfC_conv; [exact Hv | exact (proj1 (proj2 (proj2 w)) _ Hp) | first [exact (E _ _ w) | apply tyeq_sym; exact (E _ _ w)]
+                               | exact Hv' | exact (proj1 (proj2 (proj2 w)) _ Hp) | first [exact (E _ _ w) | apply tyeq_sym; exact (E _ _ w)]]).
   Qed.
 End DeclConvC.
 
@@ -489,6 +489,44 @@ Section ConvC.
       + unpack_PackEq2. conv_packC H.
   Qed.
 
+  Lemma props_flatC G A k k0 A0 PA : haspred G Pc -> notP k -> redTy G A (tflat k0 A0) k ->
+    LRC (elock Mflat :: G) A0 k0 PA -> LRpropsC (elock Mflat :: G) A0 k0 PA -> LRpropsC G A k (flatPackC G A k PA k0 A0).
+  Proof.
+    intros Hp Hk0 HA X1 (S1 & T1 & C1). startC; cbn in *.
+    - destruct Htu as (Ht & Hu & E & wt & wu & Rt & Ru & Hc).
+      split; [exact Hu|]. split; [exact Ht|]. split; [apply Typing.eq_sym; exact E|].
+      exists wu, wt. split; [exact Ru|]. split; [exact Rt|].
+      destruct Hc as [(a & a' & -> & -> & Ha) | (Nt & Nu & Hnf)].
+      + left. exists a', a. split; [reflexivity|]. split; [reflexivity|]. auto.
+      + right. split; [exact Nu|]. split; [exact Nt|]. apply neNfC2_sym; exact Hnf.
+    - destruct Htu as (Ht & Hu & E1 & wt & wu & Rt & Ru & Hc1).
+      destruct Huv as (_ & Hv & E2 & wu' & wv & Ru' & Rv & Hc2).
+      split; [exact Ht|]. split; [exact Hv|]. split; [eapply Typing.eq_trans; eassumption|].
+      destruct Hc1 as [(a & a' & -> & -> & Ha) | (Nt & Nu & Hnf1)];
+      destruct Hc2 as [(c & c' & -> & -> & Hc) | (Nu' & Nv & Hnf2)];
+      same_whnf_tmC; killC.
+      + exists (tfint a), (tfint c'). split; [exact Rt|]. split; [exact Rv|]. left.
+        exists a, c'. split; [reflexivity|]. split; [reflexivity|]. eauto.
+      + exists wt, wv. split; [exact Rt|]. split; [exact Rv|]. right.
+        split; [exact Nt|]. split; [exact Nv|]. eapply neNfC2_trans; eassumption.
+    - inv_secondC. cbn in *. use_convC. split.
+      + split; [auto using tyeq_sym|]. eexists; split; eassumption.
+      + unpack_PackEq2. conv_packC H.
+  Qed.
+
+  Lemma props_sharpC G A k k0 A0 PA : notP k -> redTy G A (tsharp k0 A0) k ->
+    LRC G A0 k0 PA -> LRpropsC G A0 k0 PA -> LRpropsC G A k (sharpPackC G A k PA k0 A0).
+  Proof.
+    intros Hk0 HA X1 (S1 & T1 & C1). startC; cbn in *; destrC.
+    - split; [assumption|]. split; [assumption|]. split; [apply Typing.eq_sym; assumption|]. auto.
+    - split; [assumption|]. split; [assumption|]. split; [eapply Typing.eq_trans; eassumption|]. eauto.
+    - inv_secondC. cbn in *. use_convC. split.
+      + split; [auto using tyeq_sym|]. eexists; split; eassumption.
+      + unpack_PackEq2. pose proof (tyeq_iff2 _ _ _ _ H). pose proof (typ_iff2 _ _ _ _ H).
+        pose proof (tmeq_iff2 _ _ _ _ H). unfold PackEq; cbn.
+        split; [intros ?C | split; [intros ?t | intros ?t ?u]]; rw_iffs2; reflexivity.
+  Qed.
+
   Lemma props_extC G A k k0 A0 b PF : haspred G Pc -> notP k -> redTy G A (text Pe k0 A0 b) k ->
     (forall D r (w : wren D r G), LRC D (ren r A0) k0 (PF D r w)) ->
     (forall D r (w : wren D r G), LRpropsC D (ren r A0) k0 (PF D r w)) ->
@@ -692,6 +730,8 @@ Section ConvC.
     - eapply props_openeC; eassumption.
     - eapply props_closedC; eassumption.
     - eapply props_extC; eassumption.
+    - eapply props_flatC; eassumption.
+    - eapply props_sharpC; eassumption.
     - eapply props_convC; eassumption.
   Qed.
 End ConvC.

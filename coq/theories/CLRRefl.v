@@ -139,6 +139,14 @@ Section Refl.
     (* ext *)
     - cbn in *. destruct Ht as (T & Ho). split; [exact T|]. split; [exact T|]. split; [apply eq_refl'; exact T|].
       exact Ho.
+    (* flat *)
+    - cbn in *. destruct Ht as (T & w0 & R & Hc). split; [exact T|]. split; [exact T|]. split; [apply eq_refl'; exact T|].
+      exists w0, w0. split; [exact R|]. split; [exact R|].
+      destruct Hc as [[a [-> Ha]] | [Hn Hnf]].
+      + left. exists a, a. split; [reflexivity|]. split; [reflexivity|]. auto.
+      + right. split; [exact Hn|]. split; [exact Hn|]. apply neNfC_refl; exact Hnf.
+    (* sharp *)
+    - cbn in *. destruct Ht as (T & Hu). repeat split; try assumption; [apply eq_refl'; exact T | auto].
     (* conv *)
     - apply (PE_tmeq12 _ _ _ _ E), IHLRC, (PE_tm22 _ _ _ E), Ht.
   Qed.
@@ -175,6 +183,10 @@ Section Refl.
     (* ext *)
     - split; [apply tyeq_refl; exact (redTy_isty_l2 _ _ _ _ r)|]. exists A0, b. split; [exact r|]. split; auto.
       apply eq_refl'; exact p.
+    (* flat *)
+    - split; [apply tyeq_refl; exact (redTy_isty_l2 _ _ _ _ r)|]. exists A0. split; [exact r | auto].
+    (* sharp *)
+    - split; [apply tyeq_refl; exact (redTy_isty_l2 _ _ _ _ r)|]. exists A0. split; [exact r | auto].
     (* conv *)
     - exact (PE_eq12 _ _ _ E IHLRC).
   Qed.

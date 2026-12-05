@@ -258,22 +258,38 @@ Qed.
 
 (** ** Extension types *)
 
+(** A crisp boundary at a world. *)
+Lemma mod_bnd_c G P b A k D s s' : typ (erestr P :: elock Mflat :: G) b A k ->
+  VTmC (erestr P :: elock Mflat :: G) b A k -> ~ haspred G Pe -> wf D -> haspred D Pc -> VSubEqC D s s' G ->
+  typ (erestr P :: elock Mflat :: D) (subst s b) (subst s A) k.
+Proof.
+  intros Tb Vb Hn Hw Hp V. apply (typ_restr_flat_c _ _ _ _ _ Hp). destruct P.
+  - apply ty_wkr.
+    exact (VTmEqC_typ_l _ _ _ _ _ _ _ _ Vb (notPe_restrc _ (notPe_lock' Mflat _ Hn)) Hw Hp
+             (conj (VSubEqC_lock Mflat _ _ _ _ V) Hp)).
+  - exact (proj1 (subst_e_typ _ _ _ Hw Hp _ _ _ _ Tb (VSubEqC_lock Mflat _ _ _ _ V))).
+Qed.
+
 Lemma mod_outS_inS E A0 k x b0 b1 : haspred E Pc -> typ E x A0 k -> tmeq (erestr Pe :: E) x b0 A0 k ->
   tmeq (erestr Pe :: E) b0 b1 A0 k ->
   typ E (toutS Pe b1 (tinS Pe x)) A0 k /\ tmeq E (toutS Pe b1 (tinS Pe x)) x A0 k.
 Proof.
   intros Hp Tx Ex Eb. pose proof (eq_trans _ _ _ _ _ _ Ex Eb) as Ex1.
-  pose proof (ty_inS _ _ _ _ _ _ Tx Ex1) as Tin.
+  pose proof (proj2 (e_tmeq_typ _ _ _ _ _ (hp_here _ _) Ex1)) as Tb1.
+  pose proof (ty_inS _ _ _ _ _ _ Tx Ex1 (isty_flat_c _ Hp _ _ (c_typ_isty _ _ _ _ Hp Tx))
+                (typ_restr_flat_c _ _ _ _ _ Hp Tb1)) as Tin.
   split.
-  - apply ty_outS; [exact Tin | exact (proj2 (e_tmeq_typ _ _ _ _ _ (hp_here _ _) Ex1)) | exact (c_typ_isty _ _ _ _ Hp Tx)].
+  - apply ty_outS; [exact Tin | exact Tb1 | exact (c_typ_isty _ _ _ _ Hp Tx)].
   - apply ext_beta; [exact Tx | exact Ex1 | exact Tin].
 Qed.
 
-Lemma f_cong_inSC G P A a a' b k : tmeq G a a' A k -> tmeq (erestr P :: G) a b A k -> VTmEqC G a a' A k ->
-  VTmEqC (erestr P :: G) a b A k -> VTmEqC G (tinS P a) (tinS P a') (text P k A b) (kpred P (lvl k)).
+Lemma f_cong_inSC G P A a a' b k : tmeq G a a' A k -> tmeq (erestr P :: G) a b A k ->
+  isty (elock Mflat :: G) A k -> typ (erestr P :: elock Mflat :: G) b A k -> VTmEqC G a a' A k ->
+  VTmEqC (erestr P :: G) a b A k -> VTmC (erestr P :: elock Mflat :: G) b A k ->
+  VTmEqC G (tinS P a) (tinS P a') (text P k A b) (kpred P (lvl k)).
 Proof.
-  intros Ea Eab Va Vab. vstartC.
-  destruct (mod_concl_eq _ _ _ _ _ _ _ _ (cong_inS _ _ _ _ _ _ _ Ea Eab) Hw Hp V) as [Q (Y & EY)].
+  intros Ea Eab HAf Tbf Va Vab Vb. vstartC.
+  destruct (mod_concl_eq _ _ _ _ _ _ _ _ (cong_inS _ _ _ _ _ _ _ Ea Eab HAf Tbf) Hw Hp V) as [Q (Y & EY)].
   exists Q. split; [exact Y|]. split; [exact EY|]. cbn [subst] in Y |- *.
   destruct (Va Hn D s s' Hw Hp V) as [R (XR & _ & H)].
   pose proof (LRC_pTmEq_l _ _ _ _ _ _ XR H) as T1. pose proof (LRC_pTmEq_r _ _ _ _ _ _ XR H) as T2.
@@ -284,8 +300,10 @@ Proof.
     - exact (subst_e_tmeq _ _ _ Hw Hp _ _ _ _ _ Eab (VSubEqC_refl_l _ _ _ _ V)). }
   assert (Eb' : tmeq (erestr P :: D) (subst s' a') (subst s b) (subst s A) k).
   { eapply eq_trans; [apply eq_wkr; apply eq_sym; exact E12 | exact Eb]. }
-  pose proof (ty_inS _ _ _ _ _ _ T1 Eb) as C1. pose proof (ty_inS _ _ _ _ _ _ T2 Eb') as C2.
-  pose proof (cong_inS _ _ _ _ _ _ _ E12 Eb) as CE.
+  pose proof (mod_bnd_c _ _ _ _ _ _ _ _ Tbf Vb Hn Hw Hp V) as Tbw.
+  pose proof (isty_flat_c _ Hp _ _ (c_typ_isty _ _ _ _ Hp T1)) as HAw.
+  pose proof (ty_inS _ _ _ _ _ _ T1 Eb HAw Tbw) as C1. pose proof (ty_inS _ _ _ _ _ _ T2 Eb' HAw Tbw) as C2.
+  pose proof (cong_inS _ _ _ _ _ _ _ E12 Eb HAw Tbw) as CE.
   destruct P.
   - exact (mod_prop_pack _ _ _ _ _ Y C1 C2 CE).
   - destruct (inv_extC _ _ _ _ Y _ _ _ I (mod_refl _ _ _ _ Y)) as (PF & XF & EP).
@@ -303,9 +321,11 @@ Proof.
     exact HE.
 Qed.
 
-Lemma f_inSC G P A a b k : typ G a A k -> tmeq (erestr P :: G) a b A k -> VTmC G a A k ->
-  VTmEqC (erestr P :: G) a b A k -> VTmC G (tinS P a) (text P k A b) (kpred P (lvl k)).
-Proof. intros Ta Eab Va Vab. exact (f_cong_inSC _ _ _ _ _ _ _ (eq_refl' _ _ _ _ Ta) Eab Va Vab). Qed.
+Lemma f_inSC G P A a b k : typ G a A k -> tmeq (erestr P :: G) a b A k ->
+  isty (elock Mflat :: G) A k -> typ (erestr P :: elock Mflat :: G) b A k -> VTmC G a A k ->
+  VTmEqC (erestr P :: G) a b A k -> VTmC (erestr P :: elock Mflat :: G) b A k ->
+  VTmC G (tinS P a) (text P k A b) (kpred P (lvl k)).
+Proof. intros Ta Eab HAf Tbf Va Vab Vb. exact (f_cong_inSC _ _ _ _ _ _ _ (eq_refl' _ _ _ _ Ta) Eab HAf Tbf Va Vab Vb). Qed.
 
 Lemma f_cong_outSC G P A a a' b b' k : tmeq G a a' (text P k A b) (kpred P (lvl k)) -> tmeq (erestr P :: G) b b' A k ->
   isty G A k -> VTmEqC G a a' (text P k A b) (kpred P (lvl k)) -> VTmEqC (erestr P :: G) b b' A k ->
@@ -356,7 +376,8 @@ Proof.
     pose proof (VTmEqC_tmeq _ _ _ _ _ _ _ _ Vab (notPe_restrc _ Hn) Hw Hp (conj (VSubEqC_refl_l _ _ _ _ V) Hp)) as Eab'.
     pose proof (LRC_pTmEq_l _ _ _ _ _ _ XR Hba) as Tb1.
     assert (Tin' : typ D (tinS Pc (subst s a)) (text Pc k (subst s A) (subst s b)) (kpred Pc (lvl k)))
-      by (apply ty_inS; [exact T1 | apply eq_wkr; exact Eab']).
+      by (apply ty_inS; [exact T1 | apply eq_wkr; exact Eab' | exact (isty_flat_c _ Hp _ _ HA)
+                        | apply (typ_restr_flat_c _ _ _ _ _ Hp); apply ty_wkr; exact Tb1]).
     apply (mod_anti _ _ _ _ _ _ _ XR (mod_red1 _ _ (r_outSirr phc Pc _ _ eq_refl))); [| | exact Hba].
     + apply ty_outS; [exact Tin' | apply ty_wkr; exact Tb1 | exact HA].
     + apply ext_irr; [exact Hp | exact Tin' | apply ty_wkr; exact Tb1].
@@ -489,35 +510,39 @@ Lemma f_closedformC G P A k : typ G A (tsort k) (usort k) -> VTmC G A (tsort k) 
   VTmC G (tclosed P k A) (tsort (kpred P (lvl k))) (usort (kpred P (lvl k))).
 Proof. intros TA VA. exact (f_cong_closedC _ _ _ _ _ (eq_refl' _ _ _ _ TA) VA). Qed.
 
-Lemma f_cong_extC G P A A' a a' k : tmeq G A A' (tsort k) (usort k) -> tmeq (erestr P :: G) a a' A k ->
-  VTmEqC G A A' (tsort k) (usort k) -> VTmEqC (erestr P :: G) a a' A k ->
+Lemma f_cong_extC G P A A' a a' k : tmeq (elock Mflat :: G) A A' (tsort k) (usort k) ->
+  tmeq (erestr P :: elock Mflat :: G) a a' A k ->
+  VTmEqC (elock Mflat :: G) A A' (tsort k) (usort k) -> VTmEqC (erestr P :: elock Mflat :: G) a a' A k ->
   VTmEqC G (text P k A a) (text P k A' a') (tsort (kpred P (lvl k))) (usort (kpred P (lvl k))).
 Proof.
   intros EA Ea VA Va. vstartC.
   destruct (mod_concl_eq _ _ _ _ _ _ _ _ (cong_ext _ _ _ _ _ _ _ EA Ea) Hw Hp V) as [Q (Y & EY)].
   exists Q. split; [exact Y|]. split; [exact EY|]. cbn [subst] in Y |- *.
-  destruct (VA Hn D s s' Hw Hp V) as [R (XR & _ & H)]. cbn [subst] in XR.
+  pose proof (VSubEqC_lock Mflat _ _ _ _ V) as Vf. pose proof (notPe_lock' Mflat _ Hn) as Hnf.
+  destruct (VA Hnf D s s' Hw Hp Vf) as [R (XR & _ & H)]. cbn [subst] in XR.
   pose proof (LRC_pTmEq_l _ _ _ _ _ _ XR H) as T1. pose proof (LRC_pTmEq_r _ _ _ _ _ _ XR H) as T2.
   pose proof (LRC_pTmEq _ _ _ _ _ _ XR H) as E12. pose proof (mod_U_out _ _ _ _ _ XR H) as N.
   pose proof (tyeq_decode _ _ _ _ E12) as EAt.
   assert (Ea12 : tmeq (erestr P :: D) (subst s a) (subst s' a') (subst s A) k /\
                  typ (erestr P :: D) (subst s a) (subst s A) k /\ typ (erestr P :: D) (subst s' a') (subst s A) k).
   { destruct P.
-    - destruct (Va (notPe_restrc _ Hn) D s s' Hw Hp (conj V Hp)) as [Ra (XRa & _ & Ha)].
+    - destruct (Va (notPe_restrc _ Hnf) D s s' Hw Hp (conj Vf Hp)) as [Ra (XRa & _ & Ha)].
       split; [apply eq_wkr; exact (LRC_pTmEq _ _ _ _ _ _ XRa Ha) |].
       split; apply ty_wkr; [exact (LRC_pTmEq_l _ _ _ _ _ _ XRa Ha) | exact (LRC_pTmEq_r _ _ _ _ _ _ XRa Ha)].
-    - pose proof (subst_e_tmeq _ _ _ Hw Hp _ _ _ _ _ Ea V) as Ee. split; [exact Ee|].
+    - pose proof (subst_e_tmeq _ _ _ Hw Hp _ _ _ _ _ Ea Vf) as Ee. split; [exact Ee|].
       exact (e_tmeq_typ _ _ _ _ _ (hp_here _ _) Ee). }
   destruct Ea12 as (Ea12 & Ta1 & Ta2).
-  pose proof (ty_extform _ _ _ _ _ T1 Ta1) as C1.
-  pose proof (ty_extform _ _ _ _ _ T2 (ty_conv _ _ _ _ _ Ta2 (tyeq_wkr _ _ _ _ _ EAt))) as C2.
-  eapply mod_U_in; [exact Y | exact C1 | exact C2 | apply cong_ext; [exact E12 | exact Ea12] |].
+  pose proof (ty_extform _ _ _ _ _ (typ_flat_c _ Hp _ _ _ T1) (typ_restr_flat_c _ _ _ _ _ Hp Ta1)) as C1.
+  pose proof (ty_extform _ _ _ _ _ (typ_flat_c _ Hp _ _ _ T2)
+                (typ_restr_flat_c _ _ _ _ _ Hp (ty_conv _ _ _ _ _ Ta2 (tyeq_wkr _ _ _ _ _ EAt)))) as C2.
+  eapply mod_U_in; [exact Y | exact C1 | exact C2
+                   | apply cong_ext; [exact (tmeq_flat_c _ Hp _ _ _ _ E12) | exact (tmeq_restr_flat_c _ _ _ _ _ _ Hp Ea12)] |].
   apply mod_code_nf; [exact C1 | exact C2 |].
   intros E r w. destruct (N _ _ w) as (vA & N1 & N2). cbn [ren].
   destruct P.
   - pose proof (wren_unrestr _ _ _ _ (wren_restr Pc _ _ _ w)) as w'.
-    destruct (Va (notPe_restrc _ Hn) (erestr Pc :: E) _ _ (wren_wf _ _ _ w') (hp_here _ _)
-                (conj (VSubEqC_wk _ _ _ _ _ _ w' V) (hp_here _ _))) as [Ra (XRa & _ & Ha)].
+    destruct (Va (notPe_restrc _ Hnf) (erestr Pc :: E) _ _ (wren_wf _ _ _ w') (hp_here _ _)
+                (conj (VSubEqC_lock Mflat _ _ _ _ (VSubEqC_wk _ _ _ _ _ _ w' V)) (hp_here _ _))) as [Ra (XRa & _ & Ha)].
     destruct (LRC_esc_eq _ _ _ _ XRa _ _ Ha) as (v & Na1 & Na2). rewrite <- !ren_subst in Na1, Na2.
     exists (text Pc k vA v).
     split; apply nfcC_extc; [apply kle_refl | exact N1 | exact Na1 | apply kle_refl | exact N2 |].
@@ -529,8 +554,8 @@ Proof.
     exact (nfE_conv _ _ _ _ _ _ Na2 (hp_here _ _) (ren_tyeq _ _ _ _ _ _ (tyeq_wkr _ Pe _ _ _ EAt) (wren_restr Pe _ _ _ w))).
 Qed.
 
-Lemma f_extformC G P A a k : typ G A (tsort k) (usort k) -> typ (erestr P :: G) a A k ->
-  VTmC G A (tsort k) (usort k) -> VTmC (erestr P :: G) a A k ->
+Lemma f_extformC G P A a k : typ (elock Mflat :: G) A (tsort k) (usort k) -> typ (erestr P :: elock Mflat :: G) a A k ->
+  VTmC (elock Mflat :: G) A (tsort k) (usort k) -> VTmC (erestr P :: elock Mflat :: G) a A k ->
   VTmC G (text P k A a) (tsort (kpred P (lvl k))) (usort (kpred P (lvl k))).
 Proof. intros TA Ta VA Va. exact (f_cong_extC _ _ _ _ _ _ _ (eq_refl' _ _ _ _ TA) (eq_refl' _ _ _ _ Ta) VA Va). Qed.
 

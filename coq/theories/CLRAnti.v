@@ -20,6 +20,9 @@ Qed.
 Lemma reds_outSC b x x' : reds phc x x' -> reds phc (toutS Pe b x) (toutS Pe b x').
 Proof. induction 1; [constructor | econstructor; [apply r_outS; [reflexivity | eassumption] | assumption]]. Qed.
 
+Lemma reds_selC ph a a' : reds ph a a' -> reds ph (tsel a) (tsel a').
+Proof. induction 1; [constructor | econstructor; [apply r_sel; eassumption | assumption]]. Qed.
+
 Section RedElim.
   Variables (G : ctx) (Hp : haspred G Pc) (Hw : wf G).
 
@@ -100,6 +103,16 @@ Section RedElim.
     - exact (typ_outS_c _ Hp Hw _ _ _ _ _ _ _ Hk Tt' R Eb).
     - exact (tmeq_outS_c _ Hp Hw _ _ _ _ _ _ _ _ _ Hk E R Eb Eb).
   Qed.
+
+  Lemma redC_sel t t' A k k0 A0 : notP k -> redTy G A (tsharp k0 A0) k -> redTmC G t t' A k ->
+    redTmC G (tsel t) (tsel t') A0 k0.
+  Proof.
+    intros Hk R (Rd & Tt & Tt' & E). repeat split.
+    - apply reds_selC, Rd.
+    - exact (typ_sel_c _ Hp Hw _ _ _ _ _ Hk Tt R).
+    - exact (typ_sel_c _ Hp Hw _ _ _ _ _ Hk Tt' R).
+    - exact (tmeq_sel_c _ Hp Hw _ _ _ _ _ _ Hk E R).
+  Qed.
 End RedElim.
 
 (** ** Normal forms *)
@@ -138,6 +151,9 @@ Proof.
   - pose proof (typ_wf _ _ _ _ T0) as Hw. eapply nfC_ext; [eassumption | eassumption | exact T0 | eassumption | eassumption | eassumption |].
     intros b' Eb'. match goal with IH : forall b', tmeq _ _ b' _ _ -> haspred _ _ -> forall t, _ -> nfC _ _ _ _ _ |- _ =>
       eapply IH; [exact Eb' | exact Hp |] end. eapply redC_outS; eassumption.
+  - eapply nfC_fint; [eassumption | eassumption | eapply redTmC_trans; eassumption | eassumption].
+  - pose proof (typ_wf _ _ _ _ T0) as Hw. eapply nfC_sharp; [eassumption | exact T0 | eassumption |].
+    apply IHnfC; [exact Hp|]. eapply redC_sel; eassumption.
   - eapply nfC_ne; [eassumption | eassumption | eassumption | eapply redTmC_trans; eassumption | eassumption ..].
 Qed.
 
@@ -183,6 +199,12 @@ Proof.
       pose proof (LRC_props _ _ _ _ (X D r0 w0)) as (S & T & _).
     + eapply T; [exact (Ho D r0 w0 b1 b2 E1 E2)|]. apply S. exact (Ho D r0 w0 b2 b2 E2 E2).
     + eapply T; [apply S; exact (Ho D r0 w0 b1 b1 E1 E1)|]. exact (Ho D r0 w0 b1 b2 E1 E2).
+  - destruct Htu as (Ht & Hu & _ & wt & wu & Rt & Ru & Hc).
+    destruct Hc as [(a & a' & -> & -> & Ha) | (Nt & Nu & Hnf)].
+    + destruct (IHLRC _ _ Ha) as [H1 H2]. split; split; try assumption; eexists; (split; [eassumption|]); left; eexists; eauto.
+    + split; split; try assumption; eexists; (split; [eassumption|]); right; split; try assumption;
+        [exact (neNfC2_l _ _ _ _ _ Hnf) | exact (neNfC2_r _ _ _ _ _ Hnf)].
+  - destruct Htu as (Ht & Hu & _ & Hun). destruct (IHLRC _ _ Hun) as [H1 H2]. split; split; assumption.
   - destruct (IHLRC _ _ (PE_tmeq22 _ _ _ _ E Htu)) as [H1 H2]. split; apply (PE_tm12 _ _ _ E); assumption.
 Qed.
 
@@ -369,6 +391,17 @@ Proof.
     + split; [exact Ht|]. split; [exact Hu'|]. split; [exact Ee|].
       intros D r0 w0 b1 b2 E1 E2. pose proof (LRC_props _ _ _ _ (X D r0 w0)) as (S & T & _).
       eapply T; [exact (proj2 (Hst D r0 w0 b1 E1))|]. exact (Ho D r0 w0 b1 b2 E1 E2).
+  (* flat *)
+  - destruct Hu as [_ (wu & Rw & Hc)]. split.
+    + split; [exact Ht|]. exists wu. split; [eapply redTmC_trans; eassumption | exact Hc].
+    + split; [exact Ht|]. split; [exact Hu'|]. split; [exact Ee|]. exists wu, wu.
+      split; [eapply redTmC_trans; eassumption|]. split; [exact Rw|].
+      destruct Hc as [(a & -> & Ha) | (Nw & Hnf)].
+      * left. exists a, a. split; [reflexivity|]. split; [reflexivity|]. eapply LRC_tmrefl; [eassumption | exact Ha].
+      * right. split; [exact Nw|]. split; [exact Nw|]. apply neNfC_refl; exact Hnf.
+  (* sharp *)
+  - destruct Hu as [_ Hun]. pose proof (redC_sel _ h w _ _ _ _ _ _ n r Htu) as Rn.
+    destruct (IHLRC _ _ Rn Hun) as [H1 H2]. split; [split; assumption|]. repeat split; assumption.
   (* conv *)
   - destruct (IHLRC t u Htu (PE_tm22 _ _ _ E Hu)) as [H1 H2].
     split; [exact (PE_tm12 _ _ _ E H1) | exact (PE_tmeq12 _ _ _ _ E H2)].

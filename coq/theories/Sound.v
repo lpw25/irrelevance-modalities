@@ -10,12 +10,6 @@ From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TLemmas Translation TransSubst SoundBase SoundCodes.
 
-Scheme wf_mut := Induction for wf Sort Prop
-  with isty_mut := Induction for isty Sort Prop
-  with typ_mut := Induction for typ Sort Prop
-  with tyeq_mut := Induction for tyeq Sort Prop
-  with tmeq_mut := Induction for tmeq Sort Prop.
-Combined Scheme igtt_mut from wf_mut, isty_mut, typ_mut, tyeq_mut, tmeq_mut.
 
 (** ** The statement *)
 
@@ -28,7 +22,9 @@ Fixpoint Gok (q : nat) (G : ctx) : Prop :=
   match G with
   | [] => True
   | evar A k :: G => Gok q G /\ Vty q G A k
+  | ecrisp A k :: G => Gok q G /\ Vty q G A k
   | erestr _ :: G => Gok q G
+  | elock _ :: G => Gok q G
   end.
 
 Definition Pwfq (q : nat) (G : ctx) : Prop :=
@@ -79,8 +75,8 @@ Proof. intros Hle [H1 H2]. split; [exact H1 | intros; apply H2; lia]. Qed.
 
 Lemma Gok_mono q q' G : q' <= q -> Gok q G -> Gok q' G.
 Proof.
-  intros Hle. induction G as [|[A k|P] G IH]; cbn; auto.
-  intros [H1 H2]. split; [auto | eapply Vty_mono; eauto].
+  intros Hle. induction G as [|[A k|P|A k|m] G IH]; cbn; auto;
+  intros [H1 H2]; split; [auto | eapply Vty_mono; eauto | auto | eapply Vty_mono; eauto].
 Qed.
 
 Lemma Pwfq_mono q q' G : q' <= q -> Pwfq q G -> Pwfq q' G.
@@ -229,13 +225,36 @@ Proof.
     apply wk2_ty; [exact (HwC ltac:(lia)) | auto].
 Qed.
 
-Lemma look_valid G n A k q : lookup G n A k -> Pwfq q G -> Vty q G A k.
+(** Crisp variables and locks are invisible to the translation. *)
+Lemma Pwfq_crisp q A k G : Pwfq q (ecrisp A k :: G) <-> Pwfq q (evar A k :: G).
+Proof. reflexivity. Qed.
+Lemma Vty_crisp q A k G X kX : Vty q (ecrisp A k :: G) X kX <-> Vty q (evar A k :: G) X kX.
+Proof. reflexivity. Qed.
+Lemma Pwfq_lock q m G : Pwfq q (elock m :: G) <-> Pwfq q G.
+Proof. reflexivity. Qed.
+Lemma Vty_lock q m G X kX : Vty q (elock m :: G) X kX <-> Vty q G X kX.
+Proof. reflexivity. Qed.
+
+Lemma Vty_wkc q G A k B k' : Pwfq q (ecrisp B k' :: G) -> Vty q G A k -> Vty q (ecrisp B k' :: G) (Syntax.wk A) k.
+Proof. exact (Vty_wk q G A k B k'). Qed.
+Lemma Pwfq_tailc q A k G : Pwfq q (ecrisp A k :: G) -> Pwfq q G.
+Proof. exact (Pwfq_tail q A k G). Qed.
+
+Lemma look_valid_mut q :
+  (forall G n A k, lookup G n A k -> Pwfq q G -> Vty q G A k) /\
+  (forall G n A k, clookup G n A k -> Pwfq q G -> Vty q G A k).
 Proof.
-  induction 1; intros HW.
-  - apply Vty_wk; [exact HW|]. destruct HW as (_ & _ & _ & [_ H]). exact H.
-  - apply Vty_wk; [exact HW|]. apply IHlookup. eapply Pwfq_tail; eauto.
-  - apply IHlookup. exact HW.
+  apply look_mut; intros;
+  solve [ auto
+        | (apply Vty_wk || apply Vty_wkc); [assumption|];
+          first [ match goal with HW : Pwfq _ (_ :: _) |- _ =>
+                    let HH := fresh in destruct HW as (_ & _ & _ & [_ HH]); exact HH end
+                | match goal with IH : Pwfq _ _ -> _ |- _ =>
+                    apply IH; first [eapply Pwfq_tail | eapply Pwfq_tailc]; eassumption end ] ].
 Qed.
+
+Lemma look_valid G n A k q : lookup G n A k -> Pwfq q G -> Vty q G A k.
+Proof. intros. eapply (proj1 (look_valid_mut q)); eauto. Qed.
 
 (** ** Structural cases *)
 

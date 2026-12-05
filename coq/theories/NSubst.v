@@ -124,6 +124,19 @@ Proof.
   unfold boxinst. rewrite !subst_subst. apply subst_ext. intros [|[|[|n]]]; var_case.
 Qed.
 
+Lemma ren_flatinst r C : ren (upr r) (flatinst C) = flatinst (ren (upr r) C).
+Proof.
+  unfold flatinst. rewrite ren_subst, subst_ren. apply subst_ext. intros [|n]; reflexivity.
+Qed.
+
+Lemma inst1_flatinst C a : inst1 (flatinst C) a = inst1 C (tfint a).
+Proof. unfold inst1, flatinst. rewrite subst_subst. apply subst_ext. intros [|n]; reflexivity. Qed.
+
+Lemma subst_flatinst s C : subst (ups s) (flatinst C) = flatinst (subst (ups s) C).
+Proof.
+  unfold flatinst. rewrite !subst_subst. apply subst_ext. intros [|[|[|n]]]; var_case.
+Qed.
+
 Lemma ren_sinl r k C : ren (upr r) (subst (sinlI k) C) = subst (sinlI k) (ren (upr r) C).
 Proof.
   rewrite ren_subst, subst_ren. apply subst_ext. intros [|n]; reflexivity.

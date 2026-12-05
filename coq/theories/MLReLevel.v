@@ -179,6 +179,16 @@ Section Transfer.
       destruct (IHLR2 ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
       exists (extPack G A k Q k0 P A0 b). split; [apply LRext2; try assumption; apply Eb; assumption|].
       split; [|split]; cbn; intros; [setoid_rewrite Ea; setoid_rewrite Ec | reflexivity | reflexivity]; reflexivity.
+    (* flat *)
+    - pose proof (rank_kle2 _ _ k1) as Hk0.
+      destruct (IHLR2 ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
+      exists (flatPack2 G A k Q k0 A0). split; [apply LRflat2; assumption|].
+      split; [|split]; cbn; intros; [setoid_rewrite Ea | setoid_rewrite Eb | setoid_rewrite Ec]; reflexivity.
+    (* sharp *)
+    - pose proof (rank_kle2 _ _ k1) as Hk0.
+      destruct (IHLR2 ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
+      exists (sharpPack G A k Q k0 A0). split; [apply LRsharp2; assumption|].
+      split; [|split]; cbn; intros; [setoid_rewrite Ea | setoid_rewrite Eb | setoid_rewrite Ec]; reflexivity.
     (* conv *)
     - destruct (IHLR2 Hr) as [Q' [Y E']]. exists Q'. split; [exact Y | eapply PackEq_trans2; [apply PackEq_sym2; exact E | exact E']].
   Qed.

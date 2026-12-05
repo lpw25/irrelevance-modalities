@@ -169,6 +169,20 @@ Ltac start W HA :=
     split; [exact HR | split; [eapply LR_pEq | eapply LR_pTmEq]; eassumption].
   Qed.
 
+  Lemma e_inv_flat G A B k k0 A0 : haspred G Pe -> notP k -> tyeq G A B k -> redTy G A (tflat k0 A0) k ->
+    exists A0', redTy G B (tflat k0 A0') k /\ tyeq (elock Mflat :: G) A0 A0' k0.
+  Proof.
+    intros Hp Hk HB HA. start (tflat k0 A0) HA. injection E as <- <-.
+    destruct HE as [_ [A0' (HR & H1)]]. exists A0'. split; [exact HR | eapply LR_pEq; eassumption].
+  Qed.
+
+  Lemma e_inv_sharp G A B k k0 A0 : haspred G Pe -> notP k -> tyeq G A B k -> redTy G A (tsharp k0 A0) k ->
+    exists A0', redTy G B (tsharp k0 A0') k /\ tyeq G A0 A0' k0.
+  Proof.
+    intros Hp Hk HB HA. start (tsharp k0 A0) HA. injection E as <- <-.
+    destruct HE as [_ [A0' (HR & H1)]]. exists A0'. split; [exact HR | eapply LR_pEq; eassumption].
+  Qed.
+
   Lemma e_inv_U G A B k k' : haspred G Pe -> notP k -> tyeq G A B k -> redTy G A (tsort k') k -> redTy G B (tsort k') k.
   Proof.
     intros Hp Hk HB HA. start (tsort k') HA. injection E as <-. destruct HE as [_ HR]. exact HR.

@@ -23,6 +23,11 @@ From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe.
     this is an equivalence relation. *)
 Definition tyeqc (G : ctx) (A B : tm) : Prop := exists i, tyeq G A B (kT i).
 
+(** The right endpoint of the type inferred for [H]: the proof's right
+    endpoint [y : ♭(○_P A₁)], unboxed under [♭]. *)
+Definition Hend (P : pred) (k : kind) (X1 A1 y : tm) : tm :=
+  tflet k k X1 (wk (tflat k A1)) y (tfint (tunbox P (tvar 0))).
+
 Inductive nfE : ctx -> tm -> tm -> kind -> tm -> Prop :=
 | nfE_irr G t A k : typ G t A k -> ~ rel k -> nfE G t A k tstar
 | nfE_code G t A k k' w v : rel k -> redTy G A (tsort k') k -> redTm G t w A k -> nfcE G w k' v ->
@@ -43,6 +48,10 @@ Inductive nfE : ctx -> tm -> tm -> kind -> tm -> Prop :=
     nfE G t A k (trefl kA tstar)
 | nfE_open G t A k P k0 A0 vu : rel k -> typ G t A k -> redTy G A (topen P k0 A0) k ->
     nfE G (tunbox P t) A0 k0 vu -> nfE G t A k (tbox P vu)
+| nfE_fint G t A k k0 A0 a va : rel k -> redTy G A (tflat k0 A0) k -> redTm G t (tfint a) A k ->
+    nfE (elock Mflat :: G) a A0 k0 va -> nfE G t A k (tfint va)
+| nfE_sharp G t A k k0 A0 vs : rel k -> typ G t A k -> redTy G A (tsharp k0 A0) k ->
+    nfE G (tsel t) A0 k0 vs -> nfE G t A k (tsint vs)
 | nfE_ne G t A k X n v T kn : rel k -> redTy G A X k -> neData X -> redTm G t n A k -> neutral phe n ->
     nfneE G n v T kn -> rel kn -> tyeqc G T A -> nfE G t A k v
 
@@ -65,6 +74,9 @@ with nfcE : ctx -> tm -> kind -> tm -> Prop :=
 | nfcE_closed G P k0 A0 k' vA : nfE G A0 (tsort k0) (usort k0) vA -> nfcE G (tclosed P k0 A0) k' (tclosed P k0 vA)
 | nfcE_ext G P k0 A0 b k' vA vb : nfE G A0 (tsort k0) (usort k0) vA -> nfE G b A0 k0 vb ->
     nfcE G (text P k0 A0 b) k' (text P k0 vA vb)
+| nfcE_flat G k0 A0 k' vA : nfE (elock Mflat :: G) A0 (tsort k0) (usort k0) vA ->
+    nfcE G (tflat k0 A0) k' (tflat k0 vA)
+| nfcE_sharp G k0 A0 k' vA : nfE G A0 (tsort k0) (usort k0) vA -> nfcE G (tsharp k0 A0) k' (tsharp k0 vA)
 | nfcE_unit G k' : nfcE G tunit k' tunit
 | nfcE_empty G k' : nfcE G tempty k' tempty
 | nfcE_unitT G k' : nfcE G tunitT k' tunitT
@@ -73,8 +85,11 @@ with nfcE : ctx -> tm -> kind -> tm -> Prop :=
 
 (** Neutral normal forms, inferring the type and sort of the neutral. The
     type inferred for [H] is read off the inferred type of its proof: if
-    that reduces to [Id X x y] with [X ⟶ ○_P A₁], it is [Id A₁ a (unbox y)].
-    At sort [ℙ] all types are equal under [¶e], so [X] itself is used. *)
+    that reduces to [Id X x y] with [X ⟶ ♭X₁] and [X₁ ⟶ ○_P A₁], it is
+    [Id (♭A₁) a♭ (let u♭ ≔ y in (unbox u)♭)]. At sort [ℙ] all types and all
+    elements are equal under [¶e], so [X] and [y] themselves are used.
+    [let u♭ ≔ M in N] is neutral at [¶e] only for a relevant scrutinee (the
+    others reduce). *)
 with nfneE : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | nfneE_var G x T k : wf G -> lookup G x T k -> nfneE G (tvar x) (tvar x) T k
 | nfneE_app G kB n a vn va T kn kA F B : nfneE G n vn T kn -> rel kn -> redTy G T (tpi kA kB F B) kn ->
@@ -99,19 +114,28 @@ with nfneE : ctx -> tm -> tm -> tm -> kind -> Prop :=
     nfE (Jctx G A kA) B (tsort kB) (usort kB) vB -> nfE (evar A kA :: G) d (reflinst kA B) kB vd ->
     nfE G a A kA va -> nfE G b A kA vb ->
     nfneE G (tJ kA kB A B d a b e) (tJ kA kB tstar vB vd va vb ve) (inst3 B a b e) kB
-| nfneE_H G P k A a b e ve T kn X x y A1 va : nfneE G e ve T kn -> rel kn -> notP k ->
-    redTy G T (tid k X x y) kn -> redTy G X (topen P k A1) k ->
-    tyeqc G T (tid k (topen P k A) (tbox P a) (tbox P b)) ->
-    typ G e (tid k (topen P k A) (tbox P a) (tbox P b)) (kT (lvl k)) -> typ G b A k ->
-    nfE G a A1 k va ->
-    nfneE G (tH P k a e) (tH P k va ve) (tid k A1 a (tunbox P y)) (kT (lvl k))
+| nfneE_H G P k A a b e ve T kn X x y X1 A1 va : nfneE G e ve T kn -> rel kn -> notP k ->
+    redTy G T (tid k X x y) kn -> redTy G X (tflat k X1) k -> redTy (elock Mflat :: G) X1 (topen P k A1) k ->
+    tyeqc G T (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) ->
+    typ G e (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT (lvl k)) ->
+    typ (elock Mflat :: G) b A k ->
+    nfE (elock Mflat :: G) a A1 k va ->
+    nfneE G (tH P k a e) (tH P k va ve) (tid k (tflat k A1) (tfint a) (Hend P k X1 A1 y)) (kT (lvl k))
 | nfneE_HP G P A a b e ve T kn X x y : nfneE G e ve T kn -> rel kn ->
-    redTy G T (tid kP X x y) kn -> tyeqc G T (tid kP (topen P kP A) (tbox P a) (tbox P b)) ->
-    typ G e (tid kP (topen P kP A) (tbox P a) (tbox P b)) (kT 0) -> typ G b A kP -> typ G a A kP ->
-    nfneE G (tH P kP a e) (tH P kP tstar ve) (tid kP X a (tunbox P y)) (kT 0)
+    redTy G T (tid kP X x y) kn -> tyeqc G T (tid kP (tflat kP (topen P kP A)) (tfint (tbox P a)) (tfint (tbox P b))) ->
+    typ G e (tid kP (tflat kP (topen P kP A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT 0) ->
+    typ (elock Mflat :: G) b A kP -> typ (elock Mflat :: G) a A kP ->
+    nfneE G (tH P kP a e) (tH P kP tstar ve) (tid kP X (tfint a) y) (kT 0)
 | nfneE_unbox G P n vn T kn k0 A0 : nfneE G n vn T kn -> rel kn -> redTy G T (topen P k0 A0) kn ->
     typ G n (topen P k0 A0) k0 ->
     nfneE G (tunbox P n) (tunbox P vn) A0 k0
+| nfneE_sel G n vn T kn k0 A0 : nfneE G n vn T kn -> rel kn -> redTy G T (tsharp k0 A0) kn ->
+    typ G n (tsharp k0 A0) k0 ->
+    nfneE G (tsel n) (tsel vn) A0 k0
+| nfneE_flet G kC k A C M N vM T kn vC vN : nfneE G M vM T kn -> rel kn -> rel k -> tyeqc G T (tflat k A) ->
+    typ G M (tflat k A) k -> isty (elock Mflat :: G) A k ->
+    nfE (evar (tflat k A) k :: G) C (tsort kC) (usort kC) vC -> nfE (ecrisp A k :: G) N (flatinst C) kC vN ->
+    nfneE G (tflet kC k A C M N) (tflet kC k tstar vC vM vN) (inst1 C M) kC
 | nfneE_exfalso G k B a vB : typ G a tempty kP -> nfE G B (tsort k) (usort k) vB ->
     nfneE G (texfalso k B a) (texfalso k vB tstar) B k
 
@@ -120,7 +144,8 @@ with nfneE : ctx -> tm -> tm -> tm -> kind -> Prop :=
 with neData : tm -> Prop :=
 | neData_ne X : neutral phe X -> neData X
 | neData_sum k0 A1 A2 : neData (tsum k0 A1 A2)
-| neData_id kA A0 a b : neData (tid kA A0 a b).
+| neData_id kA A0 a b : neData (tid kA A0 a b)
+| neData_flat k0 A0 : neData (tflat k0 A0).
 
 Scheme nfE_mut := Induction for nfE Sort Prop
   with nfcE_mut := Induction for nfcE Sort Prop

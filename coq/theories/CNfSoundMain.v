@@ -149,6 +149,27 @@ Proof.
     apply (tmeq_up _ _ _ _ _ _ _ R Hkle).
     apply ext_eta; [exact (tm_down _ _ _ _ _ _ R Hkle HX Tt) | | exact E].
     match goal with Tu : typ G u A k2 |- _ => exact (tm_down _ _ _ _ _ _ R Hkle HX (typ_samecls _ _ _ _ _ Hs HA Tu)) end.
+  - (* fint *) intros G t A k k0 A0 a va Hk R RT Ha IHa Hp k2 u Hu Hs. inv2C Hu.
+    pose proof (typ_wf _ _ _ _ (proj1 (proj2 RT))) as Hw. pose proof (redTy_isty_l _ _ _ _ R) as HA.
+    destruct (inv_flat_c _ _ _ Hp Hw Hk _ _ R) as (Hkle & HA0).
+    match goal with RT' : redTmC G u (tfint ?a') A k2, Ha' : nfC _ ?a' _ _ _ |- _ =>
+      apply (redTmC_join _ _ _ _ _ _ _ _ Hs HA RT RT');
+      apply (tmeq_up _ _ _ _ _ _ _ R Hkle);
+      apply cong_fint; [exact HA0 | exact (IHa (hp_lock _ _ _ Hp) _ _ Ha' (samecls_refl _))] end.
+  - (* sharp *) intros G t A k k0 A0 vs Hk Tt R Hs0 IHs Hp k2 u Hu Hs. inv2C Hu.
+    pose proof (typ_wf _ _ _ _ Tt) as Hw. pose proof (redTy_isty_l _ _ _ _ R) as HA.
+    destruct (inv_sharp_c _ _ _ Hp Hw Hk _ _ R) as (Hkle & HA0).
+    match type of R with redTy _ _ (tsharp ?kk ?AA) _ =>
+      assert (HS : isty G (tsharp kk AA) kk)
+        by (apply c_isty; [exact Hp | exact Hw | apply decode, ty_sharpform, c_code; exact HA0]) end.
+    apply (tmeq_up _ _ _ _ _ _ _ R Hkle).
+    match goal with Tu : typ G u A k2, Hs' : nfC G (tsel u) _ _ _ |- _ =>
+      pose proof (tm_down _ _ _ _ _ _ R Hkle HS (typ_samecls _ _ _ _ _ Hs HA Tu)) as Tu';
+      pose proof (IHs Hp _ _ Hs' (samecls_refl _)) as E end.
+    pose proof (tm_down _ _ _ _ _ _ R Hkle HS Tt) as Tt'.
+    eapply Typing.eq_trans; [apply sharp_eta; [exact HA0 | exact Tt']|].
+    eapply Typing.eq_trans; [| apply Typing.eq_sym, sharp_eta; [exact HA0 | exact Tu']].
+    apply cong_sint; [exact HA0 | apply tmeq_sharp_in; exact E].
   - (* ne *) intros G t A k X n v T kn Hk R HX RT Hn Hnn IHn Hkn Hc Hp k2 u Hu Hs. inv2C Hu.
     pose proof (redTy_isty_l _ _ _ _ R) as HA.
     match goal with RT' : redTmC G u ?n' A k2, Hnn' : nfneC G ?n' v _ _ |- _ =>
@@ -212,7 +233,7 @@ Proof.
         pose proof (IHb (hp_here _ _) _ _ (nfC_conv _ _ _ _ _ _ Hb' (hp_here _ _)
                        (tyeq_decode _ _ _ _ (eq_wkr _ Pc _ _ _ _ (Typing.eq_sym _ _ _ _ _ EA)))) (samecls_refl _)) as Eb
       end end.
-    apply (code_up _ _ _ _ _ Hle). apply cong_ext; assumption.
+    apply (code_up _ _ _ _ _ Hle). apply cong_ext; [exact (tmeq_flat_c _ Hp _ _ _ _ EA) | exact (tmeq_restr_flat_c _ _ _ _ _ _ Hp Eb)].
   - (* exte *) intros G k0 A0 b k' vA vb Hle HA IHA Hb Hp w' Hw' T1 T2. inv2C Hw'.
     match type of T2 with typ _ (text _ _ ?A0' ?b') _ _ =>
       match goal with HA' : nfC G A0' _ _ _, Hb' : nfE _ b' _ _ _ |- _ =>
@@ -221,7 +242,15 @@ Proof.
                       (nfE_conv _ _ _ _ _ _ Hb' (hp_here _ _)
                          (tyeq_decode _ _ _ _ (eq_wkr _ Pe _ _ _ _ (Typing.eq_sym _ _ _ _ _ EA))))) as Eb
       end end.
-    apply (code_up _ _ _ _ _ Hle). apply cong_ext; assumption.
+    apply (code_up _ _ _ _ _ Hle). apply cong_ext; [exact (tmeq_flat_c _ Hp _ _ _ _ EA) | exact (tmeq_restr_flat_c _ _ _ _ _ _ Hp Eb)].
+  - (* flat *) intros G k0 A0 k' vA Hle HA IHA Hp w' Hw' T1 T2. inv2C Hw'.
+    match type of T2 with typ _ (tflat _ ?A0') _ _ =>
+      match goal with HA' : nfC _ A0' _ _ _ |- _ => pose proof (IHA (hp_lock Mflat _ _ Hp) _ _ HA' (samecls_refl _)) as EA end end.
+    apply (code_up _ _ _ _ _ Hle). apply cong_flat. exact EA.
+  - (* sharp *) intros G k0 A0 k' vA Hle HA IHA Hp w' Hw' T1 T2. inv2C Hw'.
+    match type of T2 with typ _ (tsharp _ ?A0') _ _ =>
+      match goal with HA' : nfC G A0' _ _ _ |- _ => pose proof (IHA Hp _ _ HA' (samecls_refl _)) as EA end end.
+    apply (code_up _ _ _ _ _ Hle). apply cong_sharp. exact EA.
   - intros G k' Hp w' Hw' T1 T2. inv2C Hw'. apply eq_refl'. exact T1.
   - intros G k' Hp w' Hw' T1 T2. inv2C Hw'. apply eq_refl'. exact T1.
   - intros G k' Hp w' Hw' T1 T2. inv2C Hw'. apply eq_refl'. exact T1.
@@ -282,21 +311,22 @@ Proof.
       destruct (L_J_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn Hc Te HB Hs Hc2 ET En HB2
                   (IHd (hp_var _ _ _ _ Hp)) Hd2 (IHa Hp) Ha2 (IHb Hp) Hb2) as [E1 E2] end.
     ne_done E1 E2.
-  - (* H *) intros G P k A a b e ve T kn X x y A1 va He IHe Hkn Hk HpG RT RX Hc Te Tb Ha IHa Hp n' T' kn' Hn'.
+  - (* H *) intros G P k A a b e ve T kn X x y X1 A1 va He IHe Hkn Hk HpG RT RX RX1 Hc Te Tb Ha IHa Hp n' T' kn' Hn'.
     inv2C Hn'. getIHC He IHe Hp.
     pose proof (typ_wf _ _ _ _ Te) as Hw.
-    match goal with RT2 : redTy G _ (tid _ _ _ _) _, RX2 : redTy G _ (topen _ _ _) _, Ha2 : nfC G _ _ _ va |- _ =>
-      tryif first [constr_eq RT2 RT | constr_eq RX2 RX | constr_eq Ha2 Ha] then fail else
-      destruct (L_H_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn Hk RT RX Hc Te Tb Ha Hs RT2 RX2 Ha2 ET En
-                  (IHa Hp)) as [E1 E2] end.
+    match goal with RT2 : redTy G _ (tid _ _ _ _) _, RX2 : redTy G _ (tflat _ _) _,
+                    RX12 : redTy (elock Mflat :: G) _ (topen _ _ _) _, Ha2 : nfC (elock Mflat :: G) _ _ _ va |- _ =>
+      tryif first [constr_eq RT2 RT | constr_eq RX2 RX | constr_eq RX12 RX1 | constr_eq Ha2 Ha] then fail else
+      destruct (L_H_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn Hk RT RX RX1 Hc Te Tb Ha Hs RT2 RX2 RX12 Ha2 ET En
+                  (IHa (hp_lock _ _ _ Hp))) as [E1 E2] end.
     ne_done E1 E2.
   - (* HP *) intros G P A a b e ve T kn X x y He IHe Hkn HpG RT Hc Te Tb Ta Hp n' T' kn' Hn'.
     inv2C Hn'. getIHC He IHe Hp.
     pose proof (typ_wf _ _ _ _ Te) as Hw.
     match goal with |- _ /\ _ /\ tmeq _ _ (tH _ _ ?a2 _) _ _ =>
       match goal with RT2 : redTy G _ (tid kP _ _ _) _,
-                      Hc2 : tyeqk G _ (tid kP (topen _ kP ?A2) (tbox _ a2) (tbox _ ?b2)) _,
-                      Tb2 : typ G ?b2 ?A2 kP, Ta2 : typ G a2 ?A2 kP |- _ =>
+                      Hc2 : tyeqk G _ (tid kP (tflat kP (topen _ kP ?A2)) (tfint (tbox _ a2)) (tfint (tbox _ ?b2))) _,
+                      Tb2 : typ (elock Mflat :: G) ?b2 ?A2 kP, Ta2 : typ (elock Mflat :: G) a2 ?A2 kP |- _ =>
         tryif first [constr_eq RT2 RT | constr_eq Hc2 Hc] then fail else
         destruct (L_HP_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn RT Hc Te Tb Ta Hs RT2 Hc2 Tb2 Ta2 ET En)
           as [E1 E2] end end.
@@ -307,6 +337,21 @@ Proof.
       tryif constr_eq R2 R then fail else
       destruct (L_unbox_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ Hkn R R2 Hs ET En) as (E0 & E1 & E2) end.
     subst. ne_done E1 E2.
+  - (* sel *) intros G n vn T kn k0 A0 Hn IHn Hkn R Tn Hp n' T' kn' Hn'. inv2C Hn'. getIHC Hn IHn Hp.
+    pose proof (typ_wf _ _ _ _ Tn) as Hw.
+    match goal with R2 : redTy G _ (tsharp _ _) _ |- _ =>
+      tryif constr_eq R2 R then fail else
+      destruct (L_sel_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ Hkn R Tn R2 Hs ET En) as (E0 & E1 & E2) end.
+    subst. ne_done E1 E2.
+  - (* flet *) intros G kC k A C M N vM T kn vC vN HM IHM Hkn Hk Hc TM HA HC HN IHN Hp n' T' kn' Hn'.
+    inv2C Hn'. getIHC HM IHM Hp.
+    pose proof (typ_wf _ _ _ _ TM) as Hw.
+    match goal with Hc2 : tyeqk G _ (tflat _ _) _, HC2 : nfE (erestr Pe :: evar (tflat _ _) _ :: G) _ _ _ _,
+                    HN2 : nfC (ecrisp _ _ :: G) _ _ _ _ |- _ =>
+      tryif first [constr_eq Hc2 Hc | constr_eq HC2 HC | constr_eq HN2 HN] then fail else
+      destruct (L_flet_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn Hk Hc TM HA HC Hs Hc2 ET En HC2
+                  (IHN (hp_crisp _ _ _ _ Hp)) HN2) as [E1 E2] end.
+    ne_done E1 E2.
   - (* exfalso *) intros G k B a vB Ta HB Hp n' T' kn' Hn'. inv2C Hn'.
     pose proof (typ_wf _ _ _ _ Ta) as Hw.
     match goal with HB2 : nfE (erestr Pe :: G) _ (tsort _) _ _, Ta2 : typ G _ tempty kP |- _ =>

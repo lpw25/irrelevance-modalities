@@ -4,7 +4,7 @@ From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLift NLRe NLReProps NLReWk
   NLReRefl NLReConv NLReReflect NLReAnti NLReLevel NLReCumul NValid NFund0 NFund1 NFund2 NFund3 NFund5
-  NFund6 NFund7.
+  NFund6 NFund7 NFund10.
 
 Ltac destr := repeat match goal with
                      | H : _ /\ _ |- _ => destruct H
@@ -552,13 +552,16 @@ Proof.
   destruct w; cbn in Hc |- *; try exact I; apply Hc; exact I.
 Qed.
 
-Lemma idj_ty_H D P A a b e k : haspred D Pe -> typ D a A k -> typ D b A k ->
-  typ D e (tid k (topen P k A) (tbox P a) (tbox P b)) (kT (lvl k)) -> typ D (tH P k a e) (tid k A a b) (kT (lvl k)).
+Lemma idj_ty_H D P A a b e k : haspred D Pe -> isty (elock Mflat :: D) A k ->
+  typ (elock Mflat :: D) a A k -> typ (elock Mflat :: D) b A k ->
+  typ D e (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT (lvl k)) ->
+  typ D (tH P k a e) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
 Proof. intros Hp. destruct P; [apply ty_Hc | apply ty_He; apply hp_erase; exact Hp]. Qed.
 
-Lemma idj_cong_H D P A a a' b e e' k : haspred D Pe -> typ D a A k -> typ D b A k -> tmeq D a a' A k ->
-  tmeq D e e' (tid k (topen P k A) (tbox P a) (tbox P b)) (kT (lvl k)) ->
-  tmeq D (tH P k a e) (tH P k a' e') (tid k A a b) (kT (lvl k)).
+Lemma idj_cong_H D P A a a' b e e' k : haspred D Pe -> isty (elock Mflat :: D) A k ->
+  typ (elock Mflat :: D) a A k -> typ (elock Mflat :: D) b A k -> tmeq (elock Mflat :: D) a a' A k ->
+  tmeq D e e' (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT (lvl k)) ->
+  tmeq D (tH P k a e) (tH P k a' e') (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
 Proof. intros Hp. destruct P; [apply cong_Hc | apply cong_He; apply hp_erase; exact Hp]. Qed.
 
 Lemma idj_open_ty D P F k : haspred D Pe -> isty D F k -> isty D (topen P k F) k.
@@ -620,95 +623,141 @@ Proof.
 Qed.
 
 (** [H] on a reflexivity: a derived conversion. *)
-Lemma idj_H_red D P A a b x k : haspred D Pe -> isty D A k -> typ D a A k -> typ D b A k ->
-  typ D x (topen P k A) k -> tmeq D (tbox P a) x (topen P k A) k -> tmeq D (tbox P b) x (topen P k A) k ->
-  tmeq D a b A k /\ tmeq D (tH P k a (trefl k x)) (trefl k a) (tid k A a b) (kT (lvl k)).
+Lemma idj_H_red D P A a b x k : haspred D Pe -> isty (elock Mflat :: D) A k ->
+  typ (elock Mflat :: D) a A k -> typ (elock Mflat :: D) b A k ->
+  typ D x (tflat k (topen P k A)) k ->
+  tmeq D (tfint (tbox P a)) x (tflat k (topen P k A)) k -> tmeq D (tfint (tbox P b)) x (tflat k (topen P k A)) k ->
+  tmeq D (tfint a) (tfint b) (tflat k A) k ->
+  tmeq D (tH P k a (trefl k x)) (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
 Proof.
-  intros Hp HiA ta tb tx Hax Hbx.
-  pose proof (haspred_any _ P Hp) as HP.
-  pose proof (Typing.eq_trans _ _ _ _ _ _ (cong_unbox _ _ _ _ _ _ (Typing.eq_sym _ _ _ _ _ Hax) HP HiA)
-                (open_beta _ _ _ _ _ ta HP)) as Eua.
-  pose proof (Typing.eq_trans _ _ _ _ _ _ (cong_unbox _ _ _ _ _ _ (Typing.eq_sym _ _ _ _ _ Hbx) HP HiA)
-                (open_beta _ _ _ _ _ tb HP)) as Eub.
-  assert (Eab : tmeq D a b A k) by (eapply Typing.eq_trans; [apply Typing.eq_sym; exact Eua | exact Eub]).
-  split; [exact Eab|].
-  pose proof (idj_open_ty _ P _ _ Hp HiA) as HiO.
-  pose proof (isty_code_e _ _ _ Hp HiA) as TA.
-  pose proof (idj_box_ty _ P _ _ _ ta) as tba.
-  assert (E1 : tmeq D (trefl k x) (trefl k (tbox P a)) (tid k (topen P k A) (tbox P a) (tbox P b)) (kT (lvl k))).
-  { eapply eq_conv; [exact (cong_refl _ _ _ _ _ HiO (Typing.eq_sym _ _ _ _ _ Hax))|]. apply tyeq_decode. apply cong_id;
-      [apply eq_refl'; exact (isty_code_e _ _ _ Hp HiO) | apply Typing.eq_sym; exact Hax | apply Typing.eq_sym; exact Hbx]. }
-  pose proof (idj_cong_H _ _ _ _ _ _ _ _ _ Hp ta tb (eq_refl' _ _ _ _ ta) E1) as E2.
-  pose proof (H_beta _ _ _ _ _ ta (idj_ty_H _ _ _ _ _ _ _ Hp ta ta (ty_refl _ _ _ _ HiO tba))) as E3.
-  eapply Typing.eq_trans; [exact E2|]. eapply eq_conv; [exact E3|].
-  apply tyeq_decode. apply cong_id; [apply eq_refl'; exact TA | apply eq_refl'; exact ta | exact Eab].
+  intros Hp HiA ta tb tx Hax Hbx Eab.
+  pose proof (flat_isty _ _ _ Hp HiA) as HiF.
+  pose proof (flat_isty _ _ _ Hp (idj_open_ty _ P _ _ (hp_flat _ Hp) HiA)) as HiFO.
+  pose proof (isty_code_e _ _ _ Hp HiF) as TF. pose proof (isty_code_e _ _ _ Hp HiFO) as TFO.
+  pose proof (ty_fint _ _ _ _ HiA ta) as tfa.
+  assert (Tr : typ D (trefl k x) (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT (lvl k))).
+  { eapply ty_conv; [exact (ty_refl _ _ _ _ HiFO tx)|]. apply tyeq_decode, cong_id;
+      [apply eq_refl'; exact TFO | apply Typing.eq_sym; exact Hax | apply Typing.eq_sym; exact Hbx]. }
+  apply H_beta_refl; [exact ta | exact (idj_ty_H _ _ _ _ _ _ _ Hp HiA ta tb Tr) |].
+  eapply ty_conv; [exact (ty_refl _ _ _ _ HiF tfa)|]. apply tyeq_decode, cong_id;
+    [apply eq_refl'; exact TF | apply eq_refl'; exact tfa | exact Eab].
 Qed.
 
-Lemma idj_cong_H_core G P A a a' b e e' k : VTm G a A k -> VTm G b A k -> VTmEq G a a' A k ->
-  VTmEq G e e' (tid k (topen P k A) (tbox P a) (tbox P b)) (kT (lvl k)) ->
-  VTmEq G (tH P k a e) (tH P k a' e') (tid k A a b) (kT (lvl k)).
+(** The endpoints of a path between boxed endpoints are reducibly equal. *)
+Lemma idj_fint_endpoints D P k A PA PF PO PFO a b : wf D -> haspred D Pe ->
+  LRl (rank k) (elock Mflat :: D) A k PA -> LRl (rank k) D (tflat k A) k PF ->
+  LRl (rank k) (elock Mflat :: D) (topen P k A) k PO -> LRl (rank k) D (tflat k (topen P k A)) k PFO ->
+  pTm PA a -> pTm PA b -> pTmEq PFO (tfint (tbox P a)) (tfint (tbox P b)) -> pTmEq PF (tfint a) (tfint b).
+Proof.
+  intros Hw Hp XA XF XO XFO ha hb H.
+  destruct (rel_dec k) as [Hr|Hr].
+  - apply (fint_in _ _ _ _ _ _ _ Hw Hp XA XF).
+    pose proof (fint_out _ _ _ _ _ _ _ Hr Hw Hp XO XFO H) as Hbox.
+    pose proof (idj_unbox_rel _ _ _ _ _ _ _ _ XA XO Hbox) as Hu.
+    exact (LRl_tmtrans _ _ _ _ _ _ _ _ XA (LRl_tmsym _ _ _ _ _ _ _ XA (idj_unbox_box _ P _ _ _ _ XA ha))
+             (LRl_tmtrans _ _ _ _ _ _ _ _ XA Hu (idj_unbox_box _ P _ _ _ _ XA hb))).
+  - pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XA))) as HiA.
+    pose proof (ty_fint _ _ _ _ HiA (LRl_escTm _ _ _ _ _ _ XA ha)) as T1.
+    pose proof (ty_fint _ _ _ _ HiA (LRl_escTm _ _ _ _ _ _ XA hb)) as T2.
+    exact (LRl_nonrel_tmeq _ _ _ _ _ _ _ Hr XF T1 T2 (nonrel_irr _ _ _ _ _ Hr Hp (flat_isty _ _ _ Hp HiA) T1 T2)).
+Qed.
+
+Lemma idj_cong_H_core G P A a a' b e e' k : VTm (elock Mflat :: G) a A k -> VTm (elock Mflat :: G) b A k ->
+  VTmEq (elock Mflat :: G) a a' A k ->
+  VTmEq G e e' (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT (lvl k)) ->
+  VTmEq G (tH P k a e) (tH P k a' e') (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
 Proof.
   intros Va Vb Vaa Ve. pose proof (VTm_VTy _ _ _ _ _ Va) as VA.
   vstart. cbn [subst].
-  pose proof (VSubEq_refl_r _ _ _ _ V) as Vr.
-  destruct (VA D s s' Hw Hp V) as [PA (XA & EA)].
-  destruct (VA D s' s' Hw Hp Vr) as [PAr (XAr & _)].
+  pose proof (wf_flat _ Hw) as Hwf. pose proof (hp_flat _ Hp) as Hpf.
+  pose proof (VSubEq_flat _ _ _ _ Hw Hp V) as Vf. pose proof (VSubEq_refl_r _ _ _ _ Vf) as Vfr.
+  destruct (VA _ s s' Hwf Hpf Vf) as [PA (XA & EA)].
+  destruct (VA _ s' s' Hwf Hpf Vfr) as [PAr (XAr & _)].
   pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XA))) as HiA.
-  pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ Va Hw Hp V (le_n _) XA) as Haa.
-  pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ Vb Hw Hp V (le_n _) XA) as Hbb.
-  pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ Vaa Hw Hp V (le_n _) XA) as Haa'.
-  pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ Va Hw Hp (VSubEq_refl_l _ _ _ _ V) (le_n _) XA) as Ha0.
+  pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ Va Hwf Hpf Vf (le_n _) XA) as Haa.
+  pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ Vb Hwf Hpf Vf (le_n _) XA) as Hbb.
+  pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ Vaa Hwf Hpf Vf (le_n _) XA) as Haa'.
   destruct (elem_at _ _ _ _ _ _ _ XA Haa) as (ta & _ & _ & ha & _).
   destruct (elem_at _ _ _ _ _ _ _ XA Hbb) as (tb & _ & _ & hb & _).
   destruct (elem_at _ _ _ _ _ _ _ XA Haa') as (_ & ta' & taa' & _ & ha').
-  destruct (idj_id_LR _ _ _ _ _ _ XA ha hb) as [Qa (Za & Yt & EQa)].
-  exists (idPack D (tid k (subst s A) (subst s a) (subst s b)) (kT (lvl k)) Qa k (subst s A) (subst s a) (subst s b)).
-  splits; [exact Yt | exact (idj_id_eq _ _ _ _ _ _ _ _ _ _ _ XA XAr EA Haa Hbb EQa) |].
-  destruct (idj_open_LR D P k (subst s A) PA XA) as [PO (XO & _)].
+  (* the flat pack of the result *)
+  destruct (flat_LR_any _ _ _ _ Hw Hp XA) as [PF XF].
+  destruct (flat_LR_any _ _ _ _ Hw Hp XAr) as [PFr XFr].
+  pose proof (flat_eq _ _ _ _ _ _ _ Hw Hp XA XAr EA XF) as EF.
+  pose proof (fint_in _ _ _ _ _ _ _ Hw Hp XA XF Haa) as HFa.
+  pose proof (fint_in _ _ _ _ _ _ _ Hw Hp XA XF Hbb) as HFb.
+  pose proof (fint_in _ _ _ _ _ _ _ Hw Hp XA XF Haa') as HFaa'.
+  pose proof (fint_in _ _ _ _ _ _ _ Hw Hp XA XF (LRl_tmrefl _ _ _ _ _ _ XA ha)) as HFa0.
+  pose proof (fint_in _ _ _ _ _ _ _ Hw Hp XA XF (LRl_tmrefl _ _ _ _ _ _ XA hb)) as HFb0.
+  destruct (idj_id_LR _ _ _ _ _ _ XF (proj1 (LRl_pTmEq_pTm _ _ _ _ _ _ _ XF HFa0))
+              (proj1 (LRl_pTmEq_pTm _ _ _ _ _ _ _ XF HFb0))) as [Qa (Za & Yt & EQa)].
+  exists (idPack D (tid k (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))) (kT (lvl k)) Qa k
+            (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))).
+  splits; [exact Yt | exact (idj_id_eq _ _ _ _ _ _ _ _ _ _ _ XF XFr EF HFa HFb EQa) |].
+  (* the pack of the path *)
+  destruct (idj_open_LR _ P k (subst s A) PA XA) as [PO (XO & _)].
+  destruct (flat_LR_any _ _ _ _ Hw Hp XO) as [PFO XFO].
   pose proof (idj_box_in _ P _ _ _ _ _ XA XO ha) as hba. pose proof (idj_box_in _ P _ _ _ _ _ XA XO hb) as hbb.
-  destruct (idj_id_LR _ _ _ _ _ _ XO (proj1 (LRl_pTmEq_pTm _ _ _ _ _ _ _ XO hba))
-              (proj1 (LRl_pTmEq_pTm _ _ _ _ _ _ _ XO hbb))) as [QO (ZO & YO & EQO)].
+  pose proof (fint_in _ _ _ _ _ _ _ Hw Hp XO XFO hba) as hfba.
+  pose proof (fint_in _ _ _ _ _ _ _ Hw Hp XO XFO hbb) as hfbb.
+  destruct (idj_id_LR _ _ _ _ _ _ XFO (proj1 (LRl_pTmEq_pTm _ _ _ _ _ _ _ XFO hfba))
+              (proj1 (LRl_pTmEq_pTm _ _ _ _ _ _ _ XFO hfbb))) as [QO (ZO & YO & EQO)].
   pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ Ve Hw Hp V (le_n _) YO) as Hee.
   destruct (elem_at _ _ _ _ _ _ _ YO Hee) as (Te & Te' & Tee' & _).
-  pose proof (isty_code_e _ _ _ Hp (idj_open_ty _ P _ _ Hp HiA)) as TO.
+  pose proof (idj_open_ty _ P _ _ Hpf HiA) as HiO.
+  pose proof (flat_isty _ _ _ Hp HiA) as HiF. pose proof (flat_isty _ _ _ Hp HiO) as HiFO.
+  pose proof (isty_code_e _ _ _ Hp HiF) as TF. pose proof (isty_code_e _ _ _ Hp HiFO) as TFO.
+  pose proof (ty_fint _ _ _ _ HiO (idj_box_ty _ P _ _ _ tb)) as tfbb.
+  pose proof (ty_fint _ _ _ _ HiA tb) as tfb.
   (* [e'] also has the type with the endpoint [a'] *)
-  assert (Ebox : tmeq D (tbox P (subst s a)) (tbox P (subst s' a')) (topen P k (subst s A)) k)
-    by (apply cong_box, eq_wkr, taa').
-  assert (EIa' : tyeq D (tid k (topen P k (subst s A)) (tbox P (subst s a)) (tbox P (subst s b)))
-                   (tid k (topen P k (subst s A)) (tbox P (subst s' a')) (tbox P (subst s b))) (kT (lvl k)))
-    by (apply tyeq_decode, cong_id; [apply eq_refl'; exact TO | exact Ebox | apply eq_refl'; apply idj_box_ty, tb]).
-  assert (EIa : tyeq D (tid k (subst s A) (subst s' a') (subst s b)) (tid k (subst s A) (subst s a) (subst s b)) (kT (lvl k)))
-    by (apply tyeq_decode, cong_id; [apply eq_refl'; exact (isty_code_e _ _ _ Hp HiA) | apply Typing.eq_sym; exact taa' |
-                                     apply eq_refl'; exact tb]).
-  assert (tyH' : forall w, typ D w (tid k (topen P k (subst s A)) (tbox P (subst s a)) (tbox P (subst s b))) (kT (lvl k)) ->
-                 typ D (tH P k (subst s' a') w) (tid k (subst s A) (subst s a) (subst s b)) (kT (lvl k))).
-  { intros w Tw. eapply ty_conv; [| exact EIa]. apply idj_ty_H; [exact Hp | exact ta' | exact tb |].
+  assert (Ebox : tmeq D (tfint (tbox P (subst s a))) (tfint (tbox P (subst s' a'))) (tflat k (topen P k (subst s A))) k)
+    by (apply cong_fint; [exact HiO | apply cong_box, eq_wkr, taa']).
+  assert (EIa' : tyeq D (tid k (tflat k (topen P k (subst s A))) (tfint (tbox P (subst s a))) (tfint (tbox P (subst s b))))
+                   (tid k (tflat k (topen P k (subst s A))) (tfint (tbox P (subst s' a'))) (tfint (tbox P (subst s b))))
+                   (kT (lvl k)))
+    by (apply tyeq_decode, cong_id; [apply eq_refl'; exact TFO | exact Ebox | apply eq_refl'; exact tfbb]).
+  assert (EIa : tyeq D (tid k (tflat k (subst s A)) (tfint (subst s' a')) (tfint (subst s b)))
+                  (tid k (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))) (kT (lvl k)))
+    by (apply tyeq_decode, cong_id; [apply eq_refl'; exact TF | apply Typing.eq_sym, cong_fint; [exact HiA | exact taa'] |
+                                     apply eq_refl'; exact tfb]).
+  assert (tyH' : forall w, typ D w (tid k (tflat k (topen P k (subst s A))) (tfint (tbox P (subst s a)))
+                                   (tfint (tbox P (subst s b)))) (kT (lvl k)) ->
+                 typ D (tH P k (subst s' a') w) (tid k (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))) (kT (lvl k))).
+  { intros w Tw. eapply ty_conv; [| exact EIa]. apply idj_ty_H; [exact Hp | exact HiA | exact ta' | exact tb |].
     eapply ty_conv; [exact Tw | exact EIa']. }
-  assert (congH : forall w w', tmeq D w w' (tid k (topen P k (subst s A)) (tbox P (subst s a)) (tbox P (subst s b))) (kT (lvl k)) ->
-                  tmeq D (tH P k (subst s a) w) (tH P k (subst s' a') w') (tid k (subst s A) (subst s a) (subst s b)) (kT (lvl k)))
-    by (intros w w' Hw'; exact (idj_cong_H _ _ _ _ _ _ _ _ _ Hp ta tb taa' Hw')).
-  assert (congHl : forall w w', tmeq D w w' (tid k (topen P k (subst s A)) (tbox P (subst s a)) (tbox P (subst s b))) (kT (lvl k)) ->
-                  tmeq D (tH P k (subst s a) w) (tH P k (subst s a) w') (tid k (subst s A) (subst s a) (subst s b)) (kT (lvl k)))
-    by (intros w w' Hw'; exact (idj_cong_H _ _ _ _ _ _ _ _ _ Hp ta tb (eq_refl' _ _ _ _ ta) Hw')).
-  assert (congHr : forall w w', tmeq D w w' (tid k (topen P k (subst s A)) (tbox P (subst s a)) (tbox P (subst s b))) (kT (lvl k)) ->
-                  tmeq D (tH P k (subst s' a') w) (tH P k (subst s' a') w') (tid k (subst s A) (subst s a) (subst s b)) (kT (lvl k))).
+  assert (congH : forall w w', tmeq D w w' (tid k (tflat k (topen P k (subst s A))) (tfint (tbox P (subst s a)))
+                                          (tfint (tbox P (subst s b)))) (kT (lvl k)) ->
+                  tmeq D (tH P k (subst s a) w) (tH P k (subst s' a') w')
+                    (tid k (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))) (kT (lvl k)))
+    by (intros w w' Hw'; exact (idj_cong_H _ _ _ _ _ _ _ _ _ Hp HiA ta tb taa' Hw')).
+  assert (congHl : forall w w', tmeq D w w' (tid k (tflat k (topen P k (subst s A))) (tfint (tbox P (subst s a)))
+                                           (tfint (tbox P (subst s b)))) (kT (lvl k)) ->
+                  tmeq D (tH P k (subst s a) w) (tH P k (subst s a) w')
+                    (tid k (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))) (kT (lvl k)))
+    by (intros w w' Hw'; exact (idj_cong_H _ _ _ _ _ _ _ _ _ Hp HiA ta tb (eq_refl' _ _ _ _ ta) Hw')).
+  assert (congHr : forall w w', tmeq D w w' (tid k (tflat k (topen P k (subst s A))) (tfint (tbox P (subst s a)))
+                                           (tfint (tbox P (subst s b)))) (kT (lvl k)) ->
+                  tmeq D (tH P k (subst s' a') w) (tH P k (subst s' a') w')
+                    (tid k (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))) (kT (lvl k))).
   { intros w w' Hw'. eapply eq_conv; [| exact EIa].
-    exact (idj_cong_H _ _ _ _ _ _ _ _ _ Hp ta' tb (eq_refl' _ _ _ _ ta') (eq_conv _ _ _ _ _ _ Hw' EIa')). }
-  pose proof (idj_ty_H _ _ _ _ _ _ _ Hp ta tb Te) as TH.
+    exact (idj_cong_H _ _ _ _ _ _ _ _ _ Hp HiA ta' tb (eq_refl' _ _ _ _ ta') (eq_conv _ _ _ _ _ _ Hw' EIa')). }
+  pose proof (idj_ty_H _ _ _ _ _ _ _ Hp HiA ta tb Te) as TH.
   pose proof (tyH' _ Te') as TH'.
   pose proof (LRl_antired _ _ _ _ _ Yt) as AR.
   pose proof Hee as Hee'. cbn [pTmEq idPack] in Hee'. destruct Hee' as (_ & _ & _ & Hrel).
   destruct (Hrel I) as [wp [wq ((Sp & _ & Twp & Tewp) & (Sq & _ & Twq & Tewq) & [Hrf | [Np Nq]])]].
   2: {
-    pose proof (refl_ne _ _ _ _ _ _ _ Yt (idj_ty_H _ _ _ _ _ _ _ Hp ta tb Twp) (tyH' _ Twq)
+    pose proof (refl_ne _ _ _ _ _ _ _ Yt (idj_ty_H _ _ _ _ _ _ _ Hp HiA ta tb Twp) (tyH' _ Twq)
                   (idj_ne_H _ _ _ _ Np) (idj_ne_H _ _ _ _ Nq)
                   (congH _ _ (Typing.eq_trans _ _ _ _ _ _ (Typing.eq_sym _ _ _ _ _ Tewp) (Typing.eq_trans _ _ _ _ _ _ Tee' Tewq))))
       as Hn.
     destruct (LRl_pTmEq_pTm _ _ _ _ _ _ _ Yt Hn) as [hn1 hn2].
-    assert (redL : redTm D (tH P k (subst s a) (subst s e)) (tH P k (subst s a) wp) (tid k (subst s A) (subst s a) (subst s b)) (kT (lvl k))).
-    { unfold redTm. splits; [apply idj_reds_H; exact Sp | exact TH | exact (idj_ty_H _ _ _ _ _ _ _ Hp ta tb Twp) |].
+    assert (redL : redTm D (tH P k (subst s a) (subst s e)) (tH P k (subst s a) wp)
+                     (tid k (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))) (kT (lvl k))).
+    { unfold redTm. splits; [apply idj_reds_H; exact Sp | exact TH | exact (idj_ty_H _ _ _ _ _ _ _ Hp HiA ta tb Twp) |].
       exact (congHl _ _ Tewp). }
-    assert (redR : redTm D (tH P k (subst s' a') (subst s' e')) (tH P k (subst s' a') wq) (tid k (subst s A) (subst s a) (subst s b)) (kT (lvl k))).
+    assert (redR : redTm D (tH P k (subst s' a') (subst s' e')) (tH P k (subst s' a') wq)
+                     (tid k (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))) (kT (lvl k))).
     { unfold redTm. splits; [apply idj_reds_H; exact Sq | exact TH' | exact (tyH' _ Twq) |].
       exact (congHr _ _ Tewq). }
     destruct (AR _ _ redL hn1) as [_ H1]. destruct (AR _ _ redR hn2) as [_ H2].
@@ -716,105 +765,116 @@ Proof.
   destruct Hrf as [x [y (-> & -> & Hxy & Hax & Hbx & Hay & Hby)]].
   pose proof (PE_tmeq2 _ _ _ _ EQO Hax) as Hax'. pose proof (PE_tmeq2 _ _ _ _ EQO Hbx) as Hbx'.
   pose proof (PE_tmeq2 _ _ _ _ EQO Hay) as Hay'. pose proof (PE_tmeq2 _ _ _ _ EQO Hby) as Hby'.
-  destruct (elem_at _ _ _ _ _ _ _ XO Hax') as (_ & tx & tax & _).
-  destruct (elem_at _ _ _ _ _ _ _ XO Hbx') as (_ & _ & tbx & _).
-  destruct (elem_at _ _ _ _ _ _ _ XO Hay') as (_ & ty & tay & _).
-  destruct (elem_at _ _ _ _ _ _ _ XO Hby') as (_ & _ & tby & _).
+  destruct (elem_at _ _ _ _ _ _ _ XFO Hax') as (_ & tx & tax & _).
+  destruct (elem_at _ _ _ _ _ _ _ XFO Hbx') as (_ & _ & tbx & _).
+  destruct (elem_at _ _ _ _ _ _ _ XFO Hay') as (_ & ty & tay & _).
+  destruct (elem_at _ _ _ _ _ _ _ XFO Hby') as (_ & _ & tby & _).
   (* the endpoints are reducibly equal *)
-  pose proof (LRl_tmsym _ _ _ _ _ _ _ XA (idj_unbox_box _ P _ _ _ _ XA ha)) as Hua.
-  pose proof (LRl_tmsym _ _ _ _ _ _ _ XA (idj_unbox_box _ P _ _ _ _ XA hb)) as Hub.
-  pose proof (LRl_tmtrans _ _ _ _ _ _ _ _ XA Hua (idj_unbox_rel _ _ _ _ _ _ _ _ XA XO Hax')) as Hux.
-  pose proof (LRl_tmtrans _ _ _ _ _ _ _ _ XA Hub (idj_unbox_rel _ _ _ _ _ _ _ _ XA XO Hbx')) as Hbux.
-  pose proof (LRl_tmtrans _ _ _ _ _ _ _ _ XA Hux (LRl_tmsym _ _ _ _ _ _ _ XA Hbux)) as Hab.
-  pose proof (LRl_tmtrans _ _ _ _ _ _ _ _ XA (LRl_tmsym _ _ _ _ _ _ _ XA Haa') Hab) as Ha'b.
-  destruct (elem_at _ _ _ _ _ _ _ XA Hab) as (_ & _ & tab & _).
-  pose proof (isty_code_e _ _ _ Hp HiA) as TA.
-  assert (EIr : forall z, tmeq D (subst s a) z (subst s A) k ->
-                tyeq D (tid k (subst s A) z z) (tid k (subst s A) (subst s a) (subst s b)) (kT (lvl k))).
-  { intros z Hz. apply tyeq_decode, cong_id; [apply eq_refl'; exact TA | apply Typing.eq_sym; exact Hz |].
+  pose proof (LRl_tmtrans _ _ _ _ _ _ _ _ XFO Hax' (LRl_tmsym _ _ _ _ _ _ _ XFO Hbx')) as Hfab.
+  pose proof (idj_fint_endpoints _ _ _ _ _ _ _ _ _ _ Hw Hp XA XF XO XFO ha hb Hfab) as Hab.
+  pose proof (LRl_tmtrans _ _ _ _ _ _ _ _ XF (LRl_tmsym _ _ _ _ _ _ _ XF HFaa') Hab) as Ha'b.
+  destruct (elem_at _ _ _ _ _ _ _ XF Hab) as (_ & _ & tab & _).
+  destruct (elem_at _ _ _ _ _ _ _ XF Ha'b) as (_ & _ & ta'b & _).
+  pose proof (ty_fint _ _ _ _ HiA ta) as tfa. pose proof (ty_fint _ _ _ _ HiA ta') as tfa'.
+  pose proof (cong_fint _ _ _ _ _ HiA taa') as tfaa'.
+  assert (EIr : forall z, tmeq D (tfint (subst s a)) z (tflat k (subst s A)) k ->
+                tyeq D (tid k (tflat k (subst s A)) z z)
+                  (tid k (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))) (kT (lvl k))).
+  { intros z Hz. apply tyeq_decode, cong_id; [apply eq_refl'; exact TF | apply Typing.eq_sym; exact Hz |].
     eapply Typing.eq_trans; [apply Typing.eq_sym; exact Hz | exact tab]. }
-  pose proof (ty_conv _ _ _ _ _ (ty_refl _ _ _ _ HiA ta) (EIr _ (eq_refl' _ _ _ _ ta))) as Tra.
-  pose proof (ty_conv _ _ _ _ _ (ty_refl _ _ _ _ HiA ta') (EIr _ taa')) as Tra'.
-  assert (HR : pTmEq (idPack D (tid k (subst s A) (subst s a) (subst s b)) (kT (lvl k)) Qa k (subst s A) (subst s a) (subst s b))
-                 (trefl k (subst s a)) (trefl k (subst s' a'))).
-  { cbn [pTmEq idPack]. splits; [exact Tra | exact Tra' | exact (eq_conv _ _ _ _ _ _ (cong_refl _ _ _ _ _ HiA taa') (EIr _ (eq_refl' _ _ _ _ ta))) |].
-    intros _. exists (trefl k (subst s a)), (trefl k (subst s' a')).
+  pose proof (ty_conv _ _ _ _ _ (ty_refl _ _ _ _ HiF tfa) (EIr _ (eq_refl' _ _ _ _ tfa))) as Tra.
+  pose proof (ty_conv _ _ _ _ _ (ty_refl _ _ _ _ HiF tfa') (EIr _ tfaa')) as Tra'.
+  assert (HR : pTmEq (idPack D (tid k (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))) (kT (lvl k)) Qa k
+                        (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b)))
+                 (trefl k (tfint (subst s a))) (trefl k (tfint (subst s' a')))).
+  { cbn [pTmEq idPack]. splits; [exact Tra | exact Tra' |
+      exact (eq_conv _ _ _ _ _ _ (cong_refl _ _ _ _ _ HiF tfaa') (EIr _ (eq_refl' _ _ _ _ tfa))) |].
+    intros _. exists (trefl k (tfint (subst s a))), (trefl k (tfint (subst s' a'))).
     splits; [apply redTm_refl; exact Tra | apply redTm_refl; exact Tra' |].
-    left. exists (subst s a), (subst s' a'). splits; try reflexivity; apply (PE_tmeq1 _ _ _ _ EQa);
-      first [exact Haa' | exact (LRl_tmrefl _ _ _ _ _ _ XA ha) | exact (LRl_tmsym _ _ _ _ _ _ _ XA Hab)
-            | exact (LRl_tmsym _ _ _ _ _ _ _ XA Ha'b)]. }
+    left. exists (tfint (subst s a)), (tfint (subst s' a')). splits; try reflexivity; apply (PE_tmeq1 _ _ _ _ EQa);
+      first [exact HFaa' | exact HFa0 | exact (LRl_tmsym _ _ _ _ _ _ _ XF Hab)
+            | exact (LRl_tmsym _ _ _ _ _ _ _ XF Ha'b)]. }
   destruct (LRl_pTmEq_pTm _ _ _ _ _ _ _ Yt HR) as [hr1 hr2].
-  assert (redL : redTm D (tH P k (subst s a) (subst s e)) (trefl k (subst s a)) (tid k (subst s A) (subst s a) (subst s b)) (kT (lvl k))).
+  assert (redL : redTm D (tH P k (subst s a) (subst s e)) (trefl k (tfint (subst s a)))
+                   (tid k (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))) (kT (lvl k))).
   { unfold redTm. splits.
     - eapply reds_trans; [apply idj_reds_H; exact Sp | eapply reds_step; [apply r_Hbeta | apply reds_refl]].
     - exact TH.
     - exact Tra.
     - eapply Typing.eq_trans; [exact (congHl _ _ Tewp)|].
-      exact (proj2 (idj_H_red _ _ _ _ _ _ _ Hp HiA ta tb tx tax tbx)). }
-  assert (redR : redTm D (tH P k (subst s' a') (subst s' e')) (trefl k (subst s' a')) (tid k (subst s A) (subst s a) (subst s b)) (kT (lvl k))).
+      exact (idj_H_red _ _ _ _ _ _ _ Hp HiA ta tb tx tax tbx tab). }
+  assert (redR : redTm D (tH P k (subst s' a') (subst s' e')) (trefl k (tfint (subst s' a')))
+                   (tid k (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))) (kT (lvl k))).
   { unfold redTm. splits.
     - eapply reds_trans; [apply idj_reds_H; exact Sq | eapply reds_step; [apply r_Hbeta | apply reds_refl]].
     - exact TH'.
     - exact Tra'.
     - eapply Typing.eq_trans; [exact (congHr _ _ Tewq)|].
-      assert (tay' : tmeq D (tbox P (subst s' a')) y (topen P k (subst s A)) k)
+      assert (tay' : tmeq D (tfint (tbox P (subst s' a'))) y (tflat k (topen P k (subst s A))) k)
         by (eapply Typing.eq_trans; [apply Typing.eq_sym; exact Ebox | exact tay]).
-      eapply eq_conv; [exact (proj2 (idj_H_red _ _ _ _ _ _ _ Hp HiA ta' tb ty tay' tby))|].
-      apply tyeq_decode, cong_id; [apply eq_refl'; exact TA | apply Typing.eq_sym; exact taa' | apply eq_refl'; exact tb]. }
+      eapply eq_conv; [exact (idj_H_red _ _ _ _ _ _ _ Hp HiA ta' tb ty tay' tby ta'b)|].
+      apply tyeq_decode, cong_id; [apply eq_refl'; exact TF | apply Typing.eq_sym; exact tfaa' | apply eq_refl'; exact tfb]. }
   destruct (AR _ _ redL hr1) as [_ H1]. destruct (AR _ _ redR hr2) as [_ H2].
   exact (LRl_tmtrans _ _ _ _ _ _ _ _ Yt H1 (LRl_tmtrans _ _ _ _ _ _ _ _ Yt HR (LRl_tmsym _ _ _ _ _ _ _ Yt H2))).
 Qed.
 
-Lemma f_cong_Hc G A a a' b e e' k : VTm G a A k -> VTm G b A k -> VTmEq G a a' A k ->
-  VTmEq G e e' (tid k (topen Pc k A) (tbox Pc a) (tbox Pc b)) (kT (lvl k)) ->
-  VTmEq G (tH Pc k a e) (tH Pc k a' e') (tid k A a b) (kT (lvl k)).
-Proof. apply idj_cong_H_core. Qed.
+(** The premises under the [♭]-lock are valid exactly when they are valid
+    in the context itself ([VSubEq] is transparent on locks). *)
 
-Lemma f_cong_He G A a a' b e e' k : haspred G Pc -> VTm G a A k -> VTm G b A k -> VTmEq G a a' A k ->
-  VTmEq G e e' (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)) (kT (lvl k)) ->
-  VTmEq G (tH Pe k a e) (tH Pe k a' e') (tid k A a b) (kT (lvl k)).
-Proof. intros _. apply idj_cong_H_core. Qed.
+Lemma f_cong_Hc G A a a' b e e' k : VTy (elock Mflat :: G) A k ->
+  VTm (elock Mflat :: G) a A k -> VTm (elock Mflat :: G) b A k -> VTmEq (elock Mflat :: G) a a' A k ->
+  VTmEq G e e' (tid k (tflat k (topen Pc k A)) (tfint (tbox Pc a)) (tfint (tbox Pc b))) (kT (lvl k)) ->
+  VTmEq G (tH Pc k a e) (tH Pc k a' e') (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
+Proof. intros _ Va Vb Vaa Ve. exact (idj_cong_H_core G Pc A a a' b e e' k Va Vb Vaa Ve). Qed.
 
-Lemma f_Hc G A a b e k : VTm G a A k -> VTm G b A k ->
-  VTm G e (tid k (topen Pc k A) (tbox Pc a) (tbox Pc b)) (kT (lvl k)) ->
-  VTm G (tH Pc k a e) (tid k A a b) (kT (lvl k)).
-Proof. intros Va Vb. apply idj_cong_H_core; [exact Va | exact Vb | exact Va]. Qed.
+Lemma f_cong_He G A a a' b e e' k : haspred G Pc -> VTy (elock Mflat :: G) A k ->
+  VTm (elock Mflat :: G) a A k -> VTm (elock Mflat :: G) b A k -> VTmEq (elock Mflat :: G) a a' A k ->
+  VTmEq G e e' (tid k (tflat k (topen Pe k A)) (tfint (tbox Pe a)) (tfint (tbox Pe b))) (kT (lvl k)) ->
+  VTmEq G (tH Pe k a e) (tH Pe k a' e') (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
+Proof. intros _ _ Va Vb Vaa Ve. exact (idj_cong_H_core G Pe A a a' b e e' k Va Vb Vaa Ve). Qed.
 
-Lemma f_He G A a b e k : haspred G Pc -> VTm G a A k -> VTm G b A k ->
-  VTm G e (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)) (kT (lvl k)) ->
-  VTm G (tH Pe k a e) (tid k A a b) (kT (lvl k)).
-Proof. intros _ Va Vb. apply idj_cong_H_core; [exact Va | exact Vb | exact Va]. Qed.
+Lemma f_Hc G A a b e k : VTy (elock Mflat :: G) A k ->
+  VTm (elock Mflat :: G) a A k -> VTm (elock Mflat :: G) b A k ->
+  VTm G e (tid k (tflat k (topen Pc k A)) (tfint (tbox Pc a)) (tfint (tbox Pc b))) (kT (lvl k)) ->
+  VTm G (tH Pc k a e) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
+Proof. intros _ Va Vb Ve. exact (idj_cong_H_core G Pc A a a b e e k Va Vb Va Ve). Qed.
 
-Lemma f_H_beta G P A a k : VTm G a A k -> VTm G (tH P k a (trefl k (tbox P a))) (tid k A a a) (kT (lvl k)) ->
-  VTmEq G (tH P k a (trefl k (tbox P a))) (trefl k a) (tid k A a a) (kT (lvl k)).
+Lemma f_He G A a b e k : haspred G Pc -> VTy (elock Mflat :: G) A k ->
+  VTm (elock Mflat :: G) a A k -> VTm (elock Mflat :: G) b A k ->
+  VTm G e (tid k (tflat k (topen Pe k A)) (tfint (tbox Pe a)) (tfint (tbox Pe b))) (kT (lvl k)) ->
+  VTm G (tH Pe k a e) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
+Proof. intros _ _ Va Vb Ve. exact (idj_cong_H_core G Pe A a a b e e k Va Vb Va Ve). Qed.
+
+Lemma f_H_beta G P A a k : VTm (elock Mflat :: G) a A k ->
+  VTm G (tH P k a (trefl k (tfint (tbox P a)))) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k)) ->
+  VTmEq G (tH P k a (trefl k (tfint (tbox P a)))) (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k)).
 Proof.
-  intros Va VH. pose proof (VTm_VTy _ _ _ _ _ Va) as VA. pose proof (f_refl _ _ _ _ VA Va) as Vr.
+  intros Va VH. pose proof (VTm_VTy _ _ _ _ _ Va) as VA.
+  pose proof (f_refl _ _ _ _ (VTy_flat _ _ _ VA) (f_fint _ _ _ _ VA Va)) as Vr.
   vstart. destruct (VH D s s' Hw Hp V) as [P0 (X0 & E0 & HH)].
   destruct (Vr D s s' Hw Hp V) as [P1 (X1 & _ & HR)].
   pose proof (pTmEq_irr _ _ _ _ _ _ _ _ X1 X0 HR) as HR0.
   exists P0. splits; [exact X0 | exact E0 |].
   cbn [subst] in X0, HH, HR0 |- *.
-  pose proof (VSubEq_refl_l _ _ _ _ V) as Vl.
-  destruct (VA D s s Hw Hp Vl) as [PA (XA & _)]. pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XA))) as HiA.
-  pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ Va Hw Hp Vl (le_n _) XA) as Haa.
-  destruct (elem_at _ _ _ _ _ _ _ XA Haa) as (ta & _ & _ & ha & _).
+  pose proof (VSubEq_flat _ _ _ _ Hw Hp (VSubEq_refl_l _ _ _ _ V)) as Vl.
+  destruct (VTm_esc _ _ _ _ _ _ _ _ Va (wf_flat _ Hw) (hp_flat _ Hp) Vl) as (ta & _).
   destruct (elem_at _ _ _ _ _ _ _ X0 HH) as (TH & _).
-  pose proof (idj_box_ty _ P _ _ _ ta) as Tb.
-  pose proof (ty_refl _ _ _ _ HiA ta) as Tr.
-  assert (red : redTm D (tH P k (subst s a) (trefl k (tbox P (subst s a)))) (trefl k (subst s a))
-                  (tid k (subst s A) (subst s a) (subst s a)) (kT (lvl k))).
+  destruct (LRl_pTmEq_pTm _ _ _ _ _ _ _ X0 HR0) as [h0 _].
+  assert (red : redTm D (tH P k (subst s a) (trefl k (tfint (tbox P (subst s a))))) (trefl k (tfint (subst s a)))
+                  (tid k (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s a))) (kT (lvl k))).
   { unfold redTm. splits.
     - eapply reds_step; [apply r_Hbeta | apply reds_refl].
     - exact TH.
-    - exact Tr.
-    - exact (proj2 (idj_H_red _ _ _ _ _ _ _ Hp HiA ta ta Tb (eq_refl' _ _ _ _ Tb) (eq_refl' _ _ _ _ Tb))). }
-  pose proof (LRl_antired _ _ _ _ _ X0 _ _ red (proj1 (LRl_pTmEq_pTm _ _ _ _ _ _ _ X0 HR0))) as [_ H1].
+    - exact (LRl_escTm _ _ _ _ _ _ X0 h0).
+    - exact (H_beta _ _ _ _ _ ta TH). }
+  pose proof (LRl_antired _ _ _ _ _ X0 _ _ red h0) as [_ H1].
   exact (LRl_tmtrans _ _ _ _ _ _ _ _ X0 H1 HR0).
 Qed.
 
-Lemma f_H_beta_refl G P A a b x k : VTm G a A k -> VTm G (tH P k a (trefl k x)) (tid k A a b) (kT (lvl k)) ->
-  VTm G (trefl k a) (tid k A a b) (kT (lvl k)) ->
-  VTmEq G (tH P k a (trefl k x)) (trefl k a) (tid k A a b) (kT (lvl k)).
+Lemma f_H_beta_refl G P A a b x k : VTm (elock Mflat :: G) a A k ->
+  VTm G (tH P k a (trefl k x)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)) ->
+  VTm G (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)) ->
+  VTmEq G (tH P k a (trefl k x)) (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
 Proof.
   intros Va VH Vr.
   vstart. destruct (VH D s s' Hw Hp V) as [P0 (X0 & E0 & HH)].
@@ -823,10 +883,10 @@ Proof.
   exists P0. splits; [exact X0 | exact E0 |].
   destruct (elem_at _ _ _ _ _ _ _ X0 HH) as (TH & _).
   destruct (elem_at _ _ _ _ _ _ _ X0 HR0) as (Tr & _).
-  pose proof (VSubEq_refl_l _ _ _ _ V) as Vl.
-  destruct (VTm_esc _ _ _ _ _ _ _ _ Va Hw Hp Vl) as (ta & _).
-  assert (red : redTm D (subst s (tH P k a (trefl k x))) (subst s (trefl k a))
-                  (subst s (tid k A a b)) (kT (lvl k))).
+  pose proof (VSubEq_flat _ _ _ _ Hw Hp (VSubEq_refl_l _ _ _ _ V)) as Vl.
+  destruct (VTm_esc _ _ _ _ _ _ _ _ Va (wf_flat _ Hw) (hp_flat _ Hp) Vl) as (ta & _).
+  assert (red : redTm D (subst s (tH P k a (trefl k x))) (subst s (trefl k (tfint a)))
+                  (subst s (tid k (tflat k A) (tfint a) (tfint b))) (kT (lvl k))).
   { unfold redTm. splits.
     - eapply reds_step; [apply r_Hbeta | apply reds_refl].
     - exact TH.
@@ -835,4 +895,3 @@ Proof.
   pose proof (LRl_antired _ _ _ _ _ X0 _ _ red (proj1 (LRl_pTmEq_pTm _ _ _ _ _ _ _ X0 HR0))) as [_ H1].
   exact (LRl_tmtrans _ _ _ _ _ _ _ _ X0 H1 HR0).
 Qed.
-

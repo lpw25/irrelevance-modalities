@@ -45,7 +45,8 @@ Section Escape.
                                    | eapply LRC0fall; eassumption | eapply LRC0sig; eassumption
                                    | eapply LRC0sum; eassumption | eapply LRC0id; eassumption
                                    | eapply LRC0openc; eassumption | eapply LRC0opene; eassumption
-                                   | eapply LRC0closed; eassumption | eapply LRC0ext; eassumption ]
+                                   | eapply LRC0closed; eassumption | eapply LRC0ext; eassumption
+                                   | eapply LRC0flat; eassumption | eapply LRC0sharp; eassumption ]
                            | apply PackEq_refl2 ]).
     match goal with IH : exists P0, _ /\ _ |- _ => destruct IH as [P0 [X0 E0]] end.
     exists P0. split; [exact X0 | eapply PackEq_trans2; eassumption].
@@ -55,7 +56,7 @@ Section Escape.
   Proof.
     destruct 1; [ eapply LRCprop | eapply LRCU | eapply LRCne | eapply LRCunit | eapply LRCpi | eapply LRCfall
                 | eapply LRCsig | eapply LRCsum | eapply LRCid | eapply LRCopenc | eapply LRCopene
-                | eapply LRCclosed | eapply LRCext ];
+                | eapply LRCclosed | eapply LRCext | eapply LRCflat | eapply LRCsharp ];
       eassumption.
   Qed.
 End Escape.

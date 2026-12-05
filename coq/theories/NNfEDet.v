@@ -6,15 +6,19 @@ From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe 
 
 Lemma lookup_det G n A k : lookup G n A k -> forall A2 k2, lookup G n A2 k2 -> A = A2 /\ k = k2.
 Proof.
-  induction 1; intros A2 k2 H2; inversion H2; subst; auto.
-  all: match goal with H : lookup _ _ _ _ |- _ => destruct (IHlookup _ _ H); subst; auto end.
+  assert (N : (forall G n A k, lookup G n A k -> nth_ty G n = Some (A, k)) /\
+              (forall G n A k, clookup G n A k -> nth_ty G n = Some (A, k))).
+  { apply look_mut; intros; cbn; try reflexivity;
+      repeat match goal with H : nth_ty _ _ = _ |- _ => rewrite H; clear H end; reflexivity. }
+  intros H1 A2 k2 H2.
+  pose proof (proj1 N _ _ _ _ H1) as E1. rewrite (proj1 N _ _ _ _ H2) in E1. injection E1; auto.
 Qed.
 
 Lemma neutral_whnf ph t : neutral ph t -> whnf ph t.
 Proof. intros [H _]; exact H. Qed.
 
 Lemma neData_whnf X : neData X -> whnf phe X.
-Proof. destruct 1; [apply neutral_whnf; assumption | exact I | exact I]. Qed.
+Proof. destruct 1; [apply neutral_whnf; assumption | exact I | exact I | exact I]. Qed.
 
 Lemma nfcE_whnf G w k v : nfcE G w k v -> whnf phe w.
 Proof. destruct 1; try exact I. apply neutral_whnf; assumption. Qed.
@@ -59,11 +63,12 @@ Ltac det_step :=
       | tvar _ => fail | tapp _ _ _ => fail | tinst _ _ _ => fail | tJ _ _ _ _ _ _ _ _ => fail
       | tH _ _ _ _ => fail | tunbox _ _ => fail | tletbox _ _ _ _ => fail | toutS _ _ _ => fail
       | tfst _ _ _ => fail | tsnd _ _ _ => fail | tcase _ _ _ _ _ _ _ _ => fail
-      | texfalso _ _ _ => fail | _ => exfalso; apply (proj2 N); exact I
+      | texfalso _ _ _ => fail | tsel _ => fail | tflet _ _ _ _ _ _ => fail
+      | _ => exfalso; apply (proj2 N); exact I
       end
   | H : neData ?x |- _ =>
       lazymatch x with
-      | tsum _ _ _ => fail | tid _ _ _ _ => fail
+      | tsum _ _ _ => fail | tid _ _ _ _ => fail | tflat _ _ => fail
       | _ => tryif is_var x then fail else (inversion H; subst; clear H)
       end
   | H : rel ?k, H' : ~ rel ?k |- _ => contradiction

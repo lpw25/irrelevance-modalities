@@ -14,19 +14,19 @@ From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TFunc TLemmas Trans
     the typing cases give the two sides' typings for free. *)
 
 Lemma ctxE_low D G : ctxE (D ++ erestr Pc :: G) = ctxE (D ++ G).
-Proof. induction D as [|[A k|P] D IH]; cbn; congruence. Qed.
+Proof. induction D as [|[A k|P|A k|m] D IH]; cbn; congruence. Qed.
 Lemma ctxC_low D G : ctxC (D ++ erestr Pc :: G) = ctxC (D ++ G).
-Proof. induction D as [|[A k|P] D IH]; cbn; congruence. Qed.
+Proof. induction D as [|[A k|P|A k|m] D IH]; cbn; congruence. Qed.
 Lemma ctxV_low D G : ctxV (D ++ erestr Pc :: G) = ctxV (D ++ G).
-Proof. induction D as [|[A k|P] D IH]; cbn; congruence. Qed.
+Proof. induction D as [|[A k|P|A k|m] D IH]; cbn; congruence. Qed.
 Lemma ph_low D G : ph (D ++ erestr Pc :: G) = min 1 (ph (D ++ G)).
-Proof. induction D as [|[A k|P] D IH]; cbn; [reflexivity | exact IH | destruct P; [rewrite IH; destruct (ph (D ++ G)) as [|[|n]]; reflexivity | reflexivity]]. Qed.
+Proof. induction D as [|[A k|P|A k|m] D IH]; cbn; [reflexivity | exact IH | destruct P; [rewrite IH; destruct (ph (D ++ G)) as [|[|n]]; reflexivity | reflexivity] | exact IH | exact IH]. Qed.
 Lemma Vty_low q D G A k : Vty q (D ++ erestr Pc :: G) A k <-> Vty q (D ++ G) A k.
 Proof. unfold Vty. rewrite ctxE_low, ctxC_low. reflexivity. Qed.
 Lemma Gok_low q D G : Gok q (D ++ erestr Pc :: G) <-> Gok q (D ++ G).
 Proof.
-  induction D as [|[A k|P] D IH]; cbn [app Gok]; [reflexivity | | exact IH].
-  rewrite IH, (Vty_low q D G A k). reflexivity.
+  induction D as [|[A k|P|A k|m] D IH]; cbn [app Gok]; [reflexivity | | exact IH | | exact IH];
+  rewrite IH, (Vty_low q D G A k); reflexivity.
 Qed.
 Lemma Pwfq_low q D G : Pwfq q (D ++ erestr Pc :: G) -> Pwfq q (D ++ G).
 Proof. unfold Pwfq. rewrite ctxE_low, ctxC_low, ctxV_low, Gok_low. auto. Qed.

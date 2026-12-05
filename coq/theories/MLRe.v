@@ -53,6 +53,17 @@ Section Packs2.
               pTmEq PA a x /\ pTmEq PA b x /\ pTmEq PA a y /\ pTmEq PA b y) \/
           (neutral phe wp /\ neutral phe wq /\ neNf2 G wp wq A)))).
 
+  (** [♭A₀]: as [flatPack], with normal forms for neutrals. *)
+  Definition flatPack2 (A0 : tm) : Pack :=
+    mkPack
+      (fun B => tyeq G A B k /\ exists A0', redTy G B (tflat kA A0') k /\ pEq PA A0')
+      (fun t => typ G t A k /\ (rel k -> exists w, redTm G t w A k /\
+         ((exists a, w = tfint a /\ pTm PA a) \/ (neutral phe w /\ neNf G w A))))
+      (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ (rel k ->
+         exists wt wu, redTm G t wt A k /\ redTm G u wu A k /\
+         ((exists a a', wt = tfint a /\ wu = tfint a' /\ pTmEq PA a a') \/
+          (neutral phe wt /\ neutral phe wu /\ neNf2 G wt wu A)))).
+
   Variable PB : Pack.
 
   Definition sumPack2 (A1 A2 : tm) : Pack :=
@@ -141,6 +152,12 @@ Inductive LR2 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm ->
 | LRext2 G A k P k0 A0 b PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (text P k0 A0 b) k)
     (k1 : kle (kpred P (lvl k0)) k) (X : LR2 l rec G A0 k0 PA) (p : pTm PA b) :
     LR2 l rec G A k (extPack G A k PA k0 P A0 b)
+| LRflat2 G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tflat k0 A0) k)
+    (k1 : kle k0 k) (X : LR2 l rec (elock Mflat :: G) A0 k0 PA) :
+    LR2 l rec G A k (flatPack2 G A k PA k0 A0)
+| LRsharp2 G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tsharp k0 A0) k)
+    (k1 : kle k0 k) (X : LR2 l rec G A0 k0 PA) :
+    LR2 l rec G A k (sharpPack G A k PA k0 A0)
 (** Closure under equivalence of packs, so that families of packs can be
     chosen canonically. *)
 | LRconv2 G A k P Q (X : LR2 l rec G A k P) (E : PackEq P Q) :
@@ -207,7 +224,13 @@ Inductive LR02 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm -
     LR02 l rec G A k (closedPack G A k PA k0 P A0)
 | LR0ext2 G A k P k0 A0 b PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (text P k0 A0 b) k)
     (k1 : kle (kpred P (lvl k0)) k) (X : LR2 l rec G A0 k0 PA) (p : pTm PA b) :
-    LR02 l rec G A k (extPack G A k PA k0 P A0 b).
+    LR02 l rec G A k (extPack G A k PA k0 P A0 b)
+| LR0flat2 G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tflat k0 A0) k)
+    (k1 : kle k0 k) (X : LR2 l rec (elock Mflat :: G) A0 k0 PA) :
+    LR02 l rec G A k (flatPack2 G A k PA k0 A0)
+| LR0sharp2 G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tsharp k0 A0) k)
+    (k1 : kle k0 k) (X : LR2 l rec G A0 k0 PA) :
+    LR02 l rec G A k (sharpPack G A k PA k0 A0).
 
 Fixpoint LRl2 (l : nat) : ctx -> tm -> kind -> Pack -> Prop :=
   match l with

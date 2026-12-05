@@ -12,7 +12,7 @@ Definition wcompc {G D D' r r'} (w' : wren D' r' D) (w : wren D r G) : wren D' (
   wren_comp D D' G r r' w' w.
 
 Lemma wren_hpc D r G P : wren D r G -> haspred G P -> haspred D P.
-Proof. intros w Hp. exact (proj2 (proj2 w) _ Hp). Qed.
+Proof. intros w Hp. exact (proj1 (proj2 (proj2 w)) _ Hp). Qed.
 
 Lemma redTmC_ren G t u A k D r : redTmC G t u A k -> wren D r G -> redTmC D (ren r t) (ren r u) (ren r A) k.
 Proof.
@@ -317,6 +317,32 @@ Section Wk.
         * split; [wk_tyC wr|]. split; [wk_tyC wr|]. split; [wk_tyC wr|].
           intros D' r' w' b1 b2 E1 E2. subst PF'. cbn.
           rewrite !ren_comp_eq2. rewrite !ren_comp_eq2 in E1, E2. apply H3; assumption.
+    (* flat *)
+    - destruct (IHLRC (elock Mflat :: D0) r0 (wren_lock Mflat _ _ _ wr)) as [PA' [RA (WAe & WAt & WAq)]].
+      exists (flatPackC D0 (ren r0 A) k PA' k0 (ren r0 A0)). split.
+      + apply LRCflat; try wk_basicC wr; auto.
+      + pw2; try wk_tyC wr.
+        * exists (ren r0 x). splits2; auto. redTy_wkC wr.
+        * match goal with Hc : (exists a, _) \/ _ |- _ => rename Hc into Hc0 end.
+          exists (ren r0 x). split; [eapply redTmC_ren; eassumption|].
+          destruct Hc0 as [[a0 [-> Ha0]] | [Hn Hnf]].
+          -- left; exists (ren r0 a0); split; [reflexivity | auto].
+          -- right; split; [apply ren_neutral; assumption | exact (neNfC_ren _ _ _ _ _ _ h wr Hnf)].
+        * match goal with Hc : (exists a a', _) \/ _ |- _ => rename Hc into Hc0 end.
+          exists (ren r0 x), (ren r0 x0).
+          split; [eapply redTmC_ren; eassumption|]. split; [eapply redTmC_ren; eassumption|].
+          destruct Hc0 as [[a0 [a1 [-> [-> Ha0]]]] | [Hn1 [Hn2 Hnf]]].
+          -- left; exists (ren r0 a0), (ren r0 a1); splits2; auto.
+          -- right; split; [apply ren_neutral; assumption|]. split; [apply ren_neutral; assumption|].
+             exact (neNfC2_ren _ _ _ _ _ _ _ h wr Hnf).
+    (* sharp *)
+    - destruct (IHLRC D0 r0 wr) as [PA' [RA (WAe & WAt & WAq)]].
+      exists (sharpPackC D0 (ren r0 A) k PA' k0 (ren r0 A0)). split.
+      + apply LRCsharp; try wk_basicC wr; auto.
+      + pw2; try wk_tyC wr.
+        * exists (ren r0 x). splits2; auto. redTy_wkC wr.
+        * match goal with H : pTm PA _ |- _ => exact (WAt _ H) end.
+        * match goal with H : pTmEq PA _ _ |- _ => exact (WAq _ _ H) end.
     (* conv *)
     - match goal with IH : forall D r, wren D r _ -> exists P', _ |- _ => destruct (IH D0 r0 wr) as [P' [X' (W1 & W2 & W3)]] end.
       exists P'. split; [exact X'|]. destruct E as (E1 & E2 & E3).

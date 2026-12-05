@@ -646,6 +646,41 @@ Section Conv.
         * apply sigTmEq_conv2; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | exact HC | exact HD].
   Qed.
 
+  Lemma props_flat2 G A k k0 A0 PA : notP k -> redTy G A (tflat k0 A0) k ->
+    LR2 l rec (elock Mflat :: G) A0 k0 PA -> LRprops2 (elock Mflat :: G) A0 k0 PA ->
+    LRprops2 G A k (flatPack2 G A k PA k0 A0).
+  Proof.
+    intros Hk0 HA X1 (S1 & T1 & C1). start2; cbn in *; destr2.
+    - splits2; auto using Typing.eq_sym. intros Hk. specialize (H2 Hk). destr2.
+      do 2 eexists; splits2; try eassumption.
+      match goal with H : _ \/ _ |- _ => destruct H as [H5 | H5] end; destr2; subst.
+      + left. do 2 eexists; splits2; [reflexivity | reflexivity | auto].
+      + right; splits2; try assumption. apply neNf2_sym; assumption.
+    - splits2; eauto using Typing.eq_trans. intros Hk. specialize (H2 Hk). specialize (H6 Hk). destr2.
+      repeat match goal with H : _ \/ _ |- _ => destruct H end; destr2; subst;
+        same_whnf_tm2; kill2.
+      + do 2 eexists; splits2; try eassumption. left. do 2 eexists; splits2; [reflexivity | reflexivity | eauto].
+      + do 2 eexists; splits2; try eassumption. right; splits2; try assumption. eapply neNf2_trans; eassumption.
+    - inv_second2. cbn in *. use_conv2. split.
+      + split; [auto using tyeq_sym|]. eexists; splits2; eassumption.
+      + unpack_PackEq2. destruct (rel_dec k) as [Hr|Hr];
+          [ pose proof (neNf_iff _ _ _ (tyeqc_rel _ _ _ _ Hr H)); pose proof (neNf2_iff _ _ _ (tyeqc_rel _ _ _ _ Hr H));
+            conv_pack2 H
+          | conv_pack2 H; intuition ].
+  Qed.
+
+  Lemma props_sharp2 G A k k0 A0 PA : notP k -> redTy G A (tsharp k0 A0) k ->
+    LR2 l rec G A0 k0 PA -> LRprops2 G A0 k0 PA -> LRprops2 G A k (sharpPack G A k PA k0 A0).
+  Proof.
+    intros Hk0 HA X1 (S1 & T1 & C1). start2; cbn in *; destr2.
+    - splits2; auto using Typing.eq_sym. intros Hk. specialize (H2 Hk). destr2. splits2; auto.
+    - splits2; eauto using Typing.eq_trans. intros Hk. specialize (H2 Hk). specialize (H6 Hk). destr2.
+      splits2; eauto.
+    - inv_second2. cbn in *. use_conv2. split.
+      + split; [auto using tyeq_sym|]. eexists; splits2; eassumption.
+      + unpack_PackEq2. conv_pack2 H.
+  Qed.
+
   Lemma props_conv2 G A k P Q : LRprops2 G A k P -> PackEq P Q -> LRprops2 G A k Q.
   Proof.
     intros (S & T & C) E. split; [|split].
@@ -670,6 +705,8 @@ Section Conv.
     - eapply props_open2; eassumption.
     - eapply props_closed2; eassumption.
     - eapply props_ext2; eassumption.
+    - eapply props_flat2; eassumption.
+    - eapply props_sharp2; eassumption.
     - eapply props_conv2; eassumption.
   Qed.
 End Conv.

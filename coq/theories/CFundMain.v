@@ -7,7 +7,7 @@ From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing Sound NSubst NRen NRenC NRed NDecl NLRe NLReProps
   CTy CNf CLR CLRProps CLRWk CLRRefl CLRConv CLRReflect CLRPack CLRAnti CInv CValid CFund0
-  CFundSort CFundPi CFundFall CFundSig CFundSum CFundId CFundMod.
+  CFundSort CFundPi CFundFall CFundSig CFundSum CFundId CFundMod CFundFlat.
 
 Theorem fundamentalC :
   (forall G, wf G -> True) /\
@@ -20,12 +20,15 @@ Proof.
   - (* wf_nil *) exact I.
   - (* wf_var *) exact I.
   - (* wf_restr *) exact I.
+  - (* wf_crisp *) exact I.
+  - (* wf_lock *) exact I.
   - (* decode *) exact I.
   - (* decode_erased *) exact I.
   - (* isty_wk *) exact I.
   - (* isty_wkr *) exact I.
   - (* isty_discharge *) exact I.
   - (* isty_subst *) exact I.
+  - (* isty_csubst *) exact I.
   - (* ty_var *) eapply f_varC; eassumption.
   - (* ty_conv *) eapply f_ty_convC; eassumption.
   - (* ty_wk *) eapply f_ty_wkC; eassumption.
@@ -75,7 +78,14 @@ Proof.
   - (* ty_inl *) eapply f_inlC; eassumption.
   - (* ty_inr *) eapply f_inrC; eassumption.
   - (* ty_case *) eapply f_caseC; eassumption.
+  - (* ty_flatform *) eapply f_flatformC; eassumption.
+  - (* ty_fint *) eapply f_fintC; eassumption.
+  - (* ty_flet *) eapply f_fletC; eassumption.
+  - (* ty_sharpform *) eapply f_sharpformC; eassumption.
+  - (* ty_sint *) eapply f_sintC; eassumption.
+  - (* ty_sel *) eapply f_selC; eassumption.
   - (* ty_subst *) eapply f_ty_substC; eassumption.
+  - (* ty_csubst *) eapply f_ty_csubstC; eassumption.
   - (* tyeq_decode *) exact I.
   - (* tyeq_decode_erased *) exact I.
   - (* tyeq_refl *) exact I.
@@ -85,6 +95,7 @@ Proof.
   - (* tyeq_discharge *) exact I.
   - (* tyeq_wk *) exact I.
   - (* tyeq_subst *) exact I.
+  - (* tyeq_csubst *) exact I.
   - (* eq_refl' *) assumption.
   - (* eq_sym *) eapply VTmEqC_sym; eassumption.
   - (* eq_trans *) eapply VTmEqC_trans; eassumption.
@@ -152,5 +163,15 @@ Proof.
   - (* cong_inl *) eapply f_cong_inlC; eassumption.
   - (* cong_inr *) eapply f_cong_inrC; eassumption.
   - (* cong_case *) eapply f_cong_caseC; eassumption.
+  - (* flat_beta *) eapply f_flat_betaC; eassumption.
+  - (* sharp_beta *) eapply f_sharp_betaC; eassumption.
+  - (* sharp_eta *) eapply f_sharp_etaC; eassumption.
+  - (* cong_flat *) eapply f_cong_flatC; eassumption.
+  - (* cong_fint *) eapply f_cong_fintC; eassumption.
+  - (* cong_flet *) eapply f_cong_fletC; eassumption.
+  - (* cong_sharp *) eapply f_cong_sharpC; eassumption.
+  - (* cong_sint *) eapply f_cong_sintC; eassumption.
+  - (* cong_sel *) eapply f_cong_selC; eassumption.
   - (* eq_subst *) eapply f_eq_substC; eassumption.
+  - (* eq_csubst *) eapply f_eq_csubstC; eassumption.
 Qed.

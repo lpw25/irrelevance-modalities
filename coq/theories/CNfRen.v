@@ -13,14 +13,18 @@ From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl
 (** ** Auxiliary facts *)
 
 Lemma wrenc_hpc D r G P : wrenc D r G -> haspred G P -> haspred D P.
-Proof. intros w Hp. exact (proj2 (proj2 w) _ Hp). Qed.
+Proof. intros w Hp. exact (proj1 (proj2 (proj2 w)) _ Hp). Qed.
 
 Lemma wrenc_compc E D G s r : wrenc E s D -> wrenc D r G -> wrenc E (fun n => s (r n)) G.
 Proof.
-  intros [Hw [Hl Hp]] [Hw' [Hl' Hp']]. repeat split; [exact Hw | | intros P HP; exact (Hp _ (Hp' _ HP))].
-  intros n A k Hn. destruct (Hl' _ _ _ Hn) as [A' [HL HE]]. destruct (Hl _ _ _ HL) as [A'' [HL' HE']].
-  exists A''. split; [exact HL'|]. eapply tyeq_trans; [exact HE'|].
-  pose proof (renc_tyeq _ _ _ _ _ _ HE (conj Hw (conj Hl Hp))) as H. rewrite ren_ren in H. exact H.
+  intros w1 w2. pose proof w1 as (Hw & Hl & Hp & Hc). pose proof w2 as (Hw' & Hl' & Hp' & Hc').
+  repeat split; [exact Hw | | intros P HP; exact (Hp _ (Hp' _ HP)) |].
+  - intros n A k Hn. destruct (Hl' _ _ _ Hn) as [A' [HL HE]]. destruct (Hl _ _ _ HL) as [A'' [HL' HE']].
+    exists A''. split; [exact HL'|]. eapply tyeq_trans; [exact HE'|].
+    pose proof (renc_tyeq _ _ _ _ _ _ HE w1) as H. rewrite ren_ren in H. exact H.
+  - intros n A k Hn. destruct (Hc' _ _ _ Hn) as [A' [HL HE]]. destruct (Hc _ _ _ HL) as [A'' [HL' HE']].
+    exists A''. split; [exact HL'|]. eapply tyeq_trans; [exact HE'|].
+    pose proof (renc_tyeq _ _ _ _ _ _ HE (wrenc_lock Mflat _ _ _ w1)) as H. rewrite ren_ren in H. exact H.
 Qed.
 
 (** Conversions: conversion renamings that are the identity, in both
@@ -51,6 +55,22 @@ Proof.
   - intros [|n]; cbn; [reflexivity | rewrite Hr; reflexivity].
 Qed.
 
+Lemma convc_lock m G D r : convc D r G -> convc (elock m :: D) r (elock m :: G).
+Proof. intros (w1 & w2 & Hr). split; [|split]; [exact (wrenc_lock m _ _ _ w1) | exact (wrenc_lock m _ _ _ w2) | exact Hr]. Qed.
+
+Lemma convc_cext A A' k G D r : haspred G Pc -> convc D r G -> isty (elock Mflat :: D) A' k ->
+  tyeq (elock Mflat :: D) A' (ren r A) k -> convc (ecrisp A' k :: D) (upr r) (ecrisp A k :: G).
+Proof.
+  intros Hp (w1 & w2 & Hr) HA E. pose proof (conj w1 (conj w2 Hr)) as cv. split; [|split].
+  - exact (wrenc_cext _ _ _ _ _ _ w1 HA E).
+  - pose proof (renc_tyeq _ _ _ _ _ _ E (wrenc_lock Mflat _ _ _ w2)) as E'.
+    rewrite (convc_ren _ _ _ A' cv), !(convc_ren _ _ _ _ cv) in E'.
+    pose proof (c_tyeq_isty _ _ _ _ (hp_lock Mflat _ _ Hp) E') as [_ HA0].
+    apply (wrenc_cext _ _ _ _ _ _ w2 HA0).
+    rewrite (convc_ren _ _ _ A' cv). apply tyeq_sym. exact E'.
+  - intros [|n]; cbn; [reflexivity | rewrite Hr; reflexivity].
+Qed.
+
 Lemma redTmC_renc G t u A k D r : redTmC G t u A k -> wrenc D r G -> redTmC D (ren r t) (ren r u) (ren r A) k.
 Proof.
   intros (R & H1 & H2 & E) w. split; [apply ren_reds; exact R|].
@@ -65,13 +85,14 @@ Qed.
 
 Lemma neDataC_ren r X : neDataC X -> neDataC (ren r X).
 Proof.
-  destruct 1; cbn; [apply neDataC_ne, ren_neutral; assumption | apply neDataC_sum | apply neDataC_id | apply neDataC_closed].
+  destruct 1; cbn; [apply neDataC_ne, ren_neutral; assumption | apply neDataC_sum | apply neDataC_id | apply neDataC_closed
+                   | apply neDataC_flat].
 Qed.
 
 Lemma neDataC_inv D A A' X k : haspred D Pc -> wf D -> notP k -> neDataC X -> redTy D A X k -> tyeq D A A' k ->
   exists X', redTy D A' X' k /\ neDataC X'.
 Proof.
-  intros Hp Hw Hk HX R E. destruct HX as [N HN | k0 A1 A2 | kA A0 a b | k0 A0].
+  intros Hp Hw Hk HX R E. destruct HX as [N HN | k0 A1 A2 | kA A0 a b | k0 A0 | k0 A0].
   - destruct (c_inv_ne _ _ _ _ Hp Hw Hk E _ R HN) as (N' & R' & HN' & _). exists N'. split; [exact R' | constructor; exact HN'].
   - destruct (c_inv_sum _ _ _ _ Hp Hw Hk E _ _ _ R) as (A1' & A2' & R' & _). exists (tsum k0 A1' A2').
     split; [exact R' | apply neDataC_sum].
@@ -79,18 +100,14 @@ Proof.
     split; [exact R' | apply neDataC_id].
   - destruct (c_inv_closed _ _ _ _ Hp Hw Hk E _ _ _ R) as (A0' & R' & _). exists (tclosed Pe k0 A0').
     split; [exact R' | apply neDataC_closed].
+  - destruct (c_inv_flat _ _ _ _ Hp Hw Hk E _ _ R) as (A0' & R' & _). exists (tflat k0 A0').
+    split; [exact R' | apply neDataC_flat].
 Qed.
 
 (** Moving [¶e] under one binder. *)
 Lemma wren_swap1 D F kF : isty (erestr Pe :: D) F kF ->
   wren (evar F kF :: erestr Pe :: D) (fun n => n) (erestr Pe :: evar F kF :: D).
-Proof.
-  intros HF. repeat split.
-  - apply wf_var; [exact (isty_wf _ _ _ HF) | exact HF].
-  - intros n A k Hl. rewrite ren_id. inversion Hl; subst.
-    match goal with H : lookup _ _ _ _ |- _ => inversion H; subst; [apply look_here | apply look_there, look_restr; assumption] end.
-  - intros P _. destruct P; [apply hp_erase|]; apply hp_var, hp_here.
-Qed.
+Proof. intros HF. apply wren_swap. apply wf_var; [exact (isty_wf _ _ _ HF) | exact HF]. Qed.
 
 Lemma e_swap_tmeq D F kF a b A k : isty D F kF -> tmeq (erestr Pe :: evar F kF :: D) a b A k ->
   tmeq (evar F kF :: erestr Pe :: D) a b A k.
@@ -140,9 +157,22 @@ Section Cong.
   Lemma tyeq_ext_cong_c P k A A' b b' : tyeq D A A' k -> tmeq (erestr Pe :: D) b b' A k ->
     tyeq D (text P k A b) (text P k A' b') (kpred P (lvl k)).
   Proof.
-    intros E Eb. apply c_tyeq; [exact Hp | exact Hw |]. apply tyeq_decode. apply cong_ext; [exact (c_tyeq_code _ _ _ _ E) |].
-    pose proof (ren_tmeq _ _ _ _ _ _ _ Eb (wren_wkr _ P (tmeq_wf _ _ _ _ _ Eb))) as Eb'. rewrite !ren_id in Eb'.
+    intros E Eb. apply c_tyeq; [exact Hp | exact Hw |]. apply tyeq_decode.
+    assert (Hpe : haspred (erestr Pe :: D) Pc) by apply hp_erase, hp_here.
+    apply cong_ext; [exact (tmeq_flat_c _ Hpe _ _ _ _ (c_tyeq_code _ _ _ _ E)) |].
+    pose proof (tmeq_flat_c _ Hpe _ _ _ _ Eb) as Eb1.
+    pose proof (ren_tmeq _ _ _ _ _ _ _ Eb1 (wren_wkr _ P (tmeq_wf _ _ _ _ _ Eb1))) as Eb'. rewrite !ren_id in Eb'.
     exact Eb'.
+  Qed.
+  Lemma tyeq_flat_cong_c k A A' : tyeq (elock Mflat :: D) A A' k -> tyeq D (tflat k A) (tflat k A') k.
+  Proof.
+    intros E. apply c_tyeq; [exact Hp | exact Hw |].
+    exact (tyeq_flat_cong _ _ _ _ (hp_here _ _) (tyeq_flat_e _ _ _ _ E)).
+  Qed.
+
+  Lemma tyeq_sharp_cong_c k A A' : tyeq D A A' k -> tyeq D (tsharp k A) (tsharp k A') k.
+  Proof.
+    intros E. apply c_tyeq; [exact Hp | exact Hw |]. apply tyeq_decode. apply cong_sharp. exact (c_tyeq_code _ _ _ _ E).
   Qed.
 End Cong.
 
@@ -256,6 +286,19 @@ Proof.
       rewrite !(convc_ren _ _ _ _ cv) in Eb4. exact Eb4. }
     pose proof (IHprem b'' Eb2 Hp D r A0' cv (tyeq_sym _ _ _ _ E0)) as H. cbn [ren] in H.
     rewrite (convc_ren _ _ _ b'' cv) in H. exact H.
+  - (* fint *) intros G t A k k0 A0 a va Hk R RT Ha IHa Hp D r A' cv E. pose proof (proj1 cv) as wr.
+    pose proof (wrenc_hpc _ _ _ _ wr Hp) as HpD. pose proof (wrenc_wf _ _ _ wr) as HwD.
+    pose proof (redTy_renc _ _ _ _ _ _ R wr) as R'. cbn [ren] in R'.
+    destruct (c_inv_flat _ _ _ _ HpD HwD Hk (tyeq_sym _ _ _ _ E) _ _ R') as (A0' & RA & E0).
+    pose proof (redTmC_conv _ _ _ _ _ _ (redTmC_renc _ _ _ _ _ _ _ RT wr) (tyeq_sym _ _ _ _ E)) as RT'. cbn [ren] in RT'.
+    cbn [ren]. eapply nfC_fint; [exact Hk | exact RA | exact RT' |].
+    exact (IHa (hp_lock _ _ _ Hp) _ r A0' (convc_lock Mflat _ _ _ cv) (tyeq_sym _ _ _ _ E0)).
+  - (* sharp *) intros G t A k k0 A0 vs Hk Tt R Hs IHs Hp D r A' cv E. pose proof (proj1 cv) as wr.
+    pose proof (wrenc_hpc _ _ _ _ wr Hp) as HpD. pose proof (wrenc_wf _ _ _ wr) as HwD.
+    pose proof (redTy_renc _ _ _ _ _ _ R wr) as R'. cbn [ren] in R'.
+    destruct (c_inv_sharp _ _ _ _ HpD HwD Hk (tyeq_sym _ _ _ _ E) _ _ R') as (A0' & RA & E0).
+    cbn [ren]. eapply nfC_sharp; [exact Hk | exact (ty_conv _ _ _ _ _ (renc_typ _ _ _ _ _ _ Tt wr) (tyeq_sym _ _ _ _ E)) | exact RA |].
+    specialize (IHs Hp D r A0' cv (tyeq_sym _ _ _ _ E0)). cbn [ren] in IHs. exact IHs.
   - (* ne *) intros G t A k X n v T kn Hk R HX RT Hn Hnn IHn Hkn Hc Hp D r A' cv E. pose proof (proj1 cv) as wr.
     pose proof (wrenc_hpc _ _ _ _ wr Hp) as HpD. pose proof (wrenc_wf _ _ _ wr) as HwD.
     pose proof (redTy_renc _ _ _ _ _ _ R wr) as R'.
@@ -306,6 +349,11 @@ Proof.
     pose proof (renc_isty _ _ _ _ _ (isty_nfC_code _ _ _ _ HA) wr) as HiA.
     cbn [ren]. constructor; [exact Hle | exact (IHA Hp D r _ cv (tyeq_refl_usort _ _ HwD)) |].
     exact (nfE_renc _ _ _ _ _ _ _ _ Hb (hp_here _ _) (wrenc_restr Pe _ _ _ wr) (tyeq_refl _ _ _ (e_isty _ _ _ HiA))).
+  - (* flat *) intros G k0 A0 k' vA Hle HA IHA Hp D r cv. pose proof (proj1 cv) as wr. pose proof (wrenc_wf _ _ _ wr) as HwD.
+    cbn [ren]. constructor; [exact Hle|].
+    exact (IHA (hp_lock _ _ _ Hp) _ r _ (convc_lock Mflat _ _ _ cv) (tyeq_refl_usort _ _ (wf_lock _ _ HwD))).
+  - (* sharp *) intros G k0 A0 k' vA Hle HA IHA Hp D r cv. pose proof (proj1 cv) as wr. pose proof (wrenc_wf _ _ _ wr) as HwD.
+    cbn [ren]. constructor; [exact Hle|]. exact (IHA Hp D r _ cv (tyeq_refl_usort _ _ HwD)).
   - intros. constructor.
   - intros. constructor.
   - intros. constructor.
@@ -406,41 +454,50 @@ Proof.
       rewrite ren_reflinst in IHd. exact (IHd (tyeq_refl _ _ _ Hi1)).
     + exact (IHa Hp D r _ cv (tyeq_refl _ _ _ HA')).
     + exact (IHb Hp D r _ cv (tyeq_refl _ _ _ HA')).
-  - (* H *) intros G P k A a b e ve T kn X x y A1 va He IHe Hkn Hk HpG RT RX Hc Te Tb Ha IHa Hp D r cv. pose proof (proj1 cv) as wr.
+  - (* H *) intros G P k A a b e ve T kn X x y X1 A1 va He IHe Hkn Hk HpG RT RX RX1 Hc Te Tb Ha IHa Hp D r cv. pose proof (proj1 cv) as wr.
     pose proof (wrenc_hpc _ _ _ _ wr Hp) as HpD. pose proof (wrenc_wf _ _ _ wr) as HwD.
+    pose proof (hp_lock Mflat _ _ HpD) as HpDf. pose proof (wf_lock _ Mflat HwD) as HwDf.
+    pose proof (wrenc_lock Mflat _ _ _ wr) as wrf.
     destruct (IHe Hp D r cv) as (T' & He' & ET).
     pose proof (redTy_renc _ _ _ _ _ _ RT wr) as RT'. cbn [ren] in RT'.
     destruct (c_inv_id _ _ _ _ HpD HwD (rel_notP _ Hkn) (tyeq_sym _ _ _ _ ET) _ _ _ _ RT') as (X' & x' & y' & RT'' & EX & _ & Ey).
     pose proof (redTy_renc _ _ _ _ _ _ RX wr) as RX'. cbn [ren] in RX'.
-    destruct (c_inv_open _ _ _ _ HpD HwD Hk EX _ _ _ RX') as (A1' & RX'' & EA1).
-    pose proof (c_tyeq _ _ _ _ HpD HwD (tyeq_sym _ _ _ _ EA1)) as EA1c.
-    pose proof (IHa Hp D r A1' cv EA1c) as Ha'.
+    destruct (c_inv_flat _ _ _ _ HpD HwD Hk EX _ _ RX') as (X1' & RX'' & EX1).
+    pose proof (redTy_renc _ _ _ _ _ _ RX1 wrf) as RX1'. cbn [ren] in RX1'.
+    destruct (c_inv_open _ _ _ _ HpDf HwDf Hk EX1 _ _ _ RX1') as (A1' & RX1'' & EA1).
+    pose proof (c_tyeq _ _ _ _ HpDf HwDf EA1) as EA1c.
+    pose proof (renc_typ _ _ _ _ _ _ Tb wrf) as Tb'.
+    assert (Hc' : tyeqk D T' (tid k (tflat k (topen P k (ren r A))) (tfint (tbox P (ren r a))) (tfint (tbox P (ren r b)))) kn).
+    { eapply tyeqk_trans; [exact (tyeqk_of _ _ _ _ _ (samecls_refl _) ET) | exact (tyeqk_renc _ _ _ _ _ _ Hc wr)]. }
+    pose proof (IHa (hp_lock _ _ _ Hp) _ r A1' (convc_lock Mflat _ _ _ cv) (tyeq_sym _ _ _ _ EA1c)) as Ha'.
     assert (Hn2 : nfneC D (tH P k (ren r a) (ren r e)) (tH P k (ren r va) (ren r ve))
-                    (tid k A1' (ren r a) (tunbox P y')) (kT (lvl k))).
-    { eapply nfneC_H; [exact He' | exact Hkn | exact Hk | exact HpD | exact RT'' | exact RX'' | | exact (renc_typ _ _ _ _ _ _ Te wr)
-                      | exact (renc_typ _ _ _ _ _ _ Tb wr) | exact Ha'].
-      eapply tyeqk_trans; [exact (tyeqk_of _ _ _ _ _ (samecls_refl _) ET) | exact (tyeqk_renc _ _ _ _ _ _ Hc wr)]. }
-    exists (tid k A1' (ren r a) (tunbox P y')). split; [exact Hn2|]. cbn [ren].
+                    (tid k (tflat k A1') (tfint (ren r a)) (Hend P k X1' A1' y')) (kT (lvl k))).
+    { eapply nfneC_H; [exact He' | exact Hkn | exact Hk | exact HpD | exact RT'' | exact RX'' | exact RX1'' | exact Hc'
+                      | exact (renc_typ _ _ _ _ _ _ Te wr) | exact Tb' | exact Ha']. }
+    exists (tid k (tflat k A1') (tfint (ren r a)) (Hend P k X1' A1' y')). split; [exact Hn2|]. cbn [ren].
+    pose proof (proj2 (c_tyeq_isty _ _ _ _ HpDf EA1c)) as HA1'.
+    pose proof (c_typ_isty _ _ _ _ (hp_lock _ _ _ Hp) (nfC_typ _ _ _ _ _ Ha)) as HA1.
+    destruct (H_facts_c _ _ _ _ _ _ _ _ _ _ _ _ _ HpD Hkn Hk RT'' RX'' RX1'' Hc' Tb' HA1') as (EA' & EH').
+    destruct (H_facts_c _ _ _ _ _ _ _ _ _ _ _ _ _ Hp Hkn Hk RT RX RX1 Hc Tb HA1) as (EA & EH).
+    pose proof (renc_tmeq _ _ _ _ _ _ _ EH (wrenc_restr Pe _ _ _ wr)) as EHr. cbn [ren] in EHr.
+    pose proof (tyeq_flat_cong _ _ _ _ (hp_here _ _) (tyeq_flat_e _ _ _ _ EA1c)) as EF.
     apply c_tyeq; [exact HpD | exact HwD |]. apply tyeq_decode. apply cong_id.
-    + apply tyeq_code_e; [apply hp_here | apply tyeq_sym; exact EA1].
-    + apply eq_refl'. exact (e_typ _ _ _ _ (nfC_typ _ _ _ _ _ Ha')).
-    + apply cong_unbox; [| apply haspred_any; apply hp_here | exact (proj2 (e_tyeq_isty _ _ _ _ (hp_here _ _) EA1))].
-      eapply eq_conv; [apply Typing.eq_sym; exact Ey|].
-      eapply tyeq_trans; [exact (e_tyeq _ _ _ _ (proj2 (proj2 (proj2 RX'))))|].
-      exact (tyeq_open_cong _ _ _ _ _ (hp_here _ _) EA1).
-  - (* HP *) intros G P A a b e ve T kn X x y He IHe Hkn HpG RT Hc Te Tb Ta Hp D r cv. pose proof (proj1 cv) as wr.
+    + apply tyeq_code_e; [apply hp_here | apply tyeq_sym; exact EF].
+    + apply eq_refl'. exact (e_typ _ _ _ _ (ty_fint _ _ _ _ HA1' (nfC_typ _ _ _ _ _ Ha'))).
+    + eapply Typing.eq_trans; [exact EH'|]. apply Typing.eq_sym. eapply eq_conv; [exact EHr | exact EF].
+  - (* HP *) intros G P A a b e ve T kn X x y He IHe Hkn HpG RT Hc Te Tb Ta Hp D r cv. pose proof (proj1 cv) as wr. pose proof (wrenc_lock Mflat _ _ _ wr) as wrf.
     pose proof (wrenc_hpc _ _ _ _ wr Hp) as HpD. pose proof (wrenc_wf _ _ _ wr) as HwD.
-    assert (H0 : nfneC G (tH P kP a e) (tH P kP tstar ve) (tid kP X a (tunbox P y)) (kT 0))
+    assert (H0 : nfneC G (tH P kP a e) (tH P kP tstar ve) (tid kP X (tfint a) y) (kT 0))
       by (eapply nfneC_HP; eassumption).
     destruct (IHe Hp D r cv) as (T' & He' & ET).
     pose proof (redTy_renc _ _ _ _ _ _ RT wr) as RT'. cbn [ren] in RT'.
     destruct (c_inv_id _ _ _ _ HpD HwD (rel_notP _ Hkn) (tyeq_sym _ _ _ _ ET) _ _ _ _ RT') as (X' & x' & y' & RT'' & EX & _ & Ey).
     assert (Hn2 : nfneC D (tH P kP (ren r a) (ren r e)) (tH P kP tstar (ren r ve))
-                    (tid kP X' (ren r a) (tunbox P y')) (kT 0)).
+                    (tid kP X' (tfint (ren r a)) y') (kT 0)).
     { eapply nfneC_HP; [exact He' | exact Hkn | exact HpD | exact RT'' | | exact (renc_typ _ _ _ _ _ _ Te wr)
-                       | exact (renc_typ _ _ _ _ _ _ Tb wr) | exact (renc_typ _ _ _ _ _ _ Ta wr)].
+                       | exact (renc_typ _ _ _ _ _ _ Tb wrf) | exact (renc_typ _ _ _ _ _ _ Ta wrf)].
       eapply tyeqk_trans; [exact (tyeqk_of _ _ _ _ _ (samecls_refl _) ET) | exact (tyeqk_renc _ _ _ _ _ _ Hc wr)]. }
-    exists (tid kP X' (ren r a) (tunbox P y')). split; [exact Hn2|]. cbn [ren].
+    exists (tid kP X' (tfint (ren r a)) y'). split; [exact Hn2|]. cbn [ren].
     pose proof (c_typ_isty _ _ _ _ HpD (nfneC_typ _ _ _ _ _ Hn2 HpD)) as Hi2.
     destruct (inv_id_c _ _ (kT 0) HpD HwD I _ _ _ _ (redTy_refl _ _ _ Hi2)) as (_ & HX' & Ta2 & Tu2).
     pose proof (renc_typ _ _ _ _ _ _ (nfneC_typ _ _ _ _ _ H0 Hp) wr) as T1. cbn [ren] in T1.
@@ -459,6 +516,32 @@ Proof.
     exists A0'. split; [| exact (c_tyeq _ _ _ _ HpD HwD (tyeq_sym _ _ _ _ E0))].
     cbn [ren]. eapply nfneC_unbox; [exact Hn' | exact Hkn | exact HpD | exact RT' |].
     eapply ty_conv; [exact (renc_typ _ _ _ _ _ _ Tn wr) | exact (tyeq_open_cong_c _ HpD HwD _ _ _ _ E0)].
+  - (* sel *) intros G n vn T kn k0 A0 Hn IHn Hkn R Tn Hp D r cv. pose proof (proj1 cv) as wr.
+    pose proof (wrenc_hpc _ _ _ _ wr Hp) as HpD. pose proof (wrenc_wf _ _ _ wr) as HwD.
+    destruct (IHn Hp D r cv) as (T' & Hn' & ET).
+    pose proof (redTy_renc _ _ _ _ _ _ R wr) as R'. cbn [ren] in R'.
+    destruct (c_inv_sharp _ _ _ _ HpD HwD Hkn (tyeq_sym _ _ _ _ ET) _ _ R') as (A0' & RT' & E0).
+    exists A0'. split; [| exact (tyeq_sym _ _ _ _ E0)].
+    cbn [ren]. eapply nfneC_sel; [exact Hn' | exact Hkn | exact RT' |].
+    eapply ty_conv; [exact (renc_typ _ _ _ _ _ _ Tn wr) | exact (tyeq_sharp_cong_c _ HpD HwD _ _ _ E0)].
+  - (* flet *) intros G kC k A C M N vM T kn vC vN HM IHM Hkn Hk Hc TM HA HC HN IHN Hp D r cv. pose proof (proj1 cv) as wr.
+    pose proof (wrenc_hpc _ _ _ _ wr Hp) as HpD. pose proof (wrenc_wf _ _ _ wr) as HwD.
+    assert (H0 : nfneC G (tflet kC k A C M N) (tflet kC k tstar vC vM vN) (inst1 C M) kC)
+      by (eapply nfneC_flet; eassumption).
+    destruct (IHM Hp D r cv) as (T' & HM' & ET).
+    pose proof (renc_isty _ _ _ _ _ HA (wrenc_lock Mflat _ _ _ wr)) as HA'.
+    exists (ren r (inst1 C M)). split.
+    2: { apply tyeq_refl. eapply renc_isty; [| exact wr]. exact (c_typ_isty _ _ _ _ Hp (nfneC_typ _ _ _ _ _ H0 Hp)). }
+    cbn [ren]. rewrite ren_inst1. eapply nfneC_flet; [exact HM' | exact Hkn | exact Hk | | exact (renc_typ _ _ _ _ _ _ TM wr) | exact HA' | |].
+    + eapply tyeqk_trans; [exact (tyeqk_of _ _ _ _ _ (samecls_refl _) ET) | exact (tyeqk_renc _ _ _ _ _ _ Hc wr)].
+    + pose proof (renc_isty _ _ _ _ _ (c_typ_isty _ _ _ _ Hp TM) wr) as HF. cbn [ren] in HF.
+      pose proof (wrenc_ext (tflat k A) _ _ _ _ _ wr HF (tyeq_refl _ _ _ HF)) as w1.
+      exact (nfE_renc _ _ _ _ _ _ _ _ HC (hp_here _ _) (wrenc_restr Pe _ _ _ w1)
+               (tyeq_refl_usort _ _ (wf_restr _ _ (wrenc_wf _ _ _ w1)))).
+    + pose proof (convc_cext A _ _ _ _ _ Hp cv HA' (tyeq_refl _ _ _ HA')) as wb.
+      pose proof (renc_isty _ _ _ _ _ (c_typ_isty _ _ _ _ (hp_crisp _ _ _ _ Hp) (nfC_typ _ _ _ _ _ HN)) (proj1 wb)) as Hi1.
+      rewrite ren_flatinst in Hi1. specialize (IHN (hp_crisp _ _ _ _ Hp) _ _ (flatinst (ren (upr r) C)) wb).
+      rewrite ren_flatinst in IHN. exact (IHN (tyeq_refl _ _ _ Hi1)).
   - (* exfalso *) intros G k B a vB Ta HB Hp D r cv. pose proof (proj1 cv) as wr. pose proof (wrenc_wf _ _ _ wr) as HwD.
     exists (ren r B). split.
     + cbn [ren]. apply nfneC_exfalso; [exact (renc_typ _ _ _ _ _ _ Ta wr) |].
@@ -528,5 +611,17 @@ Proof.
   { apply convc_ext; [exact Hp | exact (convc_id _ (isty_wf _ _ _ HF)) | exact HF | rewrite ren_id; exact E]. }
   pose proof (nfC_renc' _ _ _ _ _ _ _ A H (hp_var _ _ _ _ Hp) w) as H'. rewrite !ren_upr_id' in H'. apply H'.
   apply tyeq_refl. pose proof (renc_isty _ _ _ _ _ (c_typ_isty _ _ _ _ (hp_var _ _ _ _ Hp) (nfC_typ _ _ _ _ _ H)) (proj1 w)) as Hi.
+  rewrite ren_upr_id' in Hi. exact Hi.
+Qed.
+
+(** Context conversion at a crisp head. *)
+Corollary nfC_cctx G F F' kF t A k v : nfC (ecrisp F kF :: G) t A k v -> haspred G Pc -> isty (elock Mflat :: G) F' kF ->
+  tyeq (elock Mflat :: G) F' F kF -> nfC (ecrisp F' kF :: G) t A k v.
+Proof.
+  intros H Hp HF E.
+  assert (w : convc (ecrisp F' kF :: G) (upr (fun n => n)) (ecrisp F kF :: G)).
+  { apply convc_cext; [exact Hp | exact (convc_id _ (wf_inv_lock _ _ (isty_wf _ _ _ HF))) | exact HF | rewrite ren_id; exact E]. }
+  pose proof (nfC_renc' _ _ _ _ _ _ _ A H (hp_crisp _ _ _ _ Hp) w) as H'. rewrite !ren_upr_id' in H'. apply H'.
+  apply tyeq_refl. pose proof (renc_isty _ _ _ _ _ (c_typ_isty _ _ _ _ (hp_crisp _ _ _ _ Hp) (nfC_typ _ _ _ _ _ H)) (proj1 w)) as Hi.
   rewrite ren_upr_id' in Hi. exact Hi.
 Qed.

@@ -257,6 +257,14 @@ Proof.
       cbn [ren E]; rewrite sigE_ren, IHt1, IHt2, tren_Supr; reflexivity
   | |- E (ren _ (tsum _ _ _)) = _ =>
       cbn [ren E]; rewrite sumE_ren, IHt1, IHt2; reflexivity
+  | |- E (ren _ (tflet _ _ _ _ _ _)) = _ =>
+      cbn [ren E]; rewrite IHt3, IHt4, tren_Supr, tsubst_tren, tren_tsubst;
+      apply tsubst_ext; intros [|n]; reflexivity
+  | |- E (ren _ (tflat _ _)) = _ => cbn [ren E]; apply IHt
+  | |- E (ren _ (tsharp _ _)) = _ => cbn [ren E]; apply IHt
+  | |- E (ren _ (tfint _)) = _ => cbn [ren E]; apply IHt
+  | |- E (ren _ (tsint _)) = _ => cbn [ren E]; apply IHt
+  | |- E (ren _ (tsel _)) = _ => cbn [ren E]; apply IHt
   | _ =>
     kdestr; cbn [ren E]; unf;
     rewrite ?JE_ren, ?IHt, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6; cbn;
@@ -284,6 +292,16 @@ Proof.
       cbn [subst E]; rewrite sigE_sub, IHt1, IHt2, tsubst_E_ups; reflexivity
   | |- E (subst _ (tsum _ _ _)) = _ =>
       cbn [subst E]; rewrite sumE_sub, IHt1, IHt2; reflexivity
+  | |- E (subst _ (tflet _ _ _ _ _ _)) = _ =>
+      cbn [subst E]; rewrite IHt3, IHt4, !tsubst_tsubst;
+      apply tsubst_ext; intros [|n]; [reflexivity|];
+      cbn [Syntax.ups]; unfold Syntax.wk; rewrite E_ren; unfold twk; rewrite tsubst_tren; cbn;
+      apply tsubst_id_ext; intros; reflexivity
+  | |- E (subst _ (tflat _ _)) = _ => cbn [subst E]; apply IHt
+  | |- E (subst _ (tsharp _ _)) = _ => cbn [subst E]; apply IHt
+  | |- E (subst _ (tfint _)) = _ => cbn [subst E]; apply IHt
+  | |- E (subst _ (tsint _)) = _ => cbn [subst E]; apply IHt
+  | |- E (subst _ (tsel _)) = _ => cbn [subst E]; apply IHt
   | _ =>
     kdestr; cbn [subst E]; unf;
     rewrite ?JE_sub, ?IHt, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6; cbn;
@@ -570,6 +588,34 @@ Proof.
   intros [|n]; cbn; try reflexivity. rewrite ece_r2. reflexivity.
 Qed.
 
+(** ** [let u♭ ≔ M in N] is substitution: commutation helpers *)
+
+Lemma flet2_ren rho a0 b0 X :
+  tsubst (scons (tren rho a0) (scons (tren rho b0) tV)) (tren (upr (upr rho)) X)
+  = tren rho (tsubst (scons a0 (scons b0 tV)) X).
+Proof. rewrite tsubst_tren, tren_tsubst. apply tsubst_ext. intros [|[|n]]; reflexivity. Qed.
+
+Lemma flet2_sub sg a0 b0 X :
+  tsubst (scons (tsubst sg a0) (scons (tsubst sg b0) tV)) (tsubst (ups (ups sg)) X)
+  = tsubst sg (tsubst (scons a0 (scons b0 tV)) X).
+Proof.
+  rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|n]]; [reflexivity|reflexivity|].
+  cbn [ups scons]. unfold twk. rewrite !tsubst_tren. cbn. apply tsubst_id_ext. intros; reflexivity.
+Qed.
+
+Lemma flet3_ren rho a0 b0 c0 X :
+  tsubst (scons (tren rho a0) (scons (tren rho b0) (scons (tren rho c0) tV))) (tren (upr (upr (upr rho))) X)
+  = tren rho (tsubst (scons a0 (scons b0 (scons c0 tV))) X).
+Proof. rewrite tsubst_tren, tren_tsubst. apply tsubst_ext. intros [|[|[|n]]]; reflexivity. Qed.
+
+Lemma flet3_sub sg a0 b0 c0 X :
+  tsubst (scons (tsubst sg a0) (scons (tsubst sg b0) (scons (tsubst sg c0) tV))) (tsubst (ups (ups (ups sg))) X)
+  = tsubst sg (tsubst (scons a0 (scons b0 (scons c0 tV))) X).
+Proof.
+  rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|[|n]]]; [reflexivity|reflexivity|reflexivity|].
+  cbn [ups scons]. unfold twk. rewrite !tsubst_tren. cbn. apply tsubst_id_ext. intros; reflexivity.
+Qed.
+
 Lemma C_ren t : forall r, C (ren r t) = tren (r2 r) (C t).
 Proof.
   induction t; intros r;
@@ -578,6 +624,13 @@ Proof.
       cbn [ren C]; rewrite sigC_ren, IHt1, IHt2, tren_r2_upr; reflexivity
   | |- C (ren _ (tsum _ _ _)) = _ =>
       cbn [ren C]; rewrite sumC_ren, !Ec_ren, IHt1, IHt2; reflexivity
+  | |- C (ren _ (tflet _ _ _ _ _ _)) = _ =>
+      cbn [ren C]; rewrite IHt3, IHt4, Ec_ren, tren_r2_upr; apply flet2_ren
+  | |- C (ren _ (tflat _ _)) = _ => cbn [ren C]; apply IHt
+  | |- C (ren _ (tsharp _ _)) = _ => cbn [ren C]; apply IHt
+  | |- C (ren _ (tfint _)) = _ => cbn [ren C]; apply IHt
+  | |- C (ren _ (tsint _)) = _ => cbn [ren C]; apply IHt
+  | |- C (ren _ (tsel _)) = _ => cbn [ren C]; apply IHt
   | |- C (ren _ (tcase ?k ?kC _ _ _ _ _ _)) = _ =>
       cbn [ren C]; rewrite caseT0_ren; destruct (isP kC); [reflexivity|]; destruct (isT k);
       rewrite ?caseCrel_ren, ?caseCghost_ren, ?Ec_ren, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6, ?tren_r2_upr;
@@ -665,6 +718,13 @@ Proof.
       cbn [subst C]; rewrite sigC_sub, IHt1, IHt2, tsubst_s2_ups; reflexivity
   | |- C (subst _ (tsum _ _ _)) = _ =>
       cbn [subst C]; rewrite sumC_sub, !Ec_subst, IHt1, IHt2; reflexivity
+  | |- C (subst _ (tflet _ _ _ _ _ _)) = _ =>
+      cbn [subst C]; rewrite IHt3, IHt4, Ec_subst, tsubst_s2_ups; apply flet2_sub
+  | |- C (subst _ (tflat _ _)) = _ => cbn [subst C]; apply IHt
+  | |- C (subst _ (tsharp _ _)) = _ => cbn [subst C]; apply IHt
+  | |- C (subst _ (tfint _)) = _ => cbn [subst C]; apply IHt
+  | |- C (subst _ (tsint _)) = _ => cbn [subst C]; apply IHt
+  | |- C (subst _ (tsel _)) = _ => cbn [subst C]; apply IHt
   | |- C (subst _ (tcase ?k ?kC _ _ _ _ _ _)) = _ =>
       cbn [subst C]; rewrite caseT0_subst; destruct (isP kC); [reflexivity|]; destruct (isT k);
       rewrite ?caseCrel_sub, ?caseCghost_sub, ?Ec_subst, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6,
@@ -738,6 +798,11 @@ Lemma V_ren t : forall r, V (ren r t) = tren (r3 r) (V t).
 Proof.
   induction t; intros r;
   lazymatch goal with
+  | |- V (ren _ (tflet _ _ _ _ _ _)) = _ =>
+      cbn [ren V]; rewrite IHt3, IHt4, Ev_ren, Cv_ren, tren_r3_upr; apply flet3_ren
+  | |- V (ren _ (tfint _)) = _ => cbn [ren V]; apply IHt
+  | |- V (ren _ (tsint _)) = _ => cbn [ren V]; apply IHt
+  | |- V (ren _ (tsel _)) = _ => cbn [ren V]; apply IHt
   | |- V (ren _ (tcase ?k ?kC _ _ _ _ _ _)) = _ =>
       cbn [ren V]; rewrite !caseT0_ren, Cv_sum_ren; destruct (isT k);
       rewrite ?caseVrel_ren, ?caseVghost_ren; elrw;
@@ -859,6 +924,11 @@ Lemma V_subst t : forall sg, V (subst sg t) = tsubst (s3 sg) (V t).
 Proof.
   induction t; intros sg;
   lazymatch goal with
+  | |- V (subst _ (tflet _ _ _ _ _ _)) = _ =>
+      cbn [subst V]; rewrite IHt3, IHt4, Ev_subst, Cv_subst, tsubst_s3_ups; apply flet3_sub
+  | |- V (subst _ (tfint _)) = _ => cbn [subst V]; apply IHt
+  | |- V (subst _ (tsint _)) = _ => cbn [subst V]; apply IHt
+  | |- V (subst _ (tsel _)) = _ => cbn [subst V]; apply IHt
   | |- V (subst _ (tcase ?k ?kC _ _ _ _ _ _)) = _ =>
       cbn [subst V]; rewrite !caseT0_subst, Cv_sum_subst; destruct (isT k);
       rewrite ?caseVrel_sub, ?caseVghost_sub; elsb;

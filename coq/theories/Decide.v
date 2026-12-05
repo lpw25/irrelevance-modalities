@@ -20,7 +20,7 @@ Proof. decide equality. Defined.
 
 Definition haspred_dec (G : ctx) (P : pred) : {haspred G P} + {~ haspred G P}.
 Proof.
-  induction G as [|[A k|Q] G IH].
+  induction G as [|[A k|Q|A k|m] G IH].
   - right. intros H. inversion H; subst. inversion H0.
   - destruct IH as [H|H]; [left; apply hp_var; exact H|].
     right. intros H'. exact (H (haspred_var_inv _ _ _ _ H')).
@@ -30,6 +30,10 @@ Proof.
     + left. apply hp_erase. apply hp_here.
     + right. intros H'. destruct (haspred_restr_cases _ _ _ H') as [E | [E | [_ E]]];
         [discriminate | exact (H E) | discriminate].
+  - destruct IH as [H|H]; [left; apply hp_crisp; exact H|].
+    right. intros H'. exact (H (haspred_crisp_inv _ _ _ _ H')).
+  - destruct IH as [H|H]; [left; apply hp_lock; exact H|].
+    right. intros H'. exact (H (haspred_lock_inv _ _ _ H')).
 Defined.
 
 (** ** Contexts without [¶c]: types are codes *)
@@ -39,6 +43,12 @@ Proof. intros H H'. exact (H (haspred_var_inv _ _ _ _ H')). Qed.
 
 Lemma nopc_inv G A k : ~ haspred (evar A k :: G) Pc -> ~ haspred G Pc.
 Proof. intros H H'. exact (H (hp_var _ _ _ _ H')). Qed.
+
+Lemma nopc_crisp G A k : ~ haspred G Pc -> ~ haspred (ecrisp A k :: G) Pc.
+Proof. intros H H'. exact (H (haspred_crisp_inv _ _ _ _ H')). Qed.
+
+Lemma nopc_lock G m : ~ haspred G Pc -> ~ haspred (elock m :: G) Pc.
+Proof. intros H H'. exact (H (haspred_lock_inv _ _ _ H')). Qed.
 
 Lemma nopc_restr G P : ~ ~ haspred (erestr P :: G) Pc.
 Proof. intros H. apply H. destruct P; [apply hp_here | apply hp_erase; apply hp_here]. Qed.
@@ -57,6 +67,8 @@ Proof.
   - (* isty_wkr *) exfalso. exact (nopc_restr _ _ H0).
   - (* isty_discharge *) exfalso. apply H0. destruct P; [exact h | apply hp_erase; exact h].
   - (* isty_subst *) match goal with Hn : ~ haspred G Pc, Ta : typ G _ _ _ |- _ => exact (ty_subst _ _ _ _ _ _ _ (H (nopc_var _ _ _ Hn)) Ta) end.
+  - (* isty_csubst *) match goal with Hn : ~ haspred G Pc, Ta : typ (elock Mflat :: G) _ _ _ |- _ =>
+      exact (ty_csubst _ _ _ _ _ _ _ (H (nopc_crisp _ _ _ Hn)) Ta) end.
   - (* tyeq_decode *) assumption.
   - (* tyeq_decode_erased *) contradiction.
   - (* tyeq_refl *) apply eq_refl'. exact (H H0).
@@ -66,6 +78,8 @@ Proof.
   - (* tyeq_discharge *) exfalso. apply H0. destruct P; [exact h | apply hp_erase; exact h].
   - (* tyeq_wk *) exact (eq_wk _ _ _ _ _ _ _ (H (nopc_inv _ _ _ H1)) i).
   - (* tyeq_subst *) match goal with Hn : ~ haspred G Pc, Ta : typ G _ _ _ |- _ => exact (eq_subst _ _ _ _ _ _ _ _ (H (nopc_var _ _ _ Hn)) Ta) end.
+  - (* tyeq_csubst *) match goal with Hn : ~ haspred G Pc, Ta : typ (elock Mflat :: G) _ _ _ |- _ =>
+      exact (eq_csubst _ _ _ _ _ _ _ _ (H (nopc_crisp _ _ _ Hn)) Ta) end.
 Qed.
 
 (** ** Term equality *)

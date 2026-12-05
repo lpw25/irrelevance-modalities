@@ -174,7 +174,7 @@ Qed.
 
 Lemma f_var2 G n A k : lookup G n A k -> VTm2 G (tvar n) A k.
 Proof.
-  intros Hl. vstart2. destruct (VSubEq_var2 _ _ _ _ V _ _ _ (lookup_nth2 _ _ _ _ Hl)) as [P (X & E & H)].
+  intros Hl. vstart2. destruct (VSubEq_var2 _ _ _ _ _ _ _ V Hl) as [P (X & E & H)].
   exists P. cbn. split; [exact X | split; assumption].
 Qed.
 

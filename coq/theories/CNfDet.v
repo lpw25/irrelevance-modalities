@@ -5,7 +5,7 @@ Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NLRe NLReProps NNfE NNfEDet NNfEAux CNf.
 
 Lemma neDataC_whnf X : neDataC X -> whnf phe X.
-Proof. destruct 1; [apply neutral_whnf; assumption | exact I | exact I | exact I]. Qed.
+Proof. destruct 1; [apply neutral_whnf; assumption | exact I | exact I | exact I | exact I]. Qed.
 
 Lemma nfcC_whnf G w k v : nfcC G w k v -> whnf phc w.
 Proof. destruct 1; try exact I. apply neutral_whnf; assumption. Qed.
@@ -88,11 +88,12 @@ Ltac detC_step :=
       | tvar _ => fail | tapp _ _ _ => fail | tinst _ _ _ => fail | tJ _ _ _ _ _ _ _ _ => fail
       | tH _ _ _ _ => fail | tunbox _ _ => fail | tletbox _ _ _ _ => fail | toutS _ _ _ => fail
       | tfst _ _ _ => fail | tsnd _ _ _ => fail | tcase _ _ _ _ _ _ _ _ => fail
-      | texfalso _ _ _ => fail | _ => exfalso; apply (proj2 N); exact I
+      | texfalso _ _ _ => fail | tsel _ => fail | tflet _ _ _ _ _ _ => fail
+      | _ => exfalso; apply (proj2 N); exact I
       end
   | H : neDataC ?x |- _ =>
       lazymatch x with
-      | tsum _ _ _ => fail | tid _ _ _ _ => fail | tclosed _ _ _ => fail
+      | tsum _ _ _ => fail | tid _ _ _ _ => fail | tclosed _ _ _ => fail | tflat _ _ => fail
       | _ => tryif is_var x then fail else (inversion H; subst; clear H)
       end
   | H : notP kP |- _ => destruct H

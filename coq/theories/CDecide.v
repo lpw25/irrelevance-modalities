@@ -88,6 +88,13 @@ Fixpoint cnf (n : nat) (G : ctx) (t A : tm) (k : kind) {struct n} : option tm :=
         | tcbox _ a => let? va := cnf n G a A0 k0 in Some (tcbox Pe va)
         | _ => let? r := cnfne n G w in Some (fst r)
         end
+    | tflat k0 A0 =>
+        let? w := whc n t in
+        match w with
+        | tfint a => let? va := cnf n (elock Mflat :: G) a A0 k0 in Some (tfint va)
+        | _ => let? r := cnfne n G w in Some (fst r)
+        end
+    | tsharp k0 A0 => let? vs := cnf n G (tsel t) A0 k0 in Some (tsint vs)
     | _ => let? w := whc n t in let? r := cnfne n G w in Some (fst r)
     end
   else Some tstar
@@ -123,6 +130,8 @@ with cnfc (n : nat) (G : ctx) (w : tm) (k' : kind) {struct n} : option tm :=
   | text Pe k0 A0 b =>
       let? vA := cnf n G A0 (tsort k0) (usort k0) in
       let? vb := nf n (erestr Pe :: G) b A0 k0 in Some (text Pe k0 vA vb)
+  | tflat k0 A0 => let? vA := cnf n (elock Mflat :: G) A0 (tsort k0) (usort k0) in Some (tflat k0 vA)
+  | tsharp k0 A0 => let? vA := cnf n G A0 (tsort k0) (usort k0) in Some (tsharp k0 vA)
   | tunit => Some tunit
   | tempty => Some tempty
   | tunitT => Some tunitT
@@ -182,12 +191,18 @@ with cnfne (n : nat) (G : ctx) (m : tm) {struct n} : option (tm * tm) :=
       match W with
       | tid _ X x y =>
           match k with
-          | kP => Some (tH P kP tstar (fst re), tid kP X a (tunbox P y))
+          | kP => Some (tH P kP tstar (fst re), tid kP X (tfint a) y)
           | _ =>
               let? W' := wh n X in
               match W' with
-              | topen _ _ A1 =>
-                  let? va := cnf n G a A1 k in Some (tH P k va (fst re), tid k A1 a (tunbox P y))
+              | tflat _ X1 =>
+                  let? W'' := wh n X1 in
+                  match W'' with
+                  | topen _ _ A1 =>
+                      let? va := cnf n (elock Mflat :: G) a A1 k in
+                      Some (tH P k va (fst re), tid k (tflat k A1) (tfint a) (Hend P k X1 A1 y))
+                  | _ => None
+                  end
               | _ => None
               end
           end
@@ -200,6 +215,18 @@ with cnfne (n : nat) (G : ctx) (m : tm) {struct n} : option (tm * tm) :=
       | topen _ k0 A0 => Some (tunbox P (fst r), A0)
       | _ => None
       end
+  | tsel a =>
+      let? r := cnfne n G a in
+      let? W := wh n (snd r) in
+      match W with
+      | tsharp k0 A0 => Some (tsel (fst r), A0)
+      | _ => None
+      end
+  | tflet kC k A C M N =>
+      let? rM := cnfne n G M in
+      let? vC := nf n (erestr Pe :: evar (tflat k A) k :: G) C (tsort kC) (usort kC) in
+      let? vN := cnf n (ecrisp A k :: G) N (flatinst C) kC in
+      Some (tflet kC k tstar vC (fst rM) vN, inst1 C M)
   | texfalso k B a =>
       let? vB := nf n (erestr Pe :: G) B (tsort k) (usort k) in Some (texfalso k vB tstar, B)
   | tletbox P B a b =>
@@ -325,8 +352,10 @@ Proof.
         pose proof (whRc _ _ _ _ R0 (neDataC_whnf _ HD)); pose proof (whTc _ _ _ _ _ R1 (proj1 Nm));
         cev_start; rewrite notPb_true by assumption;
         match goal with HN : forall n, _ <= n -> wh n _ = Some X |- _ => rewrite HN by lia end; cbn beta match zeta;
-        destruct HD as [X' NX | k1 A1 A2 | kA A0 a b | k0 A0];
+        destruct HD as [X' NX | k1 A1 A2 | kA A0 a b | k0 A0 | k0 A0];
         [ destruct X'; try (exfalso; exact (proj2 NX I)); cev_run
+        | match goal with HN : forall n, _ <= n -> whc n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;
+          destruct m; try (exfalso; exact (proj2 Nm I)); cev_run
         | match goal with HN : forall n, _ <= n -> whc n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;
           destruct m; try (exfalso; exact (proj2 Nm I)); cev_run
         | match goal with HN : forall n, _ <= n -> whc n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;

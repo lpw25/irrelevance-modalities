@@ -7,29 +7,83 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NLRe NLReProps
-  CTy CNf CNfDet CNfSoundMain CLR CLRProps CLRWk CLRRefl CLRConv CLRReflect CLRPack CLRAnti CValid CFund0 CFundMain.
+  CTy CNf CNfDet CNfSoundMain CLR CLRProps CLRWk CLRRefl CLRConv CLRReflect CLRPack CLRAnti NValid CValid CFund0 CFundMain NFundMain.
 
 (** ** The identity substitution is valid *)
 
+Lemma VEntC_renC D r A k : wf D -> haspred D Pc ->
+  isty D (ren (fun n => r (S n)) A) k -> lookup D (r 0) (ren r (wk A)) k ->
+  VEntC D (fun n => tvar (r n)) (fun n => tvar (r n)) A k.
+Proof.
+  intros Hw Hp HA L. unfold wk in L. rewrite ren_ren in L.
+  destruct (packability _ _ _ Hp HA) as [P X].
+  assert (E : subst (shift (fun n => tvar (r n))) A = ren (fun n => r (S n)) A)
+    by (rewrite ren_as_subst; reflexivity).
+  exists P. rewrite E. split; [exact X|]. split; [exact (LRC_tyrefl _ _ _ _ X)|].
+  apply (LRC_tmrefl _ _ _ _ X). exact (LRC_var _ _ _ _ X _ L).
+Qed.
+
+(** A renaming of the crisp variables of [G] into [D] is a renaming of
+    [♭::G], when [G] does not prove [¶c]. *)
+Lemma wren_flat_crisp D r G : wf D -> hasp G Pc = false ->
+  (forall n A k, clookup G n A k -> clookup D (r n) (ren r A) k) -> wren D r (elock Mflat :: G).
+Proof.
+  intros Hw Hn Hc. repeat split; [exact Hw | | |].
+  - intros n A k Hl. inversion Hl; subst.
+    match goal with H : clookup G _ _ _ |- _ => exact (clookup_lookup _ _ _ _ (Hc _ _ _ H)) end.
+  - intros P HP. exfalso. exact (hasp_false_haspred _ _ Hn (haspred_lock_inv _ _ _ HP)).
+  - intros n A k Hl. inversion Hl; subst.
+    + match goal with H : clookup G _ _ _ |- _ => exact (Hc _ _ _ H) end.
+    + exfalso. match goal with H : haspred (elock Mflat :: G) Pc |- _ =>
+        exact (hasp_false_haspred _ _ Hn (haspred_lock_inv _ _ _ H)) end.
+Qed.
+
+Lemma VSubEqC_ren_both D : wf D -> haspred D Pc -> forall G, wf G ->
+  (forall r, wren D r G -> VSubEqC D (fun n => tvar (r n)) (fun n => tvar (r n)) G) /\
+  (forall r, hasp G Pc = false -> (forall n A k, clookup G n A k -> clookup D (r n) (ren r A) k) ->
+     VSubEqCr D (fun n => tvar (r n)) (fun n => tvar (r n)) G).
+Proof.
+  intros Hw Hp. induction G as [|[A k|Q|A k|[|]] G IH]; intros HG; split; intros r; cbn.
+  - intros _. exact I.
+  - intros _ _. exact I.
+  - (* evar *) intros w. destruct (wf_inv_var _ _ _ HG) as [HG' HA].
+    pose proof (wren_shift _ _ _ _ _ w) as w'. split; [exact (proj1 (IH HG') _ w')|].
+    apply (VEntC_renC _ _ _ _ Hw Hp (ren_isty _ _ _ _ _ HA w')).
+    destruct w as (_ & Hl & _). exact (Hl 0 (wk A) k (look_here A k G)).
+  - intros Hn Hc. destruct (wf_inv_var _ _ _ HG) as [HG' HA].
+    apply (proj2 (IH HG')); [exact Hn|]. intros n B k' Hl.
+    specialize (Hc (S n) (wk B) k' (cl_there _ _ _ _ _ _ Hl)). unfold wk in Hc. rewrite ren_ren in Hc. exact Hc.
+  - (* restriction *) intros w. split; [exact (proj1 (IH (wf_inv_restr _ _ HG)) _ (wren_unrestr _ _ _ _ w)) |].
+    destruct w as (_ & _ & Hq & _). apply Hq. constructor.
+  - intros Hn. exfalso. destruct Q; discriminate.
+  - (* crisp *) intros w. destruct (wf_inv_crisp _ _ _ HG) as [HG' HA].
+    pose proof (wren_cshift _ _ _ _ _ w) as w'. split; [exact (proj1 (IH HG') _ w')|].
+    apply (VEntC_renC _ _ _ _ Hw Hp (ren_isty _ _ _ _ _ (isty_flat_out _ _ _ HA) w')).
+    destruct w as (_ & Hl & _). exact (Hl 0 (wk A) k (look_chere A k G)).
+  - intros Hn Hc. destruct (wf_inv_crisp _ _ _ HG) as [HG' HA].
+    assert (Hc' : forall n B k', clookup G n B k' -> clookup D (r (S n)) (ren (fun n => r (S n)) B) k').
+    { intros n B k' Hl. specialize (Hc (S n) (wk B) k' (cl_cthere _ _ _ _ _ _ Hl)).
+      unfold wk in Hc. rewrite ren_ren in Hc. exact Hc. }
+    split; [exact (proj2 (IH HG') _ Hn Hc')|].
+    apply (VEntC_renC _ _ _ _ Hw Hp).
+    + exact (ren_isty _ _ _ _ _ HA (wren_flat_crisp _ _ _ Hw Hn Hc')).
+    + exact (clookup_lookup _ _ _ _ (Hc 0 (wk A) k (cl_here A k G))).
+  - (* ♭-lock *) intros w. pose proof (wf_inv_lock _ _ HG) as HG'.
+    destruct (hasp G Pc) eqn:E.
+    + exact (proj1 (IH HG') _ (wren_unlock Mflat _ _ _ (fun _ => proj1 (hasp_haspred _ _) E) w)).
+    + apply (proj2 (IH HG')); [reflexivity|]. intros n B k' Hl. destruct w as (_ & _ & _ & Hc).
+      exact (Hc _ _ _ (cl_flat _ _ _ _ Hl)).
+  - intros Hn Hc. exact (proj2 (IH (wf_inv_lock _ _ HG)) _ Hn (fun n B k' Hl => Hc _ _ _ (cl_flat _ _ _ _ Hl))).
+  - (* ♯-lock *) intros w. exact (proj1 (IH (wf_inv_lock _ _ HG)) _ (wren_unlock Msharp _ _ _ (fun E => ltac:(discriminate)) w)).
+  - intros Hn Hc. apply (proj1 (IH (wf_inv_lock _ _ HG))). repeat split; [exact Hw | | |].
+    + intros n B k' Hl. exact (clookup_lookup _ _ _ _ (Hc _ _ _ (cl_sharp _ _ _ _ Hl))).
+    + intros P HP. exfalso. exact (hasp_false_haspred _ _ Hn HP).
+    + intros n B k' Hl. exact (Hc _ _ _ (cl_sharp _ _ _ _ (clookup_lookup _ _ _ _ Hl))).
+Qed.
+
 Lemma VSubEqC_ren D r G : wf D -> haspred D Pc -> wf G -> wren D r G ->
   VSubEqC D (fun n => tvar (r n)) (fun n => tvar (r n)) G.
-Proof.
-  intros Hw Hp. revert r. induction G as [|[A k|Q] G IH]; intros r HG w; cbn.
-  - exact I.
-  - destruct (wf_inv_var _ _ _ HG) as [HG' HA].
-    pose proof (wren_shift _ _ _ _ _ w) as w'.
-    split; [exact (IH _ HG' w')|].
-    assert (L : lookup D (r 0) (subst (fun n => tvar (r (S n))) A) k).
-    { destruct w as (_ & Hl & _). pose proof (Hl 0 (wk A) k (look_here A k G)) as L.
-      unfold wk in L. rewrite ren_ren, ren_as_subst in L. exact L. }
-    assert (HA' : isty D (subst (fun n => tvar (r (S n))) A) k).
-    { rewrite <- ren_as_subst. exact (ren_isty _ _ _ _ _ HA w'). }
-    destruct (packability _ _ _ Hp HA') as [P X].
-    exists P. split; [exact X|]. split; [exact (LRC_tyrefl _ _ _ _ X)|].
-    apply (LRC_tmrefl _ _ _ _ X). exact (LRC_var _ _ _ _ X _ L).
-  - split; [exact (IH _ (wf_inv_restr _ _ HG) (wren_unrestr _ _ _ _ w)) |].
-    destruct w as (_ & _ & Hq). apply Hq. constructor.
-Qed.
+Proof. intros Hw Hp HG w. exact (proj1 (VSubEqC_ren_both D Hw Hp G HG) r w). Qed.
 
 Lemma VSubEqC_idc G : wf G -> VSubEqC (erestr Pc :: G) tvar tvar G.
 Proof.

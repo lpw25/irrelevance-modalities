@@ -7,11 +7,12 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing Sound NSubst.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst.
 
 Definition wren (D : ctx) (r : nat -> nat) (G : ctx) : Prop :=
   wf D /\ (forall n A k, lookup G n A k -> lookup D (r n) (ren r A) k) /\
-  (forall P, haspred G P -> haspred D P).
+  (forall P, haspred G P -> haspred D P) /\
+  (forall n A k, clookup G n A k -> clookup D (r n) (ren r A) k).
 
 (** Renaming facts for the entries of a context, carried through the
     induction so that binder cases can extend a renaming. *)
@@ -20,6 +21,8 @@ Fixpoint RenCtx (G : ctx) : Prop :=
   | [] => True
   | evar A k :: G => RenCtx G /\ (forall D r, wren D r G -> isty D (ren r A) k)
   | erestr _ :: G => RenCtx G
+  | ecrisp A k :: G => RenCtx G /\ (forall D r, wren D r (elock Mflat :: G) -> isty D (ren r A) k)
+  | elock _ :: G => RenCtx G
   end.
 
 Lemma lookup_restr_inv P G n A k : lookup (erestr P :: G) n A k -> lookup G n A k.
@@ -47,51 +50,164 @@ Proof.
     + right; right; auto.
 Qed.
 
+Lemma haspred_crisp_inv A k G P : haspred (ecrisp A k :: G) P -> haspred G P.
+Proof.
+  intros H. remember (ecrisp A k :: G) as G' eqn:E. revert A k G E.
+  induction H; intros A' k' G' E; try discriminate.
+  - subst. constructor. eapply IHhaspred. reflexivity.
+  - injection E as <- <- <-. assumption.
+Qed.
+
+Lemma haspred_lock_inv m G P : haspred (elock m :: G) P -> haspred G P.
+Proof.
+  intros H. remember (elock m :: G) as G' eqn:E. revert m G E.
+  induction H; intros m' G' E; try discriminate.
+  - subst. constructor. eapply IHhaspred. reflexivity.
+  - injection E as <- <-. assumption.
+Qed.
+
+(** Crisp lookup implies lookup. *)
+Lemma clookup_lookup G n A k : clookup G n A k -> lookup G n A k.
+Proof.
+  induction 1.
+  - constructor.
+  - now constructor.
+  - now constructor.
+  - now constructor.
+  - apply look_flat. assumption.
+  - now constructor.
+  - assumption.
+Qed.
+
+(** The phase-crisp case of a crisp lookup, made uniform. *)
+Lemma clookup_cases G n A k : clookup G n A k ->
+  (lookup G n A k /\ haspred G Pc) \/
+  match G with
+  | evar B k' :: G' => exists n' A', n = S n' /\ A = wk A' /\ clookup G' n' A' k
+  | ecrisp B k' :: G' => (n = 0 /\ A = wk B /\ k = k') \/ exists n' A', n = S n' /\ A = wk A' /\ clookup G' n' A' k
+  | erestr _ :: G' => clookup G' n A k
+  | elock Mflat :: G' => clookup G' n A k
+  | elock Msharp :: G' => lookup G' n A k
+  | [] => False
+  end.
+Proof.
+  intros H. destruct H.
+  - right. left. auto.
+  - right. exists n, A. auto.
+  - right. right. exists n, A. auto.
+  - right. assumption.
+  - right. assumption.
+  - right. assumption.
+  - left. auto.
+Qed.
+
+Lemma wren_cl_phase D r G : wren D r G ->
+  forall n A k, lookup G n A k -> haspred G Pc -> clookup D (r n) (ren r A) k.
+Proof. intros (Hwf & Hl & Hp & Hc) n A k L HP. apply cl_phase; [apply Hl | apply Hp]; assumption. Qed.
+
 Lemma wren_up A A' k G D r :
   RenCtx (evar A k :: G) -> wren D r G -> A' = ren r A -> wren (evar A' k :: D) (upr r) (evar A k :: G).
 Proof.
-  intros [HG HA] [Hwf [Hl Hp]] ->. repeat split.
-  - constructor; [assumption | apply HA; repeat split; assumption].
-  - intros n B k' Hn. inversion Hn; subst.
+  intros [HG HA] Hr ->. pose proof Hr as (Hwf & Hl & Hp & Hc).
+  assert (Hw : wf (evar (ren r A) k :: D)) by (constructor; [assumption | apply HA; exact Hr]).
+  assert (Hl' : forall n B k', lookup (evar A k :: G) n B k' -> lookup (evar (ren r A) k :: D) (upr r n) (ren (upr r) B) k').
+  { intros n B k' Hn. inversion Hn; subst.
     + cbn. rewrite <- wk_ren. apply look_here.
-    + cbn. rewrite <- wk_ren. apply look_there. apply Hl. assumption.
-  - intros P HP. constructor. apply Hp. eapply haspred_var_inv. eassumption.
+    + cbn. rewrite <- wk_ren. apply look_there. apply Hl. assumption. }
+  assert (Hp' : forall P, haspred (evar A k :: G) P -> haspred (evar (ren r A) k :: D) P).
+  { intros P HP. constructor. apply Hp. eapply haspred_var_inv. eassumption. }
+  repeat split; try assumption.
+  intros n B k' Hn. destruct (clookup_cases _ _ _ _ Hn) as [[L HP] | (n' & A' & -> & -> & Hn')].
+  - apply cl_phase; [apply Hl' | apply Hp']; assumption.
+  - cbn. rewrite <- wk_ren. apply cl_there. apply Hc. assumption.
+Qed.
+
+(** Extending a renaming by a crisp variable. *)
+Lemma wren_lock m G D r : wren D r G -> wren (elock m :: D) r (elock m :: G).
+Proof.
+  intros Hr. pose proof Hr as (Hwf & Hl & Hp & Hc).
+  assert (Hl' : forall n A k, lookup (elock m :: G) n A k -> lookup (elock m :: D) (r n) (ren r A) k).
+  { intros n A k Hn. inversion Hn; subst.
+    + apply look_sharp. apply Hl. assumption.
+    + apply look_flat. apply Hc. assumption. }
+  assert (Hp' : forall P, haspred (elock m :: G) P -> haspred (elock m :: D) P).
+  { intros P HP. constructor. apply Hp. eapply haspred_lock_inv. eassumption. }
+  repeat split; try assumption.
+  - constructor. assumption.
+  - intros n A k Hn. destruct (clookup_cases _ _ _ _ Hn) as [[L HP] | H].
+    + apply cl_phase; [apply Hl' | apply Hp']; assumption.
+    + destruct m.
+      * apply cl_flat. apply Hc. assumption.
+      * apply cl_sharp. apply Hl. assumption.
+Qed.
+
+Lemma wren_cup A A' k G D r :
+  RenCtx (ecrisp A k :: G) -> wren D r G -> A' = ren r A -> wren (ecrisp A' k :: D) (upr r) (ecrisp A k :: G).
+Proof.
+  intros [HG HA] Hr ->. pose proof Hr as (Hwf & Hl & Hp & Hc).
+  assert (Hw : wf (ecrisp (ren r A) k :: D)) by (constructor; [assumption | apply HA; apply wren_lock; exact Hr]).
+  assert (Hl' : forall n B k', lookup (ecrisp A k :: G) n B k' -> lookup (ecrisp (ren r A) k :: D) (upr r n) (ren (upr r) B) k').
+  { intros n B k' Hn. inversion Hn; subst.
+    + cbn. rewrite <- wk_ren. apply look_chere.
+    + cbn. rewrite <- wk_ren. apply look_cthere. apply Hl. assumption. }
+  assert (Hp' : forall P, haspred (ecrisp A k :: G) P -> haspred (ecrisp (ren r A) k :: D) P).
+  { intros P HP. constructor. apply Hp. eapply haspred_crisp_inv. eassumption. }
+  repeat split; try assumption.
+  intros n B k' Hn. destruct (clookup_cases _ _ _ _ Hn) as [[L HP] | [(-> & -> & ->) | (n' & A' & -> & -> & Hn')]].
+  - apply cl_phase; [apply Hl' | apply Hp']; assumption.
+  - cbn. rewrite <- wk_ren. apply cl_here.
+  - cbn. rewrite <- wk_ren. apply cl_cthere. apply Hc. assumption.
 Qed.
 
 Lemma wren_restr P G D r : wren D r G -> wren (erestr P :: D) r (erestr P :: G).
 Proof.
-  intros [Hwf [Hl Hp]]. repeat split.
-  - constructor; assumption.
-  - intros n A k Hn. constructor. apply Hl. eapply lookup_restr_inv. eassumption.
-  - intros Q HQ. destruct (haspred_restr_cases _ _ _ HQ) as [->|[H|[-> ->]]].
+  intros Hr. pose proof Hr as (Hwf & Hl & Hp & Hc).
+  assert (Hl' : forall n A k, lookup (erestr P :: G) n A k -> lookup (erestr P :: D) (r n) (ren r A) k).
+  { intros n A k Hn. constructor. apply Hl. eapply lookup_restr_inv. eassumption. }
+  assert (Hp' : forall Q, haspred (erestr P :: G) Q -> haspred (erestr P :: D) Q).
+  { intros Q HQ. destruct (haspred_restr_cases _ _ _ HQ) as [->|[H|[-> ->]]].
     + constructor.
     + constructor. apply Hp. assumption.
-    + apply hp_erase. constructor.
+    + apply hp_erase. constructor. }
+  repeat split; try assumption.
+  - constructor; assumption.
+  - intros n A k Hn. destruct (clookup_cases _ _ _ _ Hn) as [[L HP] | H].
+    + apply cl_phase; [apply Hl' | apply Hp']; assumption.
+    + constructor. apply Hc. assumption.
 Qed.
 
 Lemma wren_unrestr P G D r : wren D r (erestr P :: G) -> wren D r G.
 Proof.
-  intros [Hwf [Hl Hp]]. repeat split; [assumption | |].
+  intros (Hwf & Hl & Hp & Hc). repeat split; [assumption | | |].
   - intros n A k Hn. apply Hl. constructor. assumption.
   - intros Q HQ. apply Hp. constructor. assumption.
+  - intros n A k Hn. apply Hc. constructor. assumption.
 Qed.
 
 Lemma wren_restr_r P G D r : wren D r G -> haspred D P -> wren D r (erestr P :: G).
 Proof.
-  intros [Hwf [Hl Hp]] HP. repeat split; [assumption | |].
-  - intros n A k Hn. apply Hl. eapply lookup_restr_inv. eassumption.
-  - intros Q HQ. destruct (haspred_restr_cases _ _ _ HQ) as [->|[H|[-> ->]]].
+  intros Hr HP. pose proof Hr as (Hwf & Hl & Hp & Hc).
+  assert (Hl' : forall n A k, lookup (erestr P :: G) n A k -> lookup D (r n) (ren r A) k).
+  { intros n A k Hn. apply Hl. eapply lookup_restr_inv. eassumption. }
+  assert (Hp' : forall Q, haspred (erestr P :: G) Q -> haspred D Q).
+  { intros Q HQ. destruct (haspred_restr_cases _ _ _ HQ) as [->|[H|[-> ->]]].
     + assumption.
     + apply Hp. assumption.
-    + apply hp_erase. assumption.
+    + apply hp_erase. assumption. }
+  repeat split; try assumption.
+  intros n A k Hn. destruct (clookup_cases _ _ _ _ Hn) as [[L HP'] | H].
+  - apply cl_phase; [apply Hl' | apply Hp']; assumption.
+  - apply Hc. assumption.
 Qed.
 
 Lemma wren_shift B k G D r : wren D r (evar B k :: G) -> wren D (fun n => r (S n)) G.
 Proof.
-  intros [Hwf [Hl Hp]]. repeat split; [assumption | |].
+  intros (Hwf & Hl & Hp & Hc). repeat split; [assumption | | |].
   - intros n A k' Hn. specialize (Hl (S n) (wk A) k' (look_there _ _ _ _ _ _ Hn)).
     unfold wk in Hl. rewrite ren_ren in Hl. exact Hl.
   - intros Q HQ. apply Hp. constructor. assumption.
+  - intros n A k' Hn. specialize (Hc (S n) (wk A) k' (cl_there _ _ _ _ _ _ Hn)).
+    unfold wk in Hc. rewrite ren_ren in Hc. exact Hc.
 Qed.
 
 Lemma ren_wk_shift r t : ren r (wk t) = ren (fun n => r (S n)) t.
@@ -129,7 +245,7 @@ Qed.
 
 Ltac ren_rw :=
   repeat first
-    [ rewrite ren_inst1 | rewrite ren_inst3 | rewrite ren_reflinst | rewrite ren_boxinst
+    [ rewrite ren_inst1 | rewrite ren_inst3 | rewrite ren_reflinst | rewrite ren_boxinst | rewrite ren_flatinst
     | rewrite ren_sinl | rewrite ren_sinr | rewrite ren_wk | rewrite ren_uprS_wk_ren ].
 
 Ltac destr_R :=
@@ -148,13 +264,15 @@ Ltac wren_solve :=
   first
     [ eassumption
     | apply wren_restr; wren_solve
+    | apply wren_lock; wren_solve
     | apply wren_Jctx; [ren_ctx | wren_solve]
     | apply wren_Lam; [ren_ctx | wren_solve]
-    | eapply wren_up; [ren_ctx | wren_solve | try reflexivity; ren_rw; reflexivity] ].
+    | eapply wren_up; [ren_ctx | wren_solve | try reflexivity; ren_rw; reflexivity]
+    | eapply wren_cup; [ren_ctx | wren_solve | try reflexivity; ren_rw; reflexivity] ].
 
 Ltac ren_rw_back :=
   repeat first
-    [ rewrite <- ren_reflinst | rewrite <- ren_boxinst | rewrite <- ren_sinl | rewrite <- ren_sinr
+    [ rewrite <- ren_reflinst | rewrite <- ren_boxinst | rewrite <- ren_flatinst | rewrite <- ren_sinl | rewrite <- ren_sinr
     | rewrite <- ren_inst1 | rewrite <- ren_inst3 | rewrite <- ren_wk | rewrite <- ren_uprS_wk_ren ].
 
 Ltac ren_prem Hr :=
@@ -167,9 +285,9 @@ Ltac ren_prem Hr :=
       | H : forall D r, wren D r _ -> _ |- _ => eapply H; wren_solve
       end
     | apply (proj1 (proj2 Hr))
-    | apply (proj2 (proj2 Hr)); assumption
+    | apply (proj1 (proj2 (proj2 Hr))); assumption
     | apply (proj1 Hr)
-    | apply (proj2 (proj2 Hr)); constructor ].
+    | apply (proj1 (proj2 (proj2 Hr))); constructor ].
 
 Ltac ren_case rule :=
   destr_R; split; [ren_ctx | intros ?D ?r ?Hr; cbn [ren] in *; ren_rw;
@@ -186,17 +304,20 @@ Proof.
   - exact I.
   - destr_R. cbn. split; assumption.
   - exact H.
+  - destr_R. cbn. split; assumption.
+  - exact H.
   - ren_case decode.
   - ren_case decode_erased.
   - destr_R. split; [cbn; split; assumption | intros ?D ?r ?Hr; rewrite ?ren_wk_shift; match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; eapply wren_shift; eassumption end].
   - destr_R. split; [cbn; assumption | intros ?D ?r ?Hr; match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; eapply wren_unrestr; eassumption end].
-  - destr_R. split; [cbn in *; assumption | intros ?D ?r ?Hr; eapply isty_discharge; [apply (proj2 (proj2 Hr)); eassumption | match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; apply wren_restr; eassumption end]].
+  - destr_R. split; [cbn in *; assumption | intros ?D ?r ?Hr; eapply isty_discharge; [apply (proj1 (proj2 (proj2 Hr))); eassumption | match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; apply wren_restr; eassumption end]].
   - ren_case isty_subst.
+  - ren_case isty_csubst.
   - split; [assumption | intros ?D ?r ?Hr; cbn; apply ty_var; [apply (proj1 Hr) | apply (proj1 (proj2 Hr)); assumption]].
   - ren_case ty_conv.
   - destr_R. split; [cbn; split; assumption | intros ?D ?r ?Hr; rewrite ?ren_wk_shift; match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; eapply wren_shift; eassumption end].
   - destr_R. split; [cbn; assumption | intros ?D ?r ?Hr; match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; eapply wren_unrestr; eassumption end].
-  - destr_R. split; [cbn in *; assumption | intros ?D ?r ?Hr; eapply ty_discharge; [apply (proj2 (proj2 Hr)); eassumption | match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; apply wren_restr; eassumption end]].
+  - destr_R. split; [cbn in *; assumption | intros ?D ?r ?Hr; eapply ty_discharge; [apply (proj1 (proj2 (proj2 Hr))); eassumption | match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; apply wren_restr; eassumption end]].
   - ren_case ty_typeform.
   - ren_case ty_ghostform.
   - ren_case ty_propform.
@@ -241,23 +362,31 @@ Proof.
   - ren_case ty_inl.
   - ren_case ty_inr.
   - ren_case ty_case.
+  - ren_case ty_flatform.
+  - ren_case ty_fint.
+  - ren_case ty_flet.
+  - ren_case ty_sharpform.
+  - ren_case ty_sint.
+  - ren_case ty_sel.
   - ren_case ty_subst.
+  - ren_case ty_csubst.
   - ren_case tyeq_decode.
   - ren_case tyeq_decode_erased.
   - ren_case tyeq_refl.
   - ren_case tyeq_sym.
   - ren_case tyeq_trans.
   - destr_R. split; [cbn; assumption | intros ?D ?r ?Hr; match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; eapply wren_unrestr; eassumption end].
-  - destr_R. split; [cbn in *; assumption | intros ?D ?r ?Hr; eapply tyeq_discharge; [apply (proj2 (proj2 Hr)); eassumption | match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; apply wren_restr; eassumption end]].
+  - destr_R. split; [cbn in *; assumption | intros ?D ?r ?Hr; eapply tyeq_discharge; [apply (proj1 (proj2 (proj2 Hr))); eassumption | match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; apply wren_restr; eassumption end]].
   - destr_R. split; [cbn; split; assumption | intros ?D ?r ?Hr; rewrite ?ren_wk_shift; match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; eapply wren_shift; eassumption end].
   - ren_case tyeq_subst.
+  - ren_case tyeq_csubst.
   - ren_case eq_refl'.
   - ren_case eq_sym.
   - ren_case eq_trans.
   - ren_case eq_conv.
   - destr_R. split; [cbn; split; assumption | intros ?D ?r ?Hr; rewrite ?ren_wk_shift; match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; eapply wren_shift; eassumption end].
   - destr_R. split; [cbn; assumption | intros ?D ?r ?Hr; match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; eapply wren_unrestr; eassumption end].
-  - destr_R. split; [cbn in *; assumption | intros ?D ?r ?Hr; eapply eq_discharge; [apply (proj2 (proj2 Hr)); eassumption | match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; apply wren_restr; eassumption end]].
+  - destr_R. split; [cbn in *; assumption | intros ?D ?r ?Hr; eapply eq_discharge; [apply (proj1 (proj2 (proj2 Hr))); eassumption | match goal with H : forall D r, wren D r _ -> _ |- _ => eapply H; apply wren_restr; eassumption end]].
   - ren_case eq_cumulT.
   - ren_case eq_cumulG.
   - ren_case eq_liftT.
@@ -318,5 +447,15 @@ Proof.
   - ren_case cong_inl.
   - ren_case cong_inr.
   - ren_case cong_case.
+  - ren_case flat_beta.
+  - ren_case sharp_beta.
+  - ren_case sharp_eta.
+  - ren_case cong_flat.
+  - ren_case cong_fint.
+  - ren_case cong_flet.
+  - ren_case cong_sharp.
+  - ren_case cong_sint.
+  - ren_case cong_sel.
   - ren_case eq_subst.
+  - ren_case eq_csubst.
 Qed.

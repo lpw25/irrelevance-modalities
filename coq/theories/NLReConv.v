@@ -623,6 +623,38 @@ Section Conv.
         * apply sigTmEq_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | exact HC | exact HD].
   Qed.
 
+  Lemma props_flat G A k k0 A0 PA : notP k -> redTy G A (tflat k0 A0) k ->
+    LR l rec (elock Mflat :: G) A0 k0 PA -> LRprops (elock Mflat :: G) A0 k0 PA ->
+    LRprops G A k (flatPack G A k PA k0 A0).
+  Proof.
+    intros Hk0 HA X1 (S1 & T1 & C1). start; cbn in *; destr.
+    - splits; auto using Typing.eq_sym. intros Hk. specialize (H2 Hk). destr.
+      do 2 eexists; splits; try eassumption.
+      match goal with H : _ \/ _ |- _ => destruct H as [H5 | H5] end; destr; subst.
+      + left. do 2 eexists; splits; [reflexivity | reflexivity | auto].
+      + right; split; assumption.
+    - splits; eauto using Typing.eq_trans. intros Hk. specialize (H2 Hk). specialize (H6 Hk). destr.
+      repeat match goal with H : _ \/ _ |- _ => destruct H end; destr; subst;
+        same_whnf_tm; kill.
+      + do 2 eexists; splits; try eassumption. left. do 2 eexists; splits; [reflexivity | reflexivity | eauto].
+      + do 2 eexists; splits; try eassumption. right; split; assumption.
+    - inv_second. cbn in *. use_conv. split.
+      + split; [auto using tyeq_sym|]. eexists; splits; eassumption.
+      + unpack_PackEq. conv_pack H.
+  Qed.
+
+  Lemma props_sharp G A k k0 A0 PA : notP k -> redTy G A (tsharp k0 A0) k ->
+    LR l rec G A0 k0 PA -> LRprops G A0 k0 PA -> LRprops G A k (sharpPack G A k PA k0 A0).
+  Proof.
+    intros Hk0 HA X1 (S1 & T1 & C1). start; cbn in *; destr.
+    - splits; auto using Typing.eq_sym. intros Hk. specialize (H2 Hk). destr. splits; auto.
+    - splits; eauto using Typing.eq_trans. intros Hk. specialize (H2 Hk). specialize (H6 Hk). destr.
+      splits; eauto.
+    - inv_second. cbn in *. use_conv. split.
+      + split; [auto using tyeq_sym|]. eexists; splits; eassumption.
+      + unpack_PackEq. conv_pack H.
+  Qed.
+
   Lemma props_conv G A k P Q : LRprops G A k P -> PackEq P Q -> LRprops G A k Q.
   Proof.
     intros (S & T & C) E. split; [|split].
@@ -647,6 +679,8 @@ Section Conv.
     - eapply props_open; eassumption.
     - eapply props_closed; eassumption.
     - eapply props_ext; eassumption.
+    - eapply props_flat; eassumption.
+    - eapply props_sharp; eassumption.
     - eapply props_conv; eassumption.
   Qed.
 End Conv.

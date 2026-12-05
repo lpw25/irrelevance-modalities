@@ -19,12 +19,15 @@ Proof.
   - (* wf_nil *) exact I.
   - (* wf_var *) exact I.
   - (* wf_restr *) exact I.
+  - (* wf_crisp *) exact I.
+  - (* wf_lock *) exact I.
   - (* decode *) solve [eapply f_decode2; eauto | eapply f_decode2; unfold VIrr2; eauto].
   - (* decode_erased *) solve [eapply f_decode_erased2; eauto | eapply f_decode_erased2; unfold VIrr2; eauto].
   - (* isty_wk *) solve [eapply f_isty_wk2; eauto | eapply f_isty_wk2; unfold VIrr2; eauto].
   - (* isty_wkr *) solve [eapply f_isty_wkr2; eauto | eapply f_isty_wkr2; unfold VIrr2; eauto].
   - (* isty_discharge *) solve [eapply f_isty_discharge2; eauto | eapply f_isty_discharge2; unfold VIrr2; eauto].
   - (* isty_subst *) solve [eapply f_isty_subst2; eauto | eapply f_isty_subst2; unfold VIrr2; eauto].
+  - (* isty_csubst *) solve [eapply f_isty_csubst2; eauto | eapply f_isty_csubst2; unfold VIrr2; eauto].
   - (* ty_var *) solve [eapply f_var2; eauto | eapply f_var2; unfold VIrr2; eauto].
   - (* ty_conv *) solve [eapply f_ty_conv2; eauto | eapply f_ty_conv2; unfold VIrr2; eauto].
   - (* ty_wk *) solve [eapply f_ty_wk2; eauto | eapply f_ty_wk2; unfold VIrr2; eauto].
@@ -57,7 +60,7 @@ Proof.
   - (* ty_closedform *) solve [eapply f_closedform2; eauto | eapply f_closedform2; unfold VIrr2; eauto].
   - (* ty_cbox *) solve [eapply f_cbox2; eauto | eapply f_cbox2; unfold VIrr2; eauto].
   - (* ty_letbox *) solve [eapply f_letbox2; eauto | eapply f_letbox2; unfold VIrr2; eauto].
-  - (* ty_extform *) solve [eapply f_extform2; eauto | eapply f_extform2; unfold VIrr2; eauto].
+  - (* ty_extform *) eapply f_extform2; [eapply VTm_unlock2 | eapply VTm_unlock_restr2]; eassumption.
   - (* ty_inS *) solve [eapply f_inS2; eauto | eapply f_inS2; unfold VIrr2; eauto].
   - (* ty_outS *) solve [eapply f_outS2; eauto | eapply f_outS2; unfold VIrr2; eauto].
   - (* ty_dummy *) solve [eapply f_dummy2; eauto | eapply f_dummy2; unfold VIrr2; eauto].
@@ -74,7 +77,14 @@ Proof.
   - (* ty_inl *) solve [eapply f_inl2; eauto | eapply f_inl2; unfold VIrr2; eauto].
   - (* ty_inr *) solve [eapply f_inr2; eauto | eapply f_inr2; unfold VIrr2; eauto].
   - (* ty_case *) solve [eapply f_case2; eauto | eapply f_case2; unfold VIrr2; eauto].
+  - (* ty_flatform *) solve [eapply f_flatform2; eauto | eapply f_flatform2; unfold VIrr2; eauto].
+  - (* ty_fint *) solve [eapply f_fint2; eauto | eapply f_fint2; unfold VIrr2; eauto].
+  - (* ty_flet *) solve [eapply f_flet2; eauto | eapply f_flet2; unfold VIrr2; eauto].
+  - (* ty_sharpform *) solve [eapply f_sharpform2; eauto | eapply f_sharpform2; unfold VIrr2; eauto].
+  - (* ty_sint *) solve [eapply f_sint2; eauto | eapply f_sint2; unfold VIrr2; eauto].
+  - (* ty_sel *) solve [eapply f_sel2; eauto | eapply f_sel2; unfold VIrr2; eauto].
   - (* ty_subst *) solve [eapply f_ty_subst2; eauto | eapply f_ty_subst2; unfold VIrr2; eauto].
+  - (* ty_csubst *) solve [eapply f_ty_csubst2; eauto | eapply f_ty_csubst2; unfold VIrr2; eauto].
   - (* tyeq_decode *) solve [eapply f_tyeq_decode2; eauto | eapply f_tyeq_decode2; unfold VIrr2; eauto].
   - (* tyeq_decode_erased *) solve [eapply f_tyeq_decode_erased2; eauto | eapply f_tyeq_decode_erased2; unfold VIrr2; eauto].
   - (* tyeq_refl *) solve [eapply f_tyeq_refl2; eauto | eapply f_tyeq_refl2; unfold VIrr2; eauto].
@@ -84,6 +94,7 @@ Proof.
   - (* tyeq_discharge *) solve [eapply f_tyeq_discharge2; eauto | eapply f_tyeq_discharge2; unfold VIrr2; eauto].
   - (* tyeq_wk *) solve [eapply f_tyeq_wk2; eauto | eapply f_tyeq_wk2; unfold VIrr2; eauto].
   - (* tyeq_subst *) solve [eapply f_tyeq_subst2; eauto | eapply f_tyeq_subst2; unfold VIrr2; eauto].
+  - (* tyeq_csubst *) solve [eapply f_tyeq_csubst2; eauto | eapply f_tyeq_csubst2; unfold VIrr2; eauto].
   - (* eq_refl *) solve [eapply f_eq_refl2; eauto | eapply f_eq_refl2; unfold VIrr2; eauto].
   - (* eq_sym *) solve [eapply f_eq_sym2; eauto | eapply f_eq_sym2; unfold VIrr2; eauto].
   - (* eq_trans *) solve [eapply f_eq_trans2; eauto | eapply f_eq_trans2; unfold VIrr2; eauto].
@@ -131,7 +142,7 @@ Proof.
   - (* cong_closed *) solve [eapply f_cong_closed2; eauto | eapply f_cong_closed2; unfold VIrr2; eauto].
   - (* cong_cbox *) solve [eapply f_cong_cbox2; eauto | eapply f_cong_cbox2; unfold VIrr2; eauto].
   - (* cong_letbox *) solve [eapply f_cong_letbox2; eauto | eapply f_cong_letbox2; unfold VIrr2; eauto].
-  - (* cong_ext *) solve [eapply f_cong_ext2; eauto | eapply f_cong_ext2; unfold VIrr2; eauto].
+  - (* cong_ext *) eapply f_cong_ext2; [eapply VTmEq_unlock2 | eapply VTmEq_unlock_restr2]; eassumption.
   - (* cong_inS *) solve [eapply f_cong_inS2; eauto | eapply f_cong_inS2; unfold VIrr2; eauto].
   - (* cong_dummy *) solve [eapply f_cong_dummy2; eauto | eapply f_cong_dummy2; unfold VIrr2; eauto].
   - (* cong_fall *) solve [eapply f_cong_fall2; eauto | eapply f_cong_fall2; unfold VIrr2; eauto].
@@ -151,32 +162,107 @@ Proof.
   - (* cong_inl *) solve [eapply f_cong_inl2; eauto | eapply f_cong_inl2; unfold VIrr2; eauto].
   - (* cong_inr *) solve [eapply f_cong_inr2; eauto | eapply f_cong_inr2; unfold VIrr2; eauto].
   - (* cong_case *) solve [eapply f_cong_case2; eauto | eapply f_cong_case2; unfold VIrr2; eauto].
+  - (* flat_beta *) solve [eapply f_flat_beta2; eauto | eapply f_flat_beta2; unfold VIrr2; eauto].
+  - (* sharp_beta *) solve [eapply f_sharp_beta2; eauto | eapply f_sharp_beta2; unfold VIrr2; eauto].
+  - (* sharp_eta *) solve [eapply f_sharp_eta2; eauto | eapply f_sharp_eta2; unfold VIrr2; eauto].
+  - (* cong_flat *) solve [eapply f_cong_flat2; eauto | eapply f_cong_flat2; unfold VIrr2; eauto].
+  - (* cong_fint *) solve [eapply f_cong_fint2; eauto | eapply f_cong_fint2; unfold VIrr2; eauto].
+  - (* cong_flet *) solve [eapply f_cong_flet2; eauto | eapply f_cong_flet2; unfold VIrr2; eauto].
+  - (* cong_sharp *) solve [eapply f_cong_sharp2; eauto | eapply f_cong_sharp2; unfold VIrr2; eauto].
+  - (* cong_sint *) solve [eapply f_cong_sint2; eauto | eapply f_cong_sint2; unfold VIrr2; eauto].
+  - (* cong_sel *) solve [eapply f_cong_sel2; eauto | eapply f_cong_sel2; unfold VIrr2; eauto].
   - (* eq_subst *) solve [eapply f_eq_subst2; eauto | eapply f_eq_subst2; unfold VIrr2; eauto].
+  - (* eq_csubst *) solve [eapply f_eq_csubst2; eauto | eapply f_eq_csubst2; unfold VIrr2; eauto].
 Qed.
 
 Ltac splits2 := repeat match goal with |- _ /\ _ => split end.
 
 (** ** The identity substitution is valid *)
 
+Lemma wren_cshift2 B k G D r : wren D r (ecrisp B k :: G) -> wren D (fun n => r (S n)) G.
+Proof.
+  intros (Hwf & Hl & Hp & Hc). repeat split; [assumption | | |].
+  - intros n A k' Hn. specialize (Hl (S n) (wk A) k' (look_cthere _ _ _ _ _ _ Hn)).
+    unfold wk in Hl. rewrite ren_ren in Hl. exact Hl.
+  - intros Q HQ. apply Hp. apply hp_crisp. assumption.
+  - intros n A k' Hn. specialize (Hc (S n) (wk A) k' (cl_cthere _ _ _ _ _ _ Hn)).
+    unfold wk in Hc. rewrite ren_ren in Hc. exact Hc.
+Qed.
+
+Lemma wren_unlock2 m G D r : (m = Mflat -> haspred G Pc) -> wren D r (elock m :: G) -> wren D r G.
+Proof.
+  intros Hm (Hwf & Hl & Hp & Hc). repeat split; [assumption | | |].
+  - intros n A k Hn. apply Hl. destruct m.
+    + apply look_flat. apply cl_phase; [exact Hn | exact (Hm eq_refl)].
+    + apply look_sharp. exact Hn.
+  - intros Q HQ. apply Hp. apply hp_lock. exact HQ.
+  - intros n A k Hn. apply Hc. destruct m.
+    + apply cl_flat. exact Hn.
+    + apply cl_sharp. exact (clookup_lookup _ _ _ _ Hn).
+Qed.
+
+Lemma VEnt_ren2 D r A k P : wf D -> LRl2 (rank k) D (subst (fun n => tvar (r (S n))) A) k P ->
+  lookup D (r 0) (ren r (wk A)) k -> VEnt2 D (fun n => tvar (r n)) (fun n => tvar (r n)) A k.
+Proof.
+  intros Hw X Hl. unfold wk in Hl. rewrite ren_ren, ren_as_subst in Hl. pose proof (ty_var _ _ _ _ Hw Hl) as T.
+  exists P, P. splits2; [exact X | exact X | exact (LRl_tyrefl2 _ _ _ _ _ X) |].
+  apply (refl_ne2 _ _ _ _ _ _ _ X T T (ne_var2 _) (ne_var2 _) (eq_refl' _ _ _ _ T)).
+  intros Hk. apply neNf_refl. eapply var_nf; [exact Hw | exact Hl | exact Hk |].
+  apply tyeq_refl'. exact (proj2 (proj2 (LRl_wf2 _ _ _ _ _ X))).
+Qed.
+
+Lemma hasp_false_haspred2 G P : hasp G Pc = false -> ~ haspred G P.
+Proof. intros E H. rewrite (haspred_hasPc2 _ _ H) in E. discriminate. Qed.
+
+(** Behind a [♭]-lock outside [¶c], only the crisp variables need to be
+    accessible. *)
+Lemma VSubEq_ren_both2 D : wf D -> haspred D Pe -> forall G, wf G ->
+  (forall r, wren D r G -> VSubEq2 D (fun n => tvar (r n)) (fun n => tvar (r n)) G) /\
+  (forall r, hasp G Pc = false -> (forall n A k, clookup G n A k -> clookup D (r n) (ren r A) k) ->
+     VSubEqC2 D (fun n => tvar (r n)) (fun n => tvar (r n)) G).
+Proof.
+  intros Hw Hp. induction G as [|[A k|Q|A k|[|]] G IH]; intros HG; split; intros r; cbn.
+  - intros _. exact I.
+  - intros _ _. exact I.
+  - (* evar *) intros w. destruct (wf_inv_var _ _ _ HG) as [HG'2 HA].
+    pose proof (proj1 (IH HG'2) _ (wren_shift _ _ _ _ _ w)) as V. split; [exact V|].
+    destruct (proj1 (proj2 fundamental2) _ _ _ HA D _ _ Hw Hp V) as [P (X & _)].
+    destruct w as (_ & Hl & _). exact (VEnt_ren2 _ _ _ _ _ Hw X (Hl 0 (wk A) k (look_here A k G))).
+  - intros Hn Hc. destruct (wf_inv_var _ _ _ HG) as [HG'2 HA].
+    apply (proj2 (IH HG'2)); [exact Hn|]. intros n B k' Hl.
+    specialize (Hc (S n) (wk B) k' (cl_there _ _ _ _ _ _ Hl)). unfold wk in Hc. rewrite ren_ren in Hc. exact Hc.
+  - (* restriction *) intros w. split; [exact (proj1 (IH (wf_inv_restr _ _ HG)) _ (wren_unrestr _ _ _ _ w)) |].
+    destruct w as (_ & _ & Hq2 & _). apply Hq2. constructor.
+  - intros Hn. exfalso. destruct Q; discriminate.
+  - (* crisp *) intros w. destruct (wf_inv_crisp _ _ _ HG) as [HG'2 HA].
+    pose proof (proj1 (IH HG'2) _ (wren_cshift2 _ _ _ _ _ w)) as V. split; [exact V|].
+    destruct (proj1 (proj2 fundamental2) _ _ _ HA D _ _ Hw Hp (VSubEq_lock2 Mflat _ _ _ _ V)) as [P (X & _)].
+    destruct w as (_ & Hl & _). exact (VEnt_ren2 _ _ _ _ _ Hw X (Hl 0 (wk A) k (look_chere A k G))).
+  - intros Hn Hc. destruct (wf_inv_crisp _ _ _ HG) as [HG'2 HA].
+    assert (Hc' : forall n B k', clookup G n B k' -> clookup D (r (S n)) (ren (fun n => r (S n)) B) k').
+    { intros n B k' Hl. specialize (Hc (S n) (wk B) k' (cl_cthere _ _ _ _ _ _ Hl)).
+      unfold wk in Hc. rewrite ren_ren in Hc. exact Hc. }
+    pose proof (proj2 (IH HG'2) _ Hn Hc') as V. split; [exact V|].
+    assert (V' : VSubEq2 D (fun n => tvar (r (S n))) (fun n => tvar (r (S n))) (elock Mflat :: G))
+      by (cbn; rewrite Hn; exact V).
+    destruct (proj1 (proj2 fundamental2) _ _ _ HA D _ _ Hw Hp V') as [P (X & _)].
+    exact (VEnt_ren2 _ _ _ _ _ Hw X (clookup_lookup _ _ _ _ (Hc 0 (wk A) k (cl_here A k G)))).
+  - (* ♭-lock *) intros w. pose proof (wf_inv_lock _ _ HG) as HG'2.
+    destruct (hasp G Pc) eqn:E.
+    + exact (proj1 (IH HG'2) _ (wren_unlock2 Mflat _ _ _ (fun _ => proj1 (hasp_haspred _ _) E) w)).
+    + apply (proj2 (IH HG'2)); [reflexivity|]. intros n B k' Hl. destruct w as (_ & _ & _ & Hc).
+      exact (Hc _ _ _ (cl_flat _ _ _ _ Hl)).
+  - intros Hn Hc. exact (proj2 (IH (wf_inv_lock _ _ HG)) _ Hn (fun n B k' Hl => Hc _ _ _ (cl_flat _ _ _ _ Hl))).
+  - (* ♯-lock *) intros w. exact (proj1 (IH (wf_inv_lock _ _ HG)) _ (wren_unlock2 Msharp _ _ _ (fun E => ltac:(discriminate)) w)).
+  - intros Hn Hc. apply (proj1 (IH (wf_inv_lock _ _ HG))). repeat split; [exact Hw | | |].
+    + intros n B k' Hl. exact (clookup_lookup _ _ _ _ (Hc _ _ _ (cl_sharp _ _ _ _ Hl))).
+    + intros P HP. exfalso. exact (hasp_false_haspred2 _ _ Hn HP).
+    + intros n B k' Hl. exact (Hc _ _ _ (cl_sharp _ _ _ _ (clookup_lookup _ _ _ _ Hl))).
+Qed.
+
 Lemma VSubEq_ren2 D r G : wf D -> haspred D Pe -> wf G -> wren D r G ->
   VSubEq2 D (fun n => tvar (r n)) (fun n => tvar (r n)) G.
-Proof.
-  intros Hw Hp. revert r. induction G as [|[A k|Q] G IH]; intros r HG w; cbn.
-  - exact I.
-  - destruct (wf_inv_var _ _ _ HG) as [HG'2 HA].
-    pose proof (wren_shift _ _ _ _ _ w) as w'.
-    pose proof (IH _ HG'2 w') as V. split; [exact V|].
-    pose proof (proj1 (proj2 fundamental2) _ _ _ HA) as VA.
-    destruct (VA D _ _ Hw Hp V) as [P (X & E)].
-    exists P, P. splits2; [exact X | exact X | exact E |].
-    destruct w as (_ & Hl & _). pose proof (Hl 0 (wk A) k (look_here A k G)) as L.
-    unfold wk in L. rewrite ren_ren, ren_as_subst in L. pose proof (ty_var _ _ _ _ Hw L) as T.
-    apply (refl_ne2 _ _ _ _ _ _ _ X T T (ne_var2 _) (ne_var2 _) (eq_refl' _ _ _ _ T)).
-    intros Hk. apply neNf_refl. eapply var_nf; [exact Hw | exact L | exact Hk |].
-    apply tyeq_refl'. exact (proj2 (proj2 (LRl_wf2 _ _ _ _ _ X))).
-  - split; [exact (IH _ (wf_inv_restr _ _ HG) (wren_unrestr _ _ _ _ w)) |].
-    destruct w as (_ & _ & Hq2). apply Hq2. constructor.
-Qed.
+Proof. intros Hw Hp HG w. exact (proj1 (VSubEq_ren_both2 D Hw Hp G HG) r w). Qed.
 
 Lemma VSubEq_id2 G : wf G -> haspred G Pe -> VSubEq2 G tvar tvar G.
 Proof. intros Hw Hp. exact (VSubEq_ren2 G (fun n => n) G Hw Hp Hw (wren_id _ Hw)). Qed.
@@ -213,6 +299,9 @@ Proof.
     destruct Hc as [[a [-> _]] | [[b [-> _]] | Nw]]; [exact I | exact I | exact (proj1 (proj1 Nw))].
   - destruct (proj2 Ht Hr) as [w0 [(R & _) Hc]]. exists w0. split; [exact R|].
     destruct Hc as [[x [-> _]] | Nw]; [exact I | exact (proj1 (proj1 Nw))].
+  - exact (wnf_hasnf2 _ _ _ _ (proj1 (proj2 Ht Hr))).
+  - destruct (proj2 Ht Hr) as [w0 [(R & _) Hc]]. exists w0. split; [exact R|].
+    destruct Hc as [[a [-> _]] | Nw]; [exact I | exact (proj1 (proj1 Nw))].
   - exact (wnf_hasnf2 _ _ _ _ (proj1 (proj2 Ht Hr))).
   - exact (IHLR2 Hr t (PE_tm22 _ _ _ E Ht)).
 Qed.

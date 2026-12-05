@@ -210,6 +210,26 @@ Section Packs2.
          pTmEq PA b b')
       irrTm irrTmEq.
 
+  (** [♭A₀]: positive, compared through weak-head normal forms [a♭] (with
+      [a] reducible at the world under a [♭]-lock) or neutrals. *)
+  Definition flatPack (A0 : tm) : Pack :=
+    mkPack
+      (fun B => tyeq G A B k /\ exists A0', redTy G B (tflat kA A0') k /\ pEq PA A0')
+      (fun t => typ G t A k /\ (rel k -> exists w, redTm G t w A k /\
+         ((exists a, w = tfint a /\ pTm PA a) \/ neutral phe w)))
+      (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ (rel k ->
+         exists wt wu, redTm G t wt A k /\ redTm G u wu A k /\
+         ((exists a a', wt = tfint a /\ wu = tfint a' /\ pTmEq PA a a') \/
+          (neutral phe wt /\ neutral phe wu)))).
+
+  (** [♯A₀]: negative, η through [♮] (every term is crisp at [¶e]). *)
+  Definition sharpPack (A0 : tm) : Pack :=
+    mkPack
+      (fun B => tyeq G A B k /\ exists A0', redTy G B (tsharp kA A0') k /\ pEq PA A0')
+      (fun t => typ G t A k /\ (rel k -> wnf G t A k /\ pTm PA (tsel t)))
+      (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ (rel k ->
+         wnf G t A k /\ wnf G u A k /\ pTmEq PA (tsel t) (tsel u))).
+
   (** Sums. *)
   Variable PB : Pack.
 
@@ -299,6 +319,12 @@ Inductive LR (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm -> 
 | LRext G A k P k0 A0 b PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (text P k0 A0 b) k)
     (k1 : kle (kpred P (lvl k0)) k) (X : LR l rec G A0 k0 PA) (p : pTm PA b) :
     LR l rec G A k (extPack G A k PA k0 P A0 b)
+| LRflat G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tflat k0 A0) k)
+    (k1 : kle k0 k) (X : LR l rec (elock Mflat :: G) A0 k0 PA) :
+    LR l rec G A k (flatPack G A k PA k0 A0)
+| LRsharp G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tsharp k0 A0) k)
+    (k1 : kle k0 k) (X : LR l rec G A0 k0 PA) :
+    LR l rec G A k (sharpPack G A k PA k0 A0)
 (** Closure under equivalence of packs, so that families of packs can be
     chosen canonically. *)
 | LRconv G A k P Q (X : LR l rec G A k P) (E : PackEq P Q) :
@@ -364,7 +390,13 @@ Inductive LR0 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm ->
     LR0 l rec G A k (closedPack G A k PA k0 P A0)
 | LR0ext G A k P k0 A0 b PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (text P k0 A0 b) k)
     (k1 : kle (kpred P (lvl k0)) k) (X : LR l rec G A0 k0 PA) (p : pTm PA b) :
-    LR0 l rec G A k (extPack G A k PA k0 P A0 b).
+    LR0 l rec G A k (extPack G A k PA k0 P A0 b)
+| LR0flat G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tflat k0 A0) k)
+    (k1 : kle k0 k) (X : LR l rec (elock Mflat :: G) A0 k0 PA) :
+    LR0 l rec G A k (flatPack G A k PA k0 A0)
+| LR0sharp G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tsharp k0 A0) k)
+    (k1 : kle k0 k) (X : LR l rec G A0 k0 PA) :
+    LR0 l rec G A k (sharpPack G A k PA k0 A0).
 
 Fixpoint LRl (l : nat) : ctx -> tm -> kind -> Pack -> Prop :=
   match l with

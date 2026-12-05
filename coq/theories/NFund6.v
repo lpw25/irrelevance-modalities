@@ -224,9 +224,11 @@ Proof.
   pose proof (Ha _ _ (le_n _) XA) as Haa.
   destruct (elem_at _ _ _ _ _ _ _ XA Haa) as (ta & ta' & taa & _ & _).
   pose proof (tyeq_decode _ _ _ _ HAA) as EAA.
-  pose proof (ty_extform _ P _ _ _ HA (ty_wkr _ P _ _ _ ta)) as TX.
-  pose proof (ty_extform _ P _ _ _ HA' (ty_wkr _ P _ _ _ (ty_conv _ _ _ _ _ ta' EAA))) as TY.
-  pose proof (cong_ext _ P _ _ _ _ _ HAA (eq_wkr _ P _ _ _ _ taa)) as TXY.
+  pose proof (ty_extform _ P _ _ _ (typ_flat_in_e _ _ _ _ Hp HA) (ty_wkr _ P _ _ _ (typ_flat_in_e _ _ _ _ Hp ta))) as TX.
+  pose proof (ty_extform _ P _ _ _ (typ_flat_in_e _ _ _ _ Hp HA')
+                (ty_wkr _ P _ _ _ (typ_flat_in_e _ _ _ _ Hp (ty_conv _ _ _ _ _ ta' EAA)))) as TY.
+  pose proof (cong_ext _ P _ _ _ _ _ (tmeq_flat_in_e _ _ _ _ _ Hp HAA)
+                (eq_wkr _ P _ _ _ _ (tmeq_flat_in_e _ _ _ _ _ Hp taa))) as TXY.
   splits; [exact TX | exact TY | exact TXY |].
   destruct P.
   - apply prop_LR; try assumption; [apply decode; exact TX | apply decode; exact TY | apply tyeq_decode; exact TXY].

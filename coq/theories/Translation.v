@@ -226,6 +226,13 @@ Fixpoint E (t : tm) : ttm :=
   | tinl k a => if isT k then tInl (E a) else tTt
   | tinr k b => if isT k then tInr (E b) else tTt
   | tcase k kC A B C' l r s => if isT kC then tCase (Ele kC (E C')) (E l) (E r) (E s) else tTt
+  (* ♭ and ♯ are the identity; [let] is substitution *)
+  | tflat _ A => E A
+  | tfint a => E a
+  | tflet _ _ _ _ M N => tsubst (scons (E M) tV) (E N)
+  | tsharp _ A => E A
+  | tsint a => E a
+  | tsel M => E M
   end.
 
 (** ** The contracted layer *)
@@ -403,6 +410,12 @@ Fixpoint C (t : tm) : ttm :=
       if isP kC then tTt
       else if isT k then caseCrel k kC (Ec A) (Ec B) (Ec C') (Ec (caseT0 k kC A B C' l r)) (C l) (C r) (Ec s) (C s)
       else caseCghost kC (Ec C') (C l) (C r) (C s)
+  | tflat _ A => C A
+  | tfint a => C a
+  | tflet _ _ _ _ M N => tsubst (scons (C M) (scons (Ec M) tV)) (C N)
+  | tsharp _ A => C A
+  | tsint a => C a
+  | tsel M => C M
   end.
 
 (** ** The validity layer *)
@@ -522,5 +535,9 @@ Fixpoint V (t : tm) : ttm :=
       else
         caseVghost (Cv (tsum k A B)) (Elv kC (Cv C') (Ev (caseT0 k kC A B C' l r)) (Cv (caseT0 k kC A B C' l r)))
                    (V l) (V r) (Cv s) (V s)
+  | tfint a => V a
+  | tflet _ _ _ _ M N => tsubst (scons (V M) (scons (Cv M) (scons (Ev M) tV))) (V N)
+  | tsint a => V a
+  | tsel M => V M
   | _ => tTtS
   end.

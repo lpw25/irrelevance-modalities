@@ -13,45 +13,37 @@ From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl
 
 (** ** Inserting [¶e] below binders *)
 
-Lemma lookup_ins D P G n A k : lookup (D ++ G) n A k -> lookup (D ++ erestr P :: G) n A k.
+Lemma wren_ext_id D r G : wren D r G -> (forall n, r n = n) -> wren D (fun n => n) G.
 Proof.
-  revert n A k. induction D as [|[B k'|Q] D IH]; intros n A k H; cbn in *.
-  - apply look_restr. exact H.
-  - inversion H; subst; [apply look_here | apply look_there, IH; assumption].
-  - inversion H; subst. apply look_restr, IH; assumption.
-Qed.
-
-Lemma haspred_ins D P G Q : haspred (D ++ G) Q -> haspred (D ++ erestr P :: G) Q.
-Proof.
-  revert Q. induction D as [|[B k'|R] D IH]; intros Q H; cbn in *.
-  - apply hp_restr. exact H.
-  - apply hp_var, IH. exact (haspred_var_inv _ _ _ _ H).
-  - destruct (haspred_restr_cases _ _ _ H) as [->|[H'|[-> ->]]];
-      [apply hp_here | apply hp_restr, IH; exact H' | apply hp_erase, hp_here].
+  intros (Hw & Hl & Hp & Hc) Hr. repeat split; [exact Hw | | exact Hp |]; intros n A k H.
+  - pose proof (Hl _ _ _ H) as H'. rewrite (ren_ext A r (fun n => n) Hr), Hr in H'. exact H'.
+  - pose proof (Hc _ _ _ H) as H'. rewrite (ren_ext A r (fun n => n) Hr), Hr in H'. exact H'.
 Qed.
 
 Lemma wf_ins D P G : wf (D ++ G) -> wf (D ++ erestr P :: G) /\ wren (D ++ erestr P :: G) (fun n => n) (D ++ G).
 Proof.
-  induction D as [|[B k'|Q] D IH]; intros Hw; cbn in *.
+  induction D as [|[B k'|Q|B k'|m] D IH]; intros Hw; cbn in *.
   - split; [constructor; exact Hw | apply wren_wkr; exact Hw].
-  - destruct (wf_inv_var _ _ _ Hw) as [Hw' HB]. destruct (IH Hw') as [Hw'' w].
-    pose proof (ren_isty _ _ _ _ _ HB w) as HB'. rewrite ren_id in HB'.
-    assert (Hw3 : wf (evar B k' :: D ++ erestr P :: G)) by (apply wf_var; assumption).
-    split; [exact Hw3|]. repeat split; [exact Hw3 | |].
-    + intros n A k Hl. rewrite ren_id. exact (lookup_ins (evar B k' :: D) P G n A k Hl).
-    + intros Q HQ. exact (haspred_ins (evar B k' :: D) P G Q HQ).
-  - pose proof (wf_inv_restr _ _ Hw) as Hw'. destruct (IH Hw') as [Hw'' _].
-    assert (Hw3 : wf (erestr Q :: D ++ erestr P :: G)) by (constructor; exact Hw'').
-    split; [exact Hw3|]. repeat split; [exact Hw3 | |].
-    + intros n A k Hl. rewrite ren_id. exact (lookup_ins (erestr Q :: D) P G n A k Hl).
-    + intros R HR. exact (haspred_ins (erestr Q :: D) P G R HR).
+  - destruct (wf_inv_var _ _ _ Hw) as [Hw' HB]. destruct (IH Hw') as [_ w].
+    pose proof (NRen.wren_up B B k' _ _ _ (proj1 NRen.renaming _ Hw) w (Logic.eq_sym (ren_id B))) as w'.
+    split; [exact (wren_wf _ _ _ w') | apply (wren_ext_id _ _ _ w'); intros [|n]; reflexivity].
+  - destruct (IH (wf_inv_restr _ _ Hw)) as [_ w]. pose proof (wren_restr Q _ _ _ w) as w'.
+    split; [exact (wren_wf _ _ _ w') | exact w'].
+  - destruct (wf_inv_crisp _ _ _ Hw) as [Hw' HB]. destruct (IH Hw') as [_ w].
+    pose proof (NRen.wren_cup B B k' _ _ _ (proj1 NRen.renaming _ Hw) w (Logic.eq_sym (ren_id B))) as w'.
+    split; [exact (wren_wf _ _ _ w') | apply (wren_ext_id _ _ _ w'); intros [|n]; reflexivity].
+  - destruct (IH (wf_inv_lock _ _ Hw)) as [_ w]. pose proof (wren_lock m _ _ _ w) as w'.
+    split; [exact (wren_wf _ _ _ w') | exact w'].
 Qed.
 
 Lemma wren_front D G : wf (D ++ G) -> wren (D ++ erestr Pe :: G) (fun n => n) (erestr Pe :: D ++ G).
 Proof.
-  intros Hw. destruct (wf_ins D Pe G Hw) as [Hw' _]. repeat split; [exact Hw' | |].
-  - intros n A k Hl. rewrite ren_id. inversion Hl; subst. apply lookup_ins. assumption.
-  - intros P _. apply haspred_any. apply haspred_app. apply hp_here.
+  intros Hw. destruct (wf_ins D Pe G Hw) as [Hw' w].
+  assert (HP : forall P, haspred (D ++ erestr Pe :: G) P) by (intros P; apply haspred_any; apply haspred_app; apply hp_here).
+  assert (Hl : forall n A k, lookup (erestr Pe :: D ++ G) n A k -> lookup (D ++ erestr Pe :: G) n (ren (fun n => n) A) k).
+  { intros n A k L. exact (proj1 (proj2 w) _ _ _ (lookup_restr_inv _ _ _ _ _ L)). }
+  repeat split; [exact Hw' | exact Hl | intros P _; apply HP |].
+  intros n A k C. apply cl_phase; [apply Hl; exact (clookup_lookup _ _ _ _ C) | apply HP].
 Qed.
 
 Lemma tmeq_front D G a b A k : wf (D ++ G) -> tmeq (erestr Pe :: D ++ G) a b A k -> tmeq (D ++ erestr Pe :: G) a b A k.
@@ -154,8 +146,10 @@ Section CFormers.
   Lemma isty_ext_c P k A b : isty G A k -> typ (erestr Pe :: G) b A k -> isty G (text P k A b) (kpred P (lvl k)).
   Proof.
     intros HA Hb. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HA) |].
-    apply decode, ty_extform; [exact (c_code _ _ _ HA) |].
-    pose proof (ren_typ _ _ _ _ _ _ Hb (wren_wkr _ P (typ_wf _ _ _ _ Hb))) as Hb'. rewrite !ren_id in Hb'. exact Hb'.
+    assert (Hpe : haspred (erestr Pe :: G) Pc) by (apply hp_erase, hp_here).
+    apply decode, ty_extform; [exact (typ_flat_c _ Hpe _ _ _ (c_code _ _ _ HA)) |].
+    pose proof (typ_flat_c _ Hpe _ _ _ Hb) as Hb1.
+    pose proof (ren_typ _ _ _ _ _ _ Hb1 (wren_wkr _ P (typ_wf _ _ _ _ Hb1))) as Hb'. rewrite !ren_id in Hb'. exact Hb'.
   Qed.
 
   Lemma isty_sum_c k A B : sumsort k -> isty G A k -> isty G B k -> isty G (tsum k A B) k.

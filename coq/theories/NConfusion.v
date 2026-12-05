@@ -24,8 +24,8 @@ Lemma G0_wf : wf G0.
 Proof.
   constructor; [constructor|]. apply decode. unfold XT.
   apply (ty_extform [] Pc U0 BoolC (kT 1)).
-  - apply (ty_typeform [] 0). constructor.
-  - apply BoolC_ty. constructor; constructor.
+  - apply (ty_typeform _ 0). apply wf_lock; constructor.
+  - apply BoolC_ty. apply wf_restr; apply wf_lock; constructor.
 Qed.
 
 Lemma x_ty : typ G0 (tvar 0) XT kP.

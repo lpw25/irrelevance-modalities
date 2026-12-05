@@ -27,6 +27,18 @@ Qed.
 Lemma notPe_restr_inv G Q : ~ haspred (erestr Q :: G) Pe -> Q = Pc.
 Proof. intros H. destruct Q; [reflexivity|]. exfalso. apply H. apply hp_here. Qed.
 
+Lemma notPe_crisp G A k : ~ haspred (ecrisp A k :: G) Pe -> ~ haspred G Pe.
+Proof. intros H H'. apply H. apply hp_crisp. exact H'. Qed.
+
+Lemma notPe_crisp' G A k : ~ haspred G Pe -> ~ haspred (ecrisp A k :: G) Pe.
+Proof. intros H H'. apply H. exact (haspred_crisp_inv _ _ _ _ H'). Qed.
+
+Lemma notPe_lock m G : ~ haspred (elock m :: G) Pe -> ~ haspred G Pe.
+Proof. intros H H'. apply H. apply hp_lock. exact H'. Qed.
+
+Lemma notPe_lock' m G : ~ haspred G Pe -> ~ haspred (elock m :: G) Pe.
+Proof. intros H H'. apply H. exact (haspred_lock_inv _ _ _ H'). Qed.
+
 (** ** Basic properties of valid judgements *)
 
 Lemma VTmEqC_sym G t u A k : VTmEqC G t u A k -> VTmEqC G u t A k.
@@ -58,7 +70,7 @@ Proof. intros V. exact (VTmEqC_trans _ _ _ _ _ _ (VTmEqC_sym _ _ _ _ _ V) V). Qe
 
 Lemma f_varC G n A k : lookup G n A k -> VTmC G (tvar n) A k.
 Proof.
-  intros Hl. vstartC. destruct (VSubEqC_var _ _ _ _ V _ _ _ (lookup_nth _ _ _ _ Hl)) as [P (X & E & H)].
+  intros Hl. vstartC. destruct (VSubEqC_var _ _ _ _ _ _ _ V Hl) as [P (X & E & H)].
   exists P. cbn. split; [exact X | split; assumption].
 Qed.
 
@@ -133,6 +145,40 @@ Lemma f_ty_substC G A k t B k' a : VTmC (evar A k :: G) t B k' -> VTmC G a A k -
   VTmC G (inst1 t a) (inst1 B a) k'.
 Proof. exact (f_eq_substC G A k t t B k' a). Qed.
 
+(** ** Locks *)
+
+(** A judgement behind a lock holds without it. *)
+Lemma VTmEqC_unlock m G t u A k : VTmEqC (elock m :: G) t u A k -> VTmEqC G t u A k.
+Proof. intros VA. vstartC. exact (VA (notPe_lock' m _ Hn) D s s' Hw Hp (VSubEqC_lock m _ _ _ _ V)). Qed.
+
+(** At a context proving [¶c] the [♭]-lock is transparent. *)
+Lemma VTmEqC_flat_in G t u A k : haspred G Pc -> VTmEqC G t u A k -> VTmEqC (elock Mflat :: G) t u A k.
+Proof. intros Hc VA. vstartC. exact (VA (notPe_lock _ _ Hn) D s s' Hw Hp (VSubEqC_unlock _ _ _ _ Hc V)). Qed.
+
+(** The [♯]-lock is transparent for substitutions. *)
+Lemma VTmEqC_sharp_in G t u A k : VTmEqC G t u A k -> VTmEqC (elock Msharp :: G) t u A k.
+Proof. intros VA. vstartC. exact (VA (notPe_lock _ _ Hn) D s s' Hw Hp V). Qed.
+
+(** ** Crisp substitution *)
+
+Lemma VSubEqC_cinst D s s' G A k a : ~ haspred G Pe -> wf D -> haspred D Pc -> VSubEqC D s s' G ->
+  VTmC (elock Mflat :: G) a A k ->
+  VSubEqC D (scons (subst s a) s) (scons (subst s' a) s') (ecrisp A k :: G).
+Proof.
+  intros Hn Hw Hp V Va. destruct (Va (notPe_lock' _ _ Hn) D s s' Hw Hp (VSubEqC_lock Mflat _ _ _ _ V)) as [P (X & E & H)].
+  eapply VSubEqC_cext; eassumption.
+Qed.
+
+Lemma f_eq_csubstC G A k t u B k' a : VTmEqC (ecrisp A k :: G) t u B k' -> VTmC (elock Mflat :: G) a A k ->
+  VTmEqC G (inst1 t a) (inst1 u a) (inst1 B a) k'.
+Proof.
+  intros VB Va. vstartC. rewrite !subst_inst1'.
+  exact (VB (notPe_crisp' _ _ _ Hn) D _ _ Hw Hp (VSubEqC_cinst _ _ _ _ _ _ _ Hn Hw Hp V Va)).
+Qed.
+Lemma f_ty_csubstC G A k t B k' a : VTmC (ecrisp A k :: G) t B k' -> VTmC (elock Mflat :: G) a A k ->
+  VTmC G (inst1 t a) (inst1 B a) k'.
+Proof. exact (f_eq_csubstC G A k t t B k' a). Qed.
+
 (** ** Proof irrelevance *)
 
 Lemma f_prop_irrC G a b A : isty G A kP -> VTmC G a A kP -> VTmC G b A kP -> VTmEqC G a b A kP.
@@ -189,4 +235,45 @@ Proof.
   assert (H0 : pTm P (tvar 0)).
   { apply (LRC_var _ _ _ _ X'). constructor. }
   exact (VSubEqC_kripke1 _ _ _ _ _ _ _ _ _ _ HF Hw Hp V w X' H0).
+Qed.
+
+(** ** Substitutions under crisp binders *)
+
+Lemma VSubEqC_ckripke G F kA D s s' E r P a b : isty (elock Mflat :: G) F kA -> wf D -> haspred D Pc ->
+  VSubEqC D s s' G -> wren E r D -> LRC E (ren r (subst s F)) kA P -> pTmEq P a b ->
+  VSubEqC E (scons a (fun n => ren r (s n))) (scons b (fun n => ren r (s' n))) (ecrisp F kA :: G).
+Proof.
+  intros HF Hw Hp V w X H. pose proof (VSubEqC_wk _ _ _ _ _ _ w V) as VE.
+  pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_hpc _ _ _ _ w Hp) as HpE.
+  rewrite ren_subst in X.
+  pose proof (proj2 (subst_isty_c _ _ _ HwE HpE _ _ _ HF (VSubEqC_lock Mflat _ _ _ _ VE))) as EF.
+  apply (VSubEqC_cext _ _ _ _ _ _ _ _ P VE X); [exact (LRC_pEq_complete _ _ _ _ X _ EF) | exact H].
+Qed.
+
+Lemma VSubEqC_ckripke1 G F kA D s s' E r P a : isty (elock Mflat :: G) F kA -> wf D -> haspred D Pc ->
+  VSubEqC D s s' G -> wren E r D -> LRC E (ren r (subst s F)) kA P -> pTm P a ->
+  VSubEqC E (scons a (fun n => ren r (s n))) (scons a (fun n => ren r (s' n))) (ecrisp F kA :: G).
+Proof. intros HF Hw Hp V w X H. eapply VSubEqC_ckripke; try eassumption. exact (LRC_tmrefl _ _ _ _ X _ H). Qed.
+
+(** The crisp context extension at a world. *)
+Lemma wf_cextC G F kA D s s' : isty (elock Mflat :: G) F kA -> wf D -> haspred D Pc -> VSubEqC D s s' G ->
+  wf (ecrisp (subst s F) kA :: D).
+Proof.
+  intros HF Hw Hp V. apply wf_crisp; [exact Hw|].
+  exact (isty_flat_c _ Hp _ _ (proj1 (subst_isty_c _ _ _ Hw Hp _ _ _ HF (VSubEqC_lock Mflat _ _ _ _ V)))).
+Qed.
+
+(** Extending a substitution under a crisp binder. *)
+Lemma VSubEqC_cup G F kA D s s' : isty (elock Mflat :: G) F kA -> wf D -> haspred D Pc -> VSubEqC D s s' G ->
+  VSubEqC (ecrisp (subst s F) kA :: D) (ups s) (ups s') (ecrisp F kA :: G).
+Proof.
+  intros HF Hw Hp V. pose proof (wf_cextC _ _ _ _ _ _ HF Hw Hp V) as Hw1.
+  pose proof (wren_wkc _ _ _ Hw1) as w.
+  pose proof (wren_hpc _ _ _ _ w Hp) as Hp1.
+  destruct (packability _ _ _ Hp1 (proj1 (subst_isty_c _ _ _ Hw1 Hp1 _ _ _ HF
+              (VSubEqC_lock Mflat _ _ _ _ (VSubEqC_wk _ _ _ _ _ _ w V))))) as [P X].
+  assert (X' : LRC (ecrisp (subst s F) kA :: D) (ren S (subst s F)) kA P) by (rewrite ren_subst; exact X).
+  assert (H0 : pTm P (tvar 0)).
+  { apply (LRC_var _ _ _ _ X'). apply look_chere. }
+  exact (VSubEqC_ckripke1 _ _ _ _ _ _ _ _ _ _ HF Hw Hp V w X' H0).
 Qed.

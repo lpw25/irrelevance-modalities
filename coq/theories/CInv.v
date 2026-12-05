@@ -76,6 +76,14 @@ Section Inv.
       PackEq P (extPackC G A k PF k0 A0 b).
   Proof. inv_fin 1. Qed.
 
+  Lemma inv_flatC k0 A0 : notP k -> redTy G A (tflat k0 A0) k ->
+    exists PA, LRC (elock Mflat :: G) A0 k0 PA /\ PackEq P (flatPackC G A k PA k0 A0).
+  Proof. inv_fin 1. Qed.
+
+  Lemma inv_sharpC k0 A0 : notP k -> redTy G A (tsharp k0 A0) k ->
+    exists PA, LRC G A0 k0 PA /\ PackEq P (sharpPackC G A k PA k0 A0).
+  Proof. inv_fin 1. Qed.
+
   Lemma inv_UC k' : notP k -> redTy G A (tsort k') k -> PackEq P (uPackC G A k k').
   Proof. inv_fin 0. Qed.
 

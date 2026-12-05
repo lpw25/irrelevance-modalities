@@ -328,6 +328,35 @@ Section Wk.
         exists (ren r0 x), (ren r0 x0). splits; auto.
           match goal with H : redTy _ ?X _ _ |- redTy _ (ren _ ?X) _ _ =>
             pose proof (redTy_ren _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
+    - destruct (IHLR (elock Mflat :: D0) r0 (wren_lock Mflat _ _ _ wr)) as [PA' [RA (WAe & WAt & WAq)]].
+      exists (flatPack D0 (ren r0 A) k PA' k0 (ren r0 A0)). split.
+      + apply LRflat; try wk_basic wr; auto.
+      + pw; try wk_ty wr.
+        * exists (ren r0 x). splits; auto.
+          match goal with H : redTy _ ?X _ _ |- redTy _ (ren _ ?X) _ _ =>
+            pose proof (redTy_ren _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
+        * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk. destruct (Hrel Hk) as [w0 [Hr Hc]]. exists (ren r0 w0).
+          split; [eapply redTm_ren; eassumption|].
+          destruct Hc as [[a0 [-> Ha0]] | Hn].
+          -- left; exists (ren r0 a0); split; [reflexivity | auto].
+          -- right; apply ren_neutral; assumption.
+        * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk. destruct (Hrel Hk) as [wt [wu [Hr1 [Hr2 Hc]]]]. exists (ren r0 wt), (ren r0 wu).
+          split; [eapply redTm_ren; eassumption|]. split; [eapply redTm_ren; eassumption|].
+          destruct Hc as [[a0 [a1 [-> [-> Ha0]]]] | [Hn1 Hn2]].
+          -- left; exists (ren r0 a0), (ren r0 a1); splits; auto.
+          -- right; split; apply ren_neutral; assumption.
+    - destruct (IHLR D0 r0 wr) as [PA' [RA (WAe & WAt & WAq)]].
+      exists (sharpPack D0 (ren r0 A) k PA' k0 (ren r0 A0)). split.
+      + apply LRsharp; try wk_basic wr; auto.
+      + pw; try wk_ty wr.
+        * exists (ren r0 x). splits; auto.
+          match goal with H : redTy _ ?X _ _ |- redTy _ (ren _ ?X) _ _ =>
+            pose proof (redTy_ren _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
+        * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk.
+          destruct (Hrel Hk) as [Hw Hu]. split; [eapply wnf_ren; eassumption | apply (WAt _ Hu)].
+        * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk.
+          destruct (Hrel Hk) as [Hw [Hw' Hu]].
+          splits; [eapply wnf_ren; eassumption | eapply wnf_ren; eassumption | apply (WAq _ _ Hu)].
     (* conv *)
     - match goal with IH : forall D r, wren D r _ -> exists P', _ |- _ => destruct (IH D0 r0 wr) as [P' [X' (W1 & W2 & W3)]] end.
       exists P'. split; [exact X'|]. destruct E as (E1 & E2 & E3).

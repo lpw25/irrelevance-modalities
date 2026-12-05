@@ -129,8 +129,31 @@ section. `Extension.v` proves that IGTT extends MLTT + SProp. It defines
 MLTT + SProp (Π, Id and `J`, cumulative universes, `⊤`, `⊥`, SProp with proof
 irrelevance, the truncation `‖A‖` as `●_c A`) on IGTT's syntax and shows that every derivable judgement is
 derivable in IGTT. Proof irrelevance comes from `Prop-Irr` and
-`Eq-Contracted`. `FunextDerivation.v` checks the paper's funext refutation as an
-explicit IGTT typing derivation.
+`Eq-Contracted`. `FunextDerivation.v` checks the funext refutation as an
+explicit typing derivation. Since the deep embedding is now IGTT♭ (below),
+the refutation is at `♭(𝟎→ℙ)`: `¬Id(♭(𝟎→ℙ), f♭, g♭)`.
+
+## ♭ and ♯ (IGTT♭)
+
+The deep embedding includes the cohesive modalities ♭ and ♯, with locks and
+crisp variables. The rules and their justification from the PER model are in
+`../notes/flat-sharp.md`. Two existing formers are restricted accordingly:
+- extension types are crisp, i.e. formed under a ♭-lock;
+- `H` is stated at ♭-types.
+
+## Normalisation and decidability
+
+`Decide.v` proves `tmeq_dec` and `tyeq_dec`: judgemental equality of
+well-typed terms and well-formed types is decidable in every context. It
+needs no axioms.
+- **Contexts with `¶e`:** phase-e normal forms, using the relations
+  `NLRe*`/`NFund*` and `MLRe*`/`MFund*`, with `MComplete` and `MDecide`.
+- **Other contexts:** phase-c normal forms at `Γ, ¶c`, using `CLR*`,
+  `CFund*`, `CComplete` and `CDecide`.
+
+The design is in `../notes/normalisation.md`. An earlier phase-c relation
+over `¶e`-contexts, superseded by this one, is kept in `attic/` and is not
+built.
 
 ## Unit-η
 

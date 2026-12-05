@@ -10,7 +10,7 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NCode NLift NLRe NNfE NNfEDet NNfEAux
-  NNfERen NNfESound MLRe MNf MNfHead MLReProps MLReWk.
+  NNfERen NNfESound NLReReflect MLRe MNf MNfHead MLReProps MLReWk.
 
 Ltac destr2 := repeat match goal with
                      | H : _ /\ _ |- _ => destruct H
@@ -676,6 +676,57 @@ Section Reflect.
       apply nfcE_sig; [exact HvF'|]. eapply nfE_ctx; [exact Hp | exact HvB' | exact (proj2 (e_tyeq_isty _ _ _ _ Hp EF)) | apply tyeq_sym; exact EF].
   Qed.
 
+  Lemma esc_flat G A k k0 A0 PA : wf G -> haspred G Pe -> notP k -> redTy G A (tflat k0 A0) k -> kle k0 k ->
+    LR2 l rec (elock Mflat :: G) A0 k0 PA -> Esc2 (elock Mflat :: G) A0 k0 PA ->
+    Esc2 G A k (flatPack2 G A k PA k0 A0).
+  Proof.
+    intros w h n r k1 X IH. cbn. split; [|split; [|split; [|split; [|split]]]].
+    - intros nt Hn Nn Hnf. split; [exact Hn|]. intros Hk. exists nt.
+      split; [apply redTm_refl2; exact Hn | right; split; [exact Nn | exact (Hnf Hk)]].
+    - intros nt mt Hn Hm Nn Nm Hnm Hnf. cbn. split; [assumption | split; [assumption | split; [assumption |]]]. intros Hk. exists nt, mt.
+      splits2; try (apply redTm_refl2; assumption). right; splits2; [exact Nn | exact Nm | exact (Hnf Hk)].
+    - intros t (Ht & Hr). destruct (rel_dec k) as [Hk|Hk]; [|exists tstar; apply nfE_irr; assumption].
+      destruct (Hr Hk) as (wt & Rw & [[a [-> Ha]] | [Nw (v & T & kn & Hv & Hkn & Hc)]]).
+      + destruct (proj1 (proj2 (proj2 IH)) _ Ha) as [va Hva]. exists (tfint va). eapply nfE_fint; eassumption.
+      + exists v. eapply nfE_ne; [exact Hk | exact r | apply neData_flat | eassumption ..].
+    - intros t u (Ht & Hu & _ & Hr). destruct (rel_dec k) as [Hk|Hk]; [|exists tstar; split; apply nfE_irr; assumption].
+      destruct (Hr Hk) as (wt & wu & Rt & Ru & [[a [a' [-> [-> Ha]]]] |
+                                                 [Nt [Nu (v & T & kn & T2 & kn2 & Hv & Hkn & Hc & Hv2 & Hkn2 & Hc2)]]]).
+      + destruct (proj1 (proj2 (proj2 (proj2 IH))) _ _ Ha) as (va & Hva & Hva').
+        exists (tfint va). split; eapply nfE_fint; eassumption.
+      + exists v. split; (eapply nfE_ne; [exact Hk | exact r | apply neData_flat | eassumption ..]).
+    - intros _. destruct (Esc2_code _ _ _ _ _ _ X IH) as [vA HvA].
+      exists (tflat k0 A0), (tflat k0 vA). split; [exact r | apply nfcE_flat; exact HvA].
+    - intros B (_ & A0' & RB & HE) _. destruct (Esc2_code2 _ _ _ _ _ _ _ X IH HE) as (vA & HvA & HvA').
+      exists (tflat k0 A0), (tflat k0 A0'), (tflat k0 vA). splits2; [exact r | exact RB | apply nfcE_flat; assumption ..].
+  Qed.
+
+  Lemma esc_sharp G A k k0 A0 PA : wf G -> haspred G Pe -> notP k -> redTy G A (tsharp k0 A0) k -> kle k0 k ->
+    LR2 l rec G A0 k0 PA -> Esc2 G A0 k0 PA -> Esc2 G A k (sharpPack G A k PA k0 A0).
+  Proof.
+    intros w h n r k1 X IH. pose proof (proj2 (proj2 (LR_wf2 _ _ _ _ _ _ X))) as HA0.
+    cbn. split; [|split; [|split; [|split; [|split]]]].
+    - intros nt Hn Nn Hnf. split; [exact Hn|]. intros Hk. split; [apply wnf_ne2; assumption|].
+      apply (proj1 IH); [exact (sel_typ_e _ _ _ _ _ _ h Hn r k1 HA0) | apply ne_sel; exact Nn |].
+      intros Hk0. exact (neNf_sel _ h _ _ _ _ _ Hk r (Hnf Hk) Hk0).
+    - intros nt mt Hn Hm Nn Nm Hnm Hnf. cbn. split; [assumption | split; [assumption | split; [assumption |]]]. intros Hk.
+      split; [apply wnf_ne2; assumption|]. split; [apply wnf_ne2; assumption|].
+      apply (proj1 (proj2 IH)); try (apply ne_sel; assumption);
+        try (eapply sel_typ_e; eassumption).
+      + exact (sel_tmeq_e _ _ _ _ _ _ _ h Hnm r k1 HA0).
+      + intros Hk0. exact (neNf2_sel _ h _ _ _ _ _ _ Hk r (Hnf Hk) Hk0).
+    - intros t (Ht & Hr). destruct (rel_dec k) as [Hk|Hk]; [|exists tstar; apply nfE_irr; assumption].
+      destruct (Hr Hk) as (_ & Hu). destruct (proj1 (proj2 (proj2 IH)) _ Hu) as [vu Hvu].
+      exists (tsint vu). eapply nfE_sharp; eassumption.
+    - intros t u (Ht & Hu & _ & Hr). destruct (rel_dec k) as [Hk|Hk]; [|exists tstar; split; apply nfE_irr; assumption].
+      destruct (Hr Hk) as (_ & _ & Hun). destruct (proj1 (proj2 (proj2 (proj2 IH))) _ _ Hun) as (vu & Hvt & Hvu).
+      exists (tsint vu). split; eapply nfE_sharp; eassumption.
+    - intros _. destruct (Esc2_code _ _ _ _ _ _ X IH) as [vA HvA].
+      exists (tsharp k0 A0), (tsharp k0 vA). split; [exact r | apply nfcE_sharp; exact HvA].
+    - intros B (_ & A0' & RB & HE) _. destruct (Esc2_code2 _ _ _ _ _ _ _ X IH HE) as (vA & HvA & HvA').
+      exists (tsharp k0 A0), (tsharp k0 A0'), (tsharp k0 vA). splits2; [exact r | exact RB | apply nfcE_sharp; assumption ..].
+  Qed.
+
   Theorem LR_esc2 G A k P : LR2 l rec G A k P -> Esc2 G A k P.
   Proof.
     induction 1.
@@ -691,6 +742,8 @@ Section Reflect.
     - eapply esc_open; eassumption.
     - eapply esc_closed; eassumption.
     - eapply esc_ext; eassumption.
+    - eapply esc_flat; eassumption.
+    - eapply esc_sharp; eassumption.
     - eapply Esc2_conv; eassumption.
   Qed.
 End Reflect.

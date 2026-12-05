@@ -2,7 +2,7 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing Sound.
+From IGTT Require Import Syntax SyntaxLemmas Typing.
 
 Definition klift (k k' : kind) : Prop :=
   match k, k' with

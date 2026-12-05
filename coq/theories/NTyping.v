@@ -7,12 +7,14 @@
 
 From Coq Require Import List.
 Import ListNotations.
-From IGTT Require Import Syntax Typing Sound.
+From IGTT Require Import Syntax Typing.
 
 Inductive wfT : ctx -> Type :=
 | Twf_nil : wfT nil
 | Twf_var G A k : wfT G -> istyT G A k -> wfT (evar A k :: G)
 | Twf_restr G P : wfT G -> wfT (erestr P :: G)
+| Twf_crisp G A k : wfT G -> istyT (elock Mflat :: G) A k -> wfT (ecrisp A k :: G)
+| Twf_lock G m : wfT G -> wfT (elock m :: G)
 
 with istyT : ctx -> tm -> kind -> Type :=
 | Tdecode G A k : typT G A (tsort k) (usort k) -> istyT G A k
@@ -21,6 +23,7 @@ with istyT : ctx -> tm -> kind -> Type :=
 | Tisty_wkr G P A k : istyT G A k -> istyT (erestr P :: G) A k
 | Tisty_discharge G P A k : haspred G P -> istyT (erestr P :: G) A k -> istyT G A k
 | Tisty_subst G A k B k' a : istyT (evar A k :: G) B k' -> typT G a A k -> istyT G (inst1 B a) k'
+| Tisty_csubst G A k B k' a : istyT (ecrisp A k :: G) B k' -> typT (elock Mflat :: G) a A k -> istyT G (inst1 B a) k'
 
 with typT : ctx -> tm -> tm -> kind -> Type :=
 (* structural *)
@@ -61,13 +64,14 @@ with typT : ctx -> tm -> tm -> kind -> Type :=
     typT G a A kA -> typT G b A kA -> typT G e (tid kA A a b) (kT (lvl kA)) ->
     typT G (tJ kA kB A B d a b e) (inst3 B a b e) kB
 | Tty_Hc G A a b e k :
-    typT G a A k -> typT G b A k ->
-    typT G e (tid k (topen Pc k A) (tbox Pc a) (tbox Pc b)) (kT (lvl k)) ->
-    typT G (tH Pc k a e) (tid k A a b) (kT (lvl k))
+    istyT (elock Mflat :: G) A k -> typT (elock Mflat :: G) a A k -> typT (elock Mflat :: G) b A k ->
+    typT G e (tid k (tflat k (topen Pc k A)) (tfint (tbox Pc a)) (tfint (tbox Pc b))) (kT (lvl k)) ->
+    typT G (tH Pc k a e) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
 | Tty_He G A a b e k :
-    haspred G Pc -> typT G a A k -> typT G b A k ->
-    typT G e (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)) (kT (lvl k)) ->
-    typT G (tH Pe k a e) (tid k A a b) (kT (lvl k))
+    haspred G Pc ->
+    istyT (elock Mflat :: G) A k -> typT (elock Mflat :: G) a A k -> typT (elock Mflat :: G) b A k ->
+    typT G e (tid k (tflat k (topen Pe k A)) (tfint (tbox Pe a)) (tfint (tbox Pe b))) (kT (lvl k)) ->
+    typT G (tH Pe k a e) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
 (* open modalities *)
 | Tty_openform G P A k : typT (erestr P :: G) A (tsort k) (usort k) -> typT G (topen P k A) (tsort k) (usort k)
 | Tty_box G P a A k : typT (erestr P :: G) a A k -> typT G (tbox P a) (topen P k A) k
@@ -82,9 +86,10 @@ with typT : ctx -> tm -> tm -> kind -> Type :=
     typT (evar A k :: G) b (boxinst P B) (kpred P i) -> typT G (tletbox P B a b) (inst1 B a) (kpred P i)
 (* extension types *)
 | Tty_extform G P A a k :
-    typT G A (tsort k) (usort k) -> typT (erestr P :: G) a A k ->
+    typT (elock Mflat :: G) A (tsort k) (usort k) -> typT (erestr P :: elock Mflat :: G) a A k ->
     typT G (text P k A a) (tsort (kpred P (lvl k))) (usort (kpred P (lvl k)))
 | Tty_inS G P A a b k : typT G a A k -> tmeqT (erestr P :: G) a b A k ->
+    istyT (elock Mflat :: G) A k -> typT (erestr P :: elock Mflat :: G) b A k ->
     typT G (tinS P a) (text P k A b) (kpred P (lvl k))
 | Tty_outS G P A a b k : typT G a (text P k A b) (kpred P (lvl k)) -> typT (erestr P :: G) b A k -> istyT G A k ->
     typT G (toutS P b a) A k
@@ -122,8 +127,19 @@ with typT : ctx -> tm -> tm -> kind -> Type :=
     istyT (evar (tsum k A B) k :: G) C kC ->
     typT (evar A k :: G) l (subst (sinlI k) C) kC -> typT (evar B k :: G) r (subst (sinrI k) C) kC ->
     typT G s (tsum k A B) k -> typT G (tcase k kC A B C l r s) (inst1 C s) kC
+(* the cohesive modalities *)
+| Tty_flatform G A k : typT (elock Mflat :: G) A (tsort k) (usort k) -> typT G (tflat k A) (tsort k) (usort k)
+| Tty_fint G A a k : istyT (elock Mflat :: G) A k -> typT (elock Mflat :: G) a A k -> typT G (tfint a) (tflat k A) k
+| Tty_flet G A C M N k kC : istyT (elock Mflat :: G) A k -> istyT (evar (tflat k A) k :: G) C kC ->
+    typT G M (tflat k A) k -> typT (ecrisp A k :: G) N (flatinst C) kC -> typT G (tflet kC k A C M N) (inst1 C M) kC
+| Tty_sharpform G A k : typT G A (tsort k) (usort k) -> typT G (tsharp k A) (tsort k) (usort k)
+| Tty_sint G A a k : istyT G A k -> typT (elock Msharp :: G) a A k -> typT G (tsint a) (tsharp k A) k
+| Tty_sel G A M k : istyT (elock Mflat :: G) A k -> typT (elock Mflat :: G) M (tsharp k A) k -> typT G (tsel M) A k
 (* substitution (admissible in the paper; primitive here, like weakening) *)
 | Tty_subst G A k t B k' a : typT (evar A k :: G) t B k' -> typT G a A k -> typT G (inst1 t a) (inst1 B a) k'
+(* crisp substitution: a term typed under a ♭-lock for a crisp variable *)
+| Tty_csubst G A k t B k' a : typT (ecrisp A k :: G) t B k' -> typT (elock Mflat :: G) a A k ->
+    typT G (inst1 t a) (inst1 B a) k'
 
 with tyeqT : ctx -> tm -> tm -> kind -> Type :=
 | Ttyeq_decode G A B k : tmeqT G A B (tsort k) (usort k) -> tyeqT G A B k
@@ -135,6 +151,8 @@ with tyeqT : ctx -> tm -> tm -> kind -> Type :=
 | Ttyeq_discharge G P A B k : haspred G P -> tyeqT (erestr P :: G) A B k -> tyeqT G A B k
 | Ttyeq_wk G A B k C k' : tyeqT G A B k -> istyT G C k' -> tyeqT (evar C k' :: G) (wk A) (wk B) k
 | Ttyeq_subst G A k B B' k' a : tyeqT (evar A k :: G) B B' k' -> typT G a A k -> tyeqT G (inst1 B a) (inst1 B' a) k'
+| Ttyeq_csubst G A k B B' k' a : tyeqT (ecrisp A k :: G) B B' k' -> typT (elock Mflat :: G) a A k ->
+    tyeqT G (inst1 B a) (inst1 B' a) k'
 
 with tmeqT : ctx -> tm -> tm -> tm -> kind -> Type :=
 (* structural *)
@@ -166,15 +184,20 @@ with tmeqT : ctx -> tm -> tm -> tm -> kind -> Type :=
 | TJ_beta G A B d a kA kB :
     istyT G A kA -> istyT (Jctx G A kA) B kB -> typT (evar A kA :: G) d (reflinst kA B) kB -> typT G a A kA ->
     tmeqT G (tJ kA kB A B d a a (trefl kA a)) (inst1 d a) (inst3 B a a (trefl kA a)) kB
-| TH_beta G P A a k : typT G a A k -> typT G (tH P k a (trefl k (tbox P a))) (tid k A a a) (kT (lvl k)) ->
-    tmeqT G (tH P k a (trefl k (tbox P a))) (trefl k a) (tid k A a a) (kT (lvl k))
+| TH_beta G P A a k : typT (elock Mflat :: G) a A k ->
+    typT G (tH P k a (trefl k (tfint (tbox P a)))) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k)) ->
+    tmeqT G (tH P k a (trefl k (tfint (tbox P a)))) (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k))
+(* [J] and [H] compute on any reflexivity: its argument and the right
+   endpoint agree with the left endpoint at [¶e], which is all that the
+   type of [refl] says under [¶c] (types are compared at [¶e]). *)
 | TJ_beta_refl G A B d a b x kA kB :
     istyT G A kA -> istyT (Jctx G A kA) B kB -> typT (evar A kA :: G) d (reflinst kA B) kB -> typT G a A kA ->
     typT G b A kA -> typT G (trefl kA x) (tid kA A a b) (kT (lvl kA)) -> tmeqT (erestr Pe :: G) a b A kA ->
     tmeqT G (tJ kA kB A B d a b (trefl kA x)) (inst1 d a) (inst3 B a b (trefl kA x)) kB
-| TH_beta_refl G P A a b x k : typT G a A k -> typT G (tH P k a (trefl k x)) (tid k A a b) (kT (lvl k)) ->
-    typT G (trefl k a) (tid k A a b) (kT (lvl k)) ->
-    tmeqT G (tH P k a (trefl k x)) (trefl k a) (tid k A a b) (kT (lvl k))
+| TH_beta_refl G P A a b x k : typT (elock Mflat :: G) a A k ->
+    typT G (tH P k a (trefl k x)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)) ->
+    typT G (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)) ->
+    tmeqT G (tH P k a (trefl k x)) (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
 | Topen_beta G P a A k : typT G a A k -> haspred G P -> tmeqT G (tunbox P (tbox P a)) a A k
 | Topen_eta G P a b A k : typT G a (topen P k A) k -> typT G b (topen P k A) k ->
     tmeqT (erestr P :: G) (tunbox P a) (tunbox P b) A k -> tmeqT G a b (topen P k A) k
@@ -219,12 +242,16 @@ with tmeqT : ctx -> tm -> tm -> tm -> kind -> Type :=
     tyeqT G A A' kA -> tyeqT (Jctx G A kA) B B' kB -> tmeqT (evar A kA :: G) d d' (reflinst kA B) kB ->
     tmeqT G a a' A kA -> tmeqT G b b' A kA -> tmeqT G e e' (tid kA A a b) (kT (lvl kA)) ->
     tmeqT G (tJ kA kB A B d a b e) (tJ kA kB A' B' d' a' b' e') (inst3 B a b e) kB
-| Tcong_Hc G A a a' b e e' k : typT G a A k -> typT G b A k -> tmeqT G a a' A k ->
-    tmeqT G e e' (tid k (topen Pc k A) (tbox Pc a) (tbox Pc b)) (kT (lvl k)) ->
-    tmeqT G (tH Pc k a e) (tH Pc k a' e') (tid k A a b) (kT (lvl k))
-| Tcong_He G A a a' b e e' k : haspred G Pc -> typT G a A k -> typT G b A k -> tmeqT G a a' A k ->
-    tmeqT G e e' (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)) (kT (lvl k)) ->
-    tmeqT G (tH Pe k a e) (tH Pe k a' e') (tid k A a b) (kT (lvl k))
+| Tcong_Hc G A a a' b e e' k :
+    istyT (elock Mflat :: G) A k -> typT (elock Mflat :: G) a A k -> typT (elock Mflat :: G) b A k ->
+    tmeqT (elock Mflat :: G) a a' A k ->
+    tmeqT G e e' (tid k (tflat k (topen Pc k A)) (tfint (tbox Pc a)) (tfint (tbox Pc b))) (kT (lvl k)) ->
+    tmeqT G (tH Pc k a e) (tH Pc k a' e') (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
+| Tcong_He G A a a' b e e' k : haspred G Pc ->
+    istyT (elock Mflat :: G) A k -> typT (elock Mflat :: G) a A k -> typT (elock Mflat :: G) b A k ->
+    tmeqT (elock Mflat :: G) a a' A k ->
+    tmeqT G e e' (tid k (tflat k (topen Pe k A)) (tfint (tbox Pe a)) (tfint (tbox Pe b))) (kT (lvl k)) ->
+    tmeqT G (tH Pe k a e) (tH Pe k a' e') (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
 | Tcong_open G P A A' k : tmeqT (erestr P :: G) A A' (tsort k) (usort k) ->
     tmeqT G (topen P k A) (topen P k A') (tsort k) (usort k)
 | Tcong_box G P a a' A k : tmeqT (erestr P :: G) a a' A k -> tmeqT G (tbox P a) (tbox P a') (topen P k A) k
@@ -238,9 +265,11 @@ with tmeqT : ctx -> tm -> tm -> tm -> kind -> Type :=
     tmeqT G a a' (tclosed P k A) (kpred P (lvl k)) ->
     tmeqT (evar A k :: G) b b' (boxinst P B) (kpred P i) ->
     tmeqT G (tletbox P B a b) (tletbox P B' a' b') (inst1 B a) (kpred P i)
-| Tcong_ext G P A A' a a' k : tmeqT G A A' (tsort k) (usort k) -> tmeqT (erestr P :: G) a a' A k ->
+| Tcong_ext G P A A' a a' k : tmeqT (elock Mflat :: G) A A' (tsort k) (usort k) ->
+    tmeqT (erestr P :: elock Mflat :: G) a a' A k ->
     tmeqT G (text P k A a) (text P k A' a') (tsort (kpred P (lvl k))) (usort (kpred P (lvl k)))
 | Tcong_inS G P A a a' b k : tmeqT G a a' A k -> tmeqT (erestr P :: G) a b A k ->
+    istyT (elock Mflat :: G) A k -> typT (erestr P :: elock Mflat :: G) b A k ->
     tmeqT G (tinS P a) (tinS P a') (text P k A b) (kpred P (lvl k))
 | Tcong_dummy G B B' i : haspred G Pe -> tyeqT G B B' (kG i) -> tmeqT G (tdummy B) (tdummy B') B (kG i)
 | Tcong_fall G A A' B B' i k :
@@ -287,8 +316,29 @@ with tmeqT : ctx -> tm -> tm -> tm -> kind -> Type :=
     tmeqT (evar A k :: G) l l' (subst (sinlI k) C) kC -> tmeqT (evar B k :: G) r r' (subst (sinrI k) C) kC ->
     tmeqT G s s' (tsum k A B) k ->
     tmeqT G (tcase k kC A B C l r s) (tcase k kC A' B' C' l' r' s') (inst1 C s) kC
+(* the cohesive modalities *)
+| Tflat_beta G A C a N k kC : istyT (elock Mflat :: G) A k -> istyT (evar (tflat k A) k :: G) C kC ->
+    typT (elock Mflat :: G) a A k -> typT (ecrisp A k :: G) N (flatinst C) kC ->
+    tmeqT G (tflet kC k A C (tfint a) N) (inst1 N a) (inst1 C (tfint a)) kC
+| Tsharp_beta G A a k : istyT (elock Mflat :: G) A k -> typT (elock Mflat :: G) a A k -> tmeqT G (tsel (tsint a)) a A k
+| Tsharp_eta G A M k : istyT G A k -> typT G M (tsharp k A) k -> tmeqT G M (tsint (tsel M)) (tsharp k A) k
+| Tcong_flat G A A' k : tmeqT (elock Mflat :: G) A A' (tsort k) (usort k) ->
+    tmeqT G (tflat k A) (tflat k A') (tsort k) (usort k)
+| Tcong_fint G A a a' k : istyT (elock Mflat :: G) A k -> tmeqT (elock Mflat :: G) a a' A k ->
+    tmeqT G (tfint a) (tfint a') (tflat k A) k
+| Tcong_flet G A A' C C' M M' N N' k kC : istyT (elock Mflat :: G) A k -> tyeqT (elock Mflat :: G) A A' k ->
+    tyeqT (evar (tflat k A) k :: G) C C' kC ->
+    tmeqT G M M' (tflat k A) k -> tmeqT (ecrisp A k :: G) N N' (flatinst C) kC ->
+    tmeqT G (tflet kC k A C M N) (tflet kC k A' C' M' N') (inst1 C M) kC
+| Tcong_sharp G A A' k : tmeqT G A A' (tsort k) (usort k) -> tmeqT G (tsharp k A) (tsharp k A') (tsort k) (usort k)
+| Tcong_sint G A a a' k : istyT G A k -> tmeqT (elock Msharp :: G) a a' A k ->
+    tmeqT G (tsint a) (tsint a') (tsharp k A) k
+| Tcong_sel G A M M' k : istyT (elock Mflat :: G) A k -> tmeqT (elock Mflat :: G) M M' (tsharp k A) k ->
+    tmeqT G (tsel M) (tsel M') A k
 (* substitution *)
-| Teq_subst G A k t u B k' a : tmeqT (evar A k :: G) t u B k' -> typT G a A k -> tmeqT G (inst1 t a) (inst1 u a) (inst1 B a) k'.
+| Teq_subst G A k t u B k' a : tmeqT (evar A k :: G) t u B k' -> typT G a A k -> tmeqT G (inst1 t a) (inst1 u a) (inst1 B a) k'
+| Teq_csubst G A k t u B k' a : tmeqT (ecrisp A k :: G) t u B k' -> typT (elock Mflat :: G) a A k ->
+    tmeqT G (inst1 t a) (inst1 u a) (inst1 B a) k'.
 
 Scheme wfT_rect' := Induction for wfT Sort Type
   with istyT_rect' := Induction for istyT Sort Type
@@ -311,7 +361,7 @@ Theorem T_to_P :
   (forall G a b A k, tmeqT G a b A k -> tmeq G a b A k).
 Proof.
   apply tigtt_ind; intros;
-  [ eapply Typing.wf_nil; eassumption | eapply Typing.wf_var; eassumption | eapply Typing.wf_restr; eassumption | eapply Typing.decode; eassumption | eapply Typing.decode_erased; eassumption | eapply Typing.isty_wk; eassumption | eapply Typing.isty_wkr; eassumption | eapply Typing.isty_discharge; eassumption | eapply Typing.isty_subst; eassumption | eapply Typing.ty_var; eassumption | eapply Typing.ty_conv; eassumption | eapply Typing.ty_wk; eassumption | eapply Typing.ty_wkr; eassumption | eapply Typing.ty_discharge; eassumption | eapply Typing.ty_typeform; eassumption | eapply Typing.ty_ghostform; eassumption | eapply Typing.ty_propform; eassumption | eapply Typing.ty_cumulT; eassumption | eapply Typing.ty_cumulG; eassumption | eapply Typing.ty_liftT; eassumption | eapply Typing.ty_liftG; eassumption | eapply Typing.ty_lowerT; eassumption | eapply Typing.ty_lowerG; eassumption | eapply Typing.ty_piform; eassumption | eapply Typing.ty_lam; eassumption | eapply Typing.ty_app; eassumption | eapply Typing.ty_unitform; eassumption | eapply Typing.ty_star; eassumption | eapply Typing.ty_emptyform; eassumption | eapply Typing.ty_exfalso; eassumption | eapply Typing.ty_idform; eassumption | eapply Typing.ty_refl; eassumption | eapply Typing.ty_J; eassumption | eapply Typing.ty_Hc; eassumption | eapply Typing.ty_He; eassumption | eapply Typing.ty_openform; eassumption | eapply Typing.ty_box; eassumption | eapply Typing.ty_unbox; eassumption | eapply Typing.ty_closedform; eassumption | eapply Typing.ty_cbox; eassumption | eapply Typing.ty_letbox; eassumption | eapply Typing.ty_extform; eassumption | eapply Typing.ty_inS; eassumption | eapply Typing.ty_outS; eassumption | eapply Typing.ty_dummy; eassumption | eapply Typing.ty_fallform; eassumption | eapply Typing.ty_Lam; eassumption | eapply Typing.ty_inst; eassumption | eapply Typing.ty_unitTform; eassumption | eapply Typing.ty_starT; eassumption | eapply Typing.ty_sigform; eassumption | eapply Typing.ty_pair; eassumption | eapply Typing.ty_fst; eassumption | eapply Typing.ty_snd; eassumption | eapply Typing.ty_sumform; eassumption | eapply Typing.ty_inl; eassumption | eapply Typing.ty_inr; eassumption | eapply Typing.ty_case; eassumption | eapply Typing.ty_subst; eassumption | eapply Typing.tyeq_decode; eassumption | eapply Typing.tyeq_decode_erased; eassumption | eapply Typing.tyeq_refl; eassumption | eapply Typing.tyeq_sym; eassumption | eapply Typing.tyeq_trans; eassumption | eapply Typing.tyeq_wkr; eassumption | eapply Typing.tyeq_discharge; eassumption | eapply Typing.tyeq_wk; eassumption | eapply Typing.tyeq_subst; eassumption | eapply Typing.eq_refl'; eassumption | eapply Typing.eq_sym; eassumption | eapply Typing.eq_trans; eassumption | eapply Typing.eq_conv; eassumption | eapply Typing.eq_wk; eassumption | eapply Typing.eq_wkr; eassumption | eapply Typing.eq_discharge; eassumption | eapply Typing.eq_cumulT; eassumption | eapply Typing.eq_cumulG; eassumption | eapply Typing.eq_liftT; eassumption | eapply Typing.eq_liftG; eassumption | eapply Typing.eq_lowerT; eassumption | eapply Typing.eq_lowerG; eassumption | eapply Typing.eq_contracted; eassumption | eapply Typing.prop_irr; eassumption | eapply Typing.ghost_irr; eassumption | eapply Typing.pi_beta; eassumption | eapply Typing.pi_eta; eassumption | eapply Typing.J_beta; eassumption | eapply Typing.H_beta; eassumption | eapply Typing.J_beta_refl; eassumption | eapply Typing.H_beta_refl; eassumption | eapply Typing.open_beta; eassumption | eapply Typing.open_eta; eassumption | eapply Typing.closed_beta; eassumption | eapply Typing.ext_beta; eassumption | eapply Typing.ext_eta; eassumption | eapply Typing.ext_irr; eassumption | eapply Typing.fall_beta; eassumption | eapply Typing.fall_eta; eassumption | eapply Typing.fall_irr; eassumption | eapply Typing.cong_pi; eassumption | eapply Typing.cong_app; eassumption | eapply Typing.cong_id; eassumption | eapply Typing.cong_outS; eassumption | eapply Typing.cong_lam; eassumption | eapply Typing.cong_exfalso; eassumption | eapply Typing.cong_refl; eassumption | eapply Typing.cong_J; eassumption | eapply Typing.cong_Hc; eassumption | eapply Typing.cong_He; eassumption | eapply Typing.cong_open; eassumption | eapply Typing.cong_box; eassumption | eapply Typing.cong_unbox; eassumption | eapply Typing.cong_closed; eassumption | eapply Typing.cong_cbox; eassumption | eapply Typing.cong_letbox; eassumption | eapply Typing.cong_ext; eassumption | eapply Typing.cong_inS; eassumption | eapply Typing.cong_dummy; eassumption | eapply Typing.cong_fall; eassumption | eapply Typing.cong_Lam; eassumption | eapply Typing.cong_inst; eassumption | eapply Typing.unitT_eta; eassumption | eapply Typing.sig_beta1; eassumption | eapply Typing.sig_beta2; eassumption | eapply Typing.sig_eta; eassumption | eapply Typing.sum_beta_inl; eassumption | eapply Typing.sum_beta_inr; eassumption | eapply Typing.cong_sig; eassumption | eapply Typing.cong_pair; eassumption | eapply Typing.cong_fst; eassumption | eapply Typing.cong_snd; eassumption | eapply Typing.cong_sum; eassumption | eapply Typing.cong_inl; eassumption | eapply Typing.cong_inr; eassumption | eapply Typing.cong_case; eassumption | eapply Typing.eq_subst; eassumption ].
+  [ eapply Typing.wf_nil; eassumption | eapply Typing.wf_var; eassumption | eapply Typing.wf_restr; eassumption | eapply Typing.wf_crisp; eassumption | eapply Typing.wf_lock; eassumption | eapply Typing.decode; eassumption | eapply Typing.decode_erased; eassumption | eapply Typing.isty_wk; eassumption | eapply Typing.isty_wkr; eassumption | eapply Typing.isty_discharge; eassumption | eapply Typing.isty_subst; eassumption | eapply Typing.isty_csubst; eassumption | eapply Typing.ty_var; eassumption | eapply Typing.ty_conv; eassumption | eapply Typing.ty_wk; eassumption | eapply Typing.ty_wkr; eassumption | eapply Typing.ty_discharge; eassumption | eapply Typing.ty_typeform; eassumption | eapply Typing.ty_ghostform; eassumption | eapply Typing.ty_propform; eassumption | eapply Typing.ty_cumulT; eassumption | eapply Typing.ty_cumulG; eassumption | eapply Typing.ty_liftT; eassumption | eapply Typing.ty_liftG; eassumption | eapply Typing.ty_lowerT; eassumption | eapply Typing.ty_lowerG; eassumption | eapply Typing.ty_piform; eassumption | eapply Typing.ty_lam; eassumption | eapply Typing.ty_app; eassumption | eapply Typing.ty_unitform; eassumption | eapply Typing.ty_star; eassumption | eapply Typing.ty_emptyform; eassumption | eapply Typing.ty_exfalso; eassumption | eapply Typing.ty_idform; eassumption | eapply Typing.ty_refl; eassumption | eapply Typing.ty_J; eassumption | eapply Typing.ty_Hc; eassumption | eapply Typing.ty_He; eassumption | eapply Typing.ty_openform; eassumption | eapply Typing.ty_box; eassumption | eapply Typing.ty_unbox; eassumption | eapply Typing.ty_closedform; eassumption | eapply Typing.ty_cbox; eassumption | eapply Typing.ty_letbox; eassumption | eapply Typing.ty_extform; eassumption | eapply Typing.ty_inS; eassumption | eapply Typing.ty_outS; eassumption | eapply Typing.ty_dummy; eassumption | eapply Typing.ty_fallform; eassumption | eapply Typing.ty_Lam; eassumption | eapply Typing.ty_inst; eassumption | eapply Typing.ty_unitTform; eassumption | eapply Typing.ty_starT; eassumption | eapply Typing.ty_sigform; eassumption | eapply Typing.ty_pair; eassumption | eapply Typing.ty_fst; eassumption | eapply Typing.ty_snd; eassumption | eapply Typing.ty_sumform; eassumption | eapply Typing.ty_inl; eassumption | eapply Typing.ty_inr; eassumption | eapply Typing.ty_case; eassumption | eapply Typing.ty_flatform; eassumption | eapply Typing.ty_fint; eassumption | eapply Typing.ty_flet; eassumption | eapply Typing.ty_sharpform; eassumption | eapply Typing.ty_sint; eassumption | eapply Typing.ty_sel; eassumption | eapply Typing.ty_subst; eassumption | eapply Typing.ty_csubst; eassumption | eapply Typing.tyeq_decode; eassumption | eapply Typing.tyeq_decode_erased; eassumption | eapply Typing.tyeq_refl; eassumption | eapply Typing.tyeq_sym; eassumption | eapply Typing.tyeq_trans; eassumption | eapply Typing.tyeq_wkr; eassumption | eapply Typing.tyeq_discharge; eassumption | eapply Typing.tyeq_wk; eassumption | eapply Typing.tyeq_subst; eassumption | eapply Typing.tyeq_csubst; eassumption | eapply Typing.eq_refl'; eassumption | eapply Typing.eq_sym; eassumption | eapply Typing.eq_trans; eassumption | eapply Typing.eq_conv; eassumption | eapply Typing.eq_wk; eassumption | eapply Typing.eq_wkr; eassumption | eapply Typing.eq_discharge; eassumption | eapply Typing.eq_cumulT; eassumption | eapply Typing.eq_cumulG; eassumption | eapply Typing.eq_liftT; eassumption | eapply Typing.eq_liftG; eassumption | eapply Typing.eq_lowerT; eassumption | eapply Typing.eq_lowerG; eassumption | eapply Typing.eq_contracted; eassumption | eapply Typing.prop_irr; eassumption | eapply Typing.ghost_irr; eassumption | eapply Typing.pi_beta; eassumption | eapply Typing.pi_eta; eassumption | eapply Typing.J_beta; eassumption | eapply Typing.H_beta; eassumption | eapply Typing.J_beta_refl; eassumption | eapply Typing.H_beta_refl; eassumption | eapply Typing.open_beta; eassumption | eapply Typing.open_eta; eassumption | eapply Typing.closed_beta; eassumption | eapply Typing.ext_beta; eassumption | eapply Typing.ext_eta; eassumption | eapply Typing.ext_irr; eassumption | eapply Typing.fall_beta; eassumption | eapply Typing.fall_eta; eassumption | eapply Typing.fall_irr; eassumption | eapply Typing.cong_pi; eassumption | eapply Typing.cong_app; eassumption | eapply Typing.cong_id; eassumption | eapply Typing.cong_outS; eassumption | eapply Typing.cong_lam; eassumption | eapply Typing.cong_exfalso; eassumption | eapply Typing.cong_refl; eassumption | eapply Typing.cong_J; eassumption | eapply Typing.cong_Hc; eassumption | eapply Typing.cong_He; eassumption | eapply Typing.cong_open; eassumption | eapply Typing.cong_box; eassumption | eapply Typing.cong_unbox; eassumption | eapply Typing.cong_closed; eassumption | eapply Typing.cong_cbox; eassumption | eapply Typing.cong_letbox; eassumption | eapply Typing.cong_ext; eassumption | eapply Typing.cong_inS; eassumption | eapply Typing.cong_dummy; eassumption | eapply Typing.cong_fall; eassumption | eapply Typing.cong_Lam; eassumption | eapply Typing.cong_inst; eassumption | eapply Typing.unitT_eta; eassumption | eapply Typing.sig_beta1; eassumption | eapply Typing.sig_beta2; eassumption | eapply Typing.sig_eta; eassumption | eapply Typing.sum_beta_inl; eassumption | eapply Typing.sum_beta_inr; eassumption | eapply Typing.cong_sig; eassumption | eapply Typing.cong_pair; eassumption | eapply Typing.cong_fst; eassumption | eapply Typing.cong_snd; eassumption | eapply Typing.cong_sum; eassumption | eapply Typing.cong_inl; eassumption | eapply Typing.cong_inr; eassumption | eapply Typing.cong_case; eassumption | eapply Typing.flat_beta; eassumption | eapply Typing.sharp_beta; eassumption | eapply Typing.sharp_eta; eassumption | eapply Typing.cong_flat; eassumption | eapply Typing.cong_fint; eassumption | eapply Typing.cong_flet; eassumption | eapply Typing.cong_sharp; eassumption | eapply Typing.cong_sint; eassumption | eapply Typing.cong_sel; eassumption | eapply Typing.eq_subst; eassumption | eapply Typing.eq_csubst; eassumption ].
 Qed.
 
 Theorem P_to_T :
@@ -322,7 +372,7 @@ Theorem P_to_T :
   (forall G a b A k, tmeq G a b A k -> inhabited (tmeqT G a b A k)).
 Proof.
   apply igtt_mut; intros; repeat match goal with H : inhabited _ |- _ => destruct H end; constructor;
-  [ eapply Twf_nil; eassumption | eapply Twf_var; eassumption | eapply Twf_restr; eassumption | eapply Tdecode; eassumption | eapply Tdecode_erased; eassumption | eapply Tisty_wk; eassumption | eapply Tisty_wkr; eassumption | eapply Tisty_discharge; eassumption | eapply Tisty_subst; eassumption | eapply Tty_var; eassumption | eapply Tty_conv; eassumption | eapply Tty_wk; eassumption | eapply Tty_wkr; eassumption | eapply Tty_discharge; eassumption | eapply Tty_typeform; eassumption | eapply Tty_ghostform; eassumption | eapply Tty_propform; eassumption | eapply Tty_cumulT; eassumption | eapply Tty_cumulG; eassumption | eapply Tty_liftT; eassumption | eapply Tty_liftG; eassumption | eapply Tty_lowerT; eassumption | eapply Tty_lowerG; eassumption | eapply Tty_piform; eassumption | eapply Tty_lam; eassumption | eapply Tty_app; eassumption | eapply Tty_unitform; eassumption | eapply Tty_star; eassumption | eapply Tty_emptyform; eassumption | eapply Tty_exfalso; eassumption | eapply Tty_idform; eassumption | eapply Tty_refl; eassumption | eapply Tty_J; eassumption | eapply Tty_Hc; eassumption | eapply Tty_He; eassumption | eapply Tty_openform; eassumption | eapply Tty_box; eassumption | eapply Tty_unbox; eassumption | eapply Tty_closedform; eassumption | eapply Tty_cbox; eassumption | eapply Tty_letbox; eassumption | eapply Tty_extform; eassumption | eapply Tty_inS; eassumption | eapply Tty_outS; eassumption | eapply Tty_dummy; eassumption | eapply Tty_fallform; eassumption | eapply Tty_Lam; eassumption | eapply Tty_inst; eassumption | eapply Tty_unitTform; eassumption | eapply Tty_starT; eassumption | eapply Tty_sigform; eassumption | eapply Tty_pair; eassumption | eapply Tty_fst; eassumption | eapply Tty_snd; eassumption | eapply Tty_sumform; eassumption | eapply Tty_inl; eassumption | eapply Tty_inr; eassumption | eapply Tty_case; eassumption | eapply Tty_subst; eassumption | eapply Ttyeq_decode; eassumption | eapply Ttyeq_decode_erased; eassumption | eapply Ttyeq_refl; eassumption | eapply Ttyeq_sym; eassumption | eapply Ttyeq_trans; eassumption | eapply Ttyeq_wkr; eassumption | eapply Ttyeq_discharge; eassumption | eapply Ttyeq_wk; eassumption | eapply Ttyeq_subst; eassumption | eapply Teq_refl'; eassumption | eapply Teq_sym; eassumption | eapply Teq_trans; eassumption | eapply Teq_conv; eassumption | eapply Teq_wk; eassumption | eapply Teq_wkr; eassumption | eapply Teq_discharge; eassumption | eapply Teq_cumulT; eassumption | eapply Teq_cumulG; eassumption | eapply Teq_liftT; eassumption | eapply Teq_liftG; eassumption | eapply Teq_lowerT; eassumption | eapply Teq_lowerG; eassumption | eapply Teq_contracted; eassumption | eapply Tprop_irr; eassumption | eapply Tghost_irr; eassumption | eapply Tpi_beta; eassumption | eapply Tpi_eta; eassumption | eapply TJ_beta; eassumption | eapply TH_beta; eassumption | eapply TJ_beta_refl; eassumption | eapply TH_beta_refl; eassumption | eapply Topen_beta; eassumption | eapply Topen_eta; eassumption | eapply Tclosed_beta; eassumption | eapply Text_beta; eassumption | eapply Text_eta; eassumption | eapply Text_irr; eassumption | eapply Tfall_beta; eassumption | eapply Tfall_eta; eassumption | eapply Tfall_irr; eassumption | eapply Tcong_pi; eassumption | eapply Tcong_app; eassumption | eapply Tcong_id; eassumption | eapply Tcong_outS; eassumption | eapply Tcong_lam; eassumption | eapply Tcong_exfalso; eassumption | eapply Tcong_refl; eassumption | eapply Tcong_J; eassumption | eapply Tcong_Hc; eassumption | eapply Tcong_He; eassumption | eapply Tcong_open; eassumption | eapply Tcong_box; eassumption | eapply Tcong_unbox; eassumption | eapply Tcong_closed; eassumption | eapply Tcong_cbox; eassumption | eapply Tcong_letbox; eassumption | eapply Tcong_ext; eassumption | eapply Tcong_inS; eassumption | eapply Tcong_dummy; eassumption | eapply Tcong_fall; eassumption | eapply Tcong_Lam; eassumption | eapply Tcong_inst; eassumption | eapply TunitT_eta; eassumption | eapply Tsig_beta1; eassumption | eapply Tsig_beta2; eassumption | eapply Tsig_eta; eassumption | eapply Tsum_beta_inl; eassumption | eapply Tsum_beta_inr; eassumption | eapply Tcong_sig; eassumption | eapply Tcong_pair; eassumption | eapply Tcong_fst; eassumption | eapply Tcong_snd; eassumption | eapply Tcong_sum; eassumption | eapply Tcong_inl; eassumption | eapply Tcong_inr; eassumption | eapply Tcong_case; eassumption | eapply Teq_subst; eassumption ].
+  [ eapply Twf_nil; eassumption | eapply Twf_var; eassumption | eapply Twf_restr; eassumption | eapply Twf_crisp; eassumption | eapply Twf_lock; eassumption | eapply Tdecode; eassumption | eapply Tdecode_erased; eassumption | eapply Tisty_wk; eassumption | eapply Tisty_wkr; eassumption | eapply Tisty_discharge; eassumption | eapply Tisty_subst; eassumption | eapply Tisty_csubst; eassumption | eapply Tty_var; eassumption | eapply Tty_conv; eassumption | eapply Tty_wk; eassumption | eapply Tty_wkr; eassumption | eapply Tty_discharge; eassumption | eapply Tty_typeform; eassumption | eapply Tty_ghostform; eassumption | eapply Tty_propform; eassumption | eapply Tty_cumulT; eassumption | eapply Tty_cumulG; eassumption | eapply Tty_liftT; eassumption | eapply Tty_liftG; eassumption | eapply Tty_lowerT; eassumption | eapply Tty_lowerG; eassumption | eapply Tty_piform; eassumption | eapply Tty_lam; eassumption | eapply Tty_app; eassumption | eapply Tty_unitform; eassumption | eapply Tty_star; eassumption | eapply Tty_emptyform; eassumption | eapply Tty_exfalso; eassumption | eapply Tty_idform; eassumption | eapply Tty_refl; eassumption | eapply Tty_J; eassumption | eapply Tty_Hc; eassumption | eapply Tty_He; eassumption | eapply Tty_openform; eassumption | eapply Tty_box; eassumption | eapply Tty_unbox; eassumption | eapply Tty_closedform; eassumption | eapply Tty_cbox; eassumption | eapply Tty_letbox; eassumption | eapply Tty_extform; eassumption | eapply Tty_inS; eassumption | eapply Tty_outS; eassumption | eapply Tty_dummy; eassumption | eapply Tty_fallform; eassumption | eapply Tty_Lam; eassumption | eapply Tty_inst; eassumption | eapply Tty_unitTform; eassumption | eapply Tty_starT; eassumption | eapply Tty_sigform; eassumption | eapply Tty_pair; eassumption | eapply Tty_fst; eassumption | eapply Tty_snd; eassumption | eapply Tty_sumform; eassumption | eapply Tty_inl; eassumption | eapply Tty_inr; eassumption | eapply Tty_case; eassumption | eapply Tty_flatform; eassumption | eapply Tty_fint; eassumption | eapply Tty_flet; eassumption | eapply Tty_sharpform; eassumption | eapply Tty_sint; eassumption | eapply Tty_sel; eassumption | eapply Tty_subst; eassumption | eapply Tty_csubst; eassumption | eapply Ttyeq_decode; eassumption | eapply Ttyeq_decode_erased; eassumption | eapply Ttyeq_refl; eassumption | eapply Ttyeq_sym; eassumption | eapply Ttyeq_trans; eassumption | eapply Ttyeq_wkr; eassumption | eapply Ttyeq_discharge; eassumption | eapply Ttyeq_wk; eassumption | eapply Ttyeq_subst; eassumption | eapply Ttyeq_csubst; eassumption | eapply Teq_refl'; eassumption | eapply Teq_sym; eassumption | eapply Teq_trans; eassumption | eapply Teq_conv; eassumption | eapply Teq_wk; eassumption | eapply Teq_wkr; eassumption | eapply Teq_discharge; eassumption | eapply Teq_cumulT; eassumption | eapply Teq_cumulG; eassumption | eapply Teq_liftT; eassumption | eapply Teq_liftG; eassumption | eapply Teq_lowerT; eassumption | eapply Teq_lowerG; eassumption | eapply Teq_contracted; eassumption | eapply Tprop_irr; eassumption | eapply Tghost_irr; eassumption | eapply Tpi_beta; eassumption | eapply Tpi_eta; eassumption | eapply TJ_beta; eassumption | eapply TH_beta; eassumption | eapply TJ_beta_refl; eassumption | eapply TH_beta_refl; eassumption | eapply Topen_beta; eassumption | eapply Topen_eta; eassumption | eapply Tclosed_beta; eassumption | eapply Text_beta; eassumption | eapply Text_eta; eassumption | eapply Text_irr; eassumption | eapply Tfall_beta; eassumption | eapply Tfall_eta; eassumption | eapply Tfall_irr; eassumption | eapply Tcong_pi; eassumption | eapply Tcong_app; eassumption | eapply Tcong_id; eassumption | eapply Tcong_outS; eassumption | eapply Tcong_lam; eassumption | eapply Tcong_exfalso; eassumption | eapply Tcong_refl; eassumption | eapply Tcong_J; eassumption | eapply Tcong_Hc; eassumption | eapply Tcong_He; eassumption | eapply Tcong_open; eassumption | eapply Tcong_box; eassumption | eapply Tcong_unbox; eassumption | eapply Tcong_closed; eassumption | eapply Tcong_cbox; eassumption | eapply Tcong_letbox; eassumption | eapply Tcong_ext; eassumption | eapply Tcong_inS; eassumption | eapply Tcong_dummy; eassumption | eapply Tcong_fall; eassumption | eapply Tcong_Lam; eassumption | eapply Tcong_inst; eassumption | eapply TunitT_eta; eassumption | eapply Tsig_beta1; eassumption | eapply Tsig_beta2; eassumption | eapply Tsig_eta; eassumption | eapply Tsum_beta_inl; eassumption | eapply Tsum_beta_inr; eassumption | eapply Tcong_sig; eassumption | eapply Tcong_pair; eassumption | eapply Tcong_fst; eassumption | eapply Tcong_snd; eassumption | eapply Tcong_sum; eassumption | eapply Tcong_inl; eassumption | eapply Tcong_inr; eassumption | eapply Tcong_case; eassumption | eapply Tflat_beta; eassumption | eapply Tsharp_beta; eassumption | eapply Tsharp_eta; eassumption | eapply Tcong_flat; eassumption | eapply Tcong_fint; eassumption | eapply Tcong_flet; eassumption | eapply Tcong_sharp; eassumption | eapply Tcong_sint; eassumption | eapply Tcong_sel; eassumption | eapply Teq_subst; eassumption | eapply Teq_csubst; eassumption ].
 Qed.
 
 Lemma typT_typ G t A k : typT G t A k -> typ G t A k. Proof. apply T_to_P. Qed.

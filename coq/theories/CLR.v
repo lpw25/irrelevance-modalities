@@ -162,6 +162,24 @@ Section Packs2C.
          ((exists a a', wt = tcbox Pe a /\ wu = tcbox Pe a' /\ pTmEq PA a a') \/
           (neutral phc wt /\ neutral phc wu /\ neNfC2 G wt wu A k))).
 
+  (** [♭A₀]: data, [A₀♭] at [G, ♭] (the pack [PA] is at that world). *)
+  Definition flatPackC (A0 : tm) : Pack :=
+    mkPack
+      (fun B => tyeq G A B k /\ exists A0', redTy G B (tflat kA A0') k /\ pEq PA A0')
+      (fun t => typ G t A k /\ exists w, redTmC G t w A k /\
+         ((exists a, w = tfint a /\ pTm PA a) \/ (neutral phc w /\ neNfC G w A k)))
+      (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\
+         exists wt wu, redTmC G t wt A k /\ redTmC G u wu A k /\
+         ((exists a a', wt = tfint a /\ wu = tfint a' /\ pTmEq PA a a') \/
+          (neutral phc wt /\ neutral phc wu /\ neNfC2 G wt wu A k))).
+
+  (** [♯A₀]: η through [♮]. *)
+  Definition sharpPackC (A0 : tm) : Pack :=
+    mkPack
+      (fun B => tyeq G A B k /\ exists A0', redTy G B (tsharp kA A0') k /\ pEq PA A0')
+      (fun t => typ G t A k /\ pTm PA (tsel t))
+      (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ pTmEq PA (tsel t) (tsel u)).
+
   (** Sums. *)
   Variable PB : Pack.
 
@@ -262,6 +280,12 @@ Inductive LRC : ctx -> tm -> kind -> Pack -> Prop :=
     (k1 : kle (kG (lvl k0)) k) (i : isty G A0 k0)
     (X : forall D r (w : wren D r G), LRC D (ren r A0) k0 (PF D r w)) (p : typ (erestr Pe :: G) b A0 k0) :
     LRC G A k (extPackC G A k PF k0 A0 b)
+| LRCflat G A k k0 A0 PA (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tflat k0 A0) k)
+    (k1 : kle k0 k) (X : LRC (elock Mflat :: G) A0 k0 PA) :
+    LRC G A k (flatPackC G A k PA k0 A0)
+| LRCsharp G A k k0 A0 PA (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tsharp k0 A0) k)
+    (k1 : kle k0 k) (X : LRC G A0 k0 PA) :
+    LRC G A k (sharpPackC G A k PA k0 A0)
 (** Closure under equivalence of packs. *)
 | LRCconv G A k P Q (X : LRC G A k P) (E : PackEq P Q) :
     LRC G A k Q.
@@ -329,4 +353,10 @@ Inductive LRC0 : ctx -> tm -> kind -> Pack -> Prop :=
 | LRC0ext G A k k0 A0 b PF (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (text Pe k0 A0 b) k)
     (k1 : kle (kG (lvl k0)) k) (i : isty G A0 k0)
     (X : forall D r (w : wren D r G), LRC D (ren r A0) k0 (PF D r w)) (p : typ (erestr Pe :: G) b A0 k0) :
-    LRC0 G A k (extPackC G A k PF k0 A0 b).
+    LRC0 G A k (extPackC G A k PF k0 A0 b)
+| LRC0flat G A k k0 A0 PA (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tflat k0 A0) k)
+    (k1 : kle k0 k) (X : LRC (elock Mflat :: G) A0 k0 PA) :
+    LRC0 G A k (flatPackC G A k PA k0 A0)
+| LRC0sharp G A k k0 A0 PA (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tsharp k0 A0) k)
+    (k1 : kle k0 k) (X : LRC G A0 k0 PA) :
+    LRC0 G A k (sharpPackC G A k PA k0 A0).

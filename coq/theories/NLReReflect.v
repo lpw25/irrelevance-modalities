@@ -42,6 +42,55 @@ Proof. intros [Hw Hc]. split; [cbn; split; [exact Hw | destruct p; cbn in *; tau
 Lemma ne_unbox P a : neutral phe a -> neutral phe (tunbox P a).
 Proof. intros [Hw Hc]. split; [cbn; split; [exact Hw | destruct a; cbn in *; tauto] | cbn; tauto]. Qed.
 
+Lemma ne_sel a : neutral phe a -> neutral phe (tsel a).
+Proof. intros [Hw Hc]. split; [cbn; split; [exact Hw | destruct a; cbn in *; tauto] | cbn; tauto]. Qed.
+
+Lemma ne_flet kC k A C a N : fletirr phe k A = None -> neutral phe a -> neutral phe (tflet kC k A C a N).
+Proof. intros Hk [Hw Hc]. split; [cbn; split; [exact Hk | split; [exact Hw | destruct a; cbn in *; tauto]] | cbn; tauto]. Qed.
+
+(** Under [¶e] the [♭]-lock is invisible. *)
+Lemma typ_flat_in_e G t A k : haspred G Pe -> typ G t A k -> typ (elock Mflat :: G) t A k.
+Proof.
+  intros Hp H. pose proof (ren_typ _ _ _ _ _ _ H (wren_flat_in_phase _ (typ_wf _ _ _ _ H) (hp_erase _ Hp))) as R.
+  rewrite !ren_id in R. exact R.
+Qed.
+Lemma isty_flat_in_e G A k : haspred G Pe -> isty G A k -> isty (elock Mflat :: G) A k.
+Proof.
+  intros Hp H. pose proof (ren_isty _ _ _ _ _ H (wren_flat_in_phase _ (isty_wf _ _ _ H) (hp_erase _ Hp))) as R.
+  rewrite !ren_id in R. exact R.
+Qed.
+Lemma tmeq_flat_in_e G a b A k : haspred G Pe -> tmeq G a b A k -> tmeq (elock Mflat :: G) a b A k.
+Proof.
+  intros Hp H. pose proof (ren_tmeq _ _ _ _ _ _ _ H (wren_flat_in_phase _ (tmeq_wf _ _ _ _ _ H) (hp_erase _ Hp))) as R.
+  rewrite !ren_id in R. exact R.
+Qed.
+Lemma tyeq_flat_in_e G A B k : haspred G Pe -> tyeq G A B k -> tyeq (elock Mflat :: G) A B k.
+Proof.
+  intros Hp H. pose proof (ren_tyeq _ _ _ _ _ _ H (wren_flat_in_phase _ (tyeq_wf _ _ _ _ H) (hp_erase _ Hp))) as R.
+  rewrite !ren_id in R. exact R.
+Qed.
+
+(** [♮] of an element of a type that reduces to [♯A₀]. *)
+Lemma sel_typ_e G n A k k0 A0 : haspred G Pe -> typ G n A k -> redTy G A (tsharp k0 A0) k -> kle k0 k ->
+  isty G A0 k0 -> typ G (tsel n) A0 k0.
+Proof.
+  intros Hp Hn R Hk HA0.
+  assert (HS : isty G (tsharp k0 A0) k0) by (apply decode, ty_sharpform, isty_code_e; assumption).
+  apply ty_sel; [apply isty_flat_in_e; assumption|].
+  apply typ_flat_in_e; [assumption|].
+  eapply typ_lower; [apply kle_kleq0; exact Hk | exact HS | eapply ty_conv; [exact Hn | apply R]].
+Qed.
+
+Lemma sel_tmeq_e G n m A k k0 A0 : haspred G Pe -> tmeq G n m A k -> redTy G A (tsharp k0 A0) k -> kle k0 k ->
+  isty G A0 k0 -> tmeq G (tsel n) (tsel m) A0 k0.
+Proof.
+  intros Hp Hn R Hk HA0.
+  assert (HS : isty G (tsharp k0 A0) k0) by (apply decode, ty_sharpform, isty_code_e; assumption).
+  apply cong_sel; [apply isty_flat_in_e; assumption|].
+  apply tmeq_flat_in_e; [assumption|].
+  eapply tmeq_lower; [apply kle_kleq0; exact Hk | exact HS | eapply eq_conv; [exact Hn | apply R]].
+Qed.
+
 Lemma haspred_any G P : haspred G Pe -> haspred G P.
 Proof. intros H; destruct P; [apply hp_erase |]; exact H. Qed.
 
@@ -200,6 +249,21 @@ Section Reflect.
     - auto.
     - auto.
     - auto.
+    (* flat *)
+    - ne_tm. split; [exact Hn|]. intros Hk. exists nt. split; [apply redTm_refl; exact Hn | right; exact Nn].
+    - ne_eq. splits; try assumption. intros Hk. exists nt, mt.
+      splits; try (apply redTm_refl; assumption). right; split; assumption.
+    (* sharp *)
+    - ne_tm. split; [exact Hn|]. intros Hk. split; [apply wnf_ne; assumption|].
+      match goal with IH : Reflects _ _ _ _ |- _ => apply (proj1 IH) end; [| apply ne_sel; exact Nn].
+      eapply sel_typ_e; try eassumption. match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf _ _ _ _ _ _ X))) end.
+    - ne_eq. splits; try assumption. intros Hk. split; [apply wnf_ne; assumption|].
+      split; [apply wnf_ne; assumption|].
+      match goal with X : LR _ _ _ A0 _ _ |- _ => pose proof (proj2 (proj2 (LR_wf _ _ _ _ _ _ X))) as HA0 end.
+      match goal with IH : Reflects _ _ _ _ |- _ => apply (proj2 IH) end; try (apply ne_sel; assumption).
+      + eapply sel_typ_e; eassumption.
+      + eapply sel_typ_e; eassumption.
+      + eapply sel_tmeq_e; eassumption.
     (* conv *)
     - ne_tm. apply (PE_tm1 _ _ _ E). match goal with IH : Reflects _ _ _ _ |- _ => apply (proj1 IH); assumption end.
     - ne_eq. apply (PE_tmeq1 _ _ _ _ E). match goal with IH : Reflects _ _ _ _ |- _ => apply (proj2 IH); assumption end.

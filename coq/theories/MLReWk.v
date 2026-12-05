@@ -342,6 +342,36 @@ Section Wk.
         exists (ren r0 x), (ren r0 x0). splits2; auto.
           match goal with H : redTy _ ?X _ _ |- redTy _ (ren _ ?X) _ _ =>
             pose proof (redTy_ren2 _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
+    - destruct (IHLR2 (elock Mflat :: D0) r0 (wren_lock Mflat _ _ _ wr)) as [PA' [RA (WAe & WAt & WAq)]].
+      exists (flatPack2 D0 (ren r0 A) k PA' k0 (ren r0 A0)). split.
+      + apply LRflat2; try wk_basic2 wr; auto.
+      + pw2; try wk_ty2 wr.
+        * exists (ren r0 x). splits2; auto.
+          match goal with H : redTy _ ?X _ _ |- redTy _ (ren _ ?X) _ _ =>
+            pose proof (redTy_ren2 _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
+        * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk. destruct (Hrel Hk) as [w0 [Hr Hc]]. exists (ren r0 w0).
+          split; [eapply redTm_ren2; eassumption|].
+          destruct Hc as [[a0 [-> Ha0]] | [Hn Hnf]].
+          -- left; exists (ren r0 a0); split; [reflexivity | auto].
+          -- right; split; [apply ren_neutral; assumption | exact (neNf_ren _ _ _ _ _ h wr Hnf)].
+        * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk. destruct (Hrel Hk) as [wt [wu [Hr1 [Hr2 Hc]]]]. exists (ren r0 wt), (ren r0 wu).
+          split; [eapply redTm_ren2; eassumption|]. split; [eapply redTm_ren2; eassumption|].
+          destruct Hc as [[a0 [a1 [-> [-> Ha0]]]] | [Hn1 [Hn2 Hnf]]].
+          -- left; exists (ren r0 a0), (ren r0 a1); splits2; auto.
+          -- right; split; [apply ren_neutral; assumption|]. split; [apply ren_neutral; assumption|].
+             exact (neNf2_ren _ _ _ _ _ _ h wr Hnf).
+    - destruct (IHLR2 D0 r0 wr) as [PA' [RA (WAe & WAt & WAq)]].
+      exists (sharpPack D0 (ren r0 A) k PA' k0 (ren r0 A0)). split.
+      + apply LRsharp2; try wk_basic2 wr; auto.
+      + pw2; try wk_ty2 wr.
+        * exists (ren r0 x). splits2; auto.
+          match goal with H : redTy _ ?X _ _ |- redTy _ (ren _ ?X) _ _ =>
+            pose proof (redTy_ren2 _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
+        * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk.
+          destruct (Hrel Hk) as [Hw Hu]. split; [eapply wnf_ren2; eassumption | apply (WAt _ Hu)].
+        * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk.
+          destruct (Hrel Hk) as [Hw [Hw' Hu]].
+          splits2; [eapply wnf_ren2; eassumption | eapply wnf_ren2; eassumption | apply (WAq _ _ Hu)].
     (* conv *)
     - match goal with IH : forall D r, wren D r _ -> exists P', _ |- _ => destruct (IH D0 r0 wr) as [P' [X' (W1 & W2 & W3)]] end.
       exists P'. split; [exact X'|]. destruct E as (E1 & E2 & E3).

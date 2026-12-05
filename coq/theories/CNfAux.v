@@ -75,59 +75,64 @@ Proof. intros Hp H. apply decode_erased; [exact Hp | exact (nfE_typ _ _ _ _ _ H)
 
 (** ** The inferred type of [H] *)
 
-Lemma H_facts_c G P k A a b T kn X x y A1 : haspred G Pc -> rel kn -> notP k -> redTy G T (tid k X x y) kn ->
-  redTy G X (topen P k A1) k -> tyeqk G T (tid k (topen P k A) (tbox P a) (tbox P b)) kn ->
-  typ G b A k -> isty G A1 k ->
-  tyeq G X (topen P k A) k /\ tmeq (erestr Pe :: G) y (tbox P b) X k /\ tyeq G A1 A k /\
-  tmeq (erestr Pe :: G) (tunbox P y) b A k.
+Lemma H_facts_c G P k A a b T kn X x y X1 A1 : haspred G Pc -> rel kn -> notP k -> redTy G T (tid k X x y) kn ->
+  redTy G X (tflat k X1) k -> redTy (elock Mflat :: G) X1 (topen P k A1) k ->
+  tyeqk G T (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) kn ->
+  typ (elock Mflat :: G) b A k -> isty (elock Mflat :: G) A1 k ->
+  tyeq (elock Mflat :: G) A1 A k /\ tmeq (erestr Pe :: G) (Hend P k X1 A1 y) (tfint b) (tflat k A1) k.
 Proof.
-  intros Hp Hkn Hk RT RX Hc Tb HA1. pose proof (typ_wf _ _ _ _ Tb) as Hw.
-  destruct (H_facts _ _ _ _ _ _ _ _ _ _ _ _ (hp_here _ _) Hkn Hk (e_redTy _ _ _ _ RT) (e_redTy _ _ _ _ RX)
-              (tyeqk_rel _ _ _ _ Hkn (tyeqk_e _ _ _ _ Hc)) (e_typ _ _ _ _ Tb) (e_isty _ _ _ HA1)) as (E1 & E2 & E3 & E4).
-  split; [exact (c_tyeq _ _ _ _ Hp Hw E1) | split; [exact E2 | split; [exact (c_tyeq _ _ _ _ Hp Hw E3) | exact E4]]].
+  intros Hp Hkn Hk RT RX RX1 Hc Tb HA1. pose proof (isty_wf _ _ _ (proj1 (proj2 RT))) as Hw.
+  destruct (H_facts _ _ _ _ _ _ _ _ _ _ _ _ _ (hp_here _ _) Hkn Hk (e_redTy _ _ _ _ RT) (e_redTy _ _ _ _ RX)
+              (redTy_flat_e _ _ _ _ RX1) (tyeqk_rel _ _ _ _ Hkn (tyeqk_e _ _ _ _ Hc)) (typ_flat_e _ _ _ _ Tb)
+              (isty_flat_e _ _ _ HA1)) as (E1 & E2).
+  split; [exact (tyeq_flat_ce _ _ _ _ Hp Hw E1) | exact E2].
 Qed.
 
-Lemma H_typ_c G P k A a b e T kn X x y A1 : haspred G Pc -> rel kn -> notP k -> redTy G T (tid k X x y) kn ->
-  redTy G X (topen P k A1) k -> tyeqk G T (tid k (topen P k A) (tbox P a) (tbox P b)) kn ->
-  typ G e (tid k (topen P k A) (tbox P a) (tbox P b)) (kT (lvl k)) -> typ G b A k -> typ G a A1 k ->
-  typ G (tH P k a e) (tid k A1 a (tunbox P y)) (kT (lvl k)).
+Lemma H_typ_c G P k A a b e T kn X x y X1 A1 : haspred G Pc -> rel kn -> notP k -> redTy G T (tid k X x y) kn ->
+  redTy G X (tflat k X1) k -> redTy (elock Mflat :: G) X1 (topen P k A1) k ->
+  tyeqk G T (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) kn ->
+  typ G e (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT (lvl k)) ->
+  typ (elock Mflat :: G) b A k -> typ (elock Mflat :: G) a A1 k ->
+  typ G (tH P k a e) (tid k (tflat k A1) (tfint a) (Hend P k X1 A1 y)) (kT (lvl k)).
 Proof.
-  intros Hp Hkn Hk RT RX Hc Te Tb Ta. pose proof (typ_wf _ _ _ _ Tb) as Hw.
-  pose proof (H_typ _ _ _ _ _ _ _ _ _ _ _ _ _ (hp_here _ _) Hkn Hk (e_redTy _ _ _ _ RT) (e_redTy _ _ _ _ RX)
-                (tyeqk_rel _ _ _ _ Hkn (tyeqk_e _ _ _ _ Hc)) (e_typ _ _ _ _ Te) (e_typ _ _ _ _ Tb) (e_typ _ _ _ _ Ta)) as TH.
-  destruct (H_facts_c _ _ _ _ _ _ _ _ _ _ _ _ Hp Hkn Hk RT RX Hc Tb (c_typ_isty _ _ _ _ Hp Ta)) as (_ & _ & EA & _).
-  assert (TH0 : typ G (tH P k a e) (tid k A a b) (kT (lvl k))).
-  { pose proof (ty_conv _ _ _ _ _ Ta EA) as Ta'.
-    destruct P; [apply ty_Hc | apply ty_He; [exact Hp|..]]; assumption. }
-  eapply ty_conv; [exact TH0|]. apply c_tyeq; [exact Hp | exact Hw |].
-  destruct (H_facts _ _ _ _ _ _ _ _ _ _ _ _ (hp_here _ _) Hkn Hk (e_redTy _ _ _ _ RT) (e_redTy _ _ _ _ RX)
-              (tyeqk_rel _ _ _ _ Hkn (tyeqk_e _ _ _ _ Hc)) (e_typ _ _ _ _ Tb)
-              (e_isty _ _ _ (c_typ_isty _ _ _ _ Hp Ta))) as (_ & _ & EA' & Ey).
-  apply tyeq_decode. apply cong_id; [apply tyeq_code_e; [apply hp_here | apply tyeq_sym; exact EA'] |
-    apply eq_refl'; exact (e_typ _ _ _ _ (ty_conv _ _ _ _ _ Ta EA)) | apply Typing.eq_sym; exact Ey].
+  intros Hp Hkn Hk RT RX RX1 Hc Te Tb Ta. pose proof (typ_wf _ _ _ _ Te) as Hw.
+  pose proof (hp_lock Mflat _ _ Hp) as Hpf.
+  pose proof (c_typ_isty _ _ _ _ Hpf Ta) as HA1. pose proof (c_typ_isty _ _ _ _ Hpf Tb) as HA.
+  destruct (H_facts_c _ _ _ _ _ _ _ _ _ _ _ _ _ Hp Hkn Hk RT RX RX1 Hc Tb HA1) as (EA & EH).
+  pose proof (ty_conv _ _ _ _ _ Ta EA) as Ta'.
+  assert (TH : typ G (tH P k a e) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))).
+  { destruct P; [apply ty_Hc | apply ty_He; [exact Hp|..]]; assumption. }
+  assert (EF : tmeq (erestr Pe :: G) (tflat k A1) (tflat k A) (tsort k) (usort k)).
+  { apply cong_flat. apply tyeq_code_e; [apply hp_lock, hp_here | exact (tyeq_flat_e _ _ _ _ EA)]. }
+  eapply ty_conv; [exact TH|]. apply c_tyeq; [exact Hp | exact Hw |].
+  apply tyeq_decode. apply cong_id.
+  - apply Typing.eq_sym. exact EF.
+  - apply eq_refl'. exact (ty_fint _ _ _ _ (isty_flat_e _ _ _ HA) (typ_flat_e _ _ _ _ Ta')).
+  - apply Typing.eq_sym. eapply eq_conv; [exact EH | apply tyeq_decode; exact EF].
 Qed.
 
 Lemma HP_typ_c G P A a b e T kn X x y : haspred G Pc -> rel kn -> redTy G T (tid kP X x y) kn ->
-  tyeqk G T (tid kP (topen P kP A) (tbox P a) (tbox P b)) kn ->
-  typ G e (tid kP (topen P kP A) (tbox P a) (tbox P b)) (kT 0) -> typ G b A kP -> typ G a A kP ->
-  typ G (tH P kP a e) (tid kP X a (tunbox P y)) (kT 0).
+  tyeqk G T (tid kP (tflat kP (topen P kP A)) (tfint (tbox P a)) (tfint (tbox P b))) kn ->
+  typ G e (tid kP (tflat kP (topen P kP A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT 0) ->
+  typ (elock Mflat :: G) b A kP -> typ (elock Mflat :: G) a A kP ->
+  typ G (tH P kP a e) (tid kP X (tfint a) y) (kT 0).
 Proof.
-  intros Hp Hkn RT Hc Te Tb Ta. pose proof (typ_wf _ _ _ _ Tb) as Hw.
-  pose proof (HP_typ _ _ _ _ _ _ _ _ _ _ _ (hp_here _ _) Hkn (e_redTy _ _ _ _ RT)
-                (tyeqk_rel _ _ _ _ Hkn (tyeqk_e _ _ _ _ Hc)) (e_typ _ _ _ _ Te) (e_typ _ _ _ _ Tb) (e_typ _ _ _ _ Ta)) as TH.
-  assert (TH0 : typ G (tH P kP a e) (tid kP A a b) (kT (lvl kP))).
+  intros Hp Hkn RT Hc Te Tb Ta. pose proof (typ_wf _ _ _ _ Te) as Hw.
+  pose proof (hp_lock Mflat _ _ Hp) as Hpf.
+  pose proof (c_typ_isty _ _ _ _ Hpf Tb) as HA.
+  assert (TH : typ G (tH P kP a e) (tid kP (tflat kP A) (tfint a) (tfint b)) (kT (lvl kP))).
   { destruct P; [apply ty_Hc | apply ty_He; [exact Hp|..]]; assumption. }
-  eapply ty_conv; [exact TH0|]. apply c_tyeq; [exact Hp | exact Hw |].
-  apply tyeq_decode.
-  destruct (HP_facts _ _ _ _ _ _ _ _ _ _ (hp_here _ _) Hkn (e_redTy _ _ _ _ RT)
-              (tyeqk_rel _ _ _ _ Hkn (tyeqk_e _ _ _ _ Hc)) (e_typ _ _ _ _ Tb)) as (EX & Ty & EA).
-  pose proof (e_typ_isty _ _ _ _ (hp_here _ _) (e_typ _ _ _ _ Tb)) as HA.
-  assert (Tu : typ (erestr Pe :: G) (tunbox P y) A kP).
-  { apply ty_unbox; [eapply ty_conv; [exact Ty | exact EX] | apply haspred_any; apply hp_here | exact HA]. }
-  apply cong_id.
-  - apply tyeq_code_e; [apply hp_here | exact EA].
-  - apply eq_refl'. exact (e_typ _ _ _ _ Ta).
-  - apply prop_irr; [apply haspred_any; apply hp_here | exact HA | exact (e_typ _ _ _ _ Tb) | exact Tu].
+  eapply ty_conv; [exact TH|]. apply c_tyeq; [exact Hp | exact Hw |].
+  set (G' := erestr Pe :: G). assert (Hp' : haspred G' Pe) by apply hp_here.
+  pose proof (isty_flat_e _ _ _ HA) as HA'.
+  pose proof (flat_isty_e _ _ _ Hp' HA') as HiF.
+  destruct (inv_id _ _ _ _ _ _ _ Hp' (rel_notP _ Hkn) (e_redTy _ _ _ _ RT)) as (_ & HX & _ & Ty).
+  pose proof (tyeq_prop _ _ _ Hp' HiF HX) as EFX.
+  apply tyeq_decode. apply cong_id.
+  - apply tyeq_code_e; [exact Hp' | exact EFX].
+  - apply eq_refl'. exact (ty_fint _ _ _ _ HA' (typ_flat_e _ _ _ _ Ta)).
+  - apply prop_irr; [apply haspred_any; exact Hp' | exact HiF | exact (ty_fint _ _ _ _ HA' (typ_flat_e _ _ _ _ Tb)) |].
+    eapply ty_conv; [exact Ty | apply tyeq_sym; exact EFX].
 Qed.
 
 (** ** Normal forms record their typing *)
@@ -170,6 +175,12 @@ Proof.
   - (* unbox *) match goal with Hp : haspred ?G Pc, Hk : notP ?k, R : redTy ?G _ (topen _ _ _) ?k, Tn : typ ?G _ _ _ |- _ =>
       destruct (inv_open_c _ _ _ Hp (typ_wf _ _ _ _ Tn) Hk _ _ _ R) as (_ & HA);
       eapply ty_unbox; [eassumption | exact Hp | exact (isty_discharge _ _ _ _ Hp HA)] end.
+  - (* sel *) match goal with Hp : haspred ?G Pc, Hk : notP ?kn, R : redTy ?G _ (tsharp _ _) ?kn, Tn : typ ?G _ _ _ |- _ =>
+      destruct (inv_sharp_c _ _ _ Hp (typ_wf _ _ _ _ Tn) Hk _ _ R) as (_ & HA);
+      apply ty_sel; [exact (isty_flat_c _ Hp _ _ HA) | exact (typ_flat_c _ Hp _ _ _ Tn)] end.
+  - (* flet *) match goal with Hp : haspred ?G Pc |- _ =>
+      eapply ty_flet; [eassumption | eapply c_isty_nfE; [apply hp_var; exact Hp | eassumption] | eassumption |
+                       eapply nfC_typ; eassumption] end.
   - (* exfalso *) apply ty_exfalso; [assumption | eapply c_isty_nfE; eassumption].
   - (* letbox *) match goal with Hp : haspred _ Pc |- typ _ _ _ (kG ?i) =>
       change (kG i) with (kpred Pe i); eapply ty_letbox; [eassumption | eassumption | |];

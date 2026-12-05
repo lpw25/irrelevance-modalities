@@ -201,6 +201,23 @@ Section Cumul.
       + apply LRext; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
       + split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr; splits; try lift.
         do 2 eexists; splits; [lift | assumption | assumption].
+    (* flat *)
+    - exists (flatPack G A kt PA k0 A0). split.
+      + apply LRflat; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
+      + split; [|split]; cbn; intros; destr; splits; try lift.
+        * eexists; splits; [lift | assumption].
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as [w0 [R0 C0]]. exists w0. split; [lift | exact C0].
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as (w0 & w1 & R0 & R1 & C0).
+          exists w0, w1. splits; [lift | lift | exact C0].
+    (* sharp *)
+    - exists (sharpPack G A kt PA k0 A0). split.
+      + apply LRsharp; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
+      + split; [|split]; cbn; intros; destr; splits; try lift.
+        * eexists; splits; [lift | assumption].
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as [Hw Hc]. split; [lift|].
+          exact Hc.
+        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as (Hw1 & Hw2 & Hc). split; [lift|]. split; [lift|].
+          exact Hc.
     (* conv *)
     - match goal with IH : forall kt, kle _ kt -> exists P', _ |- _ => destruct (IH kt Hkk) as [P' [X' (S1 & S2 & S3)]] end.
       exists P'. split; [exact X'|]. split; [|split]; intros;
@@ -410,6 +427,27 @@ Section CumulRev.
         * split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr; splits; try lift.
           do 2 eexists; splits; [lift | assumption | assumption].
         * split; cbn; unfold irrTm, irrTmEq; intros; destr; splits; try assumption; low.
+    (* flat *)
+    - exists (flatPack G A kt PA k0 A0). get_isty. split.
+      + apply LRflat; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
+      + split.
+        * split; [|split]; cbn; intros; destr; splits; try lift.
+          -- eexists; splits; [lift | assumption].
+          -- intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as [w0 [R0 C0]]. exists w0. split; [lift | exact C0].
+          -- intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as (w0 & w1 & R0 & R1 & C0).
+             exists w0, w1. splits; [lift | lift | exact C0].
+        * split; cbn; intros; destr; splits; try assumption; try low; rev_rel Hkk; destr.
+          -- eexists; split; [low | eassumption].
+          -- do 2 eexists; splits; [low | low | eassumption].
+    (* sharp *)
+    - exists (sharpPack G A kt PA k0 A0). get_isty. split.
+      + apply LRsharp; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
+      + split.
+        * split; [|split]; cbn; intros; destr; splits; try lift.
+          -- eexists; splits; [lift | assumption].
+          -- intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as [Hw Hc]. split; [lift | exact Hc].
+          -- intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as (Hw1 & Hw2 & Hc). split; [lift|]. split; [lift | exact Hc].
+        * split; cbn; intros; destr; splits; try assumption; try low; rev_rel Hkk; destr; splits; try low; assumption.
     (* conv *)
     - match goal with IH : forall kt, kle _ kt -> exists P', _ |- _ => destruct (IH kt Hkk) as [P' [X' ((S1 & S2 & S3) & R1 & R2)]] end.
       exists P'. split; [exact X'|]. split; [split; [|split]; intros;

@@ -16,6 +16,8 @@ Fixpoint ph (G : ctx) : nat :=
   match G with
   | [] => 2
   | evar _ _ :: G => ph G
+  | ecrisp _ _ :: G => ph G
+  | elock _ :: G => ph G
   | erestr Pc :: G => min 1 (ph G)
   | erestr Pe :: G => 0
   end.
@@ -29,6 +31,8 @@ Proof.
   - exact IHhaspred.
   - destruct Q; cbn; [destruct (ph G); cbn in *; lia | lia].
   - cbn in IHhaspred. lia.
+  - exact IHhaspred.
+  - exact IHhaspred.
 Qed.
 
 Lemma ph_haspred G P : haspred G P -> ph (erestr P :: G) = ph G.
@@ -49,14 +53,18 @@ Fixpoint ctxE (G : ctx) : list ttm :=
   match G with
   | [] => []
   | evar A k :: G => Ele k (E A) :: ctxE G
+  | ecrisp A k :: G => Ele k (E A) :: ctxE G
   | erestr _ :: G => ctxE G
+  | elock _ :: G => ctxE G
   end.
 
 Fixpoint ctxC (G : ctx) : list ttm :=
   match G with
   | [] => []
   | evar A k :: G => Elc k (twk (Ec A)) (tV 0) :: Ele k (Ec A) :: ctxC G
+  | ecrisp A k :: G => Elc k (twk (Ec A)) (tV 0) :: Ele k (Ec A) :: ctxC G
   | erestr _ :: G => ctxC G
+  | elock _ :: G => ctxC G
   end.
 
 Fixpoint ctxV (G : ctx) : list ttm :=
@@ -64,7 +72,10 @@ Fixpoint ctxV (G : ctx) : list ttm :=
   | [] => []
   | evar A k :: G =>
       Elv k (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc k (twk (Ev A)) (tV 0) :: Ele k (Ev A) :: ctxV G
+  | ecrisp A k :: G =>
+      Elv k (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc k (twk (Ev A)) (tV 0) :: Ele k (Ev A) :: ctxV G
   | erestr _ :: G => ctxV G
+  | elock _ :: G => ctxV G
   end.
 
 (** ** Lookup *)
@@ -83,40 +94,59 @@ Ltac lk IH :=
   rewrite ?E_wk, ?Ec_wk, ?Ev_wk, ?Cv_wk; unfold twk;
   rewrite ?Ele_ren, ?Elc_ren, ?Elv_ren, ?tren_tren; cbn; try reflexivity.
 
+Lemma plus2_SS n : S n + S n = S (S (n + n)). Proof. lia. Qed.
+Lemma plus3_SS n : S n + S n + S n = S (S (S (n + n + n))). Proof. lia. Qed.
+
+(** Each layer's lookup, for [lookup] and [clookup] alike: locks and
+    restrictions are erased, crisp variables are ordinary ones. *)
+Ltac lkall := intros; rewrite ?plus3_SS, ?plus2_SS;
+  try assumption;
+  match goal with
+  | H : tnth _ _ = _ |- _ => lk H
+  | _ => lk I
+  end.
+
+Lemma lookE_mut :
+  (forall G n A k, lookup G n A k -> tnth (ctxE G) n = Some (Ele k (E A))) /\
+  (forall G n A k, clookup G n A k -> tnth (ctxE G) n = Some (Ele k (E A))).
+Proof. apply look_mut; lkall. Qed.
+Lemma lookC_e_mut :
+  (forall G n A k, lookup G n A k -> tnth (ctxC G) (S (n + n)) = Some (Ele k (Ec A))) /\
+  (forall G n A k, clookup G n A k -> tnth (ctxC G) (S (n + n)) = Some (Ele k (Ec A))).
+Proof. apply look_mut; lkall. Qed.
+Lemma lookC_c_mut :
+  (forall G n A k, lookup G n A k -> tnth (ctxC G) (n + n) = Some (Elc k (Ec A) (tV (S (n + n))))) /\
+  (forall G n A k, clookup G n A k -> tnth (ctxC G) (n + n) = Some (Elc k (Ec A) (tV (S (n + n))))).
+Proof. apply look_mut; lkall. Qed.
+Lemma lookV_e_mut :
+  (forall G n A k, lookup G n A k -> tnth (ctxV G) (S (S (n + n + n))) = Some (Ele k (Ev A))) /\
+  (forall G n A k, clookup G n A k -> tnth (ctxV G) (S (S (n + n + n))) = Some (Ele k (Ev A))).
+Proof. apply look_mut; lkall. Qed.
+Lemma lookV_c_mut :
+  (forall G n A k, lookup G n A k -> tnth (ctxV G) (S (n + n + n)) = Some (Elc k (Ev A) (tV (S (S (n + n + n)))))) /\
+  (forall G n A k, clookup G n A k -> tnth (ctxV G) (S (n + n + n)) = Some (Elc k (Ev A) (tV (S (S (n + n + n)))))).
+Proof. apply look_mut; lkall. Qed.
+Lemma lookV_v_mut :
+  (forall G n A k, lookup G n A k ->
+     tnth (ctxV G) (n + n + n) = Some (Elv k (Cv A) (tV (S (S (n + n + n)))) (tV (S (n + n + n))))) /\
+  (forall G n A k, clookup G n A k ->
+     tnth (ctxV G) (n + n + n) = Some (Elv k (Cv A) (tV (S (S (n + n + n)))) (tV (S (n + n + n))))).
+Proof. apply look_mut; lkall. Qed.
+
 Lemma lookE G n A k : lookup G n A k -> tnth (ctxE G) n = Some (Ele k (E A)).
-Proof. induction 1; [lk IHlookup | lk IHlookup | exact IHlookup]. Qed.
-
+Proof. apply lookE_mut. Qed.
 Lemma lookC_e G n A k : lookup G n A k -> tnth (ctxC G) (S (n + n)) = Some (Ele k (Ec A)).
-Proof.
-  induction 1; [lk IHlookup | | exact IHlookup].
-  replace (S n + S n) with (S (S (n + n))) by lia. lk IHlookup.
-Qed.
-
+Proof. apply lookC_e_mut. Qed.
 Lemma lookC_c G n A k : lookup G n A k -> tnth (ctxC G) (n + n) = Some (Elc k (Ec A) (tV (S (n + n)))).
-Proof.
-  induction 1; [lk IHlookup | | exact IHlookup].
-  replace (S n + S n) with (S (S (n + n))) by lia. lk IHlookup.
-Qed.
-
+Proof. apply lookC_c_mut. Qed.
 Lemma lookV_e G n A k : lookup G n A k -> tnth (ctxV G) (S (S (n + n + n))) = Some (Ele k (Ev A)).
-Proof.
-  induction 1; [lk IHlookup | | exact IHlookup].
-  replace (S n + S n + S n) with (S (S (S (n + n + n)))) by lia. lk IHlookup.
-Qed.
-
+Proof. apply lookV_e_mut. Qed.
 Lemma lookV_c G n A k : lookup G n A k ->
   tnth (ctxV G) (S (n + n + n)) = Some (Elc k (Ev A) (tV (S (S (n + n + n))))).
-Proof.
-  induction 1; [lk IHlookup | | exact IHlookup].
-  replace (S n + S n + S n) with (S (S (S (n + n + n)))) by lia. lk IHlookup.
-Qed.
-
+Proof. apply lookV_c_mut. Qed.
 Lemma lookV_v G n A k : lookup G n A k ->
   tnth (ctxV G) (n + n + n) = Some (Elv k (Cv A) (tV (S (S (n + n + n)))) (tV (S (n + n + n)))).
-Proof.
-  induction 1; [lk IHlookup | | exact IHlookup].
-  replace (S n + S n + S n) with (S (S (S (n + n + n)))) by lia. lk IHlookup.
-Qed.
+Proof. apply lookV_v_mut. Qed.
 
 (** ** Embedding a lower layer into a higher layer's context *)
 
@@ -129,8 +159,14 @@ Lemma eve_S n : eve (S n) = S (S (S (eve n))). Proof. unfold eve. lia. Qed.
 
 Lemma nthC_ece G n : tnth (ctxC G) (ece n) = option_map (tren ece) (tnth (ctxE G) n).
 Proof.
-  revert n. induction G as [|[A k|P] G IH]; intros n; cbn.
+  revert n. induction G as [|[A k|P|A k|m] G IH]; intros n; cbn.
   - destruct n; reflexivity.
+  - destruct n as [|m].
+    + change (ece 0) with 1. cbn. f_equal. unfold twk, Ec. rewrite !Ele_ren, !tren_tren. f_equal.
+      apply tren_ext. intros. unfold ece. lia.
+    + rewrite ece_S. cbn. rewrite IH. destruct (tnth (ctxE G) m); cbn; [|reflexivity].
+      f_equal. unfold twk. rewrite !tren_tren. apply tren_ext. intros. unfold ece. lia.
+  - apply IH.
   - destruct n as [|m].
     + change (ece 0) with 1. cbn. f_equal. unfold twk, Ec. rewrite !Ele_ren, !tren_tren. f_equal.
       apply tren_ext. intros. unfold ece. lia.
@@ -141,8 +177,17 @@ Qed.
 
 Lemma nthV_evc G m : tnth (ctxV G) (evc m) = option_map (tren evc) (tnth (ctxC G) m).
 Proof.
-  revert m. induction G as [|[A k|P] G IH]; intros m; cbn.
+  revert m. induction G as [|[A k|P|A k|mm] G IH]; intros m; cbn.
   - destruct m as [|[|m]]; reflexivity.
+  - destruct m as [|[|m]].
+    + change (evc 0) with 1. cbn. f_equal. unfold twk, Ev, Ec. rewrite !Elc_ren, !tren_tren. cbn.
+      change (evc 1) with 2. f_equal.
+      apply tren_ext. intros n. rewrite evc_SS. do 3 f_equal. symmetry. apply evc_ece.
+    + change (evc 1) with 2. cbn. f_equal. unfold twk, Ev, Ec. rewrite !Ele_ren, !tren_tren. f_equal.
+      apply tren_ext. intros n. rewrite evc_SS. do 3 f_equal. symmetry. apply evc_ece.
+    + rewrite evc_SS. cbn. rewrite IH. destruct (tnth (ctxC G) m); cbn; [|reflexivity].
+      f_equal. unfold twk. rewrite !tren_tren. apply tren_ext. intros. reflexivity.
+  - apply IH.
   - destruct m as [|[|m]].
     + change (evc 0) with 1. cbn. f_equal. unfold twk, Ev, Ec. rewrite !Elc_ren, !tren_tren. cbn.
       change (evc 1) with 2. f_equal.
