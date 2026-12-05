@@ -2346,6 +2346,7 @@ work.
 \and
 \inferrule*[right=Ext-Irr-Id]
   {\Gamma \turn \PP{\contract} \\
+   \crestrict{\Gamma}{\erase} \turn a \termeq b \types A \\
    \Gamma \turn r \types \ext{\tyid{A}{a}{b}}{\erase}{\refl{a}}}
   {\Gamma \turn \outext{\erase}{r} \termeq \refl{a} \types \tyid{A}{a}{b}}
 \and
