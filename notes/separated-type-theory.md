@@ -1,7 +1,10 @@
-# Separated Type Theory (SepTT): name, layering, Prop-Collapse, general ∀
+# Separated Type Theory (SepTT): name, layering, Prop-Collapse, general ∀, type-level congruences
 
 Status: design decisions taken by the author; the paper (`paper.tex`)
-is written to them. The Coq development is being updated in parallel
+is written to them. Later additions: type-level congruences (§9, paper
+§2.2, Fig. "Type-level congruences"; Coq names pending, marked
+`\todo{Coq: type-level congruences}`) and the guiding vector example
+(§10, paper §2.6), with a rejected alternative (§11). The Coq development is being updated in parallel
 for the two new items (Prop-Collapse, ∀ over any index sort); the paper
 marks the corresponding mechanisation claims with
 `\todo{update once Coq lands}`. Everything else below is already in the
@@ -119,15 +122,20 @@ world makes every type inhabited (`⋆ : 𝟎` via `𝟏 ≅ 𝟎`, then
   `𝟏 ≅ 𝟎` and `⋆ : 𝟎` with no phase. Type equality has no
   Eq-Contracted♯/Eq-Structural, so it cannot escape the lock this way.
   The same holds for ∀'s formation premise (§5).
-- **Limitation.** There are no type-level congruence rules (type
-  equality comes from Decode-Eq, Decode-Eq-Erased and Prop-Collapse), so
-  Prop-Collapse does not propagate under Σ, Π, …: e.g.
-  `Σ(x:A).P(i,x)` is not constant under `¶` in the core. Consequences:
-  (a) in the core, ∀'s formation premise holds essentially only for
-  `T` not mentioning `i` and for `T` a proposition; (b) the
-  non-conservativity example (`B₁ = Σ(z:Bool).𝟏`, `B₂ = Σ(z:Bool).(𝟏∧𝟏)`)
-  needs the ghost extension; whether the core is conservative over
-  MLTT+SProp is open.
+- **Reaching inside type formers (resolved, §9).** Earlier there were
+  no type-level congruence rules, so Prop-Collapse did not propagate
+  under Σ, Π, … and the core was weak: ∀'s formation premise held
+  essentially only for `T` not mentioning `i` and for `T` a proposition,
+  and the non-conservativity example needed ghosts. With the type-level
+  congruences of §9: (a) in the core, ∀'s formation premise holds
+  whenever `i` occurs in `T` only inside propositions (e.g. vectors
+  built from lists, §10), not only for `T` not mentioning `i` or `T` a
+  proposition; it still fails when `i` occurs in relevant data, e.g.
+  `Id_ℕ(i, 0)`; (b) the non-conservativity example
+  (`B₁ = Σ(z:Bool).𝟏`, `B₂ = Σ(z:Bool).(𝟏∧𝟏)`) works in the core:
+  `B₁ ≅ B₂` under ¶ by Σ-Cong + Prop-Collapse, so the core is **not**
+  conservative over MLTT+SProp either (paper §5.2 retitled "SepTT is
+  not a conservative extension").
 - **Soundness (structural model).** In phase c type equality is
   equality of erased codes, and every proposition's erased code is `⋆`.
 - In the ghost extension Prop-Collapse is derivable (as above).
@@ -231,7 +239,7 @@ part and the fibres of `η : A → ○A`; for `A := ℙ` the fibre over an
 *ordinary* `r : ○ℙ` is `{ℙ | ¶ ↪ unbox r}`, an extension type with a
 non-crisp boundary. So there is a family `P` with
 `P(box(h ⋆)) = T(h) := {ℙ | ¶ ↪ h ⋆}`, which refutes funext
-(`flat-sharp.md` §2, paper §2.7). The same freedom makes ∀ derivable as
+(`flat-sharp.md` §2, paper §2.8). The same freedom makes ∀ derivable as
 `Σ(r : ○T₀). Π(i:I). {T | ¶ ↪ unbox r}` with ordinary `r` (the "old
 encoding"). ∀ is the restriction in which the raw part is determined by
 the family itself and is constant under ¶ behind ♯: validity varies
@@ -240,3 +248,128 @@ with `i`, structure does not.
 (This argument is stated informally in the paper too; a precise
 statement of the glue former and of the fracture property for SepTT has
 not been written down.)
+
+## 9. Type-level congruences (core)
+
+One rule per type former, concluding a **type** equality `≅`. Premises:
+type equalities for type arguments (in the extended context under a
+binder, or in the modified context of the formation rule), term
+equalities for term arguments. Both sides assumed well formed.
+
+```
+ Γ ⊢ A ≅ A'   Γ, x:A ⊢ B ≅ B'          ⟹ Γ ⊢ Π(x:A).B ≅ Π(x:A').B'      (likewise Σ)
+ Γ ⊢ A ≅ A'   Γ ⊢ B ≅ B'               ⟹ Γ ⊢ A + B ≅ A' + B'
+ Γ ⊢ A ≅ A'   Γ ⊢ a ≡ a' : A   Γ ⊢ b ≡ b' : A
+                                       ⟹ Γ ⊢ Id_A(a,b) ≅ Id_A'(a',b')
+ Γ, ¶_P ⊢ A ≅ A'                       ⟹ Γ ⊢ ○_P A ≅ ○_P A'
+ Γ ⊢ A ≅ A'                            ⟹ Γ ⊢ ●_P A ≅ ●_P A'
+ Γ, 🔒♭ ⊢ A ≅ A'                        ⟹ Γ ⊢ ♭A ≅ ♭A'
+ Γ ⊢ A ≅ A'                            ⟹ Γ ⊢ ♯A ≅ ♯A'
+ Γ, 🔒♭ ⊢ A ≅ A'   Γ, 🔒♭, ¶_P ⊢ a ≡ a' : A
+                                       ⟹ Γ ⊢ {A | ¶_P ↪ a} ≅ {A' | ¶_P ↪ a'}
+ Γ ⊢ I ≅ I'   Γ, i:I ⊢ T ≅ T'   Γ, i:I, j:I, 🔒♯, ¶ ⊢ T ≅ T[j/i]
+                                       ⟹ Γ ⊢ ∀(i:I).T ≅ ∀(i:I').T'
+```
+
+(The constancy premise for `T'` follows from that for `T` and `T ≅ T'`.)
+
+- **Why.** Prop-Collapse is a type-level equation; without congruences
+  it cannot reach inside type formers. Under ¶ types are to be compared
+  with all propositions identified, e.g. `Σ(l:L).P ≅ Σ(l:L).Q` under ¶
+  for any families of propositions `P`, `Q`.
+- **Analogue of Decode-Eq-Erased.** In the ghost extension types are
+  compared through their codes under ¶ₑ, where codes of propositions are
+  equal and ordinary (code) congruence applies. The type-level
+  congruences are the core's analogue.
+- **Type-level only.** There is no type-level Eq-Structural or
+  Eq-Contracted♯, so a type equality obtained in `Γ, 🔒♯, ¶` (by
+  Prop-Collapse and congruence) never escapes the lock. A code-level
+  version would be inconsistent, as for Prop-Collapse:
+  `Σ(z:Bool).𝟏 ≡ Σ(z:Bool).𝟎 : 𝕋₀` in `Γ, 🔒♯, ¶` would escape to `Γ`,
+  giving `(true, ⋆) : Σ(z:Bool).𝟎`.
+- **Soundness (structural model).** Phase c: type equality is equality
+  of erased codes, and a former's erased code is built from the erased
+  codes of its type arguments and erased components of its term
+  arguments (∀: at the index's default element). Phase v: type equality
+  is code equality, and each premise equates exactly the layers the
+  former's code reads (only e/c for arguments under ¶, as in ○ and Ext).
+  So each rule is target congruence.
+- **Mechanisation.** To be added on the Coq side; the paper has
+  `\todo{Coq: type-level congruences}` in the mechanisation section.
+  The normalisation/decidability proof will also need them (the
+  contracted logical relation recovers ∀'s constancy "by inversion,
+  using Prop-Collapse when the codomain is a proposition"; with
+  congruences, inversion must go through them).
+
+## 10. Guiding example: cons commutes with transport (paper §2.6)
+
+`ℕ`, `List` assumed as usual inductive types; `‖B‖ := ●B` (truncation
+into ℙ).
+
+```
+Vec A n := Σ(l : List A). ‖len l = n‖
+Γ := A : 𝒰, n m : ℕ, e : n = m, x : A, v : Vec A n,
+     c : ∀(k:ℕ). A → Vec A k → Vec A (S k)
+tr_e w := J_{y.y'.p. Vec A y → Vec A y'}(z. λw.w, n, m, e) w
+L := tr_{ap S e}(c • n x v)        (cons, then transport)
+R := c • m x (tr_e v)              (transport, then cons)
+```
+
+Both `: Vec A (S m)`. Goal: `Γ ⊢ L ≡ R`, because the ℕ parameter of `c`
+is irrelevant. The cons function is a ∀ over the length (a *relevant*
+index, no ghosts); the example abstracts over it (`c` is a variable).
+
+(i) **`c`'s type is well formed.** In `Γ₀, k, k', 🔒♯, ¶`
+(`Γ₀ = A : 𝒰`): under `l : List A`, `‖len l = k‖ ≅ ‖len l = k'‖` by
+Prop-Collapse, so `Vec A k ≅ Vec A k'` by Σ-Cong, likewise at `S k`,
+`S k'`, and Π-Cong gives
+`(A → Vec A k → Vec A (S k)) ≅ (A → Vec A k' → Vec A (S k'))`.
+An actual cons is an element:
+`cons := Λk. λx. λ(v : Vec A k). (x :: π₁ v, p_k)` with
+`p_k : ‖len (x :: π₁ v) = S k‖` from `π₂ v` (●-elim into ℙ, `ap S`).
+∀-Intro premise: by Π-η and Π-β (v : Vec A k' by conversion) reduce to
+`(x :: π₁ v, p_k) ≡ (x :: π₁ v, p_{k'})`; first components identical;
+second ones inhabit propositions equal as types by Prop-Collapse, so by
+conversion one proposition, equal by Prop-Irr. (Using η avoids needing
+the λ-congruence to compare the annotations `Vec A k`, `Vec A k'`.)
+
+(ii) **Reduce to the contracted phase.** `L`, `R` typed in `Γ`, hence in
+`Γ, 🔒♯`. Eq-Structural then Eq-Contracted♯: it suffices to show
+`Δ ⊢ L ≡ R`, `Δ := Γ, 🔒♯, ¶`. In `Δ`, `Vec A n ≅ Vec A m`.
+
+(iii) **The length is irrelevant.** In `Δ`, ∀-Irr: `c • m ≡ c • n`, so
+`R ≡ c • n x (tr_e v)` (well typed in `Δ` by conversion).
+
+(iv) **What remains.** `Δ ⊢ tr_{ap S e}(c • n x v) ≡ c • n x (tr_e v)`.
+With `c` abstract this needs transport along `e` to be the identity in
+`Δ`. Types are equal there, but `J` along the variable `e` is stuck, and
+Prop-Irr doesn't apply (Id is relevant). **SepTT as presented does not
+provide this.**
+
+**Future work: transport via extension types (not a rule).** Transport
+along a *type of equalities between two types* which is known, as an
+extension type with boundary under ¶, to be refl under the contraction.
+In `Δ` such an equality reduces to refl (Ext-Irr) and the transport
+computes away, so it disappears when comparing terms.
+Subtlety: refl as boundary of an extension type of the identity type on
+**codes**, `{Id_𝒰(Vec A n, Vec A m) | ¶ ↪ refl}`, would need
+`Vec A n ≡ Vec A m : 𝒰` under ¶, which is inconsistent (only the type
+equality `Vec A n ≅ Vec A m` holds). So the type of equalities must
+compare *types*, not codes. Open: what that former is, and how it meets
+the crispness of extension types (`Ext-Form` needs the type and boundary
+in `Γ, 🔒♭`, while `A`, `n`, `m` here are ordinary variables).
+
+## 11. Rejected: J-regularity / "J-Structural"
+
+Proposed rule: `Γ, 🔒♯, ¶ ⊢ J(B; d; e) ≡ d` whenever
+`B[a, refl] ≅ B[b, e]` as types (i.e. transport along any path is the
+identity in the locked contracted context when the motive is constant
+there). This would close step (iv) of §10 directly.
+
+**Rejected**: the current syntactic model cannot validate it. Under ¶,
+`J` is interpreted by cases on the *erased* path (`idval q` → transport
+along `q`; `iderr` → the default element of the motive), so for a
+variable path its contracted layer is a stuck case, not `d`; and the
+target MLTT has no regularity (transport along a path in a constant
+family is not judgementally the identity). Not to be presented in the
+paper.

@@ -230,6 +230,16 @@
 \newcommand{\Pred}[1]{\mathrm{Pred}(#1)}
 \newcommand{\trsp}[2]{{#1}_{*}\,#2}
 
+% The vector example (Section sec:vec-example)
+\newcommand{\tynat}{\mathbb{N}}
+\newcommand{\tylist}[1]{\mathrm{List}\;#1}
+\newcommand{\suc}{\mathrm{S}}
+\newcommand{\len}{\mathrm{len}}
+\newcommand{\lcons}[2]{#1 \mathbin{::} #2}
+\newcommand{\aps}[1]{\mathrm{ap}_{\suc}\,#1}
+\newcommand{\tr}[2]{\mathrm{tr}_{#1}\,#2}
+\newcommand{\vcons}{\mathrm{cons}}
+
 % Cohesion: flat, sharp, locks and crisp variables
 \newcommand{\flatty}[1]{\flat #1}
 \newcommand{\sharpty}[1]{\sharp #1}
@@ -470,6 +480,25 @@ structural carrier and differ only in which of its elements are valid.
 $\tyfall{i}{I}{T}$ is then the intersection of the $T(i)$. The index may
 have any sort (Section~\ref{sec:forall}).
 
+\paragraph{A guiding example.} Vectors can be built from lists, with
+the length constraint a proposition:
+$\vect{A}{n} \defn
+\tysig{l}{\tylist{A}}{\truncated{\tyid{\tynat}{\len\,l}{n}}}$, where
+$\truncated{-}$ is the truncation into $\prop$. Under $\PP{\contract}$
+all propositions are equal as types, and type equality is a congruence,
+so all the types $\vect{A}{n}$ are equal there. Cons is then an
+intersection
+$\tyfall{k}{\tynat}{A \to \vect{A}{k} \to \vect{A}{(\suc\,k)}}$ over a
+relevant index, the length, which it uses only to establish validity;
+no ghost types are involved. Given such a cons $c$ and a path
+$e \types \tyid{\tynat}{n}{m}$, consing and then transporting along $e$
+should be judgementally equal to transporting and then consing, because
+the length argument of $c$ is irrelevant. SepTT reduces this equation to
+one in a locked, contracted context, where the two length arguments are
+equal (Section~\ref{sec:vec-example}). What remains is that transport
+along $e$ acts as the identity there. SepTT does not yet provide this;
+we sketch how extension types could, as future work.
+
 \paragraph{Irrelevant parameters.} With ghost types every family over a
 ghost index is constant in this sense, so the formation condition of
 $\tyfallname$ is automatic there, and $\tyfallname$ represents functions
@@ -583,8 +612,9 @@ We present the core of SepTT in stages: the base theory
 (Section~\ref{sec:contracted}), the structural modalities $\flat$ and
 $\sharp$ (Section~\ref{sec:cohesion}), extension types and structural
 identity (Section~\ref{sec:ext}) and intersections
-(Section~\ref{sec:forall}). Section~\ref{sec:pullbacks} compares the
-last two, and Section~\ref{sec:funext} explains the restrictions that
+(Section~\ref{sec:forall}), with the guiding example of vectors in
+Section~\ref{sec:vec-example}. Section~\ref{sec:pullbacks} compares
+extension types and intersections, and Section~\ref{sec:funext} explains the restrictions that
 $\flat$ imposes and what SepTT says about function extensionality. Ghost
 types and the erased phase are an extension of this core
 (Section~\ref{sec:ghosts}).
@@ -625,7 +655,8 @@ $\PP{\erase}$ ghost types are trivial.  Weakening (including by a
 restriction $\PP{\pred}$ or a lock) and substitution are admissible.
 We omit the congruence rules for $\termeq$, one for each term former;
 where a rule has a premise in a modified context, so does its
-congruence rule.
+congruence rule. The congruence rules for $\tyeq$, one for each type
+former, are in Fig.~\ref{fig:tycong} (Section~\ref{sec:contracted}).
 
 \paragraph{Sort annotations.} The figures omit them, but terms carry the
 sorts of the types they involve: $\typik{\kind,\kindb}{x}{A}{B}$,
@@ -990,6 +1021,36 @@ elements of $\openm{\contract}{A}$ are equal. Its elements are still
 told apart \emph{structurally}: $\boxo{\contract}{a} \termeq
 \boxo{\contract}{b}$ only if $a \termeq b$ under $\PP{\contract}$.
 
+\paragraph{Type-level congruences.} Type equality has a congruence rule
+for each type former (Fig.~\ref{fig:tycong}): two types built by the
+same former are equal when their type arguments are equal as types, in
+the extended context under a binder or in the modified context of the
+formation rule, and their term arguments are equal as terms. These rules
+are what lets \textsc{Prop-Collapse}, an equation between types, reach
+inside type formers. Under $\PP{\contract}$ types are compared with all
+propositions identified: for any two families of propositions $P$ and
+$Q$ over $L$,
+\[
+\crestrict{\Gamma}{\contract} \turn \tysig{l}{L}{P} \tyeq \tysig{l}{L}{Q}
+\]
+by \textsc{$\tysigname$-Cong} and \textsc{Prop-Collapse} in the extended
+context. They are the core's analogue of \textsc{Decode-Eq-Erased} in
+the ghost extension (Section~\ref{sec:erased}), which compares types
+through their codes under $\PP{\erase}$, where the codes of propositions
+are already equal and ordinary congruence applies.
+
+The congruences are type-level only. They conclude type equalities, and
+type equality has no counterpart of \textsc{Eq-Structural} or
+\textsc{Eq-Contracted$\sharp$}: a type equality obtained in
+$\crestrict{\locks{\Gamma}}{\contract}$, by \textsc{Prop-Collapse} and
+congruence, never escapes the lock. A code-level version would be
+inconsistent, for the reason given above for \textsc{Prop-Collapse}:
+$\tysig{z}{\mathrm{Bool}}{\tyunit} \termeq
+\tysig{z}{\mathrm{Bool}}{\tyempty} \types \typel{0}$ in
+$\crestrict{\locks{\Gamma}}{\contract}$ would give the same equation in
+$\Gamma$, and then $\pair{\mathrm{true}}{\unit} \types
+\tysig{z}{\mathrm{Bool}}{\tyempty}$.
+
 \begin{figure}[t]
 \centering
 
@@ -1030,6 +1091,66 @@ told apart \emph{structurally}: $\boxo{\contract}{a} \termeq
   propositions. In \textsc{Pred-Hyp}, $\PP{\pred}$ may occur anywhere in
   $\Gamma$, including to the left of a lock.}
 \label{fig:contracted}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{mathpar}
+\inferrule*[right=$\typiname$-Cong]
+  {\Gamma \turn A \tyeq A' \\
+   \cbind{\Gamma}{x}{A} \turn B \tyeq B'}
+  {\Gamma \turn \typi{x}{A}{B} \tyeq \typi{x}{A'}{B'}}
+\and
+\inferrule*[right=$\tysigname$-Cong]
+  {\Gamma \turn A \tyeq A' \\
+   \cbind{\Gamma}{x}{A} \turn B \tyeq B'}
+  {\Gamma \turn \tysig{x}{A}{B} \tyeq \tysig{x}{A'}{B'}}
+\and
+\inferrule*[right=$+$-Cong]
+  {\Gamma \turn A \tyeq A' \\
+   \Gamma \turn B \tyeq B'}
+  {\Gamma \turn \tysum{A}{B} \tyeq \tysum{A'}{B'}}
+\and
+\inferrule*[right=$\tyidname$-Cong]
+  {\Gamma \turn A \tyeq A' \\
+   \Gamma \turn a \termeq a' \types A \\
+   \Gamma \turn b \termeq b' \types A}
+  {\Gamma \turn \tyid{A}{a}{b} \tyeq \tyid{A'}{a'}{b'}}
+\and
+\inferrule*[right=$\openname$-Cong]
+  {\crestrict{\Gamma}{\pred} \turn A \tyeq A'}
+  {\Gamma \turn \openm{\pred}{A} \tyeq \openm{\pred}{A'}}
+\and
+\inferrule*[right=$\closedname$-Cong]
+  {\Gamma \turn A \tyeq A'}
+  {\Gamma \turn \closedm{\pred}{A} \tyeq \closedm{\pred}{A'}}
+\and
+\inferrule*[right=$\flat$-Cong]
+  {\lockf{\Gamma} \turn A \tyeq A'}
+  {\Gamma \turn \flatty{A} \tyeq \flatty{A'}}
+\and
+\inferrule*[right=$\sharp$-Cong]
+  {\Gamma \turn A \tyeq A'}
+  {\Gamma \turn \sharpty{A} \tyeq \sharpty{A'}}
+\and
+\inferrule*[right=Ext-Cong]
+  {\lockf{\Gamma} \turn A \tyeq A' \\
+   \crestrict{\lockf{\Gamma}}{\pred} \turn a \termeq a' \types A}
+  {\Gamma \turn \ext{A}{\pred}{a} \tyeq \ext{A'}{\pred}{a'}}
+\and
+\inferrule*[right=$\tyfallname$-Cong]
+  {\Gamma \turn I \tyeq I' \\
+   \cbind{\Gamma}{i}{I} \turn T \tyeq T' \\
+   \crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\contract} \turn T \tyeq \subst{T}{i}{j}}
+  {\Gamma \turn \tyfall{i}{I}{T} \tyeq \tyfall{i}{I'}{T'}}
+\end{mathpar}
+\caption{Type-level congruences. Both sides of each conclusion are
+  assumed well formed, with the formation premises of their rules, all
+  at the same sort. In \textsc{$\tyfallname$-Cong} the constancy premise
+  for $T'$ follows from that for $T$ and $T \tyeq T'$. There is no
+  type-level counterpart of \textsc{Eq-Structural} or
+  \textsc{Eq-Contracted$\sharp$}.}
+\label{fig:tycong}
 \end{figure}
 
 \begin{figure}[t]
@@ -1445,9 +1566,15 @@ lock $\sharp$ and $\PP{\contract}$. So all the types $T(i)$ have one
 structural carrier, and differ only in which of its elements are valid;
 $\tyfall{i}{I}{T}$ is the intersection of the $T(i)$. Like $\Pi$, it has
 the sort of $T$, at the larger of the levels of $I$ and $T$. In the core,
-the premise holds when $T$ does not mention $i$ and when $T$ is a family
-of propositions, by \textsc{Prop-Collapse}; there $\tyfall{i}{I}{P}$ and
-$\typi{i}{I}{P}$ are logically equivalent. In the ghost extension it
+the premise holds when $T$ does not mention $i$, and, by
+\textsc{Prop-Collapse} and the type-level congruences
+(Fig.~\ref{fig:tycong}), whenever $i$ occurs in $T$ only inside
+propositions. This covers families of propositions $P$, for which
+$\tyfall{i}{I}{P}$ and $\typi{i}{I}{P}$ are logically equivalent, but
+also relevant families such as vectors built from lists, whose index
+occurs only in a truncated length equation
+(Section~\ref{sec:vec-example}). It fails when $i$ occurs in relevant
+data, as in $\tyid{\tynat}{i}{0}$. In the ghost extension the premise
 holds for every family over a ghost index
 (Section~\ref{sec:ghost-forall}). The premise must be a type equality,
 as for \textsc{Prop-Collapse}: a code equality $T \termeq
@@ -1566,6 +1693,105 @@ does not, so no family can observe structure through it.
   premise for both bodies.}
 \label{fig:forall}
 \end{figure}
+
+\subsection{Example: cons and transport}
+\label{sec:vec-example}
+
+We assume natural numbers $\tynat$ and lists $\tylist{A}$ as the usual
+inductive types (Section~\ref{sec:inductive}), with successor $\suc$,
+length $\len$ and cons $\lcons{x}{l}$, and write $\truncated{B} \defn
+\closedm{\contract}{B}$ for the strict propositional truncation into
+$\prop$. Vectors are lists with a truncated length equation,
+\[
+\vect{A}{n} \defn \tysig{l}{\tylist{A}}{\truncated{\tyid{\tynat}{\len\,l}{n}}},
+\]
+a relevant family over a relevant index. Let
+\begin{align*}
+\Gamma \defn{}& A \types \typel{0},\; n \types \tynat,\; m \types \tynat,\;
+  e \types \tyid{\tynat}{n}{m},\; x \types A,\; v \types \vect{A}{n},\\
+  & c \types \tyfall{k}{\tynat}{A \to \vect{A}{k} \to \vect{A}{(\suc\,k)}}.
+\end{align*}
+The cons function is an intersection over the length, and we abstract
+over it. Transport along $e$ is $\tr{e}{w} \defn
+\app{\JJ{\vect{A}{y} \to \vect{A}{y'}}{\lam{w}{\vect{A}{z}}{w}}{n}{m}{e}}{w}$,
+with motive over $y$, $y'$ and the path, and $\aps{e} \types
+\tyid{\tynat}{\suc\,n}{\suc\,m}$ is the usual congruence. The two
+expressions
+\[
+L \defn \tr{\aps{e}}{(\app{\app{(\inst{c}{n})}{x}}{v})}
+\qquad\qquad
+R \defn \app{\app{(\inst{c}{m})}{x}}{(\tr{e}{v})}
+\]
+cons and then transport, and transport and then cons. Both have type
+$\vect{A}{(\suc\,m)}$, and we would like $\Gamma \turn L \termeq R$,
+because the $\tynat$ parameter of $c$ is irrelevant.
+
+\paragraph{(i) The type of $c$.} Let $\Gamma_0 \defn A \types
+\typel{0}$. The premise of \textsc{$\tyfallname$-Form} asks that
+\[
+\crestrict{\locks{\cbind{\cbind{\Gamma_0}{k}{\tynat}}{k'}{\tynat}}}{\contract}
+\turn (A \to \vect{A}{k} \to \vect{A}{(\suc\,k)}) \tyeq
+      (A \to \vect{A}{k'} \to \vect{A}{(\suc\,k')}).
+\]
+In the context extended by $l \types \tylist{A}$, the propositions
+$\truncated{\tyid{\tynat}{\len\,l}{k}}$ and
+$\truncated{\tyid{\tynat}{\len\,l}{k'}}$ are equal as types by
+\textsc{Prop-Collapse}, so $\vect{A}{k} \tyeq \vect{A}{k'}$ by
+\textsc{$\tysigname$-Cong}, likewise at $\suc\,k$ and $\suc\,k'$, and
+\textsc{$\typiname$-Cong} gives the premise. An actual cons is an element:
+\[
+\vcons \defn \fall{k}{\lam{x}{A}{\lam{v}{\vect{A}{k}}{\pair{\lcons{x}{\fst{v}}}{p_k}}}}
+\]
+where $p_k \types \truncated{\tyid{\tynat}{\len\,(\lcons{x}{\fst{v}})}{\suc\,k}}$
+is obtained from $\snd{v}$ by eliminating the truncation into a
+proposition and applying congruence for $\suc$. For the premise of
+\textsc{$\tyfallname$-Intro}, in the same locked context, $\typiname$-$\eta$
+reduces the equation between the body and its renaming to one between
+their applications to $x$ and $v$ ($v$ has type $\vect{A}{k'}$ by
+conversion), and $\typiname$-$\beta$ to
+$\pair{\lcons{x}{\fst{v}}}{p_k} \termeq \pair{\lcons{x}{\fst{v}}}{p_{k'}}$.
+The first components are identical. The second inhabit two propositions
+that are equal as types by \textsc{Prop-Collapse}, so by conversion they
+inhabit one, and are equal by \textsc{Prop-Irr}.
+
+\paragraph{(ii) Reduction to the contracted phase.} $L$ and $R$ are
+typed in $\Gamma$, hence in $\locks{\Gamma}$. By \textsc{Eq-Structural}
+and then \textsc{Eq-Contracted$\sharp$} it suffices to prove
+$\Delta \turn L \termeq R$ in $\Delta \defn
+\crestrict{\locks{\Gamma}}{\contract}$. In $\Delta$ the types
+$\vect{A}{n}$ and $\vect{A}{m}$ are equal, as in (i).
+
+\paragraph{(iii) The length is irrelevant.} In $\Delta$,
+\textsc{$\tyfallname$-Irr} gives $\inst{c}{m} \termeq \inst{c}{n}$, so
+$R \termeq \app{\app{(\inst{c}{n})}{x}}{(\tr{e}{v})}$; the right-hand
+side is well typed in $\Delta$ by conversion.
+
+\paragraph{(iv) What remains.} It remains to show
+\[
+\Delta \turn \tr{\aps{e}}{(\app{\app{(\inst{c}{n})}{x}}{v})} \termeq
+  \app{\app{(\inst{c}{n})}{x}}{(\tr{e}{v})}.
+\]
+Since $c$ is a variable, this needs transport along $e$ to act as the
+identity in $\Delta$. The types agree there, $\vect{A}{n} \tyeq
+\vect{A}{m}$, but $\JJname$ along the variable $e$ is stuck, and
+\textsc{Prop-Irr} does not apply since identity types are relevant.
+SepTT as presented does not provide this step.
+
+\paragraph{Future work: transport that computes away.} We plan to
+obtain the missing step from extension types. Instead of transporting
+along a path $e$ between indices, one transports along an equality
+between the two types $\vect{A}{n}$ and $\vect{A}{m}$ whose type is an
+extension type with boundary reflexivity under $\PP{\contract}$. In
+$\Delta$, \textsc{Ext-Irr} reduces such an equality to reflexivity, on
+which transport computes, so the transport disappears when terms are
+compared. The type of equalities must compare types rather than codes:
+the extension type
+$\ext{\tyid{\typel{0}}{\vect{A}{n}}{\vect{A}{m}}}{\contract}{\refl{}}$
+would need $\vect{A}{n} \termeq \vect{A}{m} \types \typel{0}$ under
+$\PP{\contract}$, which is inconsistent
+(Section~\ref{sec:contracted}); only $\vect{A}{n} \tyeq \vect{A}{m}$
+holds there. The design of such a type of type equalities, and how it
+meets the crispness of extension types, is future work.
 
 \subsection{Two pullbacks of the unit}
 \label{sec:pullbacks}
@@ -2464,6 +2690,16 @@ rules.
 \item[\textsc{Prop-Collapse}] In phase $\mathsf{c}$ type equality is
   equality of erased codes, and the erased code of every proposition is
   $\unit$.
+\item[Type-level congruences] In phase $\mathsf{c}$ type equality is
+  equality of erased codes, and the erased code of a type former is
+  built from the erased codes of its type arguments and the erased
+  components of its term arguments (for $\tyfallname$, at the default
+  element of the index). In phase $\mathsf{v}$ type equality is code
+  equality, and each premise equates the layers of its argument that
+  the code of the former reads: all of them for an argument in the same
+  phase, the erased and contracted ones for an argument under
+  $\PP{\pred}$ (in $\openname$-Cong and Ext-Cong). Each rule of Fig.~\ref{fig:tycong} then holds by congruence
+  in the target.
 \item[$\tyfallname$] The structural premises of
   \textsc{$\tyfallname$-Form}, \textsc{$\tyfallname$-Intro} and
   \textsc{$\tyfallname$-$\beta$} are interpreted in phase $\mathsf{c}$,
@@ -2561,7 +2797,9 @@ cumulativity, $\flat$, $\sharp$, crisp variables and locks,
 intersections over an index of any sort (with the constancy premise as
 a type equality under $\sharp$ and $\PP{\contract}$, and
 $\forall$-\textsc{Irr} stated in a context with the $\sharp$-lock and
-$\PP{\contract}$), and a congruence rule for each term former. In the
+$\PP{\contract}$), and a congruence rule for each term former. The
+type-level congruences of Fig.~\ref{fig:tycong} are mechanised as
+\todo{Coq: type-level congruences}. In the
 full system \textsc{Prop-Collapse} is admissible, by
 \textsc{Ghost-Irr} on codes and \textsc{Decode-Eq-Erased}
 (\texttt{tyeq\_prop\_collapse}); the old ghost-index formation rule
@@ -2791,7 +3029,7 @@ $\closedm{\contract}{A}$.
 The extension also covers the relevant unit, $\Sigma$-types (in $\SProp$
 when both components are propositions) and sums of relevant types.
 
-\subsection{SepTT with ghosts is not a conservative extension}
+\subsection{SepTT is not a conservative extension}
 
 Let $\mathrm{Bool} \defn \tysum{\tyunitT}{\tyunitT}$ and consider
 \begin{gather*}
@@ -2801,23 +3039,20 @@ g \defn \lam{p}{\tyid{\tyunitT}{\unitT}{\unitT}}{\fst{(\JJ{B_2}{(\mathrm{true}, 
 with constant motives $B_1 \defn \tysig{z}{\mathrm{Bool}}{\tyunit}$ and
 $B_2 \defn \tysig{z}{\mathrm{Bool}}{(\tyunit \wedge \tyunit)}$. Both are
 closed MLTT terms of type $\tyid{\tyunitT}{\unitT}{\unitT} \to
-\mathrm{Bool}$. In the ghost extension, under $\PP{\erase}$ the codes
-$\tyunit$ and $\tyunit \wedge \tyunit$ are equal, since $\prop$ is a
-ghost type, so $B_1 \tyeq
-B_2$ under $\PP{\contract}$ (\textsc{Decode-Eq-Erased}); the two
-refl-branches are equal there by \textsc{Prop-Irr}. Congruence for
-$\JJname$ takes its motive up to type equality, so $f \termeq g$ under
-$\PP{\contract}$, and by Proposition~\ref{prop:eq-contracted}, $f
-\termeq g$. Hence SepTT with ghosts inhabits $\tyid{}{f}{g}$ by $\refl{}$. In MLTT
+\mathrm{Bool}$. Under $\PP{\contract}$, $B_1 \tyeq B_2$: in the core by
+\textsc{$\tysigname$-Cong} and \textsc{Prop-Collapse}
+(Fig.~\ref{fig:tycong}), and in the ghost extension also by
+\textsc{Decode-Eq-Erased}, since $\prop$ is a ghost type and the codes
+$\tyunit$ and $\tyunit \wedge \tyunit$ are equal under $\PP{\erase}$.
+The two refl-branches are equal there by \textsc{Prop-Irr}. Congruence
+for $\JJname$ takes its motive up to type equality, so $f \termeq g$
+under $\PP{\contract}$, and by Proposition~\ref{prop:eq-contracted}, $f
+\termeq g$. Hence SepTT inhabits $\tyid{}{f}{g}$ by $\refl{}$. In MLTT
 with $\SProp$, $f$ and $g$ are distinct normal forms, and by canonicity
-there is no closed proof of $\tyid{}{f}{g}$. So the extension is not
-conservative, even for inhabitation of closed types: SepTT with ghosts
+there is no closed proof of $\tyid{}{f}{g}$. So SepTT, already its core,
+is not conservative, even for inhabitation of closed types: it
 identifies terms that differ only in the propositions occurring in their
-annotations. The argument needs the codes of $\tyunit$ and $\tyunit
-\wedge \tyunit$ to be equal under $\PP{\erase}$: in the core,
-\textsc{Prop-Collapse} equates propositions only as types, and does not
-reach the propositions inside $B_1$ and $B_2$. Whether the core alone is
-conservative we leave open.
+annotations.
 
 The gap is an instance of function extensionality: $f$ and $g$ agree
 pointwise, provably in MLTT, by $\JJname$ on $p$. We conjecture that
