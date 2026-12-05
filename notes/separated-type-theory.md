@@ -75,23 +75,24 @@ then "two pullbacks of the unit" (§6) and the crispness/funext
 discussion.
 
 **Ghost extension** (paper §3, "Extension: ghosts and erasure"):
-- ghost sorts `𝔾_i : 𝕋_{i+1}`, cumulative; **`ℙ : 𝔾₀` replaces
-  `ℙ : 𝕋₀`** (Prop-Form-Ghost);
+- ghost sorts `𝔾_i : 𝕋_{i+1}`, cumulative; **`ℙ : 𝔾₀`**
+  (Prop-Form-Ghost), with the core's `ℙ : 𝕋₀` read as its embedded form
+  (below);
 - ghost sums eliminate only into ghosts and propositions;
 - `¶_e` with Pred-Erase (`¶_e ⇒ ¶`), Ghost-Irr, Dummy;
 - Decode-Erased, Decode-Eq-Erased;
 - `○_e` / `●_e`, extension types for `¶_e`, H_e, Id-β-Erased;
 - ∀ over a ghost index: the formation premise is derivable (§7).
 
-**Open point (sort of ℙ).** With `ℙ : 𝕋₀` in the core and `ℙ : 𝔾₀` in
-the extension, the extension is not literally a superset of the core:
-it changes Prop-Form (and so the sort of, e.g., `ℙ + ℙ`, whose relevant
-eliminations the extension forbids). The mechanised system is the full
-one (`ℙ : 𝔾₀`). The paper says the core model is the same with `ℙ`
-read as a relevant type with trivial erased carrier `𝟏`. Alternatives
-if this is unwanted: keep `𝔾` as a bare sort in the core (no `¶_e`), or
-drop Prop-Form from the core (no code for ℙ; but then the ♭-funext
-counterexample at `𝟎 → ℙ` moves to the extension).
+**Sort of ℙ (decided).** The core keeps `ℙ : 𝕋₀`. In the ghost
+extension `ℙ : 𝔾₀`, and the core's `ℙ` is the **embedded form**
+`𝟏_𝕋 × ℙ = Σ(x:𝟏_𝕋).ℙ`: relevant, since a Σ with a relevant component
+is relevant; a core code `P` is read as `(⋆, P)` and decoded via the
+second projection, `El(π₂ P)`. So the extension contains the core up to
+this embedding, and the core is interpreted through the extension's
+model (the mechanised system is the full one). This replaces an earlier,
+unchecked, claim that the core's ℙ could be read as a relevant type with
+trivial erased carrier.
 
 ## 4. Prop-Collapse
 
@@ -112,8 +113,12 @@ world makes every type inhabited (`⋆ : 𝟎` via `𝟏 ≅ 𝟎`, then
   `{ℙ | ¶ ↪ h ⋆}` well formed (the ♭-funext refutation), creates the
   error points of `○`, and shows `¶` is semantically false.
 - **Type equality only.** The codes stay distinct: `¶ ⊬ 𝟏 ≡ 𝟎 : ℙ`.
-  A code-level version would, with Eq-Contracted, identify all codes of
-  propositions outright.
+  A code-level version `¶ ⊢ P ≡ Q : ℙ` would be **inconsistent**: it
+  would hold in `Γ, 🔒♯, ¶`, then Eq-Contracted♯ gives
+  `Γ, 🔒♯ ⊢ 𝟏 ≡ 𝟎 : ℙ` and Eq-Structural `Γ ⊢ 𝟏 ≡ 𝟎 : ℙ`, so
+  `𝟏 ≅ 𝟎` and `⋆ : 𝟎` with no phase. Type equality has no
+  Eq-Contracted♯/Eq-Structural, so it cannot escape the lock this way.
+  The same holds for ∀'s formation premise (§5).
 - **Limitation.** There are no type-level congruence rules (type
   equality comes from Decode-Eq, Decode-Eq-Erased and Prop-Collapse), so
   Prop-Collapse does not propagate under Σ, Π, …: e.g.
@@ -144,22 +149,26 @@ world makes every type inhabited (`⋆ : 𝟎` via `𝟏 ≅ 𝟎`, then
 
  (Λi.u) • a ≡ u[a/i] : T[a/i]                               ∀-β
  Γ, i:I ⊢ g • i ≡ h • i : T  ⟹  g ≡ h : ∀(i:I).T            ∀-η
- Γ ⊢ ¶, g : ∀(i:I).T, a b : I, T[a/i] ≅ T[b/i]
-   ⟹ Γ ⊢ g • a ≡ g • b : T[a/i]                             ∀-Irr
+ Γ, 🔒♯, ¶ ⊢ g : ∀(i:I).T    Γ, 🔒♯, ¶ ⊢ a : I    Γ, 🔒♯, ¶ ⊢ b : I
+ ⟹ Γ, 🔒♯, ¶ ⊢ g • a ≡ g • b : T[a/i]                       ∀-Irr
 ```
 
 - The family must be constant under ¶ **behind ♯**: all `T(i)` share
   one structural carrier and differ only in validity.
-- **Open point (∀-Irr).** The paper's ∀-Irr has the extra premise
-  `Γ ⊢ T[a/i] ≅ T[b/i]` so that its conclusion is well typed. The
-  formation premise gives this only under the lock `🔒♯`; removing the
-  lock from a *type* equality is not a rule of SepTT (Eq-Structural is
-  for terms) and a naive induction on type-equality derivations fails
-  at TyEq-Trans (the middle type may only exist under the lock). For a
-  ghost index (Decode-Eq-Erased) and for families of propositions
-  (Prop-Collapse) the premise is derivable. Alternatives: a type-level
-  Eq-Structural rule (plausibly sound in the two-level model), or
-  stating ∀-Irr heterogeneously.
+- **The formation premise must be a type equality.** A code-level
+  `Γ, i, j, 🔒♯, ¶ ⊢ T ≡ T[j/i] : 𝕃` would escape the lock by
+  Eq-Contracted♯ and Eq-Structural and force `Γ, i, j ⊢ T ≡ T[j/i]`:
+  a literally constant family.
+- **∀-Irr lives in the locked, contracted context** `Γ, 🔒♯, ¶` (decided;
+  replaces an earlier version with an extra `T[a/i] ≅ T[b/i]` premise).
+  There the conclusion is well typed: weaken the formation premise to
+  `Γ, 🔒♯, ¶`; the repeated lock and phase collapse (♯ idempotent, ¶
+  already holds), so instantiating `i, j := a, b` gives
+  `T[a/i] ≅ T[b/i]` in `Γ, 🔒♯, ¶`. Whenever `g • a` and `g • b` are
+  typed at the same type outside the lock, Eq-Contracted♯ and
+  Eq-Structural give the unlocked `Γ ⊢ g • a ≡ g • b`. (Removing the
+  lock from a *type* equality is not a rule; a naive induction fails at
+  TyEq-Trans, whose middle type may exist only under the lock.)
 - **Soundness is a coherence property.** Membership is attached to a
   genuine element (`Λi.u` has one structure, that of `u`, the same at
   every index; `g • a` only asserts that this element is valid at `a`).
@@ -205,7 +214,8 @@ For `I : 𝔾_m`, in `Δ := Γ, i:I, j:I, 🔒♯, ¶`: `Δ, ¶_e ⊢ i ≡ j` (
 so `Δ, ¶_e ⊢ T ≡ T[j/i] : 𝕃` by congruence, and Decode-Eq-Erased gives
 `Δ ⊢ T ≅ T[j/i]`. So the formation premise is derivable and we recover
 the previous ∀ (`∀-Form` with only `I : 𝔾`, `T : 𝕃`; same intro
-premise). ∀-Irr's type-equality premise is derivable the same way.
+premise). Likewise `T[a/i] ≅ T[b/i]` holds under ¶ without the lock,
+so ∀-Irr and Eq-Contracted equate any two instances outright.
 
 Open claim (not a theorem; future work at most): ∀ over a relevant
 index `I` may be reducible to ∀ over `●_e I` via `letbox`.

@@ -771,8 +771,9 @@ restricts what can be done with a term.
 
 \caption{MLTT core: contexts, universes and sorts, conversion and
   equality. The variable rule is in Fig.~\ref{fig:cohesion}. The ghost
-  extension replaces \textsc{Prop-Form} by $\prop \types \ghostl{0}$
-  (Fig.~\ref{fig:erased}).}
+  extension makes $\prop$ a ghost type, $\prop \types \ghostl{0}$, and
+  reads \textsc{Prop-Form} through the embedding
+  $\tysig{x}{\tyunitT}{\prop}$ (Section~\ref{sec:erased}).}
 \label{fig:mltt-core}
 \end{figure}
 
@@ -962,7 +963,14 @@ contracted world makes every type inhabited and all elements of a
 proposition equal. \textsc{Prop-Collapse} is a type equality only: the
 codes $\tyunit$ and $\tyempty$ in $\prop$ stay distinct under
 $\PP{\contract}$, which is how the phase keeps the structure of terms
-that mention propositions. (In the ghost extension
+that mention propositions. It must be: a code-level version,
+$P \termeq Q \types \prop$ under $\PP{\contract}$, would be
+inconsistent. It would hold in $\crestrict{\locks{\Gamma}}{\contract}$,
+so \textsc{Eq-Contracted$\sharp$} and \textsc{Eq-Structural}
+(Section~\ref{sec:cohesion}) would give $\Gamma \turn \tyunit \termeq
+\tyempty \types \prop$, hence $\tyunit \tyeq \tyempty$ and $\unit \types
+\tyempty$ with no phase at all. Type equality has no such rules, so it
+cannot escape the lock in this way. (In the ghost extension
 \textsc{Prop-Collapse} is derivable, Section~\ref{sec:erased}; without
 ghosts it must be a rule.) The open modality $\openm{\contract}{A}$
 (Fig.~\ref{fig:open}) packages a term that is only well typed under
@@ -1441,17 +1449,23 @@ the premise holds when $T$ does not mention $i$ and when $T$ is a family
 of propositions, by \textsc{Prop-Collapse}; there $\tyfall{i}{I}{P}$ and
 $\typi{i}{I}{P}$ are logically equivalent. In the ghost extension it
 holds for every family over a ghost index
-(Section~\ref{sec:ghost-forall}).
+(Section~\ref{sec:ghost-forall}). The premise must be a type equality,
+as for \textsc{Prop-Collapse}: a code equality $T \termeq
+\subst{T}{i}{j}$ in the locked context would escape the lock by
+\textsc{Eq-Contracted$\sharp$} and \textsc{Eq-Structural}, and force
+the family to be literally constant, $\cbind{\cbind{\Gamma}{i}{I}}{j}{I}
+\turn T \termeq \subst{T}{i}{j}$.
 
-Under $\PP{\contract}$ all instances of an intersection are equal
-(\textsc{$\tyfallname$-Irr}). Its last premise makes the conclusion well
-typed. Substituting $a$ and $b$ in the formation premise gives
-$\subst{T}{i}{a} \tyeq \subst{T}{i}{b}$ only under the lock $\sharp$; in
-the cases above the lock-free equation follows directly, from
-\textsc{Prop-Collapse} or, for a ghost index, from
-\textsc{Decode-Eq-Erased}. When $\subst{T}{i}{a} \tyeq \subst{T}{i}{b}$
-holds without $\PP{\contract}$, \textsc{Eq-Contracted} then makes
-$\inst{g}{a}$ and $\inst{g}{b}$ judgementally equal outright.
+All instances of an intersection are structurally equal
+(\textsc{$\tyfallname$-Irr}). The rule lives in the locked, contracted
+context $\crestrict{\locks{\Gamma}}{\contract}$, where its conclusion is
+well typed: weakening the formation premise to that context, the
+repeated lock and phase collapse ($\sharp$ is idempotent and
+$\PP{\contract}$ already holds), so instantiating $i$ and $j$ with $a$
+and $b$ gives $\subst{T}{i}{a} \tyeq \subst{T}{i}{b}$ there. Whenever
+$\inst{g}{a}$ and $\inst{g}{b}$ are typed at the same type outside the
+lock, \textsc{Eq-Contracted$\sharp$} and \textsc{Eq-Structural} then give
+the unlocked equation $\Gamma \turn \inst{g}{a} \termeq \inst{g}{b}$.
 
 \paragraph{Why $\tyfallname$ is sound.} Soundness of intersections is
 a coherence property. Membership in $\tyfall{i}{I}{T}$ is attached to a
@@ -1540,12 +1554,10 @@ does not, so no family can observe structure through it.
   {\Gamma \turn g \termeq h \types \tyfall{i}{I}{T}}
 \and
 \inferrule*[right=$\tyfallname$-Irr]
-  {\Gamma \turn \PP{\contract} \\
-   \Gamma \turn g \types \tyfall{i}{I}{T} \\
-   \Gamma \turn a \types I \\
-   \Gamma \turn b \types I \\
-   \Gamma \turn \subst{T}{i}{a} \tyeq \subst{T}{i}{b}}
- {\Gamma \turn \inst{g}{a} \termeq \inst{g}{b} \types \subst{T}{i}{a}}
+  {\crestrict{\locks{\Gamma}}{\contract} \turn g \types \tyfall{i}{I}{T} \\
+   \crestrict{\locks{\Gamma}}{\contract} \turn a \types I \\
+   \crestrict{\locks{\Gamma}}{\contract} \turn b \types I}
+ {\crestrict{\locks{\Gamma}}{\contract} \turn \inst{g}{a} \termeq \inst{g}{b} \types \subst{T}{i}{a}}
 \end{mathpar}
 
 \caption{Intersections. \textsc{$\tyfallname$-Intro} and
@@ -1711,9 +1723,13 @@ instantiated at $\PP{\erase}$.
 \paragraph{Ghost types.} The extension adds a predicative, cumulative
 hierarchy of ghost sorts, $\ghostl{i} \types \typel{(i+1)}$
 (\textsc{Ghost-Form}, \textsc{Ghost-Cumul}), and makes $\prop$ a ghost
-type, $\prop \types \ghostl{0}$ (\textsc{Prop-Form-Ghost}, which
-replaces the core's \textsc{Prop-Form}). This is the one core rule that the extension
-changes; it is what lets the codes of propositions be erased. The sorts
+type, $\prop \types \ghostl{0}$ (\textsc{Prop-Form-Ghost}); this is what
+lets the codes of propositions be erased. The core's relevant $\prop
+\types \typel{0}$ is then the embedded form
+$\tysig{x}{\tyunitT}{\prop}$, which is relevant since one of its
+components is: a core code $P$ is read as $\pair{\unitT}{P}$, and the
+type it decodes to as that of the second projection, $\snd{P}$. With this
+reading of \textsc{Prop-Form}, the extension contains the core. The sorts
 are ordered $\prop < \ghost < \type$, which gives the sorts of
 $\Sigma$-types (Fig.~\ref{fig:pairs}), and sums of ghost types eliminate
 only into ghost types and propositions.
@@ -1768,8 +1784,9 @@ have $\crestrict{\Delta}{\erase} \turn i \termeq j \types I$ by
 \textsc{Ghost-Irr}, so $\crestrict{\Delta}{\erase} \turn T \termeq
 \subst{T}{i}{j} \types \kindbl{n}$ by congruence, and
 \textsc{Decode-Eq-Erased} gives $\Delta \turn T \tyeq \subst{T}{i}{j}$.
-The last premise of \textsc{$\tyfallname$-Irr} is derivable in the same
-way, without the lock. So over a ghost index the rules of
+In the same way $\subst{T}{i}{a} \tyeq \subst{T}{i}{b}$ holds under
+$\PP{\contract}$ without the lock, so \textsc{$\tyfallname$-Irr} and
+\textsc{Eq-Contracted} make any two instances judgementally equal. So over a ghost index the rules of
 Fig.~\ref{fig:forall} are those of the irrelevant function type of
 earlier versions of SepTT: formation needs only $I \types \ghostl{m}$ and
 $T \types \kindbl{n}$, and the introduction rule keeps its structural
@@ -1859,8 +1876,9 @@ work.
     \types \subst{\subst{\subst{B}{p}{\refl{c}}}{y}{b}}{x}{a}}
 \end{mathpar}
 
-\caption{The ghost extension: ghost sorts and the erased phase.
-  \textsc{Prop-Form-Ghost} replaces \textsc{Prop-Form}.}
+\caption{The ghost extension: ghost sorts and the erased phase. The
+  core's $\prop \types \typel{0}$ becomes the embedded form
+  $\tysig{x}{\tyunitT}{\prop}$ of the ghost $\prop$.}
 \label{fig:erased}
 \end{figure}
 
@@ -1873,10 +1891,9 @@ with a universe $\SProp$ of definitionally proof-irrelevant
 propositions. Every SepTT judgement is translated to target judgements,
 and every SepTT equality to a target judgemental equality. Consistency
 of SepTT then follows from consistency of the target. Most of the model
-has been checked in Coq (Section~\ref{sec:model-coq}). The core alone is
-interpreted by the same clauses, except that its $\prop$ is a relevant
-type: its code has the trivial erased carrier $\tyunit$ and the same
-contracted data and validity as below.
+has been checked in Coq (Section~\ref{sec:model-coq}). The core is
+interpreted through the ghost extension, reading its $\prop$ as the
+embedded form $\tysig{x}{\tyunitT}{\prop}$ (Section~\ref{sec:erased}).
 
 In this model every equality is structural, so $\flat$ and $\sharp$
 are both read as the identity: crisp variables are ordinary variables,
@@ -2759,7 +2776,8 @@ $\crestrict{\locks{\Gamma}}{\contract} \turn a \termeq b \types A$,
 proof (\texttt{Extension}, via \texttt{eq\_contracted\_adm}).
 The theorem omits a code for $\SProp$ itself in a relevant universe,
 since $\prop$ is a ghost type in the ghost extension; in the core,
-$\prop \types \typel{0}$ is that code, and the argument above uses only
+$\prop \types \typel{0}$ (in the extension, its embedded form
+$\tysig{x}{\tyunitT}{\prop}$) is that code, and the argument above uses only
 core rules. The truncation $\truncated{A}$ is the closed modality
 $\closedm{\contract}{A}$.
 The extension also covers the relevant unit, $\Sigma$-types (in $\SProp$
