@@ -991,4 +991,4 @@ groups are in `CFundPi`, `CFundFall`, `CFundSig`, `CFundSum`, `CFundId`,
   so its types and type equalities all come from codes (`nopc_codes`).
 - No axioms (`Print Assumptions` closed for `tmeq_dec`, `tyeq_dec`).
 
-Not covered: ♭ and ♯ (§9), which the deep embedding does not have yet.
+♭ and ♯ are now included (`flat-sharp.md`), so Theorem 1 holds for IGTT♭.

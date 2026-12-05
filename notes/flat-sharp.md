@@ -1,6 +1,6 @@
 # ♭ and ♯ for IGTT♭: rule set
 
-Status: **design settled, not mechanised.**
+Status: **mechanised** (deep embedding, soundness, layer e, M layer, phase c, `Decide`). §8 lists where the Coq encoding deviates from §7.
 
 The rules are *derived from the PER model*
 (`observational-equality.md`, "Cohesion", "Two orthogonal axes" and
@@ -342,3 +342,30 @@ IGTT♭'s own conversion.
 
 **FunextDerivation** is restated at `♭`:
 `¬Id(♭(𝟎→ℙ), f♭, g♭)`, using the motive `z ↦ let u♭ ≔ z in {ℙ | ¶c ↪ u ⋆}`.
+
+## 8. Mechanisation notes (deviations from §7)
+
+- **Extra formation premises** (for validity and inversion):
+  - `isty (♭::G) A k` in `ty_fint`, `ty_sel`, `sharp_beta`, and in the
+    congruences;
+  - `isty G A k` in `ty_sint` and `sharp_eta`;
+  - crisp formation premises in `ty_inS` and `cong_inS`.
+- **Crisp substitution** is primitive: `isty/ty/tyeq/eq_csubst`, in the
+  style of the existing `*_subst` rules.
+- **The ♭-let records its scrutinee's sort and type:**
+  `tflet kC k A C M N`.
+  - When the scrutinee's type is ghost (at phase e) or a proposition (at
+    phases e and c), the let reduces to `N[dummy A]` (ghost) or `N[⋆]`
+    (proposition), and β does not fire.
+  - These equations are derivable from Ghost-Irr and Prop-Irr
+    (`flet_irr_eq`), so the equational theory is unchanged.
+  - Without them, `let u♭ ≔ f♭ in N ≡ let u♭ ≔ x in N` (by Ghost-Irr)
+    would relate a redex to a stuck neutral.
+- **Valid substitutions across a ♭-lock** constrain only the variables
+  that are accessible after it:
+  - all of them if the context left of the lock proves `¶c`;
+  - otherwise only the crisp ones (a crisp-only mode).
+
+  So the identity substitution is valid for every context.
+- **`H` at ♭-types.** The neutral normal form's inferred right endpoint
+  is `Hend`, a `let` that unboxes the endpoint of `e`.
