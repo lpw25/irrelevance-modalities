@@ -232,9 +232,10 @@
 \newcommand{\sharpin}[1]{#1^{\sharp}}
 \newcommand{\sel}[1]{#1_{\natural}}
 \newcommand{\flet}[3]{\letname\; #1^{\flat} = #2 \;\inname\; #3}
-\newcommand{\lockf}[1]{#1/\flat}
-\newcommand{\locks}[1]{#1/\sharp}
-\newcommand{\lockm}[2]{#1/#2}
+\newcommand{\lockglyph}{\mathord{\text{\faLock}}}
+\newcommand{\lockf}[1]{\ccons{#1}{\lockglyph_{\flat}}}
+\newcommand{\locks}[1]{\ccons{#1}{\lockglyph_{\sharp}}}
+\newcommand{\lockm}[2]{\ccons{#1}{\lockglyph_{#2}}}
 \newcommand{\cbindc}[3]{\ccons{#1}{#2 \mathrel{::} #3}}
 \newcommand{\acc}[3]{#1 \ni #2 \types #3}
 \newcommand{\accc}[3]{#1 \ni^{\flat} #2 \types #3}
@@ -1017,7 +1018,7 @@ Under $\lockf{\Gamma}$ only the crisp variables of $\Gamma$ are usable;
 under $\locks{\Gamma}$ every usable variable of $\Gamma$ is usable, and
 crisply. Under $\PP{\contract}$ every variable is crisp: there is no
 validity to respect under the phase, so $\flat$ hides nothing there.
-The order of lock and phase matters: $\crestrict{(\lockf{\Gamma})}{\contract}$
+The order of lock and phase matters: $\crestrict{\lockf{\Gamma}}{\contract}$
 still hides the ordinary variables of $\Gamma$. The two judgements
 $\acc{\Gamma}{x}{A}$ ($x$ is usable) and $\accc{\Gamma}{x}{A}$ ($x$ is
 usable crisply) are defined in Fig.~\ref{fig:cohesion}. Lock weakening
@@ -1070,7 +1071,7 @@ is admissible.
 \begin{proof}
 Every judgemental rule of IGTT is preserved by adding a $\sharp$-lock,
 so $\crestrict{\Gamma}{\contract} \turn a \termeq b$ gives
-$\crestrict{(\locks{\Gamma})}{\contract} \turn a \termeq b$; under a
+$\crestrict{\locks{\Gamma}}{\contract} \turn a \termeq b$; under a
 phase the order of lock and restriction does not matter.
 \textsc{Eq-Contracted$\sharp$} gives $\locks{\Gamma} \turn a \termeq b$,
 and \textsc{Eq-Structural} gives $\Gamma \turn a \termeq b$.
@@ -1234,7 +1235,7 @@ a crisp variable or a restriction.
 \inferrule*[right=Eq-Contracted$\sharp$]
   {\locks{\Gamma} \turn a \types A \\
    \locks{\Gamma} \turn b \types A \\
-   \crestrict{(\locks{\Gamma})}{\contract} \turn a \termeq b \types A}
+   \crestrict{\locks{\Gamma}}{\contract} \turn a \termeq b \types A}
   {\locks{\Gamma} \turn a \termeq b \types A}
 \end{mathpar}
 \caption{Structural equality}
@@ -1248,7 +1249,7 @@ a crisp variable or a restriction.
 \begin{mathpar}
 \inferrule*[right=Ext-Form]
   {\lockf{\Gamma} \turn A \types \kindl{i} \\
-   \crestrict{(\lockf{\Gamma})}{\pred} \turn a \types A}
+   \crestrict{\lockf{\Gamma}}{\pred} \turn a \types A}
   {\Gamma \turn \ext{A}{\pred}{a} \types \predkindl{\pred}{i}}
 \end{mathpar}
 
@@ -1256,7 +1257,7 @@ a crisp variable or a restriction.
 \begin{mathpar}
 \inferrule*[right=Ext-Intro]
   {\Gamma \turn a \types A \\
-   \crestrict{(\locks{\Gamma})}{\pred} \turn a \termeq b \types A}
+   \crestrict{\locks{\Gamma}}{\pred} \turn a \termeq b \types A}
   {\Gamma \turn \inext{\pred}{a} \types \ext{A}{\pred}{b}}
 \and
 \inferrule*[right=Ext-Elim]
@@ -1268,7 +1269,7 @@ a crisp variable or a restriction.
 \begin{mathpar}
 \inferrule*[right=Ext-$\beta$]
   {\Gamma \turn a \types A \\
-   \crestrict{(\locks{\Gamma})}{\pred} \turn a \termeq b \types A}
+   \crestrict{\locks{\Gamma}}{\pred} \turn a \termeq b \types A}
   {\Gamma \turn \outext{\pred}{\inext{\pred}{a}} \termeq a \types A}
 \and
 \inferrule*[right=Ext-$\eta$]
@@ -1464,7 +1465,7 @@ the rules of Fig.~\ref{fig:irrelevant} admissible.
 \inferrule*[right=$\tyfallname$-Intro]
   {\Gamma \turn A \isghost \\
     \cbind{\Gamma}{x}{A} \turn b \types B \\
-    \crestrict{(\locks{(\cbind{\cbind{\Gamma}{x}{A}}{y}{A})})}{\contract} \turn b \termeq \subst{b}{x}{y} \types B}
+    \crestrict{\locks{\cbind{\cbind{\Gamma}{x}{A}}{y}{A}}}{\contract} \turn b \termeq \subst{b}{x}{y} \types B}
   {\Gamma \turn \fall{x}{A}{b} \types \tyfall{x}{A}{B}}
 \and
 \inferrule*[right=$\tyfallname$-Elim]
@@ -1478,7 +1479,7 @@ the rules of Fig.~\ref{fig:irrelevant} admissible.
 \inferrule*[right=$\tyfallname$-$\beta$]
   {\Gamma \turn A \isghost \\
    \cbind{\Gamma}{x}{A} \turn b \types B \\
-   \crestrict{(\locks{(\cbind{\cbind{\Gamma}{x}{A}}{y}{A})})}{\contract} \turn b \termeq \subst{b}{x}{y} \types B \\
+   \crestrict{\locks{\cbind{\cbind{\Gamma}{x}{A}}{y}{A}}}{\contract} \turn b \termeq \subst{b}{x}{y} \types B \\
    \Gamma \turn a \types A}
   {\Gamma \turn \inst{(\fall{x}{A}{b})}{a} \termeq \subst{b}{x}{a} \types \subst{B}{x}{a}}
 \and
@@ -2183,7 +2184,7 @@ rules.
 \item[$\openname$, $\closedname$, Ext] The $\beta$, $\eta$ and
   \textsc{Ext-Irr} rules hold componentwise; \textsc{$\openname$-$\eta$}
   at $\erase$ uses unit-$\eta$. In \textsc{Ext-Intro} the premise
-  $\crestrict{(\locks{\Gamma})}{\pred} \turn t \termeq a$ is what makes
+  $\crestrict{\locks{\Gamma}}{\pred} \turn t \termeq a$ is what makes
   $t_{\mathsf{v}}$ (and for $\erase$, $t_{\mathsf{c}}$) have the
   required type.
 \item[$\tyidname$] The $\mathsf{v}$ component of $\JJname$ is
@@ -2354,7 +2355,7 @@ preserves structural equality. Equality reflection holds unlocked for
 $\tyid{A}{a}{b}$, and under the lock only for
 $\tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}$. Reading both equalities
 structurally under the lock fails, because $\sharp$ exposes ordinary
-variables: in $\lockf{(\locks{\Gamma})}$ a funext variable $p \types
+variables: in $\lockf{\locks{\Gamma}}$ a funext variable $p \types
 \tyid{\tyempty \to \prop}{f}{g}$ would be read structurally and give
 structural function extensionality.
 
@@ -2449,7 +2450,7 @@ except proof irrelevance, which MLTT with $\SProp$ has without
 restriction. IGTT derives it: for $\Gamma \turn a, b \types A$ with
 $A$ a proposition, lock weakening gives the same judgements in
 $\locks{\Gamma}$, \textsc{Prop-Irr} gives
-$\crestrict{(\locks{\Gamma})}{\contract} \turn a \termeq b \types A$,
+$\crestrict{\locks{\Gamma}}{\contract} \turn a \termeq b \types A$,
 \textsc{Eq-Contracted$\sharp$} removes the restriction and
 \textsc{Eq-Structural} removes the lock. This is the mechanised
 proof (\texttt{Extension}, via \texttt{eq\_contracted\_adm}).
