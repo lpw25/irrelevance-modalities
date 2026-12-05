@@ -2798,8 +2798,20 @@ intersections over an index of any sort (with the constancy premise as
 a type equality under $\sharp$ and $\PP{\contract}$, and
 $\forall$-\textsc{Irr} stated in a context with the $\sharp$-lock and
 $\PP{\contract}$), and a congruence rule for each term former. The
-type-level congruences of Fig.~\ref{fig:tycong} are mechanised as
-\todo{Coq: type-level congruences}. In the
+type-level congruences of Fig.~\ref{fig:tycong} are admissible in the
+full system (\texttt{TyCong.v}: \texttt{tyeq\_pi}, \texttt{tyeq\_sig},
+\texttt{tyeq\_fall}, \ldots). The proof uses that type equality is code
+equality in a context without $\PP{\contract}$, and code equality under
+$\PP{\erase}$ in a context with it. One rule is mechanised only in part:
+the congruence for $\openm{\contract}$ is admissible in contexts that
+prove $\PP{\contract}$, but not in general. For instance
+$\openm{\contract}\tyunit \tyeq \openm{\contract}\tyempty$ follows from
+\textsc{Prop-Collapse} under $\PP{\contract}$ in its premise, but the
+two codes differ in a context without $\PP{\contract}$. The rule holds
+in the translation, where the erased layer of $\openm{\contract}{A}$ is
+that of $A$ and its contracted layer is trivial. Adding it as a primitive
+rule, however, would need a new algorithm for comparing types in contexts
+without $\PP{\contract}$. In the
 full system \textsc{Prop-Collapse} is admissible, by
 \textsc{Ghost-Irr} on codes and \textsc{Decode-Eq-Erased}
 (\texttt{tyeq\_prop\_collapse}); the old ghost-index formation rule
