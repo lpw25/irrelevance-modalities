@@ -1,12 +1,15 @@
-# ♭ and ♯ for IGTT♭: rule set
+# ♭ and ♯ for SepTT: rule set
 
 Status: **mechanised** (deep embedding, soundness, layer e, M layer, phase c, `Decide`). §8 lists where the Coq encoding deviates from §7.
 The revision of §§2(d), 2(f), 5, 5a, 5b and 7 (Eq-Structural,
 Eq-Contracted♯, structural premises) is **planned**, not yet mechanised.
 
-**Naming.** The system called IGTT♭ in these notes is now simply
-**IGTT** in the paper, presented with ♭ and ♯ from the start. The old
-system without ♭ and ♯ is "the earlier IGTT".
+**Naming.** The system of these notes (formerly IGTT♭, then IGTT) is
+now **Separated Type Theory (SepTT)**, presented in the paper with ♭ and
+♯ from the start; see `separated-type-theory.md` for the name, the
+core/ghost layering, Prop-Collapse and the general ∀, which supersede
+the ∀ described here. The old system without ♭ and ♯ is "the earlier
+system". Notation in this note is the old one: `¶_c`, `○_c`, `●_c`, `H_c` are now written `¶`, `○`, `●`, `H`; the erased `¶_e`, `○_e`, `●_e`, `H_e` are unchanged.
 
 The rules are *derived from the PER model*
 (`observational-equality.md`, "Cohesion", "Two orthogonal axes" and
@@ -66,8 +69,8 @@ then neither does `♯A`: `∇` of an empty and of a non-empty carrier are
 not isomorphic.
 
 The cohesive formation rule is in fact **inconsistent with funext** in
-IGTT♭:
-- Let `f := λ_.𝟏` and `g := λ_.𝟎` at type `𝟎 → ℙ`. IGTT♭ proves
+SepTT:
+- Let `f := λ_.𝟏` and `g := λ_.𝟎` at type `𝟎 → ℙ`. SepTT proves
   `¬Id(♭(𝟎→ℙ), f♭, g♭)`.
 - [S18]'s ♯-Form makes `C(h) := ♯Id(♭(𝟎→ℙ), h♭, g♭)` a type for a
   cohesive `h`.
@@ -116,7 +119,7 @@ variable is crisp. This is ♭ ⊣ ♯ at the level of contexts.
   because `A[σ]` is again a type over the substituted context.
 - **The same pattern elsewhere.** Types are checked in `Γ` while terms
   are checked in a modified context. This is the shape of Pfenning's
-  irrelevance (terms in `Γ⊕`), of Abel–Scherer, and of IGTT's own
+  irrelevance (terms in `Γ⊕`), of Abel–Scherer, and of SepTT's own
   ∀-Intro (body premise under `¶_c`).
 - **What we lose.** [MATT]'s semantic theorems no longer apply as a
   black box: its negative modalities are DRAs (Def. 5.22). We validate ♯
@@ -179,7 +182,7 @@ needed, and they would complicate normalisation.
 
 ### (f) Two levels of equality, and Eq-Contracted split in two
 
-The earlier IGTT had
+The earlier system (without ♭ and ♯) had
 
 ```
  Γ ⊢ a, b : A     Γ, ¶c ⊢ a ≡ b : A
@@ -217,7 +220,7 @@ under `Γ/♯`, where every variable is crisp, is read in W_i.
   preserves structural equality.
 
 **The old rule is admissible, not sound.** Every judgemental rule of
-IGTT is preserved by adding a `♯`-lock (`tmeq_sharp_in`). So
+SepTT is preserved by adding a `♯`-lock (`tmeq_sharp_in`). So
 `Γ, ¶c ⊢ a ≡ b` gives `Γ/♯, ¶c ⊢ a ≡ b` (under a phase the order of
 lock and restriction does not matter), then Eq-Contracted♯ and
 Eq-Structural give `Γ ⊢ a ≡ b`. This depends on every rule being
@@ -235,7 +238,7 @@ simpler to read *every* judgement under `Γ/♯` in W_i. This fails because
 `♯` exposes cohesive variables. Suppose `Γ` contains a cohesive funext
 variable `p : Id(𝟎→ℙ, f, g)`. In `(Γ/♯)/♭`, `p` is usable crisply, so
 `p♭ : ♭Id(𝟎→ℙ, f, g)`; reading `Id` structurally under the lock would
-make this `Id(♭(𝟎→ℙ), f♭, g♭)`, which IGTT refutes. So under the lock
+make this `Id(♭(𝟎→ℙ), f♭, g♭)`, which SepTT refutes. So under the lock
 judgemental equality is structural, but the identity type is still the
 ordinary one: `Id` is never reinterpreted under a lock.
 
@@ -310,7 +313,7 @@ but the theory need not internalise that. [S18] proves only
 - **Extension types are crisp** (lock first, then phase):
   ```
    Γ/♭ ⊢ A : 𝒰_k    Γ/♭, ¶P ⊢ b : A
-  ─────────────────────────────────── Ext-Form (IGTT♭)
+  ─────────────────────────────────── Ext-Form (SepTT)
    Γ ⊢ {A | P ↪ b} : 𝒰_{kpred P (lvl k)}
   ```
   - The boundary must be crisp, or `T(h) = {ℙ | ¶_c ↪ h ⋆}` refutes
@@ -336,8 +339,8 @@ but the theory need not internalise that. [S18] proves only
     ("∀ does not mention the new modalities"). That is an optional
     strengthening, not included.
 
-With these changes the deep embedding *is* IGTT♭, so Theorem 1 decides
-IGTT♭'s own conversion.
+With these changes the deep embedding *is* SepTT, so Theorem 1 decides
+SepTT's own conversion.
 
 ## 5a. H_c is derivable
 
@@ -373,7 +376,7 @@ H_e as rules.
 
 ## 5b. Non-rules
 
-Deliberately not part of IGTT:
+Deliberately not part of SepTT:
 - **No reinterpretation of Id under locks.** `Id` is MLTT's identity
   type everywhere; structural identity is `Id(♭A, a♭, b♭)`. See §2(f)
   for why reading `Id` structurally under the lock fails.

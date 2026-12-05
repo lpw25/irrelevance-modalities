@@ -1,9 +1,10 @@
-# Observational equality in IGTT: what ordinary J can do
+# Observational equality in SepTT: what ordinary J can do
 
 Working notes. Status: design exploration, nothing mechanised yet.
 
 **Pointers (later corrections).**
-- "IGTT♭" here is what the paper now calls IGTT.
+- The system here (formerly IGTT♭, then IGTT) is now Separated Type
+  Theory, SepTT (`separated-type-theory.md`). Notation in this note is the old one: `¶_c`, `○_c`, `●_c`, `H_c` are now written `¶`, `○`, `●`, `H`; the erased `¶_e`, `○_e`, `●_e`, `H_e` are unchanged.
 - Eq-Contracted is no longer a rule: it is split into Eq-Structural and
   Eq-Contracted♯, and is admissible (`flat-sharp.md` §2(f)). Arguments
   below that use it unlocked (e.g. "Lemma: the two functions are
@@ -25,7 +26,7 @@ Two propositional equalities, plus definitional equality:
 - `≡` is definitional equality. It is already structural: by
   Eq-Contracted it is decided in the contracted phase `¶_c`, where
   only raw structure exists.
-- `Id_s` is structural equality: today's IGTT `Id`.
+- `Id_s` is structural equality: today's SepTT `Id`.
 - `Id_o` is full (observational) equality. It is a proposition (sort
   `P`) and holds funext, propext and, later, quotient soundness.
   - In the model `Id_o(A, a, b) := V_A(a, b)`: validity becomes a
@@ -120,7 +121,7 @@ phase modalities, ♯ and truncations. For a lex modality ○:
 
 so ○ can only make equality coarser. Structural equality is *finer*
 than observational equality, so it needs a coreflective (comonadic)
-modality. IGTT's ○_c is of the coarsening kind: in a PER model, ○_c A
+modality. SepTT's ○_c is of the coarsening kind: in a PER model, ○_c A
 must be observationally trivial, because its elements live under
 `¶_c`, where every proposition holds.
 
@@ -142,7 +143,7 @@ with a lock on contexts. Shulman's spatial type theory presents it with
 crisp variables. Semantically, a crisp context is ♭Γ: a context whose
 equality is structural.
 
-### What this gives for IGTT
+### What this gives for SepTT
 
 - **Structural equality.** `Id_s(A, a, b)` is formed only for crisp
   `a, b`, i.e. for `a, b : ♭A`. It stays a *relevant* type, interpreted
@@ -163,9 +164,9 @@ equality is structural.
   - The motive `¬Id_s(y, g)` needs `y : ♭A`, so J along `Id(A, f, g)`
     cannot use it.
   - The same goes for `T(h) = {ℙ | ¶_c ↪ h ⋆}`: it needs a crisp `h`.
-  - For crisp `f, g`, IGTT's theorem `¬Id(♭(𝟎→ℙ), f, g)` still holds,
+  - For crisp `f, g`, SepTT's theorem `¬Id(♭(𝟎→ℙ), f, g)` still holds,
     alongside funext for `Id(𝟎→ℙ, f, g)`.
-- **Today's IGTT is the crisp fragment.** Make every variable crisp and
+- **Today's SepTT is the crisp fragment.** Make every variable crisp and
   read every `Id` at ♭. The extension is then expected to be
   conservative.
 - **Quotients:**
@@ -225,7 +226,7 @@ modalities as well as reflective ones.
 
 - **Open side: the comonad `φ × −`, left adjoint to `○_φ = φ → −`.**
   In the gluing model, `φ × A` has A's raw part and empty validity: the
-  "error part" of A. IGTT cannot express it, because the phase is a
+  "error part" of A. SepTT cannot express it, because the phase is a
   judgement, not a type.
 - **Closed side: extension types.** For a topos, `i_*` does not
   preserve the initial object, so the closed embedding has no global
@@ -240,7 +241,7 @@ modalities as well as reflective ones.
   This is why Ext-Form lands in the same sort as the closed modality
   (`predkind`).
 
-So IGTT already has a coreflective modality: extension types, the
+So SepTT already has a coreflective modality: extension types, the
 parametrised right adjoint of the closed modality. They are exactly
 where structural equality leaks out of the phase. ♭ is what tames them:
 in the PER model the Σ above only makes sense over crisp boundaries.
@@ -326,7 +327,7 @@ structural equality, and `¬Id(♭(𝟎→ℙ), f, g)` stays provable.
   whose raw part varies, so we only form `Id` at `♭A` and at discrete
   types.
 
-The system is roughly OTT (without cast), plus ♭, plus IGTT's phases.
+The system is roughly OTT (without cast), plus ♭, plus SepTT's phases.
 
 ### No useful extension-like form of ♯
 
@@ -394,11 +395,11 @@ Recoverable cases:
 What remains is exactly the territory where Pujet–Tabareau use cast
 reducing on types.
 
-## Step 1: IGTT♭ over MLTT with SProp (no Eq, no cast)
+## Step 1: SepTT over MLTT with SProp (no Eq, no cast)
 
 ### The theory
 
-Start from IGTT and change only the following.
+Start from SepTT and change only the following.
 
 - **Add ♭**, presented with a lock (MTT style). ♭-introduction needs a
   term in the locked context Γ^♭; elimination is by let.
@@ -424,7 +425,7 @@ Suppose `¶_c ⊢ f ≡ g`. Then:
 3. `𝟏 ≡ 𝟎` as types, by decoding.
 4. `⋆ : 𝟏` then inhabits `𝟎`, so the model is inconsistent.
 
-This uses only rules that are core to IGTT:
+This uses only rules that are core to SepTT:
 - `⋆ : 𝟎` under ¶_c, which follows from Prop-Irr;
 - β;
 - Eq-Contracted;
@@ -438,7 +439,7 @@ variable) can stay a neutral term, so no coercion is needed. See
 "A conservative model: gluing over the syntax of MLTT+SProp".
 
 The lemma applies both to consistency with funext and to
-conservativity. Conservativity needs `IGTT♭ ⊬ ¬Id(f, g)`, because MLTT
+conservativity. Conservativity needs `SepTT ⊬ ¬Id(f, g)`, because MLTT
 does not refute `Id(f, g)`; a semantic proof of that also needs a model
 inhabiting `Id(f, g)`.
 
@@ -463,15 +464,15 @@ A proposed model design that keeps J's β definitional:
 
 - **Model S (structural).** The existing model, with ♭ interpreted as
   the identity. The new rules only restrict old ones, so it stays sound.
-  It refutes funext, so IGTT♭ + ¬funext is consistent. This should be
+  It refutes funext, so SepTT + ¬funext is consistent. This should be
   cheap in Coq.
 - **Model O (observational).**
   - Validity is a PER, with coercion along it.
   - ♭ is the diagonal of the PER.
   - Codes form an inductive universe.
-  - It validates funext and quotients, so IGTT♭ + funext is consistent.
-- **Corollary of S and O:** IGTT♭ decides neither funext nor ¬funext.
-- **Full conservativity over MLTT+SProp** would need an IGTT♭ model
+  - It validates funext and quotients, so SepTT + funext is consistent.
+- **Corollary of S and O:** SepTT decides neither funext nor ¬funext.
+- **Full conservativity over MLTT+SProp** would need an SepTT model
   over an *arbitrary* MLTT model N whose MLTT part is N itself.
   - The obvious candidate glues a meaning layer (N) to the raw layer.
   - That breaks Eq-Contracted and ∀-Irr outside the phase: raw
@@ -493,11 +494,11 @@ that.
 - **Full layer.** For an MLTT type T, this is the representable
   presheaf of N-terms of T. N's Π, Σ and Id types are the internal ones
   on representables, because terms are locally representable. So:
-  - **Conservativity** follows from Yoneda: a closed IGTT♭ term of type
+  - **Conservativity** follows from Yoneda: a closed SepTT term of type
     T is a closed N-term of type T.
   - **Id is N's Id.** The model therefore takes whatever stance N takes
     on funext and quotients. Building it over N+funext gives a model of
-    IGTT♭+funext, with J along the funext axiom left neutral.
+    SepTT+funext, with J along the funext axiom left neutral.
 - **Raw layers** (contracted, erased). These are the contraction and
   erasure translations of N-syntax, viewed as presheaves.
   - The restriction map from full to raw is *the translation itself*: a
@@ -508,7 +509,7 @@ that.
 - **Validity:** being the contraction of a full element. Error points
   exist only in the raw layers.
 
-### What the IGTT rules require
+### What the SepTT rules require
 
 - **Eq-Contracted** says every restriction map is mono. For MLTT types,
   that is the lemma: *contraction is injective on N-terms up to
@@ -537,7 +538,7 @@ that.
 
 ### Why not a term-building model (corrected)
 
-The current model *is* a translation into MLTT: each IGTT type becomes
+The current model *is* a translation into MLTT: each SepTT type becomes
 an MLTT type (the layers), and each term an MLTT term of it. ∀ is not
 the problem; any issue there comes from Eq-Contracted. The real
 obstruction is the following.
@@ -577,20 +578,20 @@ injectivity lemma.
   functions in negative positions. Id at the remaining types still needs
   thought.
 
-I see no actual non-conservativity at `(¬X → ℕ) → ℕ`: IGTT♭ cannot
+I see no actual non-conservativity at `(¬X → ℕ) → ℕ`: SepTT cannot
 extract the generic value from a non-crisp `ψ`. But that is unproved.
 
 ### Open
 
 1. **The injectivity lemma.** It needs normalisation-style metatheory
    for N. Our deep target embedding is the natural place to prove it.
-2. **Universes.** IGTT's `Type_i` contains ∀-, ○- and ♭-types, so it
+2. **Universes.** SepTT's `Type_i` contains ∀-, ○- and ♭-types, so it
    cannot be N's `U_i`.
    - The model needs a universe of glued types that carry transport
      along N-paths.
    - Conservativity for statements that quantify over U is unclear:
      U-elements map to N-codes by forgetting structure, but a statement
-     about an IGTT code `X` is evaluated on a subset of the elements of
+     about an SepTT code `X` is evaluated on a subset of the elements of
      its meaning.
 3. **Mechanisation.** This is a Kripke-style logical relation over the
    target syntax, plus the injectivity lemma. It is heavier than the
@@ -598,7 +599,7 @@ extract the generic value from a non-crisp `ψ`. But that is unproved.
 
 ## Next steps
 
-1. Write the PER model with ♭ on paper. Check every IGTT rule, then
+1. Write the PER model with ♭ on paper. Check every SepTT rule, then
    `Id`, funext, ♭ and J.
    - Expected new premises:
      - ♭-introduction needs a crisp term;
@@ -655,11 +656,11 @@ modality.
 
 | Theory | MLTT's Id | Funext / quotients | Model |
 |---|---|---|---|
-| Conservative IGTT♭ | full J | neither | Kripke model over MLTT syntax |
-| PER IGTT♭ | restricted J; full J only at ♭ (crisp) | yes, cheaply | PER model, no cast |
+| Conservative SepTT | full J | neither | Kripke model over MLTT syntax |
+| PER SepTT | restricted J; full J only at ♭ (crisp) | yes, cheaply | PER model, no cast |
 | OTT version | full J | yes | PER model + cast on codes |
 
-MLTT embeds in PER IGTT♭ only via the crisp reading (Id ↦ Id at ♭).
+MLTT embeds in PER SepTT only via the crisp reading (Id ↦ Id at ♭).
 
 ## Basing the design on ♯ instead of ♭
 
@@ -675,7 +676,7 @@ relation. Structural arrows can be written as `♭A → B` or `A → ♯B`
 - The results are codiscrete: observationally indistinguishable. They
   can feed only other ♯-modal (codiscrete) types, unless one is in a
   crisp context.
-- IGTT's ○_c is already codiscrete: "♯ plus error points".
+- SepTT's ○_c is already codiscrete: "♯ plus error points".
 
 ### What ♯ cannot handle: types that depend on structure
 
@@ -759,7 +760,7 @@ without funext in the target. With value-dependent shapes, the
 recursion on codes is inductive–recursive (B depends on x). That, and
 the reducibility relation, is what makes the model heavy.
 
-**General IGTT♭ on the PER model:** same problem. Raw shapes can
+**General SepTT on the PER model:** same problem. Raw shapes can
 depend on values, so cast's raw part must recurse over dependent codes:
 an IR universe in the target, as in OTT.
 

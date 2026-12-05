@@ -1,0 +1,232 @@
+# Separated Type Theory (SepTT): name, layering, Prop-Collapse, general ∀
+
+Status: design decisions taken by the author; the paper (`paper.tex`)
+is written to them. The Coq development is being updated in parallel
+for the two new items (Prop-Collapse, ∀ over any index sort); the paper
+marks the corresponding mechanisation claims with
+`\todo{update once Coq lands}`. Everything else below is already in the
+paper's rule set and mechanised.
+
+Supersedes: the ∀ of `flat-sharp.md` (ghost index only) and the naming
+paragraphs of the older notes.
+
+## 1. Name
+
+The system formerly called **IGTT** (and **IGTT♭** in the older notes)
+is now **Separated Type Theory, SepTT**. Avoid the acronym STT: it
+clashes with Church's simple type theory.
+
+Rationale:
+- The key feature is that SepTT **separates structural equality from
+  validity**. Structural equality is what is visible under the ♯-lock
+  `Γ/♯` (judgemental equality there compares structure); validity is
+  what is visible only outside the contracted phase `¶` (which forgets
+  validity and keeps structure).
+- Categorically, the contracted world is the category `S` of
+  `glued-cohesive-model.md` §2, objects `(X, V ↪ X)`. `S` is the category
+  of **○-separated** objects (open topology of `U = (1, 0)`):
+  Eq-Contracted is exactly the separation condition, i.e. identity is
+  ○-modal, `(¶ → a = b) → a = b`, as for L-separated types in HoTT
+  (Christensen–Opie–Rijke–Scoccola, *Localization in Homotopy Type
+  Theory*, arXiv:1807.04155).
+- In SepTT the separation condition is imposed on *structural* equality
+  only: judgementally (Eq-Structural + Eq-Contracted♯, so Eq-Contracted
+  is admissible) and internally on structural identity types (rule H,
+  `Id(♭○A, …) → Id(♭A, …)`). It is not imposed on `Id` itself; that is
+  what keeps funext consistent.
+
+## 2. Notation
+
+The contracted phase and its modalities are primitive and lose their
+subscript; the erased ones keep theirs.
+
+| old          | new   |
+|--------------|-------|
+| `¶_c`, `¶c`  | `¶`   |
+| `○_c`        | `○`   |
+| `●_c`        | `●`   |
+| `H_c`        | `H`   |
+| `¶_e`, `○_e`, `●_e`, `H_e` | unchanged |
+
+Locks stay as the padlock glyph (`Γ; 🔒♭`, `Γ; 🔒♯`), no parentheses.
+∀ is now written `∀(i:I).T`, `Λi.u`, `g • a`.
+
+Older notes keep the old notation; each has a pointer.
+
+In `paper.tex`: `\contract` is never printed; the macros `\PP`,
+`\openm`, `\closedm`, `\HH`, `\inext`, `\outext` drop the subscript
+when their predicate argument is `\contract` (`\predsub`). `\erase`
+keeps its glyph.
+
+## 3. Layering: ghost-free core, ghosts as an extension
+
+**Core** (paper §2):
+- MLTT with sorts `𝕋_i` and `ℙ` (SProp-style strict propositions),
+  `ℙ : 𝕋₀`;
+- the contracted phase `¶` with Prop-Irr and **Prop-Collapse** (§4);
+- `○` / `●`;
+- `♭` / `♯`, Eq-Structural, Eq-Contracted♯; Eq-Contracted admissible;
+- crisp extension types `{A | ¶ ↪ a}`; H at ♭-types (derivable,
+  `HDerivation`);
+- the **general ∀** (§5).
+
+Narrative order: base, contracted phase, ♭/♯, extension types, ∀,
+then "two pullbacks of the unit" (§6) and the crispness/funext
+discussion.
+
+**Ghost extension** (paper §3, "Extension: ghosts and erasure"):
+- ghost sorts `𝔾_i : 𝕋_{i+1}`, cumulative; **`ℙ : 𝔾₀` replaces
+  `ℙ : 𝕋₀`** (Prop-Form-Ghost);
+- ghost sums eliminate only into ghosts and propositions;
+- `¶_e` with Pred-Erase (`¶_e ⇒ ¶`), Ghost-Irr, Dummy;
+- Decode-Erased, Decode-Eq-Erased;
+- `○_e` / `●_e`, extension types for `¶_e`, H_e, Id-β-Erased;
+- ∀ over a ghost index: the formation premise is derivable (§7).
+
+**Open point (sort of ℙ).** With `ℙ : 𝕋₀` in the core and `ℙ : 𝔾₀` in
+the extension, the extension is not literally a superset of the core:
+it changes Prop-Form (and so the sort of, e.g., `ℙ + ℙ`, whose relevant
+eliminations the extension forbids). The mechanised system is the full
+one (`ℙ : 𝔾₀`). The paper says the core model is the same with `ℙ`
+read as a relevant type with trivial erased carrier `𝟏`. Alternatives
+if this is unwanted: keep `𝔾` as a bare sort in the core (no `¶_e`), or
+drop Prop-Form from the core (no code for ℙ; but then the ♭-funext
+counterexample at `𝟎 → ℙ` moves to the extension).
+
+## 4. Prop-Collapse
+
+```
+ Γ ⊢ ¶    Γ ⊢ P type_ℙ    Γ ⊢ Q type_ℙ
+────────────────────────────────────── Prop-Collapse
+ Γ ⊢ P ≅ Q
+```
+
+Under the contracted phase all propositions collapse: the contracted
+world makes every type inhabited (`⋆ : 𝟎` via `𝟏 ≅ 𝟎`, then
+`exfalso_A ⋆ : A`) and all elements of a proposition equal.
+
+- **Why a rule.** Previously this followed from the ghost material:
+  `ℙ` is ghost, so `P ≡ Q : ℙ` under `¶_e` by Ghost-Irr, and
+  Decode-Eq-Erased gives `P ≅ Q` under `¶`. Without ghosts nothing gives
+  it, yet the core needs it: `⋆ : 𝟎` under `¶` is what makes
+  `{ℙ | ¶ ↪ h ⋆}` well formed (the ♭-funext refutation), creates the
+  error points of `○`, and shows `¶` is semantically false.
+- **Type equality only.** The codes stay distinct: `¶ ⊬ 𝟏 ≡ 𝟎 : ℙ`.
+  A code-level version would, with Eq-Contracted, identify all codes of
+  propositions outright.
+- **Limitation.** There are no type-level congruence rules (type
+  equality comes from Decode-Eq, Decode-Eq-Erased and Prop-Collapse), so
+  Prop-Collapse does not propagate under Σ, Π, …: e.g.
+  `Σ(x:A).P(i,x)` is not constant under `¶` in the core. Consequences:
+  (a) in the core, ∀'s formation premise holds essentially only for
+  `T` not mentioning `i` and for `T` a proposition; (b) the
+  non-conservativity example (`B₁ = Σ(z:Bool).𝟏`, `B₂ = Σ(z:Bool).(𝟏∧𝟏)`)
+  needs the ghost extension; whether the core is conservative over
+  MLTT+SProp is open.
+- **Soundness (structural model).** In phase c type equality is
+  equality of erased codes, and every proposition's erased code is `⋆`.
+- In the ghost extension Prop-Collapse is derivable (as above).
+
+## 5. The general ∀ (intersection over an index of any sort)
+
+```
+ Γ ⊢ I type    Γ, i:I ⊢ T type    Γ, i:I, j:I, 🔒♯, ¶ ⊢ T ≅ T[j/i]
+───────────────────────────────────────────────────────────────── ∀-Form
+ Γ ⊢ ∀(i:I).T type          (sort of T; level max of both, as for Π)
+
+ Γ, i:I ⊢ u : T    Γ, i:I, j:I, 🔒♯, ¶ ⊢ u ≡ u[j/i] : T
+──────────────────────────────────────────────────────── ∀-Intro
+ Γ ⊢ Λi.u : ∀(i:I).T
+
+ Γ ⊢ g : ∀(i:I).T    Γ ⊢ a : I
+─────────────────────────────── ∀-Elim
+ Γ ⊢ g • a : T[a/i]
+
+ (Λi.u) • a ≡ u[a/i] : T[a/i]                               ∀-β
+ Γ, i:I ⊢ g • i ≡ h • i : T  ⟹  g ≡ h : ∀(i:I).T            ∀-η
+ Γ ⊢ ¶, g : ∀(i:I).T, a b : I, T[a/i] ≅ T[b/i]
+   ⟹ Γ ⊢ g • a ≡ g • b : T[a/i]                             ∀-Irr
+```
+
+- The family must be constant under ¶ **behind ♯**: all `T(i)` share
+  one structural carrier and differ only in validity.
+- **Open point (∀-Irr).** The paper's ∀-Irr has the extra premise
+  `Γ ⊢ T[a/i] ≅ T[b/i]` so that its conclusion is well typed. The
+  formation premise gives this only under the lock `🔒♯`; removing the
+  lock from a *type* equality is not a rule of SepTT (Eq-Structural is
+  for terms) and a naive induction on type-equality derivations fails
+  at TyEq-Trans (the middle type may only exist under the lock). For a
+  ghost index (Decode-Eq-Erased) and for families of propositions
+  (Prop-Collapse) the premise is derivable. Alternatives: a type-level
+  Eq-Structural rule (plausibly sound in the two-level model), or
+  stating ∀-Irr heterogeneously.
+- **Soundness is a coherence property.** Membership is attached to a
+  genuine element (`Λi.u` has one structure, that of `u`, the same at
+  every index; `g • a` only asserts that this element is valid at `a`).
+  The family being constant under ¶ behind ♯ means all the `T(i)` share
+  one structural carrier, so the intersection is a subobject of it.
+- **Structural model.** Erased/contracted layers of `∀(i:I).T` are those
+  of `T` at the index's default element `(ε_e, ε_c)` (from the error
+  points: `(e₀, c₀ e₀)` relevant, `(⋆, c₀)` ghost, `(⋆, ⋆)` prop);
+  validity is a Π over the index's three components:
+  `⟦Λi.u⟧ = (u_e[ε], u_c[ε], λ a c v. u_v[a,c,v])`,
+  `⟦g • t⟧ = (g_e, g_c, g_v t_e t_c t_v)`. This is what the Coq
+  translation is being changed to.
+- In the core, for a family of propositions `P(i)`, `∀(i:I).P` and
+  `Π(i:I).P` are logically equivalent.
+
+## 6. ∀ and extension types: two pullbacks of η
+
+Both are pullbacks of the unit `η : A → ○A`:
+
+```
+{A | ¶ ↪ a}   ≅ 1 ×_{○A} A                       along box a : 1 → ○A
+∀(i:I).T      ≅ ○T₀ ×_{Π(i:I).○T} Π(i:I).T       along δ : ○T₀ → Π(i:I).○T, δ t = λi.t
+```
+
+(`○Π(i:I).T ≅ Π(i:I).○T`; `T₀` is the common carrier.)
+
+|                 | extension type            | ∀                               |
+|-----------------|---------------------------|---------------------------------|
+| boundary        | a point (external)        | the diagonal (internal)         |
+| sort            | prop (`𝕂(¶)`): η mono, so a pullback along a point is subterminal | sort of `T` |
+| restriction     | boundary crisp            | family constant under 🔒♯, ¶    |
+| intro premise   | `Γ, 🔒♯, ¶ ⊢ a ≡ b : A`    | `Γ, i, j, 🔒♯, ¶ ⊢ u ≡ u[j/i] : T` |
+
+The intro premises have the same shape: the element agrees structurally
+with its boundary under ¶. An extension type's boundary is an external
+point, so a family of extension types over that point observes its
+structure (hence crispness). ∀'s boundary is internal, so the only
+family involved is `i ↦ T(i)` and constancy suffices.
+
+## 7. ∀ over a ghost index (ghost extension)
+
+For `I : 𝔾_m`, in `Δ := Γ, i:I, j:I, 🔒♯, ¶`: `Δ, ¶_e ⊢ i ≡ j` (Ghost-Irr),
+so `Δ, ¶_e ⊢ T ≡ T[j/i] : 𝕃` by congruence, and Decode-Eq-Erased gives
+`Δ ⊢ T ≅ T[j/i]`. So the formation premise is derivable and we recover
+the previous ∀ (`∀-Form` with only `I : 𝔾`, `T : 𝕃`; same intro
+premise). ∀-Irr's type-equality premise is derivable the same way.
+
+Open claim (not a theorem; future work at most): ∀ over a relevant
+index `I` may be reducible to ∀ over `●_e I` via `letbox`.
+
+## 8. Why ∀ needs the constancy premise: unrestricted glue
+
+Semantically ∀ glues a raw part (the common structure of the `T(i)`,
+visible under ¶) to a validity predicate (membership in every `T(i)`).
+An unrestricted fracture/glue former `Glue(X; r.P)` — arbitrary raw part
+`X`, arbitrary validity family `r.P` over it, no constancy condition —
+is unsound. Informally: unrestricted, every type is the glue of its open
+part and the fibres of `η : A → ○A`; for `A := ℙ` the fibre over an
+*ordinary* `r : ○ℙ` is `{ℙ | ¶ ↪ unbox r}`, an extension type with a
+non-crisp boundary. So there is a family `P` with
+`P(box(h ⋆)) = T(h) := {ℙ | ¶ ↪ h ⋆}`, which refutes funext
+(`flat-sharp.md` §2, paper §2.7). The same freedom makes ∀ derivable as
+`Σ(r : ○T₀). Π(i:I). {T | ¶ ↪ unbox r}` with ordinary `r` (the "old
+encoding"). ∀ is the restriction in which the raw part is determined by
+the family itself and is constant under ¶ behind ♯: validity varies
+with `i`, structure does not.
+
+(This argument is stated informally in the paper too; a precise
+statement of the glue former and of the fracture property for SepTT has
+not been written down.)

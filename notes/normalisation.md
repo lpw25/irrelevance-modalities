@@ -1,4 +1,4 @@
-# Normalisation of IGTT: design of the logical relation
+# Normalisation of SepTT: design of the logical relation
 
 Theorem 1 of the conservativity plan (`conservative-model.md` §22). It
 also settles the paper's open problem: decidability of conversion.
@@ -6,8 +6,11 @@ also settles the paper's open problem: decidability of conversion.
 The theory is the deep embedding in `coq/theories/{Syntax,Typing}.v`.
 ♭ and ♯ are added afterwards (§9).
 
+**Naming.** The system (formerly IGTT) is now Separated Type Theory,
+SepTT (`separated-type-theory.md`). Notation in this note is the old one: `¶_c`, `○_c`, `●_c`, `H_c` are now written `¶`, `○`, `●`, `H`; the erased `¶_e`, `○_e`, `●_e`, `H_e` are unchanged.
+
 **Pointer (rule change).** These notes treat Eq-Contracted as a rule. In
-the current IGTT (`flat-sharp.md` §2(f)) it is replaced by Eq-Structural
+the current SepTT (`flat-sharp.md` §2(f)) it is replaced by Eq-Structural
 and Eq-Contracted♯ and is only admissible; ∀, inS and Ext-β get
 structural premises (under `Γ/♯, ¶P`). Every use of "Eq-Contracted"
 below goes through unchanged via its admissibility, but the
@@ -23,7 +26,7 @@ mechanisation (Adjedj et al., CPP'24):
 - binary relations for types and terms;
 - semantic substitutions (validity) for the fundamental lemma.
 
-IGTT adds five things. Each needs a decision.
+SepTT adds five things. Each needs a decision.
 
 1. **Equality is decided in the contracted phase.**
    - `Γ ⊢ a ≡ b` iff `Γ,¶c ⊢ a ≡ b` (weakening plus Eq-Contracted).
@@ -246,7 +249,7 @@ so `El(outS_e B X) ≡ El(B)` at phase c.
   reduct (`b` in `outS_c b x`) is in general typed only under ¶c, so it
   has no phase-0 presentation.
 
-**This is intrinsic to IGTT.** Extension types are useful exactly
+**This is intrinsic to SepTT.** Extension types are useful exactly
 because their boundaries are typed only under the phase. With a
 boundary typable outside it, `{A | ¶c ↪ b}` is the singleton `{b}`.
 Restricting Eq-Contracted at universes is not enough either, because
@@ -331,8 +334,8 @@ eliminations at every sort. Two fixes were possible:
    model reads only the sort's class;
 2. ask for eliminations only where they are well typed.
 
-(1) changes the rules of IGTT's Coq presentation, so this development
-takes (2). IGTT is unchanged.
+(1) changes the rules of SepTT's Coq presentation, so this development
+takes (2). SepTT is unchanged.
 
 **What the relation now asks:**
 - **Universes:** an element is a reducible type only at the universe's
@@ -387,7 +390,7 @@ Changes found to be necessary along the way:
   - `toutS P b x` reduces to `b`.
 
   This is whatever the shape of `x`. The β-rules for `tbox` and `tinS`
-  apply only where `P` fails. Both reductions are conversions of IGTT, and
+  apply only where `P` fails. Both reductions are conversions of SepTT, and
   their reducts are typable without inverting the typing of `tbox` and
   `tinS`. This changes the reduction relation (`NRed.v`) only.
 - **Types are codes under `Pe`** (`NCode.v`): `isty G A k` gives
@@ -511,7 +514,7 @@ props are structured.
 
 ## 19. Ways forward from §18
 
-(a) **Code relation (no change to IGTT♭).** Layer c's completeness
+(a) **Code relation (no change to SepTT).** Layer c's completeness
 (needed for decidability anyway) must compare codes structurally at
 phase c: `¶c`-equal codes c-reduce to the same head with `¶c`-equal
 components. The generic universe pack only records normal forms and
@@ -526,7 +529,7 @@ are equal at `¶e`). So:
   compared through the code relation; validity covers prop-type
   formation as well as typing.
 
-(b) **Change IGTT♭.** Give `{A | c ↪ b}` a ghost sort (like
+(b) **Change SepTT.** Give `{A | c ↪ b}` a ghost sort (like
 `{A | e ↪ b}`), so that no prop carries relevant data at phase 0. Then
 layer 0 is the generic relation as it stands. But `{Id A a b | c ↪
 refl}` as an SProp-valued equality is part of the paper's design.
@@ -636,7 +639,7 @@ decidability; injectivity at phase 0 from the structural type clauses.
 
 **Lowering.** Elements recorded at a lifted sort could not be eliminated,
 so η failed for them and an algorithm would have had to track minimal
-sorts. With the user's agreement IGTT♭'s mechanisation gained
+sorts. With the user's agreement SepTT's mechanisation gained
 `ty_lowerT/G`, `eq_lowerT/G` (lower the recorded sort where the type has
 the lower sort); sound because the translation's element types depend
 only on the class of the sort. The relations drop the guards that
@@ -750,7 +753,7 @@ a result, monotonicity plus completeness identify it with the unique
 normal form. `tmeq_dec_e` and `tyeq_dec_e` decide conversion in
 contexts where `¶e` holds.
 
-## 26. Generalised Id-β and H-β (IGTT♭ change, done)
+## 26. Generalised Id-β and H-β (SepTT change, done)
 
 At a context without `¶e`, types are compared under `¶e`
 (Decode-Eq-Erased), so `refl x : Id A a b` is well typed whenever
@@ -760,7 +763,7 @@ canonical scrutinee could leave `J`/`H` stuck: weak-head reduction
 (`r_Jbeta`, `r_Hbeta`, which ignore the argument of `refl`) was not
 sound for declarative equality there.
 
-New rules (`Typing.v`, user-approved change to IGTT♭):
+New rules (`Typing.v`, user-approved change to SepTT):
 
 - `J_beta_refl`: `J B d a b (refl x) ≡ d[a] : B[a, b, refl x]` given
   the usual premises, `refl x : Id A a b` and `¶e ⊢ a ≡ b : A`.
@@ -999,4 +1002,4 @@ groups are in `CFundPi`, `CFundFall`, `CFundSig`, `CFundSum`, `CFundId`,
   so its types and type equalities all come from codes (`nopc_codes`).
 - No axioms (`Print Assumptions` closed for `tmeq_dec`, `tyeq_dec`).
 
-♭ and ♯ are now included (`flat-sharp.md`), so Theorem 1 holds for IGTT♭.
+♭ and ♯ are now included (`flat-sharp.md`), so Theorem 1 holds for SepTT.

@@ -1,10 +1,12 @@
-# A conservative model of IGTT♭ over MLTT+SProp
+# A conservative model of SepTT over MLTT+SProp
 
 Status: paper design, rule by rule, with the open points marked. Nothing
 is mechanised yet. The companion notes are in
 `observational-equality.md`.
 
-**Naming.** "IGTT♭" here is what the paper now calls IGTT. The current
+**Naming.** This note was written for the system then called IGTT♭
+(later IGTT), now **Separated Type Theory (SepTT)**; see
+`separated-type-theory.md`. Notation in this note is the old one: `¶_c`, `○_c`, `●_c`, `H_c` are now written `¶`, `○`, `●`, `H`; the erased `¶_e`, `○_e`, `●_e`, `H_e` are unchanged. The current
 rule set (Eq-Structural and Eq-Contracted♯ in place of Eq-Contracted,
 structural premises for ∀ and inS) is in `flat-sharp.md` §2(f). The
 corrections below (§5, §14) record mistakes in earlier sections.
@@ -20,7 +22,7 @@ theory and applications* (arXiv:1705.03307), Section 2.6:
 - **Prop. 2.18:** 2LTT is conservative over the inner theory, in the
   weak sense of Def. 2.17: it *reflects inhabitation*.
 
-Take C = N, the syntax (initial model) of MLTT+SProp. A closed IGTT♭
+Take C = N, the syntax (initial model) of MLTT+SProp. A closed SepTT
 term of an MLTT type T is then a global element of `y(T)`, which is a
 closed N-term of T.
 
@@ -29,12 +31,12 @@ Our situation differs from 2LTT in three places:
 1. **Eq-Contracted.** It forces every type to be separated with respect
    to the contracted phase. For MLTT types, that is a property of N's
    syntax (§3). 2LTT needs nothing similar.
-2. **J into every motive.** IGTT♭'s J, along N's Id, must eliminate into
+2. **J into every motive.** SepTT's J, along N's Id, must eliminate into
    *every* motive, including ∀-, extension and ○-types. In 2LTT, inner J
-   only targets inner types. So the IGTT-specific types must carry
+   only targets inner types. So the SepTT-specific types must carry
    transport along inner paths (§5).
-3. **Universes.** MLTT's `U_i` is read as IGTT's `T_i`, which also
-   contains IGTT-specific types. So "the inner universe is `y(U_i)`"
+3. **Universes.** MLTT's `U_i` is read as SepTT's `T_i`, which also
+   contains SepTT-specific types. So "the inner universe is `y(U_i)`"
    fails (§7).
 
 ## 1. Base category and phases
@@ -86,7 +88,7 @@ An MLTT type T is interpreted as `y(T)` (pulled back along
 - `Id` is `y(Id_N)`, with J as N's J.
 
 The model takes N's stance on funext and quotients. So over N+funext,
-or N+quotients, it is a model of IGTT♭ plus those.
+or N+quotients, it is a model of SepTT plus those.
 
 **Sorting.** SProps of N are subterminal. On inconsistent stages they
 have a proof (`absurd`), so they are terminal ✓.
@@ -109,7 +111,7 @@ Notes on the lemma:
   way GTT assumes Π-injectivity. A later normalisation proof would
   discharge it.
 
-## 4. The IGTT-specific formers
+## 4. The SepTT-specific formers
 
 - **Open modality:** `○_π A := φ_π → A`, the internal exponential.
   - It is separated, since `(φ → A) → (φ → φ → A)` is an iso.
@@ -139,7 +141,7 @@ Every type carries an Id-structure: a family `Id_A`, `refl`, and J with
 strict β.
 
 - **For `y(T)`:** N's Id and J.
-- **For IGTT-specific types** (∀, extension types, ○, ●, ♭, and Π/Σ with
+- **For SepTT-specific types** (∀, extension types, ○, ●, ♭, and Π/Σ with
   a non-N component), `Id_A` is the topos's equality. J is then
   trivial, so β holds strictly.
   - This makes funext *hold* for those types in this model. That is
@@ -160,7 +162,7 @@ strict β.
     may use the topos equality. `○_c A` must carry an observational
     (trivial) Id, and `H` is then stated at `♭`-types.
 
-IGTT's J along `Id_A` must work for every motive C. When `Id_A` is the
+SepTT's J along `Id_A` must work for every motive C. When `Id_A` is the
 topos equality, transport is trivial. When `A = y(T)`, transport along
 an N-path p — possibly a neutral term, or an axiom such as funext — is
 defined by recursion on the type former of the motive:
@@ -194,19 +196,19 @@ defined by recursion on the type former of the motive:
 
 ## 7. Universes (open)
 
-IGTT's `T_i` must contain codes for ∀-, ○- and ♭-types, and El must
+SepTT's `T_i` must contain codes for ∀-, ○- and ♭-types, and El must
 support transport (§5). The plan:
 
 - **An inductive (inductive–recursive) universe of codes** in the topos.
   - The leaves are N-codes, i.e. elements of `y(U_i)`.
-  - The nodes are the IGTT formers.
+  - The nodes are the SepTT formers.
   - El and transport are defined by recursion, and the result is
     realigned for Decode-Erased.
   - Ghost universes `G_i` and `ℙ` are built the same way, sorted G.
 - **Conservativity for statements that mention U is unclear.** The
   embedding `y(U_i) ↪ T_i` is not a bijection, so the Yoneda argument
   only covers MLTT types T *without* U. Two possible fixes:
-  - **(a)** A retraction `T_i → y(U_i)` that sends each IGTT code to an
+  - **(a)** A retraction `T_i → y(U_i)` that sends each SepTT code to an
     N-code logically equivalent on elements (e.g. ∀ ↦ Π). But that is
     only an injection of elements, not an equivalence.
   - **(b)** Restrict the claim to the universe-free fragment, or to
@@ -220,9 +222,9 @@ support transport (§5). The plan:
 | Eq-Contracted | ✓ by separation; ⊥-strengthening for N-types |
 | Prop-Irr, Ghost-Irr, Dummy, Decode-Erased | ✓ by sorting and realignment |
 | ○, ●, Ext, ∀ (Form/Intro/Elim/β/η/Irr) | ✓ §4 |
-| J into IGTT-specific motives | ✓ §5, using the ♭ discipline |
+| J into SepTT-specific motives | ✓ §5, using the ♭ discipline |
 | ♭, structural Id, H_c / H_e | ✓ §6 |
-| Universes, cumulativity, codes for IGTT formers | open (§7) |
+| Universes, cumulativity, codes for SepTT formers | open (§7) |
 | Conservativity, types without U | ✓ Yoneda + ⊥-strengthening |
 | Conservativity, types with U | open (§7) |
 
@@ -243,8 +245,8 @@ support transport (§5). The plan:
 should be *fully faithful on terms*. For an MLTT context Γ and MLTT type
 T:
 
-- **(F1) Full:** every IGTT♭ term `t : T` is IGTT♭-equal to an MLTT term.
-- **(F2) Faithful:** if two MLTT terms are IGTT♭-equal, they are
+- **(F1) Full:** every SepTT term `t : T` is SepTT-equal to an MLTT term.
+- **(F2) Faithful:** if two MLTT terms are SepTT-equal, they are
   MLTT-equal.
 
 Inhabitation (Def. 2.17 of the 2LTT paper) follows from F1, so it is
@@ -254,14 +256,14 @@ not enough on its own.
 are equal N-terms. That needs ⊥-strengthening for Eq-Contracted.
 
 **F1 needs more.** The model shows that t's interpretation is that of
-some MLTT term t', but not that `t ≡ t'` in IGTT♭. The standard route
-is gluing the model with IGTT♭'s own syntax (Kaposi–Huber–Sattler,
+some MLTT term t', but not that `t ≡ t'` in SepTT. The standard route
+is gluing the model with SepTT's own syntax (Kaposi–Huber–Sattler,
 "Gluing for type theory"):
-- at an MLTT type, the glued predicate on an IGTT♭ term t is
+- at an MLTT type, the glued predicate on an SepTT term t is
   "`t ≡ ι(t')` for the MLTT term t' that the model assigns";
 - the fundamental lemma then gives F1.
 
-The alternative is normalisation of IGTT♭.
+The alternative is normalisation of SepTT.
 
 ## 11. A term (non-presheaf) model using the ⊥ view
 
@@ -315,14 +317,14 @@ This does not work as a hypothesis.
   - A term model needs a separate erased layer, as the current model
     has.
 
-## 13. Gluing versus normalisation of IGTT♭
+## 13. Gluing versus normalisation of SepTT
 
 **Gluing (recommended now).** At MLTT types, the glued predicate is
-"IGTT♭-equal to some MLTT term". MLTT formers preserve it trivially.
+"SepTT-equal to some MLTT term". MLTT formers preserve it trivially.
 
 - It is canonicity-like: no normal or neutral forms, no decidability,
   and no injectivity of type formers.
-- The work is in the IGTT-specific formers.
+- The work is in the SepTT-specific formers.
 - F2 also needs ⊥-strengthening for MLTT+SProp, which is a known
   consequence of its normalisation.
 
@@ -336,18 +338,18 @@ several research-level problems:
 - ghosts and ∀-irrelevance.
 
 F1 would also need an analysis of normal forms: `out`, ∀-instantiation
-and J with IGTT-typed motives can leave neutral non-MLTT terms at MLTT
+and J with SepTT-typed motives can leave neutral non-MLTT terms at MLTT
 types. F2 still requires the comparison under the phase to agree with
 MLTT conversion, which is the ⊥-strengthening fact again.
 
-It would also give decidability, and its logical relation over IGTT♭
+It would also give decidability, and its logical relation over SepTT
 syntax would share much of the gluing proof.
 
 ## 14. Correction: the term model fails at extension types, and both models need two lemmas
 
 **The term model fails for variables of extension type.** The type
 `{A | ¶_c ↪ a}` imposes a *definitional* equation on its elements: the
-contraction of the element must be `a`. In a term model, each IGTT
+contraction of the element must be `a`. In a term model, each SepTT
 variable becomes an MLTT variable `m : A_M`. A variable cannot satisfy
 `enc(m) ≡ a`, and no MLTT type has exactly the elements satisfying a
 definitional equation.
@@ -356,17 +358,17 @@ definitional equation.
 whose application is definitionally constant.
 
 **Correction (later).** The original text said "∀ is derivable from Π
-and extension types". That holds only for the earlier IGTT, whose
+and extension types". That holds only for the earlier system (without ♭ and ♯), whose
 extension types allowed arbitrary boundaries:
 `∀(x:A).B := Σ(r : ○_c B[err/x]). Π(x:A). {B | ¶c ↪ unbox r}`. With
 crisp extension types the boundary `unbox r` mentions the cohesive `r`,
-so the encoding is unavailable, and ∀ is primitive in IGTT. The point
+so the encoding is unavailable, and ∀ is primitive in SepTT. The point
 about variables stands for ∀ either way. The current (non-conservative) model avoids
 this because its elements *are* raw data: the raw part of an extension
 element is literally the boundary.
 
 **Why the presheaf (Kripke) model escapes.** Its stages are MLTT
-contexts, so IGTT-typed variables never become MLTT variables.
+contexts, so SepTT-typed variables never become MLTT variables.
 Elements of an extension type at a stage are MLTT terms that do satisfy
 the equation. This is the actual reason for presheaves. ∀ is not
 special.
@@ -395,7 +397,7 @@ Include **♯** from the start, alongside ♭:
 - ♯-elimination is only into ♯-modal types, or in crisp contexts
   (♭ ⊣ ♯).
 
-## 16. F2 (faithfulness of judgemental equality) is false for IGTT as designed
+## 16. F2 (faithfulness of judgemental equality) is false for SepTT as designed
 
 ### Counterexample
 
@@ -408,7 +410,7 @@ let `Bool := 𝟏 + 𝟏`. Define two J motives and two refl-branches:
 Let `a := fst(J_{B₁}(d₁, p))` and `b := fst(J_{B₂}(d₂, p))`. Both are
 MLTT terms of type Bool.
 
-IGTT derives `a ≡ b`:
+SepTT derives `a ≡ b`:
 1. Under ¶_e, the codes `⊤` and `⊤ ∧ ⊤` are equal: ℙ is ghost
    (Ghost-Irr).
 2. So `B₁ ≡ B₂` *as types* under ¶_c (`tyeq_decode_erased`).
@@ -424,7 +426,7 @@ mention the non-convertible SProp types `⊤` and `⊤ ∧ ⊤`.
 
 The culprit is the ¶_c-collapse of propositions in *type annotations*
 (J/case motives, `exfalso`'s type, λ domains), combined with
-Eq-Contracted. IGTT identifies MLTT terms that differ only in which
+Eq-Contracted. SepTT identifies MLTT terms that differ only in which
 propositions occur in annotations. This is deliberate: it is what makes
 annotations that mention ghosts irrelevant, which ∀ needs. The current
 model validates it because the translations erase propositions.
@@ -439,7 +441,7 @@ The failure needs *open* terms. With `p = refl`, J computes and
   propositions appearing in annotations. That is arguably the natural
   notion. Separately ask whether MLTT_ε is conservative over MLTT+SProp
   for inhabitation (plausible).
-- **(2) Change IGTT.** Compare annotations as *codes* (`≡_tm`) rather
+- **(2) Change SepTT.** Compare annotations as *codes* (`≡_tm`) rather
   than as types. This blocks the counterexample, but weakens ∀: a ∀
   body containing a J whose motive mentions the ghost argument would no
   longer pass the ¶_c premise.
@@ -456,18 +458,18 @@ Abstract over p:
 - `f := λp. fst(J_{B₁}((true, tt), p))`
 - `g := λp. fst(J_{B₂}((true, (tt, tt)), p))`
 
-Both are closed, of type `Id_𝟏(⋆,⋆) → Bool`. IGTT proves `f ≡ g`, by
+Both are closed, of type `Id_𝟏(⋆,⋆) → Bool`. SepTT proves `f ≡ g`, by
 congruence under λ. In MLTT they are distinct normal forms: their
 bodies are stuck J terms with different motives.
 
 ### Inhabitation: also fails
 
-- IGTT inhabits the closed MLTT type `Id_{Id_𝟏(⋆,⋆) → Bool}(f, g)` by
+- SepTT inhabits the closed MLTT type `Id_{Id_𝟏(⋆,⋆) → Bool}(f, g)` by
   `refl`.
 - MLTT+SProp does not. By canonicity, a closed proof would reduce to
   `refl`, forcing `f ≡ g`.
 
-So IGTT proves an instance of funext that MLTT doesn't, even without ♭.
+So SepTT proves an instance of funext that MLTT doesn't, even without ♭.
 This is the familiar phenomenon that adding a definitional equality
 (unit-η, proof irrelevance, and here irrelevance of propositions in
 annotations) is never conservative for `Id` at function types.
@@ -476,8 +478,8 @@ annotations) is never conservative for `Id` at function types.
 
 For closed `a, b : Bool` (likewise ℕ, sums, Σ of data):
 1. MLTT canonicity reduces a and b to constructors.
-2. IGTT's model separates constructors.
-3. So `IGTT ⊢ a ≡ b` implies MLTT already has `a ≡ b`, and the same
+2. SepTT's model separates constructors.
+3. So `SepTT ⊢ a ≡ b` implies MLTT already has `a ≡ b`, and the same
    holds for inhabitation of closed Id types over such data.
 
 This is the "conservative for positive types" intuition.
@@ -486,7 +488,7 @@ This is the "conservative for positive types" intuition.
 
 - **(i)** Full and faithful conservativity over **MLTT_ε**: MLTT+SProp
   whose conversion ignores propositions, both proofs and propositions in
-  annotations. This is the definitional theory IGTT actually extends.
+  annotations. This is the definitional theory SepTT actually extends.
 - **(ii)** Conservativity over plain MLTT+SProp for closed terms of
   first-order data types, as a corollary of (i) plus canonicity.
 
@@ -499,19 +501,19 @@ consider Leibniz equality:
 
     T := Π(F : (X → Bool) → U). F f → F g
 
-IGTT proves it with `λF x. x`, because `f ≡ g`. MLTT does not:
+SepTT proves it with `λF x. x`, because `f ≡ g`. MLTT does not:
 instantiating `F := λh. Id(f, h)` would give `Id(f, g)`, which is
 refuted by canonicity as in §17.
 
 `Id` appears only in the domain X and in the *instantiation*. A version
 with sums instead of Id is fully Id-free: J becomes `case` on
 `s : Bool`, with motives `Bool × ⊤` and `Bool × (⊤∧⊤)`. So the problem
-is not Id. IGTT identifies MLTT terms that MLTT keeps apart, and with a
+is not Id. SepTT identifies MLTT terms that MLTT keeps apart, and with a
 universe any type can observe that.
 
 ### Remapping MLTT's Id does not help
 
-Every IGTT type former respects IGTT's definitional equality. So
+Every SepTT type former respects SepTT's definitional equality. So
 whatever MLTT's Id is sent to, it is inhabited at `(f, g)` by refl, and
 Leibniz needs no Id at all. The only escape would be an embedding that
 is not the identity on terms. For example, MLTT's SProp could go to
@@ -522,7 +524,7 @@ definitional proof irrelevance would be lost.
 
 **(a) Restrict what statements can observe.** Allow no universes, and
 Id only at function-free types. Observations are then pointwise, and
-the extra IGTT equalities hold pointwise in MLTT: eliminate the stuck
+the extra SepTT equalities hold pointwise in MLTT: eliminate the stuck
 variable by J or case. Conservativity is plausible there, but the
 fragment is weak.
 
@@ -534,7 +536,7 @@ intensional type theory).
 The extra definitional equalities, i.e. annotation collapse, ghost
 irrelevance, ∀ and Eq-Contracted, should all be propositionally
 provable there: pointwise by J or case on the stuck variable, then
-funext under binders. That kills both §17 counterexamples. IGTT♭ is
+funext under binders. That kills both §17 counterexamples. SepTT is
 consistent with funext, so this is not vacuous.
 
 **Route for (b):**
@@ -545,10 +547,10 @@ consistent with funext, so this is not vacuous.
 
 ## 19. Why two steps; funext; using extensional type theory
 
-### IGTT♭ does not validate funext
+### SepTT does not validate funext
 
 The structural model, with ♭ interpreted as the identity, is still a
-model of IGTT♭, and it refutes funext. What IGTT♭ adds is:
+model of SepTT, and it refutes funext. What SepTT adds is:
 - new definitional equalities, i.e. propositions in annotations are
   irrelevant;
 - hence new inhabitants of some Id types, such as `refl : Id(f, g)`
@@ -564,7 +566,7 @@ Phases need *strict* equality in the base.
   definitional equality by propositional equality. But under ¶_c
   (`k : ⊥`) every propositional equality holds, so Eq-Contracted would
   then identify everything.
-- **So the base must validate IGTT's extra equalities strictly.**
+- **So the base must validate SepTT's extra equalities strictly.**
   MLTT_ε is the minimal such base. The model over it is step 1.
 - **The rest is MLTT-only (step 2).** Strip the strict extras down to
   propositional ones.
@@ -593,7 +595,7 @@ In ETT, inconsistent contexts are degenerate: `k : ⊥` proves
 
 ### Result
 
-IGTT♭ is conservative, for inhabitation of all types, over
+SepTT is conservative, for inhabitation of all types, over
 ITT+SProp+UIP+funext. It is also full and faithful over MLTT_ε.
 
 ## 20. No UIP, and what the base theory actually is
@@ -608,7 +610,7 @@ without UIP, stays open.
 
 "Ignore propositions in annotations" cannot be a rule about *types*:
 - **Type conversion can't collapse propositions.** `⊤ ≡ ⊥` as types
-  would retype `tt : ⊥`. In IGTT this collapse is only safe under ¶_c.
+  would retype `tt : ⊥`. In SepTT this collapse is only safe under ¶_c.
 - **The congruence would be heterogeneous.** For J, `d₁ : B₁[..]` and
   `d₂ : B₂[..]` have different types, so J's congruence rule would have
   to compare terms at different types.
@@ -624,10 +626,10 @@ on extracted terms) and EPTS (Mishra-Linger–Sheard).
 
 - **⌊−⌋ is the contraction translation.** It erases propositions and
   proofs to unit/tt and sends `absurd` to error points. It is
-  type-directed, using IGTT's sort annotations.
+  type-directed, using SepTT's sort annotations.
 - **The raw theory** is the typed contracted target we already have.
-- **This is IGTT's Eq-Contracted restricted to MLTT terms**, so the base
-  is exactly IGTT's MLTT fragment, and it is consistent by the existing
+- **This is SepTT's Eq-Contracted restricted to MLTT terms**, so the base
+  is exactly SepTT's MLTT fragment, and it is consistent by the existing
   model.
 
 ### Bonus: both model hypotheses become easy
@@ -652,32 +654,32 @@ erasure-based conversion.
 - They differ only by irrelevance of propositions in annotations.
 - MLTT_⌊⌋ is consistent with funext and with ¬funext.
 
-## 21. A direct approach to IGTT♭+funext conservative over MLTT+SProp+funext (no UIP)
+## 21. A direct approach to SepTT+funext conservative over MLTT+SProp+funext (no UIP)
 
 Let N = MLTT+SProp+funext. The target is conservativity for
-inhabitation, plus faithfulness up to Id: IGTT-equal MLTT terms are
+inhabitation, plus faithfulness up to Id: SepTT-equal MLTT terms are
 N-propositionally equal.
 
 ### Idea
 
-Glue IGTT♭'s own syntax with N's syntax, using IGTT's *propositional*
+Glue SepTT's own syntax with N's syntax, using SepTT's *propositional*
 equality as the link rather than N's judgemental equality.
 
-- **A Kripke logical relation over IGTT♭+funext terms.** Worlds are N
-  contexts. At an MLTT type A, the predicate on an IGTT term t is
+- **A Kripke logical relation over SepTT+funext terms.** Worlds are N
+  contexts. At an MLTT type A, the predicate on an SepTT term t is
 
       R_A(t) := ∃ N-type A', N-term t'' : A'  with
-                IGTT ⊢ A ≡ A'  and  IGTT ⊢ Id(t, t'')  (over A ≡ A')
+                SepTT ⊢ A ≡ A'  and  SepTT ⊢ Id(t, t'')  (over A ≡ A')
 
-- **Invariant under IGTT conversion of t and of A**, because it is
-  stated via IGTT's own judgements. This absorbs Eq-Contracted,
+- **Invariant under SepTT conversion of t and of A**, because it is
+  stated via SepTT's own judgements. This absorbs Eq-Contracted,
   annotation collapse and ∀-irrelevance, with no strict model of them
   in N.
 - **The phase needs no model.** Predicates in ¶_c-restricted contexts
-  are trivial; boundaries and ⋆ are IGTT syntax and need no N
+  are trivial; boundaries and ⋆ are SepTT syntax and need no N
   witnesses. Realignment, ⊥-strengthening and enc-injectivity all
   disappear.
-- **IGTT-specific types get Kripke predicates by structure.**
+- **SepTT-specific types get Kripke predicates by structure.**
   - ∀: application preserves R.
   - Extension types: `R_A(out e)`.
   - ♭ and ♯: R of the underlying type.
@@ -690,11 +692,11 @@ equality as the link rather than N's judgemental equality.
 
 ### The one MLTT-level lemma
 
-> **L1.** If two MLTT types (or terms) are IGTT-equal, they are
+> **L1.** If two MLTT types (or terms) are SepTT-equal, they are
 > propositionally equal in N.
 
 - **Proof route:**
-  1. IGTT-equal implies equal contractions, by soundness of the existing
+  1. SepTT-equal implies equal contractions, by soundness of the existing
      model.
   2. Normalise in N: contraction commutes with reduction, provided the
      error points are opaque.
@@ -707,19 +709,19 @@ equality as the link rather than N's judgemental equality.
   naive funext.
 - **No UIP:** the paths are built, never compared.
 
-The final step uses L1 at T: a witness of type `T' ≡_IGTT T` is
+The final step uses L1 at T: a witness of type `T' ≡_SepTT T` is
 transported to T in N.
 
 ### Corollaries
 
-- IGTT♭+funext ⊢ t : T (T an MLTT type, MLTT context) gives
+- SepTT+funext ⊢ t : T (T an MLTT type, MLTT context) gives
   N ⊢ t'' : T.
-- IGTT♭ ⊢ a ≡ b for MLTT terms gives N ⊢ Id(a, b), by applying the first
+- SepTT ⊢ a ≡ b for MLTT terms gives N ⊢ Id(a, b), by applying the first
   corollary to `refl`.
 
 ### Risks
 
-- The Kripke predicate for Id at IGTT-specific types.
+- The Kripke predicate for Id at SepTT-specific types.
 - L1's dependence on normalisation of N, which we would assume rather
   than prove.
 
@@ -728,7 +730,7 @@ transported to T in N.
 As stated, L1 is false at the level of types. Take the motives of the
 §16 counterexample:
 
-- `Σ(z:Bool).⊤` and `Σ(z:Bool).(⊤∧⊤)` are IGTT-equal MLTT types, via
+- `Σ(z:Bool).⊤` and `Σ(z:Bool).(⊤∧⊤)` are SepTT-equal MLTT types, via
   Decode-Eq-Erased.
 - N proves no `Id_U` between them, since that needs propext or
   univalence.
@@ -739,19 +741,19 @@ propositionally `true` by based J (generalising p), so `Id(f,g)` by
 funext.
 
 **Corrected L1.** A heterogeneous, parametricity-style translation of
-N's normal forms. Two IGTT-equal MLTT types A, A' are sent to an
+N's normal forms. Two SepTT-equal MLTT types A, A' are sent to an
 N-equivalence `e : A ≃ A'` that is identity-like:
 
 - Id at inductive types, built structurally for Π/Σ/Id.
 - Uses funext for Π, and the fact that `ap` of an equivalence is an
   equivalence for Id. Neither needs UIP.
-- IGTT-equal terms `a : A`, `a' : A'` give `Id_{A'}(e a, a')`.
+- SepTT-equal terms `a : A`, `a' : A'` give `Id_{A'}(e a, a')`.
 - The J case is "transport commutes with fibrewise equivalences",
   provable by J.
 - Needed side lemma: when A and A' are N-judgementally equal, `e` is
   homotopic to the identity. This gives the faithfulness corollary.
 
-**Remaining question: terms of type U.** We need IGTT ⊢ X ≡ X' : U
+**Remaining question: terms of type U.** We need SepTT ⊢ X ≡ X' : U
 (as *codes*, outside the phase) to give `Id_U(X, X')` in N, not just
 `X ≃ X'`. Two cases:
 
@@ -763,11 +765,11 @@ N-equivalence `e : A ≃ A'` that is identity-like:
   into *code* equality outside the phase. Then `⊤` and `⊤∧⊤` would be
   equal codes. Check: in the current rules, `tyeq_decode_erased` yields
   only `tyeq`, never `tmeq` at U, so this seems not to arise. It must
-  be confirmed for IGTT♭.
+  be confirmed for SepTT.
 
 ### 21b. Retraction of 21a, and propext
 
-**21a was wrong.** `Σ(z:Bool).⊤` and `Σ(z:Bool).(⊤∧⊤)` are IGTT-equal
+**21a was wrong.** `Σ(z:Bool).⊤` and `Σ(z:Bool).(⊤∧⊤)` are SepTT-equal
 only *under ¶_c* (§16 step 2), not outside. Checking the rules in
 `Typing.v`:
 
@@ -782,7 +784,7 @@ So prop codes are never identified under Pc alone. As a result,
 `eq_contracted` cannot lift a ¶_c type collapse to a code equality
 outside the phase.
 
-Outside the phase, two MLTT types are IGTT-equal only through IGTT-equal
+Outside the phase, two MLTT types are SepTT-equal only through SepTT-equal
 *terms* embedded in them, for example annotations of J-terms inside an
 `Id` code. So L1 at types follows from L1 at terms by `ap`:
 
@@ -825,14 +827,14 @@ related by relations, not paths.
 
 ### 21c. Gap found while planning the Coq development: universes
 
-§21 defines the relation "by structure" at IGTT-specific types. With
+§21 defines the relation "by structure" at SepTT-specific types. With
 universes and large elimination, a type in an N-context need not have a
 canonical head. For example, `case x of {∀(y:G).B ; Bool}` with
 `x : Bool` an N-variable is stuck.
 
 **Option 1: define the relation by recursion on type formers.** This
-needs canonical forms of IGTT types, i.e. weak-head normalisation of
-IGTT♭, in the reducibility style of Abel–Öhman–Vezzosi.
+needs canonical forms of SepTT types, i.e. weak-head normalisation of
+SepTT, in the reducibility style of Abel–Öhman–Vezzosi.
 
 **Option 2: a glued model.** Semantic codes then carry the chosen
 predicate structure for their El. Eq-Contracted at U forces two codes
@@ -855,13 +857,13 @@ by recursion on raw type syntax.
    simpler for a "normalisation up to the phase" statement, or a
    canonical glued predicate.
 
-## 22. Plan: conservativity from normalisation of IGTT♭+funext
+## 22. Plan: conservativity from normalisation of SepTT+funext
 
 Supersedes the plan in §21c. No hypotheses and no fragments.
 
 ### Why a normalisation-strength theorem cannot be avoided
 
-**F2 (§16) is a fact about N, not about IGTT.** IGTT identifies N-terms
+**F2 (§16) is a fact about N, not about SepTT.** SepTT identifies N-terms
 that differ only in propositions in annotation positions. So any proof
 of faithfulness must show that N+funext proves such terms Id-equal. This
 holds by *uniformity* (generalise, then use based J; funext under
@@ -876,10 +878,10 @@ binders) and is a statement about all open N-terms.
   again needs canonical forms.
 
 So some normalisation-strength theorem is part of any proof. The clean
-choice is to prove it once, for IGTT♭+funext itself. That also settles
+choice is to prove it once, for SepTT+funext itself. That also settles
 the paper's open problem, decidability of conversion.
 
-### Theorem 1 — Normalisation of IGTT♭+funext
+### Theorem 1 — Normalisation of SepTT+funext
 
 Funext is a neutral constant. The theorem gives:
 - weak-head normalisation;
@@ -905,7 +907,7 @@ The relation covers ∀, extension types, ○/●, ♭/♯, Id/J and H.
 Consider N-terms in normal form whose ¶_c-normal forms coincide. They
 are related in N+funext:
 - heterogeneously at their types, which agree under ¶_c;
-- by Id at types that are IGTT-equal outside the phase.
+- by Id at types that are SepTT-equal outside the phase.
 
 The proof is by induction on normal forms:
 - J and case on a neutral: generalise, then based J. The motives are
@@ -918,7 +920,7 @@ the relation at U is Id. No UIP is used.
 
 ### Theorem 3 — Shadows (inhabitation; uses Theorems 1 and 2)
 
-Every IGTT normal form of an MLTT type in an MLTT context maps to an
+Every SepTT normal form of an MLTT type in an MLTT context maps to an
 N-term of that type. The shadow is defined by recursion on normal forms:
 
 - `∀(y:G).B ↦ Π(y:shadow G). shadow B`, using the map from relevant
@@ -934,12 +936,12 @@ Theorem 2 supplies the transport.
 ### Corollary — Conservativity over MLTT+SProp+funext
 
 - **Inhabitation.** Normalise, then apply Theorem 3.
-- **Faithfulness.** Suppose IGTT ⊢ a ≡ b for N-terms.
-  1. IGTT reduction of N-terms is N reduction, so a and b have N-normal
+- **Faithfulness.** Suppose SepTT ⊢ a ≡ b for N-terms.
+  1. SepTT reduction of N-terms is N reduction, so a and b have N-normal
      forms.
   2. By Theorem 1's completeness these agree under ¶_c.
   3. By Theorem 2, N+funext ⊢ Id(a, b).
-- **Consistency** of IGTT♭+funext follows.
+- **Consistency** of SepTT+funext follows.
 
 ### Order of work
 
@@ -947,26 +949,26 @@ Theorem 2 supplies the transport.
    reducibility clauses for each former, and how Eq-Contracted and
    Decode-Eq-Erased enter.
 2. Coq:
-   - reduction and algorithmic conversion for IGTT♭;
+   - reduction and algorithmic conversion for SepTT;
    - the logical relation and fundamental lemma;
    - normalisation, injectivity and decidability.
 3. Coq: Theorems 2 and 3, then the corollary.
 
 ### 22a. Funext lives only on the MLTT side
 
-- **IGTT♭ itself needs no funext.** Prove:
-  - IGTT♭ ⊢ t : T (T an MLTT type, MLTT context) ⇒ N+funext ⊢ t'' : T;
-  - IGTT♭ ⊢ a ≡ b ⇒ N+funext ⊢ Id(a, b).
+- **SepTT itself needs no funext.** Prove:
+  - SepTT ⊢ t : T (T an MLTT type, MLTT context) ⇒ N+funext ⊢ t'' : T;
+  - SepTT ⊢ a ≡ b ⇒ N+funext ⊢ Id(a, b).
 - **N needs funext.** Theorem 2 uses it under binders. Without it, §17's
   `refl : Id(f, g)` is a counterexample.
-- **IGTT♭+funext is a corollary, not a separate proof.** An axiom with no
-  computation rules is a context variable. A derivation in IGTT♭+funext
+- **SepTT+funext is a corollary, not a separate proof.** An axiom with no
+  computation rules is a context variable. A derivation in SepTT+funext
   uses finitely many funext instances, one per universe-level pair.
   1. Put a variable `fe_ij : Funext_ij` in the (MLTT) context for each
      instance used.
   2. Apply the theorem.
   3. Substitute N's funext constants for the variables.
-- **Consequence for Theorem 1.** Prove normalisation for IGTT♭ in
+- **Consequence for Theorem 1.** Prove normalisation for SepTT in
   arbitrary contexts, without funext; open terms already cover it. In
   Theorems 2 and 3, `fe` applications are just neutrals.
 
@@ -978,13 +980,13 @@ unaffected.
 
 ### Faithfulness is a corollary of inhabitation
 
-If `IGTT ⊢ a ≡ b : T` with a, b, T in N, then `IGTT ⊢ refl a : Id_T(a, b)`,
+If `SepTT ⊢ a ≡ b : T` with a, b, T in N, then `SepTT ⊢ refl a : Id_T(a, b)`,
 and `Id_T(a, b)` is an N-type. So inhabitation alone gives
 `N+funext ⊢ Id_T(a, b)`. Only inhabitation needs proving.
 
 ### Three terms with no compositional shadow
 
-Each is a closed, phase-0 IGTT term. Each type below is what the §22
+Each is a closed, phase-0 SepTT term. Each type below is what the §22
 shadow map (∀ ↦ Π, `{A | P ↪ b} ↦ A`, `○_P A ↦ unit`, `outS ↦` its
 argument) assigns, and each is empty in N.
 
@@ -1021,15 +1023,15 @@ exotic type.
 
 Two consequences:
 - **Only MLTT-typed parts get N-witnesses.** Exotic types are handled
-  on the IGTT side only. Either they never reach a translated position
+  on the SepTT side only. Either they never reach a translated position
   (commuting conversions), or a gluing relation's clause at them is a
-  predicate on IGTT terms, with N-content only where an MLTT type
-  occurs. For example, the ∀ clause quantifies over IGTT ghost
+  predicate on SepTT terms, with N-content only where an MLTT type
+  occurs. For example, the ∀ clause quantifies over SepTT ghost
   arguments.
 - **Inhabitation needs only *some* N-term**, not one related to the
-  IGTT term. That leaves freedom in how witnesses are chosen.
+  SepTT term. That leaves freedom in how witnesses are chosen.
 
-What remains genuinely constrained: IGTT identifies MLTT-typed data
+What remains genuinely constrained: SepTT identifies MLTT-typed data
 across exotic binders (`f • g₁ ≡ f • g₂`, `outS x ≡ outS y`). The
 N-witnesses produced under such a binder must then agree up to Id. For
 ∀ this is where its ¶c premise is used: one witness serves every ghost
@@ -1037,7 +1039,7 @@ argument.
 
 ### What the shadow has to know (if exotic types were translated)
 
-The shadow of a variable must record what IGTT knows about it at ¶c.
+The shadow of a variable must record what SepTT knows about it at ¶c.
 - **∀.** `f` must be constant up to Id. For a dependent codomain this
   is a heterogeneous relation between `B(y₁)` and `B(y₂)`, total in
   the ghost variable: the relation of Theorem 2, internalised.

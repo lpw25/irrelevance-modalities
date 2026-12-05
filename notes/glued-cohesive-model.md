@@ -1,4 +1,4 @@
-# A glued cohesive setting for IGTT: separated objects with equivalence relations
+# A glued cohesive setting for SepTT: separated objects with equivalence relations
 
 Status: design sketch. Nothing is mechanised and the model is not
 complete; §8 lists what is missing. The paper summarises this in its
@@ -11,7 +11,8 @@ makes precise).
 
 ## 0. What we want
 
-A model of IGTT (the system called IGTT♭ in older notes) in which
+A model of SepTT (formerly IGTT, and IGTT♭ in older notes; see
+`separated-type-theory.md`) in which
 
 - unlocked judgemental equality is *observational*, so funext can hold;
 - judgemental equality under `Γ/♯` is *structural*;
@@ -47,16 +48,25 @@ objects as `(X, V ↪ X)`.
 - A morphism `(X, V) → (X', V')` is a map `f : X → X'` that restricts to
   `V → V'`. The restriction is unique because `V' ↪ X'` is mono, so
   **morphisms are determined by their raw part**.
-- `S` is the category of separated objects for the closed topology
-  determined by `U` in `Gl` (a quasitopos; Johnstone, *Elephant* A4.4).
-  Separation is exactly **Eq-Contracted** in the structural reading:
-  two maps that agree after restricting to `U` (i.e. on raw data) are
-  equal.
+- `S` is the category of **○-separated** objects of `Gl`, i.e. those
+  separated for the *open* topology determined by `U` (a quasitopos;
+  Johnstone, *Elephant* A4.4). The open modality on `Gl` is the
+  exponential `(−)^U`, which sends `V → X` to `X → X` (§2 below), so
+  its unit is mono exactly when `V → X` is. (An earlier version of this
+  note said "closed topology"; that was wrong: the closed modality sends
+  `V → X` to `V → 1`, and closed-separated objects have subterminal raw
+  part.) Separation is exactly **Eq-Contracted** in the structural
+  reading: two maps that agree after restricting to `U` (i.e. on raw
+  data) are equal. Internally: identity is ○-modal,
+  `(U → a = b) → a = b`, as for L-separated types (Christensen–Opie–
+  Rijke–Scoccola, *Localization in HoTT*, arXiv:1807.04155). This is
+  where the name *Separated* Type Theory comes from
+  (`separated-type-theory.md` §1).
 
 ### Special objects
 - terminal `1 := (1, 1)`;
 - `U := (1, 0)`: raw point, no valid point. It interprets `¶_c`, and
-  also IGTT's `𝟎` as a *type* (no valid elements; its raw part has an
+  also SepTT's `𝟎` as a *type* (no valid elements; its raw part has an
   error point).
 
 ### Functors S ↔ T
@@ -83,7 +93,7 @@ Consequences:
   data, hence mono (that is H's structural content).
 - **Closed modality** `●_c (X, V) := (1, supp V)`, where `supp V ↪ 1` is
   the image of `V → 1`. Under `U` it is trivial: `U × ●_c A ≅ U`.
-- IGTT's empty type is `U` itself, and `○_c U = (1, 1)` has a valid
+- SepTT's empty type is `U` itself, and `○_c U = (1, 1)` has a valid
   point: `○_c 𝟎` is inhabited. This is why `¶_c` is "semantically
   false" and `○_c A ≅ (𝟎 → A)`.
 
@@ -211,14 +221,18 @@ three layers of the paper's structural model.
 - **Extension types are crisp**: `{A | ¶_c ↪ a}` is a subobject of `A`
   cut out by a raw equation; it respects `R` only if the boundary is
   constant along `R`, which holds for crisp boundaries.
-- **∀**: a raw-constant function whose single value is valid at every
-  argument; pointwise `≈` and relation-respecting coincide, because the
-  codomain is shape-irrelevant (does not depend on ghost data).
+- **∀** (general index, `separated-type-theory.md` §5): the family is
+  constant under `♯`, `¶` (one raw carrier `T₀`), so `∀(i:I).T` is the
+  subobject of `T₀` of elements valid in every `T(i)`: the pullback of
+  `Π_i η` along the diagonal `○T₀ → Π(i:I).○T`. Pointwise `≈` and
+  relation-respecting coincide, because transport in `i ↦ T(i)` does not
+  change raw data. (For a ghost index the raw carrier is constant because
+  the codomain does not depend on ghost data.)
 
 ## 7. Why not toposes
 
 A topos-valued semantics would make `U → 1` mono and epi into an iso,
-collapsing the structural distinction that IGTT's Eq-Contracted♯ and H
+collapsing the structural distinction that SepTT's Eq-Contracted♯ and H
 need. Quasitoposes of separated objects are the natural setting.
 
 ## 8. What is missing
@@ -239,6 +253,6 @@ need. Quasitoposes of separated objects are the natural setting.
    funext), and the model must refute it; check that `♭` does not
    preserve `Id`.
 
-If these are solved, the model would show IGTT + funext consistent and
+If these are solved, the model would show SepTT + funext consistent and
 would be the starting point for conservativity over MLTT + SProp +
 funext (`conservative-model.md` §§21–22).
