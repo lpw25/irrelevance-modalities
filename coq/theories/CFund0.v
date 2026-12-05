@@ -159,6 +159,14 @@ Proof. intros Hc VA. vstartC. exact (VA (notPe_lock _ _ Hn) D s s' Hw Hp (VSubEq
 Lemma VTmEqC_sharp_in G t u A k : VTmEqC G t u A k -> VTmEqC (elock Msharp :: G) t u A k.
 Proof. intros VA. vstartC. exact (VA (notPe_lock _ _ Hn) D s s' Hw Hp V). Qed.
 
+(** Under a phase the [♯]-lock is invisible. *)
+Lemma VTmEqC_unlock_restr P G t u A k :
+  VTmEqC (erestr P :: elock Msharp :: G) t u A k -> VTmEqC (erestr P :: G) t u A k.
+Proof.
+  intros VA. vstartC.
+  exact (VA (fun H => Hn (haspred_phase_unsharp _ _ _ H)) D s s' Hw Hp V).
+Qed.
+
 (** ** Crisp substitution *)
 
 Lemma VSubEqC_cinst D s s' G A k a : ~ haspred G Pe -> wf D -> haspred D Pc -> VSubEqC D s s' G ->

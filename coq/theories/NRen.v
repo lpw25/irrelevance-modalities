@@ -141,6 +141,16 @@ Proof.
       * apply cl_sharp. apply Hl. assumption.
 Qed.
 
+(** A renaming out of [Γ/♯] also renames into [Δ/♯]. *)
+Lemma wren_sharp_both G D r : wren D r (elock Msharp :: G) -> wren (elock Msharp :: D) r (elock Msharp :: G).
+Proof.
+  intros Hr. pose proof Hr as (Hwf & Hl & Hp & Hc). repeat split.
+  - constructor. exact Hwf.
+  - intros n A k Hn. apply look_sharp. apply Hl. exact Hn.
+  - intros P HP. apply hp_lock. apply Hp. exact HP.
+  - intros n A k Hn. apply cl_sharp. apply Hl. apply clookup_lookup. exact Hn.
+Qed.
+
 Lemma wren_cup A A' k G D r :
   RenCtx (ecrisp A k :: G) -> wren D r G -> A' = ren r A -> wren (ecrisp A' k :: D) (upr r) (ecrisp A k :: G).
 Proof.
@@ -393,7 +403,18 @@ Proof.
   - ren_case eq_liftG.
   - ren_case eq_lowerT.
   - ren_case eq_lowerG.
-  - ren_case eq_contracted.
+  - ren_case eq_structural.
+  - (* eq_contracted_sharp: conclude at [Δ/♯], then [eq_structural] *)
+    destr_R; split; [ren_ctx | intros ?D ?r ?Hr].
+    pose proof (wren_sharp_both _ _ _ Hr) as Hs.
+    apply eq_structural.
+    + match goal with H : forall D r, wren D r (elock Msharp :: _) -> typ D _ _ _ |- _ => exact (H _ _ Hr) end.
+    + match goal with H : forall D r, wren D r (elock Msharp :: _) -> typ D _ _ _ |- _ => exact (H _ _ Hr) end.
+    + apply eq_contracted_sharp.
+      * match goal with H : forall D r, wren D r (elock Msharp :: _) -> typ D _ _ _ |- _ => exact (H _ _ Hs) end.
+      * match goal with H : forall D r, wren D r (elock Msharp :: _) -> typ D _ _ _ |- _ => exact (H _ _ Hs) end.
+      * match goal with H : forall D r, wren D r (erestr Pc :: elock Msharp :: _) -> tmeq D _ _ _ _ |- _ =>
+          exact (H _ _ (wren_restr _ _ _ _ Hs)) end.
   - ren_case prop_irr.
   - ren_case ghost_irr.
   - ren_case pi_beta.

@@ -118,7 +118,7 @@ Qed.
 Theorem sound_c G t u A k v : typ G t A k -> typ G u A k ->
   nfC (erestr Pc :: G) t A k v -> nfC (erestr Pc :: G) u A k v -> tmeq G t u A k.
 Proof.
-  intros Ht Hu Nt Nu. apply eq_contracted; [exact Ht | exact Hu|].
+  intros Ht Hu Nt Nu. apply eq_contracted_adm; [exact Ht | exact Hu|].
   exact (proj1 nfC_sound _ _ _ _ _ Nt (hp_here _ _) _ _ Nu (samecls_refl _)).
 Qed.
 

@@ -130,16 +130,34 @@ MLTT + SProp (Π, Id and `J`, cumulative universes, `⊤`, `⊥`, SProp with pro
 irrelevance, the truncation `‖A‖` as `●_c A`) on IGTT's syntax and shows that every derivable judgement is
 derivable in IGTT. Proof irrelevance comes from `Prop-Irr` and
 `Eq-Contracted`. `FunextDerivation.v` checks the funext refutation as an
-explicit typing derivation. Since the deep embedding is now IGTT♭ (below),
-the refutation is at `♭(𝟎→ℙ)`: `¬Id(♭(𝟎→ℙ), f♭, g♭)`.
+explicit typing derivation. Since the deep embedding includes ♭ and ♯
+(below), the refutation is at `♭(𝟎→ℙ)`: `¬Id(♭(𝟎→ℙ), f♭, g♭)`.
 
-## ♭ and ♯ (IGTT♭)
+## ♭ and ♯
 
-The deep embedding includes the cohesive modalities ♭ and ♯, with locks and
-crisp variables. The rules and their justification from the PER model are in
-`../notes/flat-sharp.md`. Two existing formers are restricted accordingly:
+The theory called "IGTT♭" in earlier notes is now simply IGTT: the deep
+embedding includes the cohesive modalities ♭ and ♯, with locks and crisp
+variables. The rules and their justification from the PER model are in
+`../notes/flat-sharp.md`. Two formers are restricted accordingly:
 - extension types are crisp, i.e. formed under a ♭-lock;
 - `H` is stated at ♭-types.
+
+**Eq-Contracted in two steps.** Judgemental equality under a ♯-lock is
+structural, so the old rule is split (`Typing.v`):
+- `eq_structural`: from `Γ/♯ ⊢ a ≡ b : A` (and `a, b` typed in `Γ`) conclude
+  `Γ ⊢ a ≡ b : A`;
+- `eq_contracted_sharp`: from `Γ/♯, ¶c ⊢ a ≡ b : A` conclude `Γ/♯ ⊢ a ≡ b : A`.
+
+The premises that must be structural are stated in `Γ/♯, ¶P` (lock first,
+then phase): the irrelevance premise of `ty_Lam`, `fall_beta` and `cong_Lam`,
+and the boundary premise of `ty_inS`, `cong_inS` and `ext_beta`.
+
+None of this changes what is derivable. `NDecl.v` proves the old forms
+admissible: `eq_contracted_adm` (the one-step rule, via `tmeq_sharp_in`,
+`tmeq_phase_sharp`, `eq_contracted_sharp` and `eq_structural`) and
+`ty_Lam_adm`, `fall_beta_adm`, `cong_Lam_adm`, `ty_inS_adm`, `cong_inS_adm`,
+`ext_beta_adm` (premises under `Γ, ¶P`). Under a phase the ♯-lock is
+invisible in both directions (`tmeq_phase_sharp`, `tmeq_phase_unsharp`).
 
 ## Normalisation and decidability
 

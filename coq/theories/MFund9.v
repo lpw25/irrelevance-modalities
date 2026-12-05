@@ -121,9 +121,9 @@ Lemma Lbeta_redTm2 E F t Cod i k c T : isty E F (kG i) -> typ (evar F (kG i) :: 
 Proof.
   intros HF Ht Hirr HC Hc HT. unfold redTm. splits2.
   - eapply reds_step; [apply r_ibeta | apply reds_refl].
-  - exact (ty_conv _ _ _ _ _ (ty_inst _ _ _ _ _ _ _ (ty_Lam _ _ _ _ _ _ HF Ht Hirr) Hc HC) HT).
+  - exact (ty_conv _ _ _ _ _ (ty_inst _ _ _ _ _ _ _ (ty_Lam_adm _ _ _ _ _ _ HF Ht Hirr) Hc HC) HT).
   - exact (ty_conv _ _ _ _ _ (ty_subst _ _ _ _ _ _ _ Ht Hc) HT).
-  - exact (eq_conv _ _ _ _ _ _ (fall_beta _ _ _ _ _ _ _ HF Ht Hirr Hc) HT).
+  - exact (eq_conv _ _ _ _ _ _ (fall_beta_adm _ _ _ _ _ _ _ HF Ht Hirr Hc) HT).
 Qed.
 
 (** The syntactic premises of [Λ], renamed into a later world. *)
@@ -297,14 +297,14 @@ Proof.
   destruct (VTm_esc2 _ _ _ _ _ _ _ _ Vb Hw1 Hp1 W1) as (_ & _ & Tbb').
   destruct (VB _ _ _ Hw3 Hp3 W3) as [PB3 (XB3 & _)].
   pose proof (proj2 (proj2 (LRl_wf2 _ _ _ _ _ XB3))) as HiB3.
-  pose proof (ty_Lam _ _ _ _ _ _ HiA Tb Irb) as TF.
-  pose proof (ty_Lam _ _ _ _ _ _ HiA' Tb' Irb') as TG0.
+  pose proof (ty_Lam_adm _ _ _ _ _ _ HiA Tb Irb) as TF.
+  pose proof (ty_Lam_adm _ _ _ _ _ _ HiA' Tb' Irb') as TG0.
   assert (EG : tyeq D (tfall i k (subst s' A') (subst (ups s') B)) (tfall i k (subst s A) (subst (ups s) B))
                  (kpi (kG i) k)).
   { apply tyeq_sym. eapply tyeq_trans; [exact (LRl_escEq2 _ _ _ _ _ _ X0 E0)|].
     apply tyeq_decode. apply cong_fall; [exact (tyeq_code_e _ _ _ _ Hp HA's) | apply eq_refl'; exact (isty_code_e _ _ _ Hp3 HiB3)]. }
   pose proof (ty_conv _ _ _ _ _ TG0 EG) as TG.
-  pose proof (cong_Lam _ _ _ _ _ _ _ _ HAA' Tbb' Irb Irbs) as TFG.
+  pose proof (cong_Lam_adm _ _ _ _ _ _ _ _ HAA' Tbb' Irb Irbs) as TFG.
   destruct (rel_dec2 (kpi (kG i) k)) as [Hr|Hr].
   2: { exists P0. splits2; [exact X0 | exact E0 | exact (LRl_nonrel_tmeq2 _ _ _ _ _ _ _ Hr X0 TF TG TFG)]. }
   pose proof (rel_notP2 _ Hr) as Hk.

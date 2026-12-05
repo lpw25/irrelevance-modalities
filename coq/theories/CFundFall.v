@@ -156,9 +156,9 @@ Lemma fall_Lbeta E F t Cod i k c T : isty E F (kG i) -> typ (evar F (kG i) :: E)
 Proof.
   intros HF Ht Hirr HC Hc HT. unfold redTmC. split; [|split; [|split]].
   - eapply reds_step; [apply r_ibeta | apply reds_refl].
-  - exact (ty_conv _ _ _ _ _ (ty_inst _ _ _ _ _ _ _ (ty_Lam _ _ _ _ _ _ HF Ht Hirr) Hc HC) HT).
+  - exact (ty_conv _ _ _ _ _ (ty_inst _ _ _ _ _ _ _ (ty_Lam_adm _ _ _ _ _ _ HF Ht Hirr) Hc HC) HT).
   - exact (ty_conv _ _ _ _ _ (ty_subst _ _ _ _ _ _ _ Ht Hc) HT).
-  - exact (eq_conv _ _ _ _ _ _ (fall_beta _ _ _ _ _ _ _ HF Ht Hirr Hc) HT).
+  - exact (eq_conv _ _ _ _ _ _ (fall_beta_adm _ _ _ _ _ _ _ HF Ht Hirr Hc) HT).
 Qed.
 
 (** Moving a pack along a type equality at the base world. *)
@@ -299,15 +299,15 @@ Proof.
   destruct (fall_body_at _ _ _ _ _ _ _ _ _ _ _ HA Hn (VTmEqC_refl_r _ _ _ _ _ Vb) Vi' Hw Hp Vr HA's EA's)
     as (Tb2 & HC2 & Ir2).
   unfold fall_irrctx in Ir1, Ir2.
-  pose proof (ty_Lam _ _ _ _ _ _ HAs Tb1 Ir1) as TL1.
-  pose proof (ty_Lam _ _ _ _ _ _ HA's Tb2 Ir2) as TL2'.
+  pose proof (ty_Lam_adm _ _ _ _ _ _ HAs Tb1 Ir1) as TL1.
+  pose proof (ty_Lam_adm _ _ _ _ _ _ HA's Tb2 Ir2) as TL2'.
   pose proof (tyeq_fall_cong_c _ Hp Hw _ _ _ _ _ _ EA' EBB) as ET2.
   pose proof (ty_conv _ _ _ _ _ TL2' (tyeq_sym _ _ _ _ ET2)) as TL2.
   pose proof (fall_irr_at _ _ _ _ _ _ _ _ _ HA Hn Vi' Hw Hp Vr HAs EAs) as Irx. unfold fall_irrctx in Irx.
   assert (Irx' : tmeq (erestr Pc :: evar (wk (subst s A)) (kG i) :: evar (subst s A) (kG i) :: D)
                    (wk (subst (ups s') b')) (ren (upr S) (subst (ups s') b')) (wk (subst (ups s) B)) k).
   { eapply eq_conv; [exact Irx|]. apply tyeq_wkr. apply tyeq_wk; [apply tyeq_sym; exact EBB | apply isty_wk; exact HAs]. }
-  pose proof (cong_Lam _ _ _ _ _ _ _ _ EA' (LRC_pTmEq _ _ _ _ _ _ XB HbB) Ir1 Irx') as TLL.
+  pose proof (cong_Lam_adm _ _ _ _ _ _ _ _ EA' (LRC_pTmEq _ _ _ _ _ _ XB HbB) Ir1 Irx') as TLL.
   destruct (fall_notP i k) as [Hk | ->].
   2: { exact (fall_prop _ _ _ _ _ X TL1 TL2). }
   assert (Hf : pTm P (tLam k (subst s A) (subst (ups s) b))).
