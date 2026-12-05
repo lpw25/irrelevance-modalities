@@ -1,4 +1,4 @@
-(** * Typing rules of IGTT.
+(** * Typing rules of SepTT.
 
     A direct transcription of the rules in Section 2 of the paper. Two
     kinds of rule are not in the paper's figures and are taken as
@@ -243,8 +243,8 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     typ G (tH P k a (trefl k (tfint (tbox P a)))) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k)) ->
     tmeq G (tH P k a (trefl k (tfint (tbox P a)))) (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k))
 (* [J] and [H] compute on any reflexivity: its argument and the right
-   endpoint agree with the left endpoint at [¶e], which is all that the
-   type of [refl] says under [¶c] (types are compared at [¶e]). *)
+   endpoint agree with the left endpoint at [¶ₑ], which is all that the
+   type of [refl] says under [¶] (types are compared at [¶ₑ]). *)
 | J_beta_refl G A B d a b x kA kB :
     isty G A kA -> isty (Jctx G A kA) B kB -> typ (evar A kA :: G) d (reflinst kA B) kB -> typ G a A kA ->
     typ G b A kA -> typ G (trefl kA x) (tid kA A a b) (kT (lvl kA)) -> tmeq (erestr Pe :: G) a b A kA ->

@@ -13,7 +13,7 @@
     Weakening, single substitution and functionality are taken as
     primitive rules; in standard presentations they are admissible.
 
-    This file is exactly what the model of IGTT relies on. *)
+    This file is exactly what the model of SepTT relies on. *)
 
 From Coq Require Import List Arith.
 Import ListNotations.

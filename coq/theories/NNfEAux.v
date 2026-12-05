@@ -1,6 +1,6 @@
-(** * Normal forms at [¶e]: auxiliary facts.
+(** * Normal forms at [¶ₑ]: auxiliary facts.
 
-    Inversion of weak-head normal types at [¶e] (from layer e), type
+    Inversion of weak-head normal types at [¶ₑ] (from layer e), type
     equality at some relevant level ([tyeqc]), and the typing that normal
     forms record. *)
 
@@ -9,7 +9,7 @@ Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NCode NLift NLRe NLReProps
   NLReWk NLReRefl NLReConv NLReReflect NValid NFundMain NEInv NNfE NNfEDet.
 
-(** ** Presuppositions at [¶e] *)
+(** ** Presuppositions at [¶ₑ] *)
 
 Lemma e_typ_isty G t A k : haspred G Pe -> typ G t A k -> isty G A k.
 Proof.
@@ -149,7 +149,7 @@ Qed.
 Lemma tyeq_tyeqc G A B k : rel k -> tyeq G A B k -> tyeqc G A B.
 Proof. apply tyeqc_rel. Qed.
 
-(** At [¶e] all prop types are equal: their codes are ghosts. *)
+(** At [¶ₑ] all prop types are equal: their codes are ghosts. *)
 Lemma tyeq_prop G A B : haspred G Pe -> isty G A kP -> isty G B kP -> tyeq G A B kP.
 Proof.
   intros Hp HA HB. apply tyeq_decode. apply ghost_irr; [exact Hp | | apply isty_code_e; assumption ..].

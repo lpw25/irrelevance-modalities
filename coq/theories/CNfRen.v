@@ -3,7 +3,7 @@
     As for phase e: a conversion renaming sends variables to variables at
     convertible types, so with a conversion of the type this covers
     weakening, context conversion and type conversion at once. Type facts
-    at [¶c]-contexts come from layer e under [¶e] (CTy). *)
+    at [¶]-contexts come from layer e under [¶ₑ] (CTy). *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -104,7 +104,7 @@ Proof.
     split; [exact R' | apply neDataC_flat].
 Qed.
 
-(** Moving [¶e] under one binder. *)
+(** Moving [¶ₑ] under one binder. *)
 Lemma wren_swap1 D F kF : isty (erestr Pe :: D) F kF ->
   wren (evar F kF :: erestr Pe :: D) (fun n => n) (erestr Pe :: evar F kF :: D).
 Proof. intros HF. apply wren_swap. apply wf_var; [exact (isty_wf _ _ _ HF) | exact HF]. Qed.
@@ -144,7 +144,7 @@ Section Cong.
     apply e_swap_tmeq; [exact (proj1 (c_tyeq_isty _ _ _ _ Hp EF)) | exact (c_tyeq_code _ _ _ _ EB)].
   Qed.
 
-  (** The body of [○_P] is compared under [¶e]. *)
+  (** The body of [○_P] is compared under [¶ₑ]. *)
   Lemma tyeq_open_cong_c P k A A' : tyeq (erestr Pe :: D) A A' k -> tyeq D (topen P k A) (topen P k A') k.
   Proof.
     intros E. apply c_tyeq; [exact Hp | exact Hw |].

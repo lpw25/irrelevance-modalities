@@ -1,4 +1,4 @@
-(** * Decidability of conversion at [¶e].
+(** * Decidability of conversion at [¶ₑ].
 
     A normaliser with fuel mirrors the normal-form judgement [nfE]; it is
     complete (every derivation is computed, given enough fuel) and
@@ -421,7 +421,7 @@ Proof.
   rewrite E1 in E2. injection E2 as ->. exact Hv.
 Defined.
 
-(** ** Decidability of conversion at [¶e] *)
+(** ** Decidability of conversion at [¶ₑ] *)
 
 Theorem tmeq_dec_e G t u A k : haspred G Pe -> typ G t A k -> typ G u A k ->
   {tmeq G t u A k} + {~ tmeq G t u A k}.

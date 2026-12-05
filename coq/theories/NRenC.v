@@ -446,7 +446,7 @@ Proof.
   - renc_case ext_irr.
   - renc_case fall_beta.
   - renc_case fall_eta.
-  - (* fall_irr: the admissible form in Δ (which proves ¶c) *)
+  - (* fall_irr: the admissible form in Δ (which proves ¶) *)
     destr_C; split; [renc_ctx | intros ?D ?r ?Hr].
     rename H7 into IHf, H4 into IHB, H8 into IHc, H6 into IHa, H5 into IHb, H0 into HR.
     pose proof Hr as (HwD & _ & HpD & _).

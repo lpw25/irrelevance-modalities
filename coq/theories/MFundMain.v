@@ -1,6 +1,6 @@
 (** * The fundamental2 lemma for layer e
 
-    Every judgement derivable in IGTT is valid. *)
+    Every judgement derivable in SepTT is valid. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -223,7 +223,7 @@ Qed.
 Lemma hasp_false_haspred2 G P : hasp G Pc = false -> ~ haspred G P.
 Proof. intros E H. rewrite (haspred_hasPc2 _ _ H) in E. discriminate. Qed.
 
-(** Behind a [♭]-lock outside [¶c], only the crisp variables need to be
+(** Behind a [♭]-lock outside [¶], only the crisp variables need to be
     accessible. *)
 Lemma VSubEq_ren_both2 D : wf D -> haspred D Pe -> forall G, wf G ->
   (forall r, wren D r G -> VSubEq2 D (fun n => tvar (r n)) (fun n => tvar (r n)) G) /\
@@ -276,7 +276,7 @@ Proof. intros Hw Hp HG w. exact (proj1 (VSubEq_ren_both2 D Hw Hp G HG) r w). Qed
 Lemma VSubEq_id2 G : wf G -> haspred G Pe -> VSubEq2 G tvar tvar G.
 Proof. intros Hw Hp. exact (VSubEq_ren2 G (fun n => n) G Hw Hp Hw (wren_id _ Hw)). Qed.
 
-(** ** Reducibility of well-typed terms under [¶e] *)
+(** ** Reducibility of well-typed terms under [¶ₑ] *)
 
 Theorem reducible2 G t A k : haspred G Pe -> typ G t A k ->
   exists P, LRl2 (rank k) G A k P /\ pTm P t.
@@ -316,7 +316,7 @@ Proof.
 Qed.
 
 (** Every well-typed term of relevant sort has a weak-head normal form
-    under [¶e]. *)
+    under [¶ₑ]. *)
 Corollary normalising_e2 G t A k : haspred G Pe -> rel k -> typ G t A k -> hasnf t.
 Proof.
   intros Hp Hr Ht. destruct (reducible2 _ _ _ _ Hp Ht) as [P (X & H)].

@@ -1,6 +1,6 @@
-(** * Raw syntax of IGTT, with de Bruijn indices.
+(** * Raw syntax of SepTT, with de Bruijn indices.
 
-    This file and Typing.v are a deep embedding of IGTT, independent of the
+    This file and Typing.v are a deep embedding of SepTT, independent of the
     model. Restrictions [¶_P] in contexts do not bind variables. *)
 
 From Coq Require Import List Arith Lia.

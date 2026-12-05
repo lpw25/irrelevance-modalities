@@ -1,8 +1,8 @@
-(** * Normal forms at [¶e].
+(** * Normal forms at [¶ₑ].
 
     [nfE Γ t A k v]: the term [t : A] (of sort [k]) has the η-long normal
     form [v] at phase e. Irrelevant positions (props and ghosts, which are
-    all equal under [¶e]) are erased to [⋆]; elements of [Π], [∀], [Σ],
+    all equal under [¶ₑ]) are erased to [⋆]; elements of [Π], [∀], [Σ],
     the relevant unit and [○_P] are η-expanded; elements of sums,
     identity types and neutral types are weak-head normalised, and
     universe elements (codes) are normalised structurally ([nfcE]).
@@ -87,8 +87,8 @@ with nfcE : ctx -> tm -> kind -> tm -> Prop :=
     type inferred for [H] is read off the inferred type of its proof: if
     that reduces to [Id X x y] with [X ⟶ ♭X₁] and [X₁ ⟶ ○_P A₁], it is
     [Id (♭A₁) a♭ (let u♭ ≔ y in (unbox u)♭)]. At sort [ℙ] all types and all
-    elements are equal under [¶e], so [X] and [y] themselves are used.
-    [let u♭ ≔ M in N] is neutral at [¶e] only for a relevant scrutinee (the
+    elements are equal under [¶ₑ], so [X] and [y] themselves are used.
+    [let u♭ ≔ M in N] is neutral at [¶ₑ] only for a relevant scrutinee (the
     others reduce). *)
 with nfneE : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | nfneE_var G x T k : wf G -> lookup G x T k -> nfneE G (tvar x) (tvar x) T k

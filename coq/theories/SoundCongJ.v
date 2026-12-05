@@ -300,7 +300,7 @@ Proof.
   apply sr_cong_J_gen; try assumption; apply Ptmeq_PtmeqE; assumption.
 Qed.
 
-(** ** [J] on a [refl] whose endpoints agree only at [¶e] *)
+(** ** [J] on a [refl] whose endpoints agree only at [¶ₑ] *)
 
 Lemma E_inst3_eqb G A B kA kB a b b' e : twf (ctxE G) -> tty (ctxE G) (E A) (codeTy kA) ->
   tty (ctxE (Jctx G A kA)) (E B) (codeTy kB) ->

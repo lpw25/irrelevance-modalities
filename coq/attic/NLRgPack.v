@@ -4,7 +4,7 @@
     of layer e gives one of the generic relation, at every world: the
     families of packs are chosen canonically, and type equality is
     compared through layer e's inversion lemmas. Hence every well-typed
-    type at a [¶e]-context has a generic pack, which accepts every equal
+    type at a [¶ₑ]-context has a generic pack, which accepts every equal
     type. *)
 
 From Coq Require Import List Arith Lia.

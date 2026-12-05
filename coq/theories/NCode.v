@@ -1,6 +1,6 @@
-(** * Types are codes, and type equalities are code equalities, under [¶e].
+(** * Types are codes, and type equalities are code equalities, under [¶ₑ].
 
-    Every type of IGTT is the decoding of a code. Under an erasure
+    Every type of SepTT is the decoding of a code. Under an erasure
     restriction this holds syntactically: both decoding rules give a code
     there, and the structural rules move along renamings. *)
 
@@ -151,7 +151,7 @@ Proof.
   exact (eq_trans _ _ _ _ _ _ (eq_sym _ _ _ _ _ B1) (eq_trans _ _ _ _ _ _ E1 B2)).
 Qed.
 
-(** Under [¶c] (types are compared at [¶e]). *)
+(** Under [¶] (types are compared at [¶ₑ]). *)
 Lemma inst_cong_c G X k Ch kC e e' : haspred G Pc -> isty G X k -> isty (evar X k :: G) Ch kC ->
   tmeq G e e' X k -> typ G e X k -> typ G e' X k -> tyeq G (inst1 Ch e) (inst1 Ch e') kC.
 Proof.
@@ -166,8 +166,8 @@ Qed.
 (** ** Irrelevant [♭]-eliminations are derivable
 
     These are the equations behind the reductions [r_fletirr]: a ghost
-    scrutinee at [¶e] may be replaced by the dummy, and a proof by [⋆]
-    under [¶c] (every proposition is [𝟏] as a type there). *)
+    scrutinee at [¶ₑ] may be replaced by the dummy, and a proof by [⋆]
+    under [¶] (every proposition is [𝟏] as a type there). *)
 
 Lemma prop_star_c G A : haspred G Pc -> isty G A kP -> typ G tstar A kP.
 Proof.

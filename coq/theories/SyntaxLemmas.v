@@ -1,4 +1,4 @@
-(** * Renaming and substitution on IGTT syntax: extensionality and composition. *)
+(** * Renaming and substitution on SepTT syntax: extensionality and composition. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.

@@ -468,9 +468,9 @@ Print Assumptions soundness.
 
 (** ** Relative consistency
 
-    A closed IGTT proof of [𝟎] translates to a closed target term of
+    A closed SepTT proof of [𝟎] translates to a closed target term of
     type [⊥] (the validity layer of [𝟎] is the empty proposition). So
-    IGTT is consistent if MLTT + SProp + unit-η is. *)
+    SepTT is consistent if MLTT + SProp + unit-η is. *)
 Corollary relative_consistency t : typ [] t tempty kP -> tty [] (V t) tBot.
 Proof.
   intros H. destruct soundness as (_ & _ & S & _).

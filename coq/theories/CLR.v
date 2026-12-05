@@ -1,6 +1,6 @@
 (** * Phase c: the logical relation.
 
-    Worlds are contexts with [¶c]; families of packs are indexed by
+    Worlds are contexts with [¶]; families of packs are indexed by
     weakenings ([wren]), as in layer e, so that packs can be built from
     layer-e derivations (packability). Types are analysed by phase-e
     reduction ([redTy]), terms by phase-c reduction ([redTmC]). Packs
@@ -120,7 +120,7 @@ Section Packs2C.
       (fun t => typ G t A k)
       (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k).
 
-  (** [○_e A₀]: [A₀] is a type only under [¶e]; elements are compared at
+  (** [○ₑ A₀]: [A₀] is a type only under [¶ₑ]; elements are compared at
       phase e there, which is decided by layer e. *)
   Definition openePackC (A0 : tm) (kA : kind) : Pack :=
     mkPack
@@ -132,7 +132,7 @@ Section Packs2C.
   Variable kA : kind.
 
   (** [Id]: canonical elements [refl x]; the endpoints are typed under
-      [¶e] and compared there. *)
+      [¶ₑ] and compared there. *)
   Definition idPackC (A0 a b : tm) : Pack :=
     mkPack
       (fun B => tyeq G A B k /\ exists A0' a' b', redTy G B (tid kA A0' a' b') k /\
@@ -144,14 +144,14 @@ Section Packs2C.
          ((exists x y, wp = trefl kA x /\ wq = trefl kA y /\ pTmEq PA x y) \/
           (neutral phc wp /\ neutral phc wq /\ neNfC2 G wp wq A k))).
 
-  (** [○_c A₀]: η through [unbox_c]. *)
+  (** [○ A₀]: η through [unbox_c]. *)
   Definition opencPackC (A0 : tm) : Pack :=
     mkPack
       (fun B => tyeq G A B k /\ exists A0', redTy G B (topen Pc kA A0') k /\ pEq PA A0')
       (fun t => typ G t A k /\ pTm PA (tunbox Pc t))
       (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\ pTmEq PA (tunbox Pc t) (tunbox Pc u)).
 
-  (** [●_e A₀]: data, [cbox]. *)
+  (** [●ₑ A₀]: data, [cbox]. *)
   Definition closedPackC (A0 : tm) : Pack :=
     mkPack
       (fun B => tyeq G A B k /\ exists A0', redTy G B (tclosed Pe kA A0') k /\ pEq PA A0')
@@ -198,7 +198,7 @@ Section Packs2C.
 End Packs2C.
 
 (** [{A₀ | e ↪ b}] (ghost sort): η through [outS_e], with any boundaries
-    equal to [b] under [¶e], at every world. *)
+    equal to [b] under [¶ₑ], at every world. *)
 Section ExtPackC.
   Variables (G : ctx) (A : tm) (k : kind) (PF : forall D r, wren D r G -> Pack) (kA : kind) (A0 b : tm).
 

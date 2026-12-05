@@ -14,7 +14,7 @@ Ltac destr := repeat match goal with
 
 (** ** Moving between a world and its [♭]-lock *)
 
-(** At a [¶c]-world the [♭]-lock is transparent: packs and their elements
+(** At a [¶]-world the [♭]-lock is transparent: packs and their elements
     move both ways along the identity renaming. *)
 Lemma flat_pack_in D T k P : wf D -> haspred D Pc -> LRC D T k P ->
   exists Q, LRC (elock Mflat :: D) T k Q /\ (forall t u, pTmEq P t u -> pTmEq Q t u).

@@ -1,4 +1,4 @@
-(** * A logical relation for the lower phases, over ¶e-structured types.
+(** * A logical relation for the lower phases, over ¶ₑ-structured types.
 
     Layers c and 0 of the normalisation proof are instances of one
     relation, parametrised by
@@ -6,12 +6,12 @@
     - [fi], whether arguments of [∀] are irrelevant ([True] at [phc],
       [False] at [ph0]).
 
-    Like layer e, the relation lives at contexts that prove [¶e], and
-    types are analysed by [¶e]-reduction. This is what makes types
-    invariant under type equality at every phase: type equality at [¶c]
-    is code equality at [¶e] (Decode-Erased), and at phase 0 it is code
-    equality at [¶c], which implies it. A term [t : A] of a lower-phase
-    context [Γ] is studied at [Γ, ¶e], where it is still typed, but it is
+    Like layer e, the relation lives at contexts that prove [¶ₑ], and
+    types are analysed by [¶ₑ]-reduction. This is what makes types
+    invariant under type equality at every phase: type equality at [¶]
+    is code equality at [¶ₑ] (Decode-Erased), and at phase 0 it is code
+    equality at [¶], which implies it. A term [t : A] of a lower-phase
+    context [Γ] is studied at [Γ, ¶ₑ], where it is still typed, but it is
     reduced at [ph].
 
     Differences from layer e:
@@ -19,8 +19,8 @@
     - the domain of [∀] is a reducibility family, as for [Π];
     - terms embedded in types (the endpoints of [Id], the boundary of an
       extension type) need only be typed, and are compared declaratively
-      (at [¶e], since contexts prove it). So every type has a pack,
-      whatever its embedded terms are (they may be typed only under [¶e]);
+      (at [¶ₑ], since contexts prove it). So every type has a pack,
+      whatever its embedded terms are (they may be typed only under [¶ₑ]);
     - [○_P A] asks for [unbox] only where [P] holds at [ph];
     - closed modalities and extension types of relevant (ghost) sort have
       structure: [cbox], and η through [outS]. *)

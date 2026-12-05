@@ -1,19 +1,19 @@
-(** * IGTT extends MLTT with strict propositions.
+(** * SepTT extends MLTT with strict propositions.
 
-    We define MLTT + SProp as a type theory on (a fragment of) IGTT's own
+    We define MLTT + SProp as a type theory on (a fragment of) SepTT's own
     sort-annotated syntax, with the standard rules: Russell-style
     universes [𝕋ᵢ : 𝕋ᵢ₊₁], a sort [SProp] of definitionally
     proof-irrelevant propositions, Π (impredicative into [SProp]), the
     propositions [⊤] and [⊥] with [⊥]-elimination into every sort, and
     identity types with [J]. Every judgement derivable in it is
-    derivable in IGTT, so the embedding of MLTT + SProp into IGTT is the
+    derivable in SepTT, so the embedding of MLTT + SProp into SepTT is the
     identity on syntax. It also has a relevant unit type with η, Σ-types
     (in [SProp] when both components are propositions) and binary sums
     of relevant types.
 
-    The only rule that is not literally an IGTT rule is proof
-    irrelevance, which MLTT + SProp has unconditionally. IGTT has it
-    under [¶_c] ([Prop-Irr]), and [Eq-Contracted] removes the
+    The only rule that is not literally an SepTT rule is proof
+    irrelevance, which MLTT + SProp has unconditionally. SepTT has it
+    under [¶] ([Prop-Irr]), and [Eq-Contracted] removes the
     restriction.
 
     Notation: [A : SProp] is written [mtyp Γ A (tsort kP) (usort kP)], and
@@ -21,12 +21,12 @@
     As in [Typing.v], weakening and substitution are primitive, and there
     is a congruence rule for each term former (for [⊤], [⋆] and [⊥]
     reflexivity suffices, and for proofs of propositions proof irrelevance). The
-    fragment has no code for [SProp] itself, because IGTT's [ℙ] is a ghost
-    type. The propositional truncation [‖A‖] is IGTT's closed modality
-    [●_c A], with [cbox] and [letbox] (into propositions) as its introduction
+    fragment has no code for [SProp] itself, because SepTT's [ℙ] is a ghost
+    type. The propositional truncation [‖A‖] is SepTT's closed modality
+    [● A], with [cbox] and [letbox] (into propositions) as its introduction
     and elimination; its β-rule and the congruences of [cbox] and [letbox]
     are instances of proof irrelevance. Substitution is a primitive rule,
-    as in IGTT. Universes are cumulative ([𝕋ᵢ] codes are [𝕋ᵢ₊₁] codes); since
+    as in SepTT. Universes are cumulative ([𝕋ᵢ] codes are [𝕋ᵢ₊₁] codes); since
     judgements record the sort, a term of a type of sort [𝕋ᵢ] is also
     one of sort [𝕋ᵢ₊₁]. *)
 
@@ -92,7 +92,7 @@ with mtyp : ctx -> tm -> tm -> kind -> Prop :=
     mtyp (evar A k :: G) l (subst (sinlI k) C) kC -> mtyp (evar B k :: G) r (subst (sinrI k) C) kC ->
     mtyp G s (tsum k A B) k -> mtyp G (tcase k kC A B C l r s) (inst1 C s) kC
 | m_subst G A k t B k' a : mtyp (evar A k :: G) t B k' -> mtyp G a A k -> mtyp G (inst1 t a) (inst1 B a) k'
-(* the propositional truncation [‖A‖], as IGTT's [●_c A] *)
+(* the propositional truncation [‖A‖], as SepTT's [● A] *)
 | m_sqform G A k : msort k -> mtyp G A (tsort k) (usort k) ->
     mtyp G (tclosed Pc k A) (tsort (kpred Pc (lvl k))) (usort (kpred Pc (lvl k)))
 | m_sqI G a A k : mtyp G a A k -> mtyp G (tcbox Pc a) (tclosed Pc k A) (kpred Pc (lvl k))
@@ -197,7 +197,7 @@ Proof.
   apply prop_irr; [apply hp_here | apply decode, ty_wkr, HA | apply ty_wkr, Ha | apply ty_wkr, Hb].
 Qed.
 
-(** ** IGTT extends MLTT + SProp *)
+(** ** SepTT extends MLTT + SProp *)
 
 Theorem extension :
   (forall G, mwf G -> wf G) /\

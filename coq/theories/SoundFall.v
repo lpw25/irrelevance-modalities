@@ -7,7 +7,7 @@
     of [A] (in all three layers), with the predicate of [B] at that point.
 
     Two judgemental equalities of the target make this typecheck. Both come
-    from premises whose context has [♯] and [¶c]; the translation ignores
+    from premises whose context has [♯] and [¶]; the translation ignores
     the lock, and the restriction lowers the phase to the erased and
     contracted layers, which is exactly what is needed:
     - the formation premise [B[x] ≡ B[y]] gives the equality of erased codes

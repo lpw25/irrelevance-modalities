@@ -61,7 +61,7 @@ Proof. rewrite !tren_as_tsubst. apply JV_sub. Qed.
 
 (** ** Index arithmetic for the contracted and valid layers *)
 
-(** The action of an IGTT renaming on contracted indices: [2n+j ↦ 2(r n)+j]. *)
+(** The action of an SepTT renaming on contracted indices: [2n+j ↦ 2(r n)+j]. *)
 Fixpoint r2 (r : nat -> nat) (m : nat) : nat :=
   match m with
   | 0 => r 0 + r 0
@@ -659,7 +659,7 @@ Proof.
   end.
 Qed.
 
-(** The contracted action of an IGTT substitution. *)
+(** The contracted action of an SepTT substitution. *)
 Fixpoint s2 (sg : nat -> tm) (m : nat) : ttm :=
   match m with
   | 0 => C (sg 0)
@@ -831,7 +831,7 @@ Proof.
   end.
 Qed.
 
-(** The validity action of an IGTT substitution. *)
+(** The validity action of an SepTT substitution. *)
 Fixpoint s3 (sg : nat -> tm) (m : nat) : ttm :=
   match m with
   | 0 => V (sg 0)

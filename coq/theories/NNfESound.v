@@ -1,4 +1,4 @@
-(** * Normal forms at [¶e] are sound: equal normal forms give equal terms. *)
+(** * Normal forms at [¶ₑ] are sound: equal normal forms give equal terms. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -6,7 +6,7 @@ From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl
   NLReWk NLReRefl NLReConv NLReReflect NValid NFund0 NFundSum NFund10 NFundId NFundMain NEInv
   NNfE NNfEDet NNfEAux NNfERen.
 
-(** ** Substitution at [¶e], through the fundamental lemma of layer e *)
+(** ** Substitution at [¶ₑ], through the fundamental lemma of layer e *)
 
 Definition fVTy := proj1 (proj2 fundamental).
 Definition fVTyEq := proj1 (proj2 (proj2 (proj2 fundamental))).
@@ -144,7 +144,7 @@ Proof. intros Hp HA Ha Hb. apply decode, ty_idform; [apply isty_code_e|..]; assu
 Lemma isty_unitT G : wf G -> isty G tunitT (kT 0).
 Proof. intros Hw. apply decode, ty_unitTform. exact Hw. Qed.
 
-(** ** Canonical forms at [¶e] *)
+(** ** Canonical forms at [¶ₑ] *)
 
 Lemma e_LR0_tm G t A k : haspred G Pe -> typ G t A k -> exists l P0, LR0 l (recl l) G A k P0 /\ pTm P0 t.
 Proof.

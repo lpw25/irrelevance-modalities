@@ -1,15 +1,20 @@
-# IGTT in Coq/Rocq
+# SepTT in Coq/Rocq
+
+Separated Type Theory (SepTT, formerly IGTT). Notation in comments: the
+contracted phase is `¶` and the erased phase `¶ₑ`; the contracted open and
+closed modalities are `○` and `●`, the erased ones `○ₑ` and `●ₑ`. Coq
+identifiers keep their names (`Pc`, `Pe`, the logical path `IGTT`).
 
 Two developments of the model in the paper's model section (`paper.tex`):
 
-1. **A syntactic translation with a soundness proof** (main result). IGTT
+1. **A syntactic translation with a soundness proof** (main result). SepTT
    and the target theory MLTT + SProp + unit-η are both deep-embedded.
-   A three-layer translation maps IGTT syntax to target syntax, and
-   *every derivable IGTT judgement translates to derivable target
+   A three-layer translation maps SepTT syntax to target syntax, and
+   *every derivable SepTT judgement translates to derivable target
    judgements* (`SoundMain.v`, theorem `soundness`). `Print Assumptions
    soundness` reports *Closed under the global context*: no axioms and no
    admitted lemmas. Relative consistency follows (`relative_consistency`).
-2. **A shallow model** that interprets IGTT directly by Coq data. It was
+2. **A shallow model** that interprets SepTT directly by Coq data. It was
    the prototype for the translation and checks the rules by
    `reflexivity`.
 
@@ -24,10 +29,10 @@ substitution and functionality are primitive target rules (they are
 admissible in standard presentations). The general substitution lemma
 is proved (`TFunc.v`).
 
-IGTT (`Syntax.v`, `Typing.v`) is the paper's rule set with sort
+SepTT (`Syntax.v`, `Typing.v`) is the paper's rule set with sort
 annotations on binders and eliminators, including the relevant unit,
 Σ-types and sums. `SyntaxLemmas.v` has renaming and substitution
-lemmas for IGTT syntax. Every rule of the paper is
+lemmas for SepTT syntax. Every rule of the paper is
 included, and so is a congruence rule for each term former, which the
 paper omits. Weakening (by a variable or a restriction) and single
 substitution are primitive rules; the paper states they are admissible. Cumulativity
@@ -41,8 +46,8 @@ The translation (`Translation.v`) has three layers, matching the model:
 
 | Layer | Function | Context | Meaning |
 |---|---|---|---|
-| erased | `E` | `ctxE Γ` | visible under `¶_erase` |
-| contracted | `C` | `ctxC Γ` (two entries per variable) | visible under `¶_contract` |
+| erased | `E` | `ctxE Γ` | visible under `¶ₑ` |
+| contracted | `C` | `ctxC Γ` (two entries per variable) | visible under `¶` |
 | validity | `V` | `ctxV Γ` (three entries per variable) | a strict proposition |
 
 A context of phase `q` provides the layers up to `q`. The soundness
@@ -52,9 +57,9 @@ just phase lowering. Each case of the induction is a separate lemma:
 | File | Cases |
 |---|---|
 | `SoundBase.v`, `SoundCodes.v` | Context translations, embedding of lower layers, codes and `El` |
-| `Sound.v` | Statement; contexts, decoding, structural rules (variables, conversion, weakening, restriction, discharge), equality rules, `Eq-Contracted`, `Prop-Irr`, `Ghost-Irr`, universes, `𝟏`, `𝟎`, `exfalso` |
+| `Sound.v` | Statement; contexts, decoding, structural rules (variables, conversion, weakening, restriction, discharge), equality rules, `Eq-Contracted`, `Prop-Irr`, `Ghost-Irr`, universes, `𝟏`, `𝟎`, `exfalso` (`Prop-Collapse` is admissible, so needs no case) |
 | `SoundPi.v` | Π: formation, λ, application, β, η, application congruence |
-| `SoundFall.v` | `∀`: formation, `Λ`, instantiation, β, η, `∀-Irr` |
+| `SoundFall.v` | `∀` over a domain of any sort: formation with the constancy premise, `Λ`, instantiation, β, η, `∀-Irr` |
 | `SoundMod.v` | Open modalities, closed-modality formation and `cbox`, extension types (`Ext-β/η/Irr`, `outS` congruence), `dummy` |
 | `SoundId.v` | Identity types, `refl`, `H_c`, `H_e`, `H-β` |
 | `SoundLet.v` | `letbox` and its β-rule |
@@ -64,26 +69,48 @@ just phase lowering. Each case of the induction is a separate lemma:
 | `SoundSubst.v` | Single substitution |
 | `SoundCongMisc.v` | Weakening and discharge for types; congruences for `exfalso`, `refl`, `H`, the modalities, `letbox`, extension types and `dummy` |
 | `SoundCongFun.v` | Congruences for λ, Λ and ∀-instantiation |
-| `SoundCongFall.v` | Congruence for ∀-codes |
+| `SoundCongFall.v` | Congruence for ∀-codes (with the constancy premise for both sides) |
 | `SoundCongJ.v` | Congruence for `J` |
 | `SoundUnit.v` | The relevant unit with η |
 | `SoundSig.v` | Σ-types over components of any sorts: formation, pairs, projections, β, η, congruences |
 | `SoundSum.v`, `SoundSumCase.v` | Sums of relevant or ghost types: formation, injections, case analysis, β, congruences |
 | `SoundMain.v` | Assembly by mutual induction; relative consistency |
 
+**∀ is an intersection.** `∀(x : A). B` takes a domain of any sort `kA`
+(`tfall kA kB A B`; `Λ` is `tLam kA kB A b`). The translation reads `B` at
+the default ("error") element of `A`, which every type has in its erased and
+contracted layers (`erre`, `errc`):
+- the erased code of `∀(x:A).B` is that of `B[err_A/x]` (`fallE`);
+- `Λ`'s erased and contracted components are those of `b[err_A/x]`
+  (`errsub`), and instantiation `f • a` keeps those of `f`, ignoring `a`;
+- the predicate (contracted layer of the code) of `∀` and the validity of
+  `Λ` quantify over the full translation of `A`: an element is valid when it
+  satisfies `B`'s predicate at every valid point of `A` (`fallC`).
+This is sound because of the **constancy premise** of ∀-formation,
+`Γ, x : A, y : A, 🔒♯, ¶ ⊢ B ≡ B[y/x] type` (a type equality), and of `Λ`
+(`b ≡ b[y/x]`). The ♯-lock is the identity in the translation and `¶`
+lowers the phase, so these premises become the target equalities of the
+erased layer (and, for `Λ`, the contracted layer) needed to retype at
+`err_A` and to validate β. Since the target has no uniqueness of types,
+the constancy premise is also carried by `Λ`, instantiation, β, η and the
+congruences. `∀-Irr` is stated in `Γ, 🔒♯, ¶`. For a ghost domain the
+constancy premise is derivable (`fall_cst_ghost`, via `Ghost-Irr` and
+`Decode-Eq-Erased`), so the old ghost-domain formation rule is admissible
+(`ty_fallform_ghost`).
+
 `J` is translated through closed generic terms (`JEgen`, `JCgen`,
 `JVgen`), typed once in a generic context and instantiated by
 substitution.
 
-Build time is about three minutes (`make -j4`).
+Build time is about four minutes from clean (`make -j4` on four cores).
 
 ## The shallow model
 
-Every IGTT context, type and term is interpreted by Coq
+Every SepTT context, type and term is interpreted by Coq
 data in three layers:
 
-- **erased (`e`)**: visible under `¶_erase`;
-- **contracted (`c`)**: visible under `¶_contract`;
+- **erased (`e`)**: visible under `¶ₑ`;
+- **contracted (`c`)**: visible under `¶`;
 - **valid (`v`)**: a strict proposition (`SProp`).
 
 The interpretation is sort-directed:
@@ -94,10 +121,10 @@ The interpretation is sort-directed:
 | ghost | — | ✓ | ✓ |
 | proposition | — | — | ✓ |
 
-Rules that are judgemental equalities in IGTT hold by `reflexivity`. Rules
+Rules that are judgemental equalities in SepTT hold by `reflexivity`. Rules
 with judgemental-equality premises take those premises as Coq equations.
 No axioms are used (`Print Assumptions` reports none).
-The exception is `○_e-η`, which needs unit-η and is proved pointwise; see below.
+The exception is `○ₑ-η`, which needs unit-η and is proved pointwise; see below.
 
 ## Build
 
@@ -114,36 +141,36 @@ make
 | `Prelude.v` | The target fragment: `SProp` connectives, truncation, Σ with η, identity types, the erased identity type |
 | `Base.v` | Contexts, types and terms for each sort, phase-c restrictions, context extension, substitutions and their laws |
 | `Pi.v` | Π for every domain and codomain sort: β, η, substitution |
-| `Universes.v` | Erased codes, the universes `𝕋`, `𝔾`, `ℙ`, decoding, "types are erased", `Decode-Eq-Erased`, codes for Π, `𝟏 ≢ 𝟎` as codes under `¶_c`, consistency in miniature |
-| `Forall.v` | Irrelevant functions `∀[x : A]. B`: intro with the irrelevance premise, elim, `∀-Irr` by reflexivity, β, η, code |
-| `Rules.v` | `Eq-Contracted`, `Prop-Irr`, the open modality `○_c` |
+| `Universes.v` | Erased codes, the universes `𝕋`, `𝔾`, `ℙ`, decoding, "types are erased", `Decode-Eq-Erased`, codes for Π, `𝟏 ≢ 𝟎` as codes under `¶`, consistency in miniature |
+| `Forall.v` | Irrelevant functions `∀[x : A]. B` for a ghost domain: intro with the irrelevance premise, elim, `∀-Irr` by reflexivity, β, η, code (the deep embedding has the general ∀) |
+| `Rules.v` | `Eq-Contracted`, `Prop-Irr`, the open modality `○` |
 | `Id.v` | Identity types on relevant and ghost types, `refl`, `J` for every type sort and motive sort with `Id-β` by reflexivity, `H_c` |
-| `Ext.v` | `exfalso`, extension types for `¶_c` and `¶_e` (intro, elim, β, η, `Ext-Irr`), the open modality `○_e`, `H_e` |
+| `Ext.v` | `exfalso`, extension types for `¶` and `¶ₑ` (intro, elim, β, η, `Ext-Irr`), the open modality `○ₑ`, `H_e` |
 | `Funext.v` | The model refutes funext: no closed term of `(Π(x:𝟎). Id(ℙ, f x, g x)) → Id(𝟎→ℙ, f, g)` for `f = λ_.𝟏`, `g = λ_.𝟎` |
-| `Closed.v` | Closed modalities `●_c` (a proposition) and `●_e` (a ghost type): intro, elim, β |
+| `Closed.v` | Closed modalities `●` (a proposition) and `●ₑ` (a ghost type): intro, elim, β |
 | `Codes.v` | Codes in the universes for every type former; each decodes to its semantic type by `reflexivity` |
 | `Hierarchy.v` | Codes `𝕋ᵢ : 𝕋ⱼ`, `𝔾ᵢ : 𝕋ⱼ` (`i < j`) and cumulativity, with explicit universe levels |
 
 The deep embedding and translation files are listed in the previous
-section. `Extension.v` proves that IGTT extends MLTT + SProp. It defines
+section. `Extension.v` proves that SepTT extends MLTT + SProp. It defines
 MLTT + SProp (Π, Id and `J`, cumulative universes, `⊤`, `⊥`, SProp with proof
-irrelevance, the truncation `‖A‖` as `●_c A`) on IGTT's syntax and shows that every derivable judgement is
-derivable in IGTT. Proof irrelevance comes from `Prop-Irr` and
+irrelevance, the truncation `‖A‖` as `●A`) on SepTT's syntax and shows that every derivable judgement is
+derivable in SepTT. Proof irrelevance comes from `Prop-Irr` and
 `Eq-Contracted`. `FunextDerivation.v` checks the funext refutation as an
 explicit typing derivation. Since the deep embedding includes ♭ and ♯
 (below), the refutation is at `♭(𝟎→ℙ)`: `¬Id(♭(𝟎→ℙ), f♭, g♭)`.
 `HDerivation.v` derives `H_c` at ♭-types from `J` (`ty_Hterm`): for
-crisp `A`, `a`, `b` and `e : Id(♭(○_c A), (box a)♭, (box b)♭)`, it
+crisp `A`, `a`, `b` and `e : Id(♭(○A), (box a)♭, (box b)♭)`, it
 transports `λt. let s♭ ≔ t in refl(a♭)` along `e` in the motive
 `D(x) := let u♭ ≔ x in Π(t : ♭T(u)). let s♭ ≔ t in Id(♭A, a♭, (outS s)♭)`,
-where `T(u) := {A | ¶c ↪ unbox u}`, and applies the result to
+where `T(u) := {A | ¶ ↪ unbox u}`, and applies the result to
 `(inS b)♭`. The base case uses `Ext-Irr` and `Eq-Contracted` under the
 ♭-lock. The term does not use `H`. Its type is the one `ty_Hc` gives
 `H_c(a, e)` (`ty_Hc_same`).
 
 ## ♭ and ♯
 
-The theory called "IGTT♭" in earlier notes is now simply IGTT: the deep
+The theory called "IGTT♭" in earlier notes is now simply SepTT: the deep
 embedding includes the cohesive modalities ♭ and ♯, with locks and crisp
 variables. The rules and their justification from the PER model are in
 `../notes/flat-sharp.md`. Two formers are restricted accordingly:
@@ -154,44 +181,74 @@ variables. The rules and their justification from the PER model are in
 structural, so the old rule is split (`Typing.v`):
 - `eq_structural`: from `Γ/♯ ⊢ a ≡ b : A` (and `a, b` typed in `Γ`) conclude
   `Γ ⊢ a ≡ b : A`;
-- `eq_contracted_sharp`: from `Γ/♯, ¶c ⊢ a ≡ b : A` conclude `Γ/♯ ⊢ a ≡ b : A`.
+- `eq_contracted_sharp`: from `Γ/♯, ¶ ⊢ a ≡ b : A` conclude `Γ/♯ ⊢ a ≡ b : A`.
 
 The premises that must be structural are stated in `Γ/♯, ¶P` (lock first,
-then phase): the irrelevance premise of `ty_Lam`, `fall_beta` and `cong_Lam`,
-and the boundary premise of `ty_inS`, `cong_inS` and `ext_beta`.
+then phase):
+- the constancy premise `Γ, x, y, 🔒♯, ¶ ⊢ B ≡ B[y/x]` of `ty_fallform`,
+  `ty_Lam`, `ty_inst`, `fall_beta`, `fall_eta`, `cong_fall` (both sides),
+  `cong_Lam` and `cong_inst`;
+- the irrelevance premise `b ≡ b[y/x]` of `ty_Lam`, `fall_beta` and `cong_Lam`;
+- the boundary premise of `ty_inS`, `cong_inS` and `ext_beta`.
+
+`fall_irr` (∀-Irr) has its premises and conclusion in `Γ, 🔒♯, ¶`.
 
 None of this changes what is derivable. `NDecl.v` proves the old forms
 admissible: `eq_contracted_adm` (the one-step rule, via `tmeq_sharp_in`,
 `tmeq_phase_sharp`, `eq_contracted_sharp` and `eq_structural`) and
-`ty_Lam_adm`, `fall_beta_adm`, `cong_Lam_adm`, `ty_inS_adm`, `cong_inS_adm`,
-`ext_beta_adm` (premises under `Γ, ¶P`). Under a phase the ♯-lock is
+`ty_fallform_adm`, `ty_Lam_adm`, `ty_inst_adm`, `fall_beta_adm`, `cong_Lam_adm`,
+`ty_inS_adm`, `cong_inS_adm`, `ext_beta_adm` (premises under `Γ, ¶P`), and
+`fall_irr_adm` (∀-Irr with premises and conclusion in any `Γ` proving `¶`). Under a phase the ♯-lock is
 invisible in both directions (`tmeq_phase_sharp`, `tmeq_phase_unsharp`).
+
+## Admissible rules
+
+`NDecl.v` also proves:
+- `tyeq_prop_collapse` (**Prop-Collapse**): if `Γ` proves `¶`, any two
+  propositions `P, Q : ℙ` are equal types. Proof: `ℙ` is a ghost universe
+  (`ℙ : 𝔾₀`), so under `¶ₑ` the codes of `P` and `Q` are equal by
+  `Ghost-Irr`, and `Decode-Eq-Erased` compares types at `¶ₑ`. Only the
+  type-level rule holds: the codes are not equal under `¶` (their contracted
+  layers are the propositions themselves).
+- `ty_fallform_ghost`: the old ghost-domain ∀-formation, without the
+  constancy premise.
+- `cst_inst`: the constancy premise gives `B[a/x] ≡ B[b/x]` in a context
+  proving `¶`. So `∀-Irr` needs no premise `B[a/x] ≡ B[b/x]`.
 
 ## Normalisation and decidability
 
 `Decide.v` proves `tmeq_dec` and `tyeq_dec`: judgemental equality of
 well-typed terms and well-formed types is decidable in every context. It
 needs no axioms.
-- **Contexts with `¶e`:** phase-e normal forms, using the relations
+- **Contexts with `¶ₑ`:** phase-e normal forms, using the relations
   `NLRe*`/`NFund*` and `MLRe*`/`MFund*`, with `MComplete` and `MDecide`.
-- **Other contexts:** phase-c normal forms at `Γ, ¶c`, using `CLR*`,
+- **Other contexts:** phase-c normal forms at `Γ, ¶`, using `CLR*`,
   `CFund*`, `CComplete` and `CDecide`.
 
+All three relations treat ∀ over a domain of any sort. The domain is a
+reducible family, as for Π, and the constancy premise is part of the
+reducibility of a ∀-type (field `c` of `LRfall`/`LRfall2`; at phase c it
+is recovered by inversion, `c_fall_cst`). Its validity (`VCst`) makes the
+codomains at any two reducible arguments equal (`Cst_fam`). At phase c the
+codomain of a ∀ of propositions is handled by Prop-Collapse
+(`c_fall_cst_code`). `NTyping.v` is generated from `Typing.v` by
+`gen_ntyping.py`; rerun it after changing the rules.
+
 The design is in `../notes/normalisation.md`. An earlier phase-c relation
-over `¶e`-contexts, superseded by this one, is kept in `attic/` and is not
+over `¶ₑ`-contexts, superseded by this one, is kept in `attic/` and is not
 built.
 
 ## Unit-η
 
 The paper's model uses definitional η for the unit type in two places:
 - the contracted family of identity types;
-- the open modality `○_e`.
+- the open modality `○ₑ`.
 
 Coq has no definitionally-irrelevant type in `Type`, so here those
 components are a plain `unit`. In the erased and contracted layers this
 never matters. In the validity layer (an `SProp`) we case on the `unit`,
 which is how `J` is validated. The one rule that genuinely needs unit-η
-judgementally is `○_e-η`. It is proved pointwise using the propositional
+judgementally is `○ₑ-η`. It is proved pointwise using the propositional
 η of `unit` (`openE_eta_pointwise`).
 
 So the paper's target must include η for `𝟏`, which is standard, as in
@@ -203,7 +260,8 @@ to the shallow model.
 ## Not yet done
 
 - Consistency of the target itself is not mechanised, so consistency of
-  IGTT is relative to MLTT + SProp + unit-η.
-- Conservativity. IGTT is *not* a conservative extension of MLTT + SProp,
+  SepTT is relative to MLTT + SProp + unit-η.
+- Conservativity. SepTT is *not* a conservative extension of MLTT + SProp,
   because it refutes function extensionality.
 - Inductive types.
+- The shallow model (`Forall.v`) still has ∀ only for ghost domains.

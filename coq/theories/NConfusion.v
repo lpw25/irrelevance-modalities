@@ -1,8 +1,8 @@
 (** * No-confusion of type formers fails outside the phase.
 
-    With a variable [x : {𝕋₀ | ¶c ↪ Bool}], the code [outS_c Bool x] is
+    With a variable [x : {𝕋₀ | ¶ ↪ Bool}], the code [outS_c Bool x] is
     neutral in phase 0, yet it is judgementally equal to [Bool] there,
-    by Ext-Irr under [¶c] and Eq-Contracted. So a neutral type has a
+    by Ext-Irr under [¶] and Eq-Contracted. So a neutral type has a
     canonical inhabitant [inl ⋆]. *)
 
 From Coq Require Import List.

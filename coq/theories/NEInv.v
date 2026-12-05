@@ -1,4 +1,4 @@
-(** * Consequences of layer e at [¶e]-contexts.
+(** * Consequences of layer e at [¶ₑ]-contexts.
 
     Every well-typed type is reducible at layer e; equal types and terms
     are related by its packs. Hence type formers are injective and
@@ -226,7 +226,7 @@ Ltac start W HA :=
     destruct HE as [_ HE]. exact HE.
   Qed.
 
-(** ** Presupposition of type equality at [¶e] *)
+(** ** Presupposition of type equality at [¶ₑ] *)
 
 Lemma e_isty_r G A B k : haspred G Pe -> isty G A k -> tyeq G A B k -> isty G B k.
 Proof.

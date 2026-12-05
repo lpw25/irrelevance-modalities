@@ -463,7 +463,7 @@ End Anti.
 
 (** ** At every level
 
-    Packability: every well-typed type at a [¶e]-context has a pack, which
+    Packability: every well-typed type at a [¶ₑ]-context has a pack, which
     accepts every equal type. It is proved from layer e. *)
 
 Definition Packable_g (l : nat) : Prop :=

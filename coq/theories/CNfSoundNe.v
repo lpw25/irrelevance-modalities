@@ -115,7 +115,7 @@ Proof.
   eapply Typing.eq_trans; [exact E1|]. eapply Typing.eq_trans; [exact E|]. apply Typing.eq_sym. exact E2.
 Qed.
 
-(** ** Context conversion for the motive of [J], at [¶c] *)
+(** ** Context conversion for the motive of [J], at [¶] *)
 
 Lemma wrenc_Jctx_conv_c G A A2 kA : haspred G Pc -> isty G A kA -> tyeq G A A2 kA ->
   wrenc (Jctx G A kA) (upr_n 3 (fun n => n)) (Jctx G A2 kA).
@@ -143,7 +143,7 @@ Proof.
   - apply eq_refl'. exact (e_typ _ _ _ _ Hv0).
 Qed.
 
-(** ** [H] at [¶c] *)
+(** ** [H] at [¶] *)
 
 Lemma cong_H_c G P A a a' b e e' k : haspred G Pc -> isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k ->
   typ (elock Mflat :: G) b A k -> tmeq (elock Mflat :: G) a a' A k ->
@@ -171,7 +171,7 @@ Proof.
     eapply ty_conv; [exact Ty | apply tyeq_sym; exact EFX].
 Qed.
 
-(** ** [♭]-instantiation of a motive at [¶c] *)
+(** ** [♭]-instantiation of a motive at [¶] *)
 
 Lemma flatinst_tyeq_c G A k C C' kC : haspred G Pc -> isty (elock Mflat :: G) A k ->
   tyeq (evar (tflat k A) k :: G) C C' kC -> tyeq (ecrisp A k :: G) (flatinst C) (flatinst C') kC.
@@ -182,7 +182,7 @@ Proof.
   exact (tyeq_bind_e [evar (tflat k A) k] G _ _ _ E).
 Qed.
 
-(** ** Soundness of neutral eliminations at [¶c] *)
+(** ** Soundness of neutral eliminations at [¶] *)
 
 Section NeSoundC.
   Variables (G : ctx) (Hp : haspred G Pc) (Hw : wf G).

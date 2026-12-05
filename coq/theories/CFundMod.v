@@ -79,7 +79,7 @@ Proof. intros Hw. exact (wf_restr _ _ Hw). Qed.
 Lemma mod_ren_upr_id t : ren (upr (fun n => n)) t = t.
 Proof. apply ren_var_id. intros [|n]; reflexivity. Qed.
 
-(** Families at equal arguments, at a [¶c] world. *)
+(** Families at equal arguments, at a [¶] world. *)
 Lemma mod_fam_eq D F kF C C' k' a a' : haspred D Pc -> wf D -> isty D F kF -> tyeq (evar F kF :: D) C C' k' ->
   typ D a F kF -> tmeq D a a' F kF -> tyeq D (inst1 C a) (inst1 C' a') k'.
 Proof.
@@ -103,7 +103,7 @@ Proof. intros HP _ Hn. exfalso. exact (Hn HP). Qed.
 
 (** ** Open modalities *)
 
-(** Elements of [○_e A], and of propositions: the declarative facts. *)
+(** Elements of [○ₑ A], and of propositions: the declarative facts. *)
 Lemma mod_opene D A0 k Q t u : LRC D (topen Pe k A0) k Q -> typ D t (topen Pe k A0) k -> typ D u (topen Pe k A0) k ->
   tmeq D t u (topen Pe k A0) k -> pTmEq Q t u.
 Proof.

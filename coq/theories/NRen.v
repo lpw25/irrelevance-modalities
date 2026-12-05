@@ -1,4 +1,4 @@
-(** * Well-typed renamings and the renaming lemma for IGTT.
+(** * Well-typed renamings and the renaming lemma for SepTT.
 
     [wren Δ ρ Γ]: [ρ] maps the variables of [Γ] to variables of [Δ] of the
     renamed types, every predicate of [Γ] holds in [Δ], and [Δ] is well
@@ -475,7 +475,7 @@ Proof.
   - ren_case ext_irr.
   - ren_case fall_beta.
   - ren_case fall_eta.
-  - (* fall_irr: conclude at [Δ/♯, ¶c], then [Eq-Contracted♯] and [Eq-Structural] *)
+  - (* fall_irr: conclude at [Δ/♯, ¶], then [Eq-Contracted♯] and [Eq-Structural] *)
     destr_R; split; [ren_ctx | intros ?D ?r ?Hr].
     rename H7 into IHf, H4 into IHB, H8 into IHc, H6 into IHa, H5 into IHb, H0 into HR.
     assert (TI : forall E, wren E r (erestr Pc :: elock Msharp :: G) ->

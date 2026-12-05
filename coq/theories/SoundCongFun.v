@@ -81,7 +81,7 @@ Proof.
     exact (lam_C_eq G A b b' B kA kB q Hq1 HW VA VB Eb (proj2 (proj2 (Cs Hq1)))).
 Qed.
 
-(** A typing at [Γ, ¶c] from its erased and contracted layers. *)
+(** A typing at [Γ, ¶] from its erased and contracted layers. *)
 Lemma Ptyp_low G t T k : (forall q, q <= ph G -> Pwfq q G -> Vty q G T k) ->
   (forall q, q <= ph G -> Pwfq q G -> tty (ctxE G) (E t) (Ele k (E T))) ->
   (forall q, q <= ph G -> Pwfq q G -> 1 <= q -> tty (ctxC G) (C t) (Elc k (Ec T) (Ec t))) ->

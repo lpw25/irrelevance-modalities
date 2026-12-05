@@ -1,9 +1,9 @@
 (** * Normal forms at phase c are sound: equal normal forms give equal terms.
 
-    Term equalities are built at the [¶c]-context itself, from the typing
+    Term equalities are built at the [¶]-context itself, from the typing
     that normal forms record and the congruence rules. Type equalities,
     substitution into types and canonical forms come from layer e under
-    [¶e] (types are codes there), and go back by Decode-Eq-Erased. *)
+    [¶ₑ] (types are codes there), and go back by Decode-Eq-Erased. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -11,7 +11,7 @@ From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl
   NLReWk NLReRefl NLReConv NLReReflect NValid NFund0 NFundSum NFundId NFundMain NEInv
   NNfE NNfEDet NNfEAux NNfERen NNfESound CTy CNf CNfDet CNfAux CNfRen.
 
-(** ** Inserting [¶e] below binders *)
+(** ** Inserting [¶ₑ] below binders *)
 
 Lemma wren_ext_id D r G : wren D r G -> (forall n, r n = n) -> wren D (fun n => n) G.
 Proof.
@@ -49,7 +49,7 @@ Qed.
 Lemma tmeq_front D G a b A k : wf (D ++ G) -> tmeq (erestr Pe :: D ++ G) a b A k -> tmeq (D ++ erestr Pe :: G) a b A k.
 Proof. intros Hw H. pose proof (ren_tmeq _ _ _ _ _ _ _ H (wren_front _ _ Hw)) as H'. rewrite !ren_id in H'. exact H'. Qed.
 
-(** Type equality under binders, with [¶e] below them. *)
+(** Type equality under binders, with [¶ₑ] below them. *)
 Lemma tyeq_bind_e D G B B' k : tyeq (D ++ G) B B' k -> tyeq (D ++ erestr Pe :: G) B B' k.
 Proof.
   intros E. apply tyeq_decode. apply tmeq_front; [exact (tyeq_wf _ _ _ _ E) | exact (c_tyeq_code _ _ _ _ E)].
@@ -61,7 +61,7 @@ Proof.
   pose proof (ren_isty _ _ _ _ _ H w) as H'. rewrite ren_id in H'. exact H'.
 Qed.
 
-(** ** Substitution into types at [¶c], through layer e *)
+(** ** Substitution into types at [¶], through layer e *)
 
 Section CSubst.
   Variable G : ctx.
@@ -110,7 +110,7 @@ Section CSubst.
   Qed.
 End CSubst.
 
-(** ** Types of formers at [¶c] *)
+(** ** Types of formers at [¶] *)
 
 Section CFormers.
   Variable G : ctx.

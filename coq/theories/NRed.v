@@ -1,7 +1,7 @@
-(** * Phase-indexed weak-head reduction for IGTT.
+(** * Phase-indexed weak-head reduction for SepTT.
 
-    A phase is the set of predicates that hold: none, [¶c], or [¶c] and
-    [¶e]. Reduction is ordinary weak-head reduction, except that when [P]
+    A phase is the set of predicates that hold: none, [¶], or [¶] and
+    [¶ₑ]. Reduction is ordinary weak-head reduction, except that when [P]
     holds, [outS_P b x] reduces to its boundary [b] unless [x] is
     syntactically [inS_P a] (Ext-Irr).
 
@@ -10,7 +10,7 @@
     [x ≡ box a], which the type of [refl x] forces. Reducing to [refl x']
     (for [x = box x']) instead would be wrong outside [P]: [x'] is typed
     only under [¶P], and at phase 0 it can even be a non-terminating
-    proof that [¶c] makes well typed. *)
+    proof that [¶] makes well typed. *)
 
 From Coq Require Import List Arith Lia Bool.
 Import ListNotations.
@@ -81,7 +81,7 @@ Qed.
     irrelevant when [k] is ghost at phase e, or [ℙ] at phases c and e. Then
     [M] is equal to any other element of [♭A], and the [let] reduces to
     [N] at a canonical element of [A]: the dummy at phase e, [⋆] for a
-    proposition (under [¶c] every proposition is [𝟏] as a type). *)
+    proposition (under [¶] every proposition is [𝟏] as a type). *)
 Definition fletirr (ph : phase) (k : kind) (A : tm) : option tm :=
   match k, ph with
   | kG _, phe => Some (tdummy A)

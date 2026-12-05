@@ -167,7 +167,7 @@ Proof.
   rewrite !subst_wk, <- ren_uprS_subst in T. apply tyeq_wkr. exact T.
 Qed.
 
-(** [Π]-like congruence of [∀] types at [¶c], from constancy premises at [D]. *)
+(** [Π]-like congruence of [∀] types at [¶], from constancy premises at [D]. *)
 Lemma tyeq_fall_cong_c' D kA kB F F' B B' : haspred D Pc -> wf D -> tyeq D F F' kA -> tyeq (evar F kA :: D) B B' kB ->
   tyeq (fall_irrctx D F kA) (wk B) (ren (upr S) B) kB -> tyeq (fall_irrctx D F' kA) (wk B') (ren (upr S) B') kB ->
   tyeq D (tfall kA kB F B) (tfall kA kB F' B') (kpi kA kB).

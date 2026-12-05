@@ -1,6 +1,6 @@
 (** * The fundamental lemma at phase c
 
-    Every derivable term judgement in a context that does not prove [¶e]
+    Every derivable term judgement in a context that does not prove [¶ₑ]
     is valid for the phase-c relation. *)
 
 From Coq Require Import List Arith Lia.

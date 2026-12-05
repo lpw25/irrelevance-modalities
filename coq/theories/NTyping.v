@@ -1,4 +1,4 @@
-(** * A [Type]-valued copy of IGTT's typing judgements.
+(** * A [Type]-valued copy of SepTT's typing judgements.
 
     The rules are exactly those of Typing.v. Derivations in [Type] can be
     eliminated into [Type], which the fundamental lemma of the logical
@@ -194,8 +194,8 @@ with tmeqT : ctx -> tm -> tm -> tm -> kind -> Type :=
     typT G (tH P k a (trefl k (tfint (tbox P a)))) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k)) ->
     tmeqT G (tH P k a (trefl k (tfint (tbox P a)))) (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k))
 (* [J] and [H] compute on any reflexivity: its argument and the right
-   endpoint agree with the left endpoint at [¶e], which is all that the
-   type of [refl] says under [¶c] (types are compared at [¶e]). *)
+   endpoint agree with the left endpoint at [¶ₑ], which is all that the
+   type of [refl] says under [¶] (types are compared at [¶ₑ]). *)
 | TJ_beta_refl G A B d a b x kA kB :
     istyT G A kA -> istyT (Jctx G A kA) B kB -> typT (evar A kA :: G) d (reflinst kA B) kB -> typT G a A kA ->
     typT G b A kA -> typT G (trefl kA x) (tid kA A a b) (kT (lvl kA)) -> tmeqT (erestr Pe :: G) a b A kA ->

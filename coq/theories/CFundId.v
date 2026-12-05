@@ -71,7 +71,7 @@ Qed.
 Lemma id_hp_Jctx G A kA P : haspred G P -> haspred (Jctx G A kA) P.
 Proof. intros H. unfold Jctx. repeat apply hp_var. exact H. Qed.
 
-(** Conversion of the domain of an identity context, at [¶c]. *)
+(** Conversion of the domain of an identity context, at [¶]. *)
 Lemma id_wrenc_Jctx G A A2 kA : haspred G Pc -> wf (Jctx G A kA) -> tyeq G A A2 kA ->
   wrenc (Jctx G A kA) (upr_n 3 (fun n => n)) (Jctx G A2 kA).
 Proof.
@@ -140,7 +140,7 @@ Qed.
 Lemma id_haspred_e D P : haspred (erestr Pe :: D) P.
 Proof. apply haspred_any. apply hp_here. Qed.
 
-(** Injectivity of [box] under [¶e]. *)
+(** Injectivity of [box] under [¶ₑ]. *)
 Lemma id_box_inj D P A k a b : isty (erestr Pe :: D) A k -> typ (erestr Pe :: D) a A k -> typ (erestr Pe :: D) b A k ->
   tmeq (erestr Pe :: D) (tbox P a) (tbox P b) (topen P k A) k -> tmeq (erestr Pe :: D) a b A k.
 Proof.
@@ -149,7 +149,7 @@ Proof.
   eapply Typing.eq_trans; [exact E1 | exact (open_beta _ P _ _ _ Tb (id_haspred_e _ _))].
 Qed.
 
-(** Typing of [H] at a [¶c]-context, from typings of the endpoints at that
+(** Typing of [H] at a [¶]-context, from typings of the endpoints at that
     context (the [♭]-lock is transparent there). *)
 Lemma id_ty_H D P A a b e k : haspred D Pc -> typ D a A k -> typ D b A k ->
   typ D e (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT (lvl k)) ->
@@ -168,7 +168,7 @@ Proof.
     exact (typ_flat_c _ Hp _ _ _ Ta) | exact (typ_flat_c _ Hp _ _ _ Tb) | exact (tmeq_flat_c _ Hp _ _ _ _ Ea) | exact Ee].
 Qed.
 
-(** [a ↦ a♭] at a [¶c]-context. *)
+(** [a ↦ a♭] at a [¶]-context. *)
 Lemma id_fint_ty D A a k : haspred D Pc -> typ D a A k -> typ D (tfint a) (tflat k A) k.
 Proof.
   intros Hp Ta. apply ty_fint; [exact (isty_flat_c _ Hp _ _ (c_typ_isty _ _ _ _ Hp Ta)) | exact (typ_flat_c _ Hp _ _ _ Ta)].
@@ -203,7 +203,7 @@ Proof.
     id_splits; [exact T1 | exact T2 | exact E12].
 Qed.
 
-(** The endpoints of a path between [♭]-boxed endpoints agree under [¶e]. *)
+(** The endpoints of a path between [♭]-boxed endpoints agree under [¶ₑ]. *)
 Lemma id_fint_endpoints D P A a b x k : haspred D Pc -> typ D a A k -> typ D b A k ->
   tmeq (erestr Pe :: D) (tfint (tbox P a)) x (tflat k (topen P k A)) k ->
   tmeq (erestr Pe :: D) (tfint (tbox P b)) x (tflat k (topen P k A)) k ->

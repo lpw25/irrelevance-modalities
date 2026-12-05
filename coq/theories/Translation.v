@@ -1,16 +1,16 @@
-(** * The translation of IGTT into the target theory.
+(** * The translation of SepTT into the target theory.
 
     Three functions, one per layer:
-    - [E t]: the erased component, in the erased context [Γₑ]. IGTT
+    - [E t]: the erased component, in the erased context [Γₑ]. SepTT
       variable [n] is target variable [n].
     - [C t]: the contracted component, in the contracted context [Γ_c].
-      IGTT variable [n] has its erased part at [2n+1] and its contracted
+      SepTT variable [n] has its erased part at [2n+1] and its contracted
       part at [2n].
-    - [V t]: the validity component, in the valid context [Γ_v]. IGTT
+    - [V t]: the validity component, in the valid context [Γ_v]. SepTT
       variable [n] has parts at [3n+2] (erased), [3n+1] (contracted) and
       [3n] (validity).
 
-    Every IGTT variable has a component in every layer. Ghost variables
+    Every SepTT variable has a component in every layer. Ghost variables
     have an erased component of type [unit], and propositional variables
     erased and contracted components of type [unit]. This uniformity is
     what the target's unit-η pays for. *)

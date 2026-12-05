@@ -47,7 +47,7 @@ Section Funext.
     - exact v.
   Qed.
 
-  (** Funext for [f] and [g], as a closed IGTT type. *)
+  (** Funext for [f] and [g], as a closed SepTT type. *)
   Let Funext : TyR G := PiRR Pointwise (subR Ident (pR Pointwise)).
 
   Theorem funext_refuted : TmR G Funext -> False.

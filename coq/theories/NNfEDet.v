@@ -1,4 +1,4 @@
-(** * Normal forms at [¶e] are unique. *)
+(** * Normal forms at [¶ₑ] are unique. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.

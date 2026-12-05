@@ -1,4 +1,4 @@
-(** * Normal forms at [¶e] are invariant under conversion renamings.
+(** * Normal forms at [¶ₑ] are invariant under conversion renamings.
 
     A conversion renaming sends variables to variables at convertible
     types ([wrenc]); together with a conversion of the type, this covers

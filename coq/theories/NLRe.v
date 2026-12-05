@@ -1,10 +1,10 @@
-(** * The logical relation at the top phase [¶e].
+(** * The logical relation at the top phase [¶ₑ].
 
-    Contexts prove [¶e] (hence [¶c]); Kripke worlds are well-typed
-    renamings, which preserve this. At [¶e] every [outS] and every
+    Contexts prove [¶ₑ] (hence [¶]); Kripke worlds are well-typed
+    renamings, which preserve this. At [¶ₑ] every [outS] and every
     [H (refl x)] reduces, ghosts and propositions are irrelevant, and type
     equality is code equality, so types have canonical forms
-    (no-confusion). Prop types carry no structure: under [¶c] they are all
+    (no-confusion). Prop types carry no structure: under [¶] they are all
     equal. Elements of ghost and prop types are trivially reducible.
 
     A reducible type comes with a [Pack]: its type equality, and its term
@@ -29,7 +29,7 @@ Definition notP (k : kind) : Prop := match k with kP => False | _ => True end.
 
 Definition rank (k : kind) : nat := match k with kP => 0 | kT i | kG i => S i end.
 
-(** Typed reduction at [¶e]. *)
+(** Typed reduction at [¶ₑ]. *)
 Definition redTy (G : ctx) (A B : tm) (k : kind) : Prop :=
   reds phe A B /\ isty G A k /\ isty G B k /\ tyeq G A B k.
 
@@ -222,7 +222,7 @@ Section Packs2.
          ((exists a a', wt = tfint a /\ wu = tfint a' /\ pTmEq PA a a') \/
           (neutral phe wt /\ neutral phe wu)))).
 
-  (** [♯A₀]: negative, η through [♮] (every term is crisp at [¶e]). *)
+  (** [♯A₀]: negative, η through [♮] (every term is crisp at [¶ₑ]). *)
   Definition sharpPack (A0 : tm) : Pack :=
     mkPack
       (fun B => tyeq G A B k /\ exists A0', redTy G B (tsharp kA A0') k /\ pEq PA A0')
@@ -250,7 +250,7 @@ End Packs2.
 (** [∀]: the domain is reducible at every world, like that of [Π], but
     the family of codomains is constant on it (any two reducible
     arguments, equal or not, give equal codomains), and the derivation
-    records the syntactic constancy premise (in [Γ, x, y, ¶c]). *)
+    records the syntactic constancy premise (in [Γ, x, y, ¶]). *)
 
 (** ** The relation at a level
 

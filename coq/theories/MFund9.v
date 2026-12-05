@@ -304,7 +304,7 @@ Proof. intros VA Vb Vi VC. exact (f_cong_Lam2 _ _ _ _ _ _ _ _ (f_tyeq_refl2 _ _ 
 
 (** ** Instantiation
 
-    Arguments need not be equal: at [¶e] (hence [¶c]) the instantiations
+    Arguments need not be equal: at [¶ₑ] (hence [¶]) the instantiations
     of a function at any two arguments are equal ([∀-Irr]). *)
 
 Lemma f_cong_inst_irr2 G f f' a a' A B kA k : VTmEq2 G f f' (tfall kA k A B) (kpi kA k) ->

@@ -48,7 +48,7 @@ Proof. intros [Hw Hc]. split; [cbn; split; [exact Hw | destruct a; cbn in *; tau
 Lemma ne_flet kC k A C a N : fletirr phe k A = None -> neutral phe a -> neutral phe (tflet kC k A C a N).
 Proof. intros Hk [Hw Hc]. split; [cbn; split; [exact Hk | split; [exact Hw | destruct a; cbn in *; tauto]] | cbn; tauto]. Qed.
 
-(** Under [¶e] the [♭]-lock is invisible. *)
+(** Under [¶ₑ] the [♭]-lock is invisible. *)
 Lemma typ_flat_in_e G t A k : haspred G Pe -> typ G t A k -> typ (elock Mflat :: G) t A k.
 Proof.
   intros Hp H. pose proof (ren_typ _ _ _ _ _ _ H (wren_flat_in_phase _ (typ_wf _ _ _ _ H) (hp_erase _ Hp))) as R.

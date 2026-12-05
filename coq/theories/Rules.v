@@ -1,4 +1,4 @@
-(** * The non-standard rules of IGTT that are not tied to a type former. *)
+(** * The non-standard rules of SepTT that are not tied to a type former. *)
 
 From IGTT Require Import Prelude Base Pi Universes Forall.
 
@@ -8,8 +8,8 @@ Set Polymorphic Inductive Cumulativity.
 
 (** ** [Eq-Contracted]
 
-    If two terms agree under [¶_c], they are equal. In the model, equality
-    under [¶_c] is equality of the erased and contracted components, and
+    If two terms agree under [¶], they are equal. In the model, equality
+    under [¶] is equality of the erased and contracted components, and
     the validity components inhabit strict propositions. *)
 
 Definition rebuildR {G} {A : TyR G} (k : TmRC (toC G) (toRC A))
@@ -52,7 +52,7 @@ Definition prop_irr {G} {A : TyP G} (P : TmP G A -> Type) (t u : TmP G A) : P t 
 
 (** ** The open modality for [P_contract]
 
-    [○_c A] is formed from a type that only exists under [¶_c]. It keeps
+    [○ A] is formed from a type that only exists under [¶]. It keeps
     the erased and contracted layers and has trivial validity. *)
 
 Definition OpenC {G} (A : TyRC (toC G)) : TyR G :=
@@ -61,7 +61,7 @@ Definition OpenC {G} (A : TyRC (toC G)) : TyR G :=
 Definition boxC {G} {A : TyRC (toC G)} (a : TmRC (toC G) A) : TmR G (OpenC A) :=
   @Build_TmR G (OpenC A) (ke a) (kc a) (fun _ _ _ => sI).
 
-(** Elimination needs [¶_c], i.e. it lands in phase c. *)
+(** Elimination needs [¶], i.e. it lands in phase c. *)
 Definition unboxC {G} {A : TyRC (toC G)} (t : TmR G (OpenC A)) : TmRC (toC G) A :=
   tmRC t.
 
@@ -71,6 +71,6 @@ Proof. reflexivity. Qed.
 Lemma openC_eta {G} {A : TyRC (toC G)} (t : TmR G (OpenC A)) : boxC (unboxC t) = t.
 Proof. reflexivity. Qed.
 
-(** Under [¶_c], [○_c A] and [A] are the same type. *)
+(** Under [¶], [○ A] and [A] are the same type. *)
 Lemma openC_restrict {G} (A : TyR G) : toRC (OpenC (toRC A)) = toRC A.
 Proof. reflexivity. Qed.

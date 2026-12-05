@@ -1,9 +1,9 @@
-(** * Types at [¶c]-contexts, from layer e.
+(** * Types at [¶]-contexts, from layer e.
 
-    At a context [Γ] that proves [¶c] (but maybe not [¶e]), types are
-    codes under [¶e] (Decode-Erased) and type equality is code equality
-    under [¶e] (Decode-Eq-Erased). So every fact about types at [Γ] comes
-    from layer e at [Γ, ¶e], and goes back through these two rules. A
+    At a context [Γ] that proves [¶] (but maybe not [¶ₑ]), types are
+    codes under [¶ₑ] (Decode-Erased) and type equality is code equality
+    under [¶ₑ] (Decode-Eq-Erased). So every fact about types at [Γ] comes
+    from layer e at [Γ, ¶ₑ], and goes back through these two rules. A
     restriction can be moved to the front of a context by a renaming, so
     the same holds under binders. *)
 
@@ -54,7 +54,7 @@ Proof.
   - contradiction.
 Qed.
 
-(** Moving [¶e] to the front, past entries without locks. *)
+(** Moving [¶ₑ] to the front, past entries without locks. *)
 Lemma wren_mid D G : nolock D -> wf (erestr Pe :: D ++ G) ->
   wren (erestr Pe :: D ++ G) (fun n => n) (D ++ erestr Pe :: G).
 Proof.
@@ -66,7 +66,7 @@ Proof.
   - intros n A k H. apply cl_phase; [apply HL, clookup_lookup; exact H | apply hp_erase, hp_here].
 Qed.
 
-(** ** Back from [¶e] *)
+(** ** Back from [¶ₑ] *)
 
 Lemma c_isty_mid D G A k : nolock D -> haspred G Pc -> wf (D ++ G) -> isty (D ++ erestr Pe :: G) A k -> isty (D ++ G) A k.
 Proof.
@@ -94,7 +94,7 @@ Lemma c_tyeq1 G F kF A B k : haspred G Pc -> wf (evar F kF :: G) ->
   tyeq (evar F kF :: erestr Pe :: G) A B k -> tyeq (evar F kF :: G) A B k.
 Proof. exact (c_tyeq_mid [evar F kF] G A B k I). Qed.
 
-(** ** Into [¶e] *)
+(** ** Into [¶ₑ] *)
 
 Lemma e_isty G A k : isty G A k -> isty (erestr Pe :: G) A k.
 Proof.
@@ -123,7 +123,7 @@ Proof. intros (R & H1 & H2 & E). repeat split; [exact R | apply e_isty; assumpti
 Lemma c_redTy G A B k : haspred G Pc -> wf G -> redTy (erestr Pe :: G) A B k -> redTy G A B k.
 Proof. intros Hp Hw (R & H1 & H2 & E). repeat split; [exact R | apply c_isty; assumption .. | apply c_tyeq; assumption]. Qed.
 
-(** Types are codes under [¶e]. *)
+(** Types are codes under [¶ₑ]. *)
 Lemma c_code G A k : isty G A k -> typ (erestr Pe :: G) A (tsort k) (usort k).
 Proof. intros H. exact (isty_code_e _ _ _ (hp_here _ _) (e_isty _ _ _ H)). Qed.
 
@@ -400,7 +400,7 @@ Section CEInv.
   Qed.
 End CEInv.
 
-(** ** Under [¶c] the [♭]-lock is transparent *)
+(** ** Under [¶] the [♭]-lock is transparent *)
 
 Section FlatC.
   Variables (G : ctx) (Hp : haspred G Pc).
@@ -422,7 +422,7 @@ Proof.
   intros (R & H1 & H2 & E). repeat split; [exact R | apply isty_flat_out; assumption .. | apply tyeq_flat_out; assumption].
 Qed.
 
-(** Moving between [♭, Γ] and [♭, ¶e, Γ]. *)
+(** Moving between [♭, Γ] and [♭, ¶ₑ, Γ]. *)
 Lemma isty_flat_e G A k : isty (elock Mflat :: G) A k -> isty (elock Mflat :: erestr Pe :: G) A k.
 Proof. intros H. apply isty_flat_c; [apply hp_erase, hp_here | apply e_isty, isty_flat_out; exact H]. Qed.
 Lemma typ_flat_e G t A k : typ (elock Mflat :: G) t A k -> typ (elock Mflat :: erestr Pe :: G) t A k.

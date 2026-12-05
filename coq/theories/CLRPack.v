@@ -1,8 +1,8 @@
 (** * Phase c: packability.
 
-    Every type at a [¶c]-world has a pack. The type structure comes from
+    Every type at a [¶]-world has a pack. The type structure comes from
     layer e: packs are built by induction on the layer-e derivation of the
-    type under [¶e], whose Kripke structure (over weakenings) the phase-c
+    type under [¶ₑ], whose Kripke structure (over weakenings) the phase-c
     relation shares. Codomain arguments are in layer-e packs by layer-e
     reducibility, and the equality components of families come from the
     completeness of pack equality for declarative type equality. *)
@@ -86,7 +86,7 @@ Qed.
 Lemma proj2_sig' G A k : (exists P, LRC G A k P) -> LRC G A k (canonC G A k).
 Proof. intros [P X]. exact (LRC_canon _ _ _ _ X). Qed.
 
-(** The bottom [♭]-lock of a [¶c]-world moves above [¶e]. *)
+(** The bottom [♭]-lock of a [¶]-world moves above [¶ₑ]. *)
 Lemma wren_lock_e D r G' : wf D -> haspred D Pc -> wren (erestr Pe :: D) r G' ->
   wren (erestr Pe :: elock Mflat :: D) r (elock Mflat :: G').
 Proof.
@@ -105,7 +105,7 @@ Section Packable.
   Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
   Hypothesis Hin : forall W A k P t, LR l rec W A k P -> haspred W Pe -> typ W t A k -> pTm P t.
 
-  (** A layer-e world [G'] covers the [¶c]-worlds [D] such that [¶e, D]
+  (** A layer-e world [G'] covers the [¶]-worlds [D] such that [¶ₑ, D]
       is a weakening of [G']. *)
   Definition PackableW (G' : ctx) (A : tm) (k : kind) : Prop :=
     forall D r, wren (erestr Pe :: D) r G' -> haspred D Pc -> exists P, LRC D (ren r A) k P.
@@ -247,7 +247,7 @@ Section Packable.
   Qed.
 End Packable.
 
-(** ** Every type at a [¶c]-world has a pack *)
+(** ** Every type at a [¶]-world has a pack *)
 
 Lemma packable_l l G' A k P : LRl l G' A k P -> PackableW G' A k.
 Proof.

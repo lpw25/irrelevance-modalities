@@ -124,7 +124,7 @@ Proof.
   - destruct V as [V Hq]. split; [exact (IH (wf_inv_restr _ _ HG) _ _ V) | exact Hq].
 Qed.
 
-(** Typing presupposes a well-formed type, at [¶e] (layer e). *)
+(** Typing presupposes a well-formed type, at [¶ₑ] (layer e). *)
 Lemma typ_isty_e D t A k : haspred D Pe -> typ D t A k -> isty D A k.
 Proof.
   intros Hp Ht. destruct (reducible _ _ _ _ Hp Ht) as [P (X & _)]. exact (proj2 (proj2 (LRl_wf _ _ _ _ _ X))).

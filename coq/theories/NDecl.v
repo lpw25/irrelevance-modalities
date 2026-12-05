@@ -299,7 +299,7 @@ Qed.
 
 (** ** The rules with their premises under [Γ, ¶P] are admissible *)
 
-(** The old one-step [Eq-Contracted]: lift the premise into [Γ/♯, ¶c], then
+(** The old one-step [Eq-Contracted]: lift the premise into [Γ/♯, ¶], then
     apply [Eq-Contracted♯] and [Eq-Structural]. *)
 Lemma eq_contracted_adm G a b A k : typ G a A k -> typ G b A k -> tmeq (erestr Pc :: G) a b A k -> tmeq G a b A k.
 Proof.
@@ -321,7 +321,7 @@ Proof.
   rewrite !ren_id in R. exact R.
 Qed.
 
-(** The [∀] rules with their premises in [Γ, x, y, ¶c] (without the lock). *)
+(** The [∀] rules with their premises in [Γ, x, y, ¶] (without the lock). *)
 Lemma ty_fallform_adm G A B kA k :
   typ G A (tsort kA) (usort kA) -> typ (evar A kA :: G) B (tsort k) (usort k) ->
   tyeq (erestr Pc :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
@@ -380,7 +380,7 @@ Lemma ext_beta_adm G P A a b k : typ G a A k -> tmeq (erestr P :: G) a b A k ->
   tmeq G (toutS P b (tinS P a)) a A k.
 Proof. intros H1 H2 H3. exact (ext_beta _ _ _ _ _ _ H1 (tmeq_phase_sharp _ _ _ _ _ _ H2) H3). Qed.
 
-(** ** Every type is a code, possibly only under [¶e] *)
+(** ** Every type is a code, possibly only under [¶ₑ] *)
 
 Lemma ren_upr_id0 t : ren (upr (fun n => n)) t = t.
 Proof. rewrite (ren_ext t (upr (fun n => n)) (fun n => n)); [apply ren_id | intros [|n]; reflexivity]. Qed.
@@ -432,8 +432,8 @@ Qed.
 
 (** ** Prop-Collapse is admissible
 
-    [ℙ] is a ghost type, so under [¶e] any two codes of propositions are
-    equal (Ghost-Irr), and under [¶c] types are compared at [¶e]
+    [ℙ] is a ghost type, so under [¶ₑ] any two codes of propositions are
+    equal (Ghost-Irr), and under [¶] types are compared at [¶ₑ]
     (Decode-Eq-Erased). *)
 
 Lemma isty_code_e G A k : haspred G Pc -> isty G A k -> typ (erestr Pe :: G) A (tsort k) (usort k).
@@ -465,9 +465,9 @@ Qed.
 
 (** ** [∀] over a ghost domain: the formation premise is derivable
 
-    Under [¶e] the two variables of the premise are equal (Ghost-Irr), so
-    the family agrees on them as a code, and under [¶c] types are compared
-    at [¶e] (Decode-Eq-Erased). *)
+    Under [¶ₑ] the two variables of the premise are equal (Ghost-Irr), so
+    the family agrees on them as a code, and under [¶] types are compared
+    at [¶ₑ] (Decode-Eq-Erased). *)
 
 Lemma inst1_ren_upr r t a : inst1 (ren (upr r) t) a = subst (scons a (fun n => tvar (r n))) t.
 Proof. unfold inst1. rewrite subst_ren. apply subst_ext. intros [|n]; reflexivity. Qed.
@@ -520,7 +520,7 @@ Proof.
   exact (fall_cst_ghost _ _ _ _ _ (decode _ _ _ HA) (decode _ _ _ HB)).
 Qed.
 
-(** The constancy premise of [∀], instantiated at two arguments (at [¶c]). *)
+(** The constancy premise of [∀], instantiated at two arguments (at [¶]). *)
 Lemma cst_inst G F B kA k a b : haspred G Pc ->
   tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) k ->
   typ G a F kA -> typ G b F kA -> tyeq G (inst1 B a) (inst1 B b) k.
@@ -540,8 +540,8 @@ Qed.
 Lemma ren_upr2_id0 t : ren (upr (upr (fun n => n))) t = t.
 Proof. rewrite (ren_ext t _ (fun n => n)); [apply ren_id | intros [|[|n]]; reflexivity]. Qed.
 
-(** [∀-Irr] in a context that proves [¶c], with its premises there: the
-    rule (stated under [🔒♯, ¶c]) followed by [Eq-Contracted♯] and
+(** [∀-Irr] in a context that proves [¶], with its premises there: the
+    rule (stated under [🔒♯, ¶]) followed by [Eq-Contracted♯] and
     [Eq-Structural]. *)
 Lemma fall_irr_adm G A B f a b kA k : haspred G Pc ->
   typ G f (tfall kA k A B) (kpi kA k) -> isty (evar A kA :: G) B k ->

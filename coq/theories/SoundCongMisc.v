@@ -7,7 +7,7 @@ From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TFunc TLemmas Trans
 
 (** ** Lowering to phase 1
 
-    Restricting a context by [¶_c] at its base leaves the erased and
+    Restricting a context by [¶] at its base leaves the erased and
     contracted layers unchanged and makes the validity layer vacuous. A
     congruence premise [a ≡ a'] carries the erased and contracted typings
     of both sides, which is all a typing premise needs below phase 2. So

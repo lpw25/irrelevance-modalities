@@ -1,22 +1,22 @@
 (** * Normal forms at phase c.
 
     [nfC Γ t A k v]: the term [t : A] (of sort [k]) has the η-long normal
-    form [v] at phase c. The context is meant to prove [¶c]; it may or may
-    not prove [¶e]. Compared with [nfE] (phase e):
+    form [v] at phase c. The context is meant to prove [¶]; it may or may
+    not prove [¶ₑ]. Compared with [nfE] (phase e):
     - only propositions are irrelevant (erased to [⋆]); ghosts are data;
     - the argument of [refl] is kept: [refl a] and [refl b] are equal only
       if [a] and [b] are;
     - the argument of a [∀]-application is erased (∀-Irr);
-    - [○_c] is η-expanded through [unbox_c], [○_e] through [unbox_e]
-      normalised at phase e under [¶e];
+    - [○] is η-expanded through [unbox_c], [○ₑ] through [unbox_e]
+      normalised at phase e under [¶ₑ];
     - [{A | e ↪ b}] is η-expanded through [outS_e]. The boundary of
       [outS_e] is an annotation that conversion of the type changes, so
       the premise is asked at every boundary convertible to [b] (at the
       same context): this makes normal forms invariant under conversion
-      of the type and of the context. [●_e] is data;
-      [●_c] and [{A | c ↪ b}] are propositions;
+      of the type and of the context. [●ₑ] is data;
+      [●] and [{A | c ↪ b}] are propositions;
     - types occurring in terms (motives) are compared as codes at phase e
-      under [¶e] ([nfE]), since type equality is code equality under [¶e];
+      under [¶ₑ] ([nfE]), since type equality is code equality under [¶ₑ];
       codes as terms of a universe are compared at phase c ([nfcC]), their
       parts under [¶P] at phase P.
     Types are analysed by phase-e weak-head reduction ([redTy]), terms by
