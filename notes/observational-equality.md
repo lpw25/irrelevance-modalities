@@ -2,6 +2,20 @@
 
 Working notes. Status: design exploration, nothing mechanised yet.
 
+**Pointers (later corrections).**
+- "IGTT♭" here is what the paper now calls IGTT.
+- Eq-Contracted is no longer a rule: it is split into Eq-Structural and
+  Eq-Contracted♯, and is admissible (`flat-sharp.md` §2(f)). Arguments
+  below that use it unlocked (e.g. "Lemma: the two functions are
+  distinct under ¶_c") still go through via admissibility, but in a
+  model whose unlocked equality is observational only the split rules
+  are sound.
+- The justification of H at ♭-types is now `○_c A ≅ 𝟎 → A` plus funext
+  (`flat-sharp.md` §2(d)), not codiscreteness of `○_c`.
+- The cohesive model sketched in "Cohesion" is worked out as
+  separated objects with equivalence relations in
+  `glued-cohesive-model.md`.
+
 ## Setup
 
 Two propositional equalities, plus definitional equality:

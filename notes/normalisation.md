@@ -6,6 +6,14 @@ also settles the paper's open problem: decidability of conversion.
 The theory is the deep embedding in `coq/theories/{Syntax,Typing}.v`.
 ♭ and ♯ are added afterwards (§9).
 
+**Pointer (rule change).** These notes treat Eq-Contracted as a rule. In
+the current IGTT (`flat-sharp.md` §2(f)) it is replaced by Eq-Structural
+and Eq-Contracted♯ and is only admissible; ∀, inS and Ext-β get
+structural premises (under `Γ/♯, ¶P`). Every use of "Eq-Contracted"
+below goes through unchanged via its admissibility, but the
+mechanisation still has to be ported (`eq_structural`,
+`eq_contracted_sharp`).
+
 ## 0. What is different from MLTT
 
 The relation follows Abel–Öhman–Vezzosi (POPL'18) and its Coq

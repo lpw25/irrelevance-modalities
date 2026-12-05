@@ -4,6 +4,11 @@ Status: paper design, rule by rule, with the open points marked. Nothing
 is mechanised yet. The companion notes are in
 `observational-equality.md`.
 
+**Naming.** "IGTT♭" here is what the paper now calls IGTT. The current
+rule set (Eq-Structural and Eq-Contracted♯ in place of Eq-Contracted,
+structural premises for ∀ and inS) is in `flat-sharp.md` §2(f). The
+corrections below (§5, §14) record mistakes in earlier sections.
+
 ## The template
 
 This follows Annenkov, Capriotti, Kraus and Sattler, *Two-level type
@@ -139,6 +144,21 @@ strict β.
   trivial, so β holds strictly.
   - This makes funext *hold* for those types in this model. That is
     fine: they are not MLTT types, and the theory does not prove it.
+  - **Correction (later).** This was inconsistent with funext from the
+    start, for any `○_c`. In every model `○_c A ≅ 𝟎 → A`
+    (`flat-sharp.md` §2(d)), so if funext holds at `𝟎 → A` (an MLTT
+    type, with N's Id) the topos equality on `○_c A` cannot be the
+    identity type without contradiction. Concretely: with funext,
+    transporting `refl` along `λ_.true = λ_.false : 𝟎 → Bool` in the
+    motive `h ↦ Id(○_c Bool, box_c true, box_c (h ⋆))` gives
+    `Id(○_c Bool, box_c true, box_c false)`. With `Id` the topos
+    equality, this says `box_c true = box_c false`, which is false
+    (`box_c` is mono). Put differently: J into `Id(○_c Bool, …)` along an
+    N-path cannot be defined, because the motive is not constant along
+    the path but the topos equality admits no non-trivial transport.
+    Only types whose `Id` is *structural by design*, namely `♭`-types,
+    may use the topos equality. `○_c A` must carry an observational
+    (trivial) Id, and `H` is then stated at `♭`-types.
 
 IGTT's J along `Id_A` must work for every motive C. When `Id_A` is the
 topos equality, transport is trivial. When `A = y(T)`, transport along
@@ -332,9 +352,16 @@ variable becomes an MLTT variable `m : A_M`. A variable cannot satisfy
 `enc(m) ≡ a`, and no MLTT type has exactly the elements satisfying a
 definitional equation.
 
-∀ is derivable from Π and extension types, so it inherits the problem:
-a ∀-typed variable would need an MLTT type whose application is
-definitionally constant. The current (non-conservative) model avoids
+∀ inherits the problem: a ∀-typed variable would need an MLTT type
+whose application is definitionally constant.
+
+**Correction (later).** The original text said "∀ is derivable from Π
+and extension types". That holds only for the earlier IGTT, whose
+extension types allowed arbitrary boundaries:
+`∀(x:A).B := Σ(r : ○_c B[err/x]). Π(x:A). {B | ¶c ↪ unbox r}`. With
+crisp extension types the boundary `unbox r` mentions the cohesive `r`,
+so the encoding is unavailable, and ∀ is primitive in IGTT. The point
+about variables stands for ∀ either way. The current (non-conservative) model avoids
 this because its elements *are* raw data: the raw part of an extension
 element is literally the boundary.
 

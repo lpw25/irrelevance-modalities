@@ -1,6 +1,12 @@
 # ♭ and ♯ for IGTT♭: rule set
 
 Status: **mechanised** (deep embedding, soundness, layer e, M layer, phase c, `Decide`). §8 lists where the Coq encoding deviates from §7.
+The revision of §§2(d), 2(f), 5, 5a, 5b and 7 (Eq-Structural,
+Eq-Contracted♯, structural premises) is **planned**, not yet mechanised.
+
+**Naming.** The system called IGTT♭ in these notes is now simply
+**IGTT** in the paper, presented with ♭ and ♯ from the start. The old
+system without ♭ and ♯ is "the earlier IGTT".
 
 The rules are *derived from the PER model*
 (`observational-equality.md`, "Cohesion", "Two orthogonal axes" and
@@ -142,17 +148,105 @@ therefore survives every lock.
 
 ### (d) H is stated at ♭-types
 
-Under `○_c` all elements are related, so `○_c A` is codiscrete, and
-`Id(○_P A, box a, box b)` holds in the model for all `a, b`. The
-unrestricted H would then give `Id(A, a, b)` for all `a, b`. H's
-content is that `η : A → ○_P A` is mono on structural equality of crisp
-elements. So H is restricted to ♭-types, as in "Step 1".
+The justification does not need any property of `○_c` as a lex
+modality. It needs only one fact that holds in every model we know:
+
+  `○_c A ≅ (𝟎 → A)`.
+
+(`○_c 𝟎` is inhabited by `box_c ⋆`, since `𝟏 ≡ 𝟎` under `¶_c`; so `¶_c`
+is semantically false, and `○_c A` has exactly the elements of a
+function out of the empty type.) With funext, all elements of `𝟎 → A`
+are equal, hence so are all elements of `○_c A`. An unrestricted
+
+  `H_c : Id(○_c A, box a, box b) → Id(A, a, b)`
+
+then gives `Id(A, a, b)` for all `a, b`. Concretely, with funext the
+motive `C(h) := Id(○_c Bool, box_c a, box_c (h ⋆))` transports `refl`
+along `λ_.a = λ_.b` to `Id(○_c Bool, box_c a, box_c b)`, and H gives
+`Id(Bool, a, b)`. At `a = true`, `b = false` this refutes funext.
+
+What H really says is that `box_c` is injective on *structure*: crisp
+`a, b` with structurally equal boxes are structurally equal. That is
+the internal form of Eq-Contracted♯ (§2(f)), and its natural home is
+`Id(♭−, −, −)`. At ♭-types the motive above is unavailable: `(h ⋆)♭`
+needs `h` crisp and J binds a cohesive variable.
 
 ### (e) ♭-η
 
 The PER model interprets `let` by substitution, so it also validates η
 and the commuting conversions for ♭. We do not add them: they are not
 needed, and they would complicate normalisation.
+
+### (f) Two levels of equality, and Eq-Contracted split in two
+
+The earlier IGTT had
+
+```
+ Γ ⊢ a, b : A     Γ, ¶c ⊢ a ≡ b : A
+──────────────────────────────────── Eq-Contracted
+ Γ ⊢ a ≡ b : A
+```
+
+It is sound in the structural model of the paper, but not in a model
+whose unlocked judgemental equality is observational: `¶_c` is
+semantically false (§2(d)), so every equation holds under it. The
+justification of the rule really has two steps, and we make each a rule.
+
+Semantically, think of two worlds:
+- **W_i** (intensional): raw maps, with structural equality.
+- **W_e** (extensional): W_i quotiented by the PER `≈` that observations
+  respect.
+
+Unlocked judgemental equality is read in W_e; judgemental equality
+under `Γ/♯`, where every variable is crisp, is read in W_i.
+
+```
+ Γ ⊢ a, b : A     Γ/♯ ⊢ a ≡ b : A
+────────────────────────────────── Eq-Structural
+ Γ ⊢ a ≡ b : A
+
+ Γ/♯ ⊢ a, b : A     Γ/♯, ¶c ⊢ a ≡ b : A
+──────────────────────────────────────── Eq-Contracted♯
+ Γ/♯ ⊢ a ≡ b : A
+```
+
+- **Eq-Structural**: structurally equal terms are equal (the quotient
+  W_i → W_e preserves equality). `a, b` typed in `Γ` respect `Γ`'s PER,
+  so a structural equation between them gives an observational one.
+- **Eq-Contracted♯**: `¶_c` forgets validity but keeps raw data, so it
+  preserves structural equality.
+
+**The old rule is admissible, not sound.** Every judgemental rule of
+IGTT is preserved by adding a `♯`-lock (`tmeq_sharp_in`). So
+`Γ, ¶c ⊢ a ≡ b` gives `Γ/♯, ¶c ⊢ a ≡ b` (under a phase the order of
+lock and restriction does not matter), then Eq-Contracted♯ and
+Eq-Structural give `Γ ⊢ a ≡ b`. This depends on every rule being
+structural. A rule that identified terms of different structure (e.g.
+a funext *rule*) would not survive the lock, and Eq-Contracted would
+then correctly not apply to it.
+
+**Equality reflection** holds unlocked for `Id(A, a, b)` (in W_e), and
+under the lock only for `Id(♭A, a♭, b♭)` (structural identity). We do
+not add reflection rules: the theory is intensional. These are only
+statements about the intended model.
+
+**Why not make both equalities structural under the lock?** It would be
+simpler to read *every* judgement under `Γ/♯` in W_i. This fails because
+`♯` exposes cohesive variables. Suppose `Γ` contains a cohesive funext
+variable `p : Id(𝟎→ℙ, f, g)`. In `(Γ/♯)/♭`, `p` is usable crisply, so
+`p♭ : ♭Id(𝟎→ℙ, f, g)`; reading `Id` structurally under the lock would
+make this `Id(♭(𝟎→ℙ), f♭, g♭)`, which IGTT refutes. So under the lock
+judgemental equality is structural, but the identity type is still the
+ordinary one: `Id` is never reinterpreted under a lock.
+
+**Premises that move.** Rules whose premises state an equation that is
+read *structurally* move it to `Γ/♯, ¶P`:
+- ∀-Intro, ∀-β and the ∀ congruence: `(Γ, x : A, y : A)/♯, ¶c ⊢ b ≡ b[y/x]`;
+- inS, its congruence, and Ext-β: `Γ/♯, ¶P ⊢ a ≡ b`.
+
+By Eq-Contracted's admissibility these are interderivable with the old
+premises whenever the old premise holds, but the new form is the one
+that is sound in the two-level model.
 
 ## 3. Contexts
 
@@ -223,6 +317,10 @@ but the theory need not internalise that. [S18] proves only
     funext.
   - `b : A` then forces `A` to be crisp too.
   - `inS` and `outS` are unchanged.
+- **Eq-Contracted is replaced** by Eq-Structural and Eq-Contracted♯
+  (§2(f)). The old rule becomes admissible.
+- **Structural premises** for ∀-Intro, ∀-β, ∀ congruence, inS, inS
+  congruence and Ext-β (§2(f)).
 - **H_c / H_e at ♭-types** (§2(d)): for `Γ/♭ ⊢ a, b : A`,
   ```
    Γ ⊢ e : Id(♭(○_P A), (box_P a)♭, (box_P b)♭)
@@ -240,6 +338,53 @@ but the theory need not internalise that. [S18] proves only
 
 With these changes the deep embedding *is* IGTT♭, so Theorem 1 decides
 IGTT♭'s own conversion.
+
+## 5a. H_c is derivable
+
+H_c is derivable from crisp extension types, ♭, J and (admissible)
+Eq-Contracted. Let `Γ/♭ ⊢ a, b : A` and
+`Γ ⊢ e : Id(♭○_c A, (box_c a)♭, (box_c b)♭)`.
+
+- For a crisp `u : ○_c A` put `T(u) := {A | ¶c ↪ unbox u}`, a crisp
+  extension type.
+- Motive, for `z : ♭○_c A`:
+  ```
+  D(z) := let u♭ = z in Π(t : ♭T(u)). let s♭ = t in Id(♭A, a♭, (outS s)♭)
+  ```
+- At `z = (box_c a)♭`: for crisp `s : T(box_c a)`, Ext-Irr and ○-β give
+  `outS s ≡ a` under `¶c`; Eq-Contracted (in the context with the lock
+  and crisp `s`) gives `outS s ≡ a`; ♭ congruence gives
+  `(outS s)♭ ≡ a♭`. So `λt. let s♭ = t in refl(a♭) : D((box_c a)♭)`.
+- Transport along `e` to `D((box_c b)♭)` and apply to
+  `(inS b)♭ : ♭T(box_c b)`. With ♭-β and Ext-β the result has type
+  `Id(♭A, a♭, b♭)`.
+- On `e = refl` everything computes to `refl(a♭)`: this is H-β.
+
+Two remarks.
+- The same construction with a *cohesive* `u` derives the unrestricted
+  H_c from unrestricted extension types. Both restrictions are needed
+  for the same reason.
+- With `T(u) := {ℙ | ¶c ↪ u ⋆}` the same pattern refutes ♭-funext
+  (`FunextDerivation`).
+
+H_e is **not** derivable this way: there is no Eq-Erased, i.e. no rule
+lifting equations under `¶e` to no restriction. We keep both H_c and
+H_e as rules.
+
+## 5b. Non-rules
+
+Deliberately not part of IGTT:
+- **No reinterpretation of Id under locks.** `Id` is MLTT's identity
+  type everywhere; structural identity is `Id(♭A, a♭, b♭)`. See §2(f)
+  for why reading `Id` structurally under the lock fails.
+- **No crisp identity induction.** [S18] has J for crisp paths into
+  crisp motives. With it, a crisp funext path `p : Id(𝟎→ℙ, f, g)` would
+  give `Id(♭(𝟎→ℙ), f♭, g♭)`; so it is incompatible with funext being
+  consistent. Funext is available only as an ordinary (cohesive)
+  assumption.
+- **No reflection rules**, neither for `Id` nor for structural identity
+  (§2(f)).
+- **No rule trivialising `Id(♯A, −, −)`** (§4).
 
 ## 6. Mechanisation plan
 
@@ -339,6 +484,14 @@ IGTT♭'s own conversion.
   - lock composition (`♭♯ = ♭`, `♯♭ = ♯`, idempotence);
   - modal renaming and substitution: a crisp variable is renamed to a
     `clookup` and substituted by crisp terms.
+
+**Structural equality** (planned):
+- `eq_structural : typ G a A k → typ G b A k → tmeq (elock Msharp :: G) a b A k → tmeq G a b A k`;
+- `eq_contracted_sharp : typ (elock Msharp :: G) a A k → typ (elock Msharp :: G) b A k → tmeq (erestr Pc :: elock Msharp :: G) a b A k → tmeq (elock Msharp :: G) a b A k`;
+- remove `eq_contracted`; prove it admissible via `tmeq_sharp_in`
+  (every rule survives a ♯-lock);
+- move the equational premises of `ty_Lam`, `fall_beta`, `cong_Lam`,
+  `ty_inS`, `cong_inS`, `ext_beta` to `erestr P :: elock Msharp :: G`.
 
 **FunextDerivation** is restated at `♭`:
 `¬Id(♭(𝟎→ℙ), f♭, g♭)`, using the motive `z ↦ let u♭ ≔ z in {ℙ | ¶c ↪ u ⋆}`.
