@@ -94,6 +94,12 @@ Fixpoint cnf (n : nat) (G : ctx) (t A : tm) (k : kind) {struct n} : option tm :=
         | _ => let? r := cnfne n G w in Some (fst r)
         end
     | tsharp k0 A0 => let? vs := cnf n G (tsel t) A0 k0 in Some (tsint vs)
+    | texists kA kB F B =>
+        let? w := whc n t in
+        match w with
+        | tpack _ _ a u => let? vu := cnf n G u (inst1 B a) kB in Some (tpack kA kB tstar vu)
+        | _ => let? r := cnfne n G w in Some (fst r)
+        end
     | _ => let? w := whc n t in let? r := cnfne n G w in Some (fst r)
     end
   else Some tstar
@@ -110,6 +116,9 @@ with cnfc (n : nat) (G : ctx) (w : tm) (k' : kind) {struct n} : option tm :=
   | tfall kA kB F B =>
       let? vF := cnf n G F (tsort kA) (usort kA) in
       let? vB := cnf n (evar F kA :: G) B (tsort kB) (usort kB) in Some (tfall kA kB vF vB)
+  | texists kA kB F B =>
+      let? vF := cnf n G F (tsort kA) (usort kA) in
+      let? vB := cnf n (evar F kA :: G) B (tsort kB) (usort kB) in Some (texists kA kB vF vB)
   | tsig kA kB F B =>
       let? vF := cnf n G F (tsort kA) (usort kA) in
       let? vB := cnf n (evar F kA :: G) B (tsort kB) (usort kB) in Some (tsig kA kB vF vB)
@@ -220,6 +229,11 @@ with cnfne (n : nat) (G : ctx) (m : tm) {struct n} : option (tm * tm) :=
       let? vC := nf n (erestr Pe :: evar (tflat k A) k :: G) C (tsort kC) (usort kC) in
       let? vN := cnf n (ecrisp A k :: G) N (flatinst C) kC in
       Some (tflet kC k tstar vC (fst rM) vN, inst1 C M)
+  | tunpack kA k kC A B C c e =>
+      let? re := cnfne n G e in
+      let? vC := nf n (erestr Pe :: evar (texists kA k A B) (kpi kA k) :: G) C (tsort kC) (usort kC) in
+      let? vc := cnf n (evar B k :: evar A kA :: G) c (subst (packI kA k) C) kC in
+      Some (tunpack kA k kC tstar tstar vC vc (fst re), inst1 C e)
   | texfalso k B a =>
       let? vB := nf n (erestr Pe :: G) B (tsort k) (usort k) in Some (texfalso k vB tstar, B)
   | tletbox P B a b =>
@@ -338,8 +352,10 @@ Proof.
         pose proof (whRc _ _ _ _ R0 (neDataC_whnf _ HD)); pose proof (whTc _ _ _ _ _ R1 (proj1 Nm));
         cev_start; rewrite notPb_true by assumption;
         match goal with HN : forall n, _ <= n -> wh n _ = Some X |- _ => rewrite HN by lia end; cbn beta match zeta;
-        destruct HD as [X' NX | k1 A1 A2 | kA A0 a b | k0 A0 | k0 A0];
+        destruct HD as [X' NX | k1 A1 A2 | kA A0 a b | k0 A0 | k0 A0 | kA k0 F B];
         [ destruct X'; try (exfalso; exact (proj2 NX I)); cev_run
+        | match goal with HN : forall n, _ <= n -> whc n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;
+          destruct m; try (exfalso; exact (proj2 Nm I)); cev_run
         | match goal with HN : forall n, _ <= n -> whc n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;
           destruct m; try (exfalso; exact (proj2 Nm I)); cev_run
         | match goal with HN : forall n, _ <= n -> whc n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;
