@@ -3453,14 +3453,14 @@ cumulativity, $\flat$, $\sharp$, crisp variables and locks,
 intersections over an index of any sort (with the constancy premise as
 a type equality under $\sharp$ and $\PP{\contract}$, and
 $\forall$-\textsc{Irr} stated in a context with the $\sharp$-lock and
-$\PP{\contract}$), unions and coercion
-\todo{Coq: $\tyexname$ and $\mathrm{coe}$ in the deep embedding,
-translation and soundness}, and a congruence rule for each term former.
+$\PP{\contract}$), unions (\texttt{texists}, \texttt{tpack}, \texttt{tunpack}, with
+$\beta$ and \textsc{$\tyexname$-Irr}) and coercion (\texttt{tcoe}, with
+\texttt{coe\_irr}; the computation rule is admissible), and a congruence rule for each term former.
 Extension types, which earlier versions of the deep embedding had, are
-removed \todo{Coq: removal of extension types}. The
+removed. The
 type-level congruences of Fig.~\ref{fig:tycong} are admissible in the
 full system (\texttt{TyCong.v}: \texttt{tyeq\_pi}, \texttt{tyeq\_sig},
-\texttt{tyeq\_fall}, \ldots; \todo{Coq: $\tyexname$-Cong}). The proof uses that type equality is code
+\texttt{tyeq\_fall}, \texttt{tyeq\_exists}, \ldots). The proof uses that type equality is code
 equality in a context without $\PP{\contract}$, and code equality under
 $\PP{\erase}$ in a context with it. One rule is mechanised only in part:
 the congruence for $\openm{\contract}$ is admissible in contexts that
@@ -3554,8 +3554,8 @@ target has unit-$\eta$.
 Separately, structural function extensionality is refuted by an
 explicit SepTT typing derivation in the deep embedding, at
 $\flatty{(\tyempty \to \prop)}$, following the proof of
-Theorem~\ref{thm:funext} via \textsc{H} \todo{Coq: funext refutation
-via H}. An earlier derivation went through the crisp extension types of
+Theorem~\ref{thm:funext} via \textsc{H}
+(\texttt{flat\_funext\_refuted}, \texttt{FunextDerivation.v}). An earlier derivation went through the crisp extension types of
 an earlier rule set, and so did the derivation of \textsc{H} in
 Remark~\ref{rem:h-derivable}; both were mechanised for that rule set.
 
@@ -3955,8 +3955,12 @@ equal if and only if their normal forms coincide.
 \end{theorem}
 
 The deep embedding is the mechanised rule set of
-Section~\ref{sec:model-coq} \todo{Coq: normalisation and decidability
-with $\tyexname$ and $\mathrm{coe}$, without extension types}. The
+Section~\ref{sec:model-coq}, with unions and coercion and without
+extension types. A coercion reduces to its argument in the erased and
+contracted phases, and a pair of a union is compared by its second
+component only, its witness being erased in normal forms; the
+fundamental lemmas for both use the constancy premises
+(\texttt{CFundCoe.v}, \texttt{CFundEx.v}). The
 premises of \textsc{$\tyexname$-Elim} and \textsc{Coe} are conversion
 problems in a locked, contracted context of the same kind as those of
 \textsc{$\tyfallname$-Intro} and \textsc{$\tyfallname$-Form}.
