@@ -5,7 +5,7 @@ Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NCode NLift NLRe NLReProps
   NLReReflect NNfE NNfEAux NNfERen NNfESound NValid NFund0 NFund1 NFund3 NFund10 NFundMain MLReProps MLReWk MComplete
   CTy CNf CNfDet CNfAux CNfRen CNfSound CNfSoundNe CLR CLRProps CLRWk CLRRefl CLRConv CLRReflect CLRPack
-  CLRAnti CInv CValid CFund0.
+  CLRAnti CInv CValid CFund0 ShapeTransparency.
 
 (** ** Helpers *)
 
@@ -113,22 +113,45 @@ Proof.
   - exact (mod_prop_pack _ _ _ _ _ Y Ht Hu E).
 Qed.
 
-Lemma mod_openc D A0 k Q PA t u : LRC D (topen Pc k A0) k Q -> LRC D A0 k PA -> typ D t (topen Pc k A0) k ->
-  typ D u (topen Pc k A0) k -> tmeq D t u (topen Pc k A0) k -> pTmEq PA (tunbox Pc t) (tunbox Pc u) -> pTmEq Q t u.
+(** Under [¶], [○_c A] and [A] have the same elements, and [box_c], [unbox_c] compute away. *)
+Lemma mod_openc_eq D A0 k Q PA : LRC D (topen Pc k A0) k Q -> LRC D A0 k PA -> PackEq PA Q.
 Proof.
-  intros Y XA Ht Hu E H. destruct (notP_dec k) as [Hk | ->].
-  - destruct (inv_opencC _ _ _ _ Y _ _ Hk (mod_refl _ _ _ _ Y)) as (PA' & XA' & EP).
-    apply (PE_tmeq2 _ _ _ _ EP). cbn. split; [exact Ht | split; [exact Hu | split; [exact E|]]].
-    exact (mod_irr _ _ _ _ _ _ _ XA XA' H).
-  - exact (mod_prop_pack _ _ _ _ _ Y Ht Hu E).
+  intros Y XA. destruct (LRC_wf _ _ _ _ XA) as (Hw & Hp & HA).
+  apply (LRC_conv _ _ _ _ _ _ XA Y). apply (LRC_pEq_complete _ _ _ _ XA).
+  exact (tyeq_sym _ _ _ _ (tyeq_st_open _ _ _ Hp HA)).
 Qed.
 
-Lemma mod_openc_out D A0 k Q t u : notP k -> LRC D (topen Pc k A0) k Q -> pTmEq Q t u ->
-  forall PA, LRC D A0 k PA -> pTmEq PA (tunbox Pc t) (tunbox Pc u).
+Lemma mod_box_red D A x k : haspred D Pc -> isty D A k -> typ D x A k -> redTmC D (tbox Pc x) x (topen Pc k A) k.
 Proof.
-  intros Hk Y H PA XA. destruct (inv_opencC _ _ _ _ Y _ _ Hk (mod_refl _ _ _ _ Y)) as (PA' & XA' & EP).
-  pose proof (PE_tmeq1 _ _ _ _ EP H) as H'. cbn in H'. destruct H' as (_ & _ & _ & H').
-  exact (mod_irr _ _ _ _ _ _ _ XA' XA H').
+  intros Hp HA Tx. split; [apply reds_one, r_box_st; reflexivity|].
+  split; [apply ty_box, ty_wkr, Tx|].
+  split; [exact (ty_conv _ _ _ _ _ Tx (tyeq_sym _ _ _ _ (tyeq_st_open _ _ _ Hp HA)))|].
+  exact (box_st _ _ _ _ Hp HA Tx).
+Qed.
+
+Lemma mod_unbox_red D A x k : haspred D Pc -> isty D A k -> typ D x (topen Pc k A) k -> redTmC D (tunbox Pc x) x A k.
+Proof.
+  intros Hp HA Tx. split; [apply reds_one, r_unbox_st; reflexivity|].
+  split; [exact (ty_unbox _ _ _ _ _ Tx Hp HA)|].
+  split; [exact (ty_conv _ _ _ _ _ Tx (tyeq_st_open _ _ _ Hp HA))|].
+  exact (st_unbox_gen _ _ _ _ Hp HA Tx).
+Qed.
+
+(** Anti-reduction on both sides. *)
+Lemma mod_anti2 D T k P t t' u u' : LRC D T k P -> redTmC D t t' T k -> redTmC D u u' T k -> pTmEq P t' u' ->
+  pTmEq P t u.
+Proof.
+  intros X Rt Ru H. destruct (LRC_pTmEq_pTm _ _ _ _ X _ _ H) as [h1 h2].
+  pose proof (proj2 (LRC_anti _ _ _ _ X _ _ Rt h1)) as E1. pose proof (proj2 (LRC_anti _ _ _ _ X _ _ Ru h2)) as E2.
+  exact (LRC_tmtrans _ _ _ _ _ _ _ X E1 (LRC_tmtrans _ _ _ _ _ _ _ X H (LRC_tmsym _ _ _ _ _ _ X E2))).
+Qed.
+
+Lemma mod_red_rev D T k P t t' u u' : LRC D T k P -> redTmC D t t' T k -> redTmC D u u' T k -> pTm P t' -> pTm P u' ->
+  pTmEq P t u -> pTmEq P t' u'.
+Proof.
+  intros X Rt Ru h1 h2 H.
+  pose proof (proj2 (LRC_anti _ _ _ _ X _ _ Rt h1)) as E1. pose proof (proj2 (LRC_anti _ _ _ _ X _ _ Ru h2)) as E2.
+  exact (LRC_tmtrans _ _ _ _ _ _ _ X (LRC_tmsym _ _ _ _ _ _ X E1) (LRC_tmtrans _ _ _ _ _ _ _ X H E2)).
 Qed.
 
 Lemma f_cong_boxC G P a a' A k : tmeq (erestr P :: G) a a' A k -> VTmEqC (erestr P :: G) a a' A k ->
@@ -141,14 +164,8 @@ Proof.
   - destruct (Va (notPe_restrc _ Hn) D s s' Hw Hp (conj V Hp)) as [R (XR & _ & H)].
     pose proof (LRC_pTmEq_l _ _ _ _ _ _ XR H) as T1. pose proof (LRC_pTmEq_r _ _ _ _ _ _ XR H) as T2.
     pose proof (LRC_pTmEq _ _ _ _ _ _ XR H) as E12. pose proof (mod_wf _ _ _ _ XR) as HA.
-    assert (Tb : forall x, typ D x (subst s A) k -> typ D (tbox Pc x) (topen Pc k (subst s A)) k)
-      by (intros x Hx; apply ty_box; apply ty_wkr; exact Hx).
-    apply (mod_openc _ _ _ _ R _ _ Y XR (Tb _ T1) (Tb _ T2)); [apply cong_box; apply eq_wkr; exact E12|].
-    assert (Tu : forall x, typ D x (subst s A) k -> typ D (tunbox Pc (tbox Pc x)) (subst s A) k)
-      by (intros x Hx; apply ty_unbox; [exact (Tb _ Hx) | exact Hp | exact HA]).
-    apply (mod_anti _ _ _ _ _ _ _ XR (mod_red1 _ _ (r_unboxbeta _ _ _)) (Tu _ T1) (open_beta _ _ _ _ _ T1 Hp)).
-    apply (mod_anti_r _ _ _ _ _ _ _ XR (mod_red1 _ _ (r_unboxbeta _ _ _)) (Tu _ T2) (open_beta _ _ _ _ _ T2 Hp)).
-    exact H.
+    apply (mod_anti2 _ _ _ _ _ _ _ _ Y (mod_box_red _ _ _ _ Hp HA T1) (mod_box_red _ _ _ _ Hp HA T2)).
+    exact (PE_tmeq1 _ _ _ _ (mod_openc_eq _ _ _ _ _ Y XR) H).
   - pose proof (subst_e_tmeq _ _ _ Hw Hp _ _ _ _ _ Ea V) as E12.
     destruct (e_tmeq_typ _ _ _ _ _ (hp_here _ _) E12) as [T1 T2].
     eapply mod_opene; [exact Y | apply ty_box; exact T1 | apply ty_box; exact T2 | apply cong_box; exact E12].
@@ -163,15 +180,11 @@ Proof.
   intros Ea Va HP HA. vstartC. destruct P; [| exfalso; exact (Hn HP)].
   destruct (ty_pack_c _ _ _ Hw Hp _ _ _ HA V) as [Q (Y & EY)].
   exists Q. split; [exact Y|]. split; [exact EY|].
-  destruct (Va Hn D s s' Hw Hp V) as [R (XR & _ & H)]. cbn [subst] in XR, H |- *.
-  destruct (notP_dec k) as [Hk | ->].
-  - exact (mod_openc_out _ _ _ _ _ _ Hk XR H _ Y).
-  - pose proof (LRC_pTmEq_l _ _ _ _ _ _ XR H) as T1. pose proof (LRC_pTmEq_r _ _ _ _ _ _ XR H) as T2.
-    pose proof (LRC_pTmEq _ _ _ _ _ _ XR H) as E12. pose proof (mod_wf _ _ _ _ Y) as HA'.
-    apply (mod_prop_pack _ _ _ _ _ Y).
-    + apply ty_unbox; assumption.
-    + apply ty_unbox; assumption.
-    + apply cong_unbox; assumption.
+  destruct (Va Hn D s s' Hw Hp V) as [R (XR & ER & H)]. cbn [subst] in XR, H |- *.
+  pose proof (LRC_pTmEq_l _ _ _ _ _ _ XR H) as T1. pose proof (LRC_pTmEq_r _ _ _ _ _ _ XR H) as T2.
+  pose proof (mod_wf _ _ _ _ Y) as HA'.
+  apply (mod_anti2 _ _ _ _ _ _ _ _ Y (mod_unbox_red _ _ _ _ Hp HA' T1) (mod_unbox_red _ _ _ _ Hp HA' T2)).
+  exact (PE_tmeq2 _ _ _ _ (mod_openc_eq _ _ _ _ _ XR Y) H).
 Qed.
 
 Lemma f_unboxC G P a A k : typ G a (topen P k A) k -> VTmC G a (topen P k A) k -> haspred G P -> isty G A k ->
@@ -183,7 +196,8 @@ Proof.
   intros Ta Va HP. vstartC. destruct P; [| exfalso; exact (Hn HP)].
   destruct (Va Hn D s s' Hw Hp V) as [R (XR & ER & H)]. exists R. split; [exact XR|]. split; [exact ER|].
   pose proof (LRC_pTmEq_l _ _ _ _ _ _ XR H) as T1. pose proof (mod_wf _ _ _ _ XR) as HA. cbn [subst].
-  apply (mod_anti _ _ _ _ _ _ _ XR (mod_red1 _ _ (r_unboxbeta _ _ _))); [| exact (open_beta _ _ _ _ _ T1 Hp) | exact H].
+  apply (mod_anti _ _ _ _ _ _ _ XR (reds_step _ _ _ _ (r_unbox_st phc _ eq_refl) (mod_red1 _ _ (r_box_st phc _ eq_refl))));
+    [| exact (open_beta _ _ _ _ _ T1 Hp) | exact H].
   apply ty_unbox; [apply ty_box; apply ty_wkr; exact T1 | exact Hp | exact HA].
 Qed.
 
@@ -197,9 +211,12 @@ Proof.
   pose proof (ty_conv _ _ _ _ _ (mod_typ_r _ _ _ _ _ _ _ _ Vb Hn Hw Hp V) (tyeq_sym _ _ _ _ (LRC_pEq _ _ _ _ _ XR ER))) as T2.
   cbn [subst] in *. destruct P.
   - destruct (Vu (notPe_restrc _ Hn) D s s' Hw Hp (conj V Hp)) as [R' (XR' & _ & H')]. cbn [subst] in H'.
-    pose proof (LRC_pTmEq _ _ _ _ _ _ XR' H') as E'.
-    apply (mod_openc _ _ _ _ R' _ _ XR XR' T1 T2); [| exact H'].
-    apply open_eta; [exact T1 | exact T2 | apply eq_wkr; exact E'].
+    pose proof (mod_wf _ _ _ _ XR') as HA. pose proof (mod_openc_eq _ _ _ _ _ XR XR') as PE.
+    destruct (LRC_pTmEq_pTm _ _ _ _ XR _ _ H) as [ha _].
+    pose proof (VTmEqC_at _ _ _ _ _ _ _ _ _ Vb Hn Hw Hp V XR) as Hb'. destruct (LRC_pTmEq_pTm _ _ _ _ XR _ _ Hb') as [_ hb].
+    apply (PE_tmeq1 _ _ _ _ PE).
+    exact (mod_red_rev _ _ _ _ _ _ _ _ XR' (mod_unbox_red _ _ _ _ Hp HA T1) (mod_unbox_red _ _ _ _ Hp HA T2)
+             (PE_tm2 _ _ _ PE ha) (PE_tm2 _ _ _ PE hb) H').
   - pose proof (subst_e_tmeq _ _ _ Hw Hp _ _ _ _ _ Eu V) as E'. cbn [subst] in E'.
     apply (mod_opene _ _ _ _ _ _ XR T1 T2). apply open_eta; assumption.
 Qed.

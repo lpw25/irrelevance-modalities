@@ -7,7 +7,7 @@ From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing Sound NSubst NRen NRenC NRed NDecl NLRe NLReProps
   CTy CNf CLR CLRProps CLRWk CLRRefl CLRConv CLRReflect CLRPack CLRAnti CInv CValid CFund0
-  CFundSort CFundPi CFundFall CFundSig CFundSum CFundId CFundMod CFundFlat CFundCoe CFundEx.
+  CFundSort CFundPi CFundFall CFundSig CFundST CFundSum CFundId CFundMod CFundFlat CFundCoe CFundEx.
 
 (** Premises under [Γ/♯, ¶P]: under a phase the [♯]-lock is invisible. *)
 Ltac cvC := first [ eassumption
@@ -15,6 +15,18 @@ Ltac cvC := first [ eassumption
   | match goal with H : _ |- _ => exact (tmeq_phase_unsharp _ _ _ _ _ _ H) end
   | match goal with H : _ |- _ => exact (tyeq_phase_unsharp _ _ _ _ _ H) end ].
 
+(** [ST-Tm] for [○]-elimination. *)
+Lemma f_st_unboxC G A r k : isty G A k -> VTmC G r (topen Pc k A) k -> VTmC G r A k ->
+  VTmEqC G (tunbox Pc r) r A k.
+Proof.
+  intros HA Vr Vr'. apply (VTmEqC_red_l _ _ r); [| exact Vr'].
+  intros Hn D s s' Hw Hp V. pose proof (proj1 (subst_isty_c _ _ _ Hw Hp _ _ _ HA V)) as IA.
+  pose proof (VTmEqC_typ_l _ _ _ _ _ _ _ _ Vr Hn Hw Hp V) as Tr. cbn [subst] in *.
+  exact (mod_unbox_red _ _ _ _ Hp IA Tr).
+Qed.
+
+(** [ST-Ty] needs [¶ₑ], which the contexts of the phase-c relation refute. *)
+Ltac st_vacuous := intros Hn; exfalso; apply Hn; assumption.
 
 Theorem fundamentalC :
   (forall G, wf G -> True) /\
@@ -182,6 +194,16 @@ Proof.
   - (* cong_exists *) eapply f_cong_existsC; eassumption.
   - (* cong_pack *) eapply f_cong_packC; eassumption.
   - (* cong_unpack *) eapply f_cong_unpackC; eassumption.
+  - (* st_open *) st_vacuous.
+  - (* st_flat *) st_vacuous.
+  - (* st_sharp *) st_vacuous.
+  - (* st_fall *) st_vacuous.
+  - (* st_exists *) st_vacuous.
+  - (* st_unbox *) eapply f_st_unboxC; eassumption.
+  - (* st_sel *) eapply f_st_selC; eassumption.
+  - (* st_inst *) eapply f_st_instC; cvC.
+  - (* st_fint *) eapply f_st_fintC; eassumption.
+  - (* st_pack *) eapply f_st_packC; eassumption.
   - (* eq_subst *) eapply f_eq_substC; eassumption.
   - (* eq_csubst *) eapply f_eq_csubstC; eassumption.
 Qed.

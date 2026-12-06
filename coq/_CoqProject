@@ -148,6 +148,7 @@ theories/CFundSort.v
 theories/CFundFall.v
 theories/CFundPi.v
 theories/CFundSig.v
+theories/CFundST.v
 theories/CFundSum.v
 theories/CFundId.v
 theories/CFundMod.v
