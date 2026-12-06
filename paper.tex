@@ -1916,10 +1916,16 @@ observational equality are separate from raw structure. We make this
 reading explicit; Section~\ref{sec:obs-model} sketches a model built on
 it.
 
-\paragraph{Objects.} A type $A$ is read as a triple $(|A|, V_A,
-{\sim_A})$: a set $|A|$ of raw structures, a subset $V_A \subseteq |A|$
-of valid elements, and an equivalence relation $\sim_A$ on $V_A$, the
-observational equality. Every type has raw structures that are not
+\paragraph{Objects.} A type $A$ is read as a set $|A|$ of raw
+structures with a partial equivalence relation $\sim_A$ on it, the
+observational equality. Its domain $V_A = \{a \mid a \sim_A a\}$ is the
+set of \emph{valid} elements, and on $V_A$ the relation $\sim_A$ is an
+equivalence; we write the type as $(|A|, V_A, {\sim_A})$ when we want to
+name the two parts separately, but the data is a single PER on a typed
+carrier, as in realisability models. Typed carriers, rather than one
+carrier of untyped realisers, are needed for the structural world below:
+it must validate the $\eta$-laws and \textsc{Prop-Irr} at every raw
+point, which requires one raw element per pair or proof. Every type has raw structures that are not
 valid; for instance $|\tyempty| = \{\mathsf{err}\}$ and $V_{\tyempty} =
 \emptyset$, the error points of Section~\ref{sec:contracted}. Contexts
 are read as such triples too. A type over $\Gamma$ gives a raw set
@@ -2167,9 +2173,24 @@ implication within a shape, except implication from a proposition.
   $\tyfall{X}{\typel{0}}{X \to X}$ is rejected: there is no impredicative
   polymorphism by intersection.
 \end{enumerate}
-The shape-changing formers $\typiname$, $\tysigname$, $+$,
-$\tyidname$, $\openm{\contract}$, $\flat$, $\sharp$ form the
-comprehension-category structure, not part of the hyperdoctrine.
+The formers that change the carrier, $\typiname$, $\tysigname$, $+$,
+$\tyidname$, $\closedm{\contract}$ (whose carrier is that of a
+proposition) and the universes, form the comprehension-category
+structure, not part of the hyperdoctrine. The modalities
+$\openm{\contract}$, $\flat$ and $\sharp$ do not change the carrier:
+semantically they keep the raw carrier and the transport of $A$ and act
+only on its PER. $\openm{\contract}{A}$ takes the top of the fibre (all
+of $|A|$ valid and related); $\sharp A$ keeps $V_A$ and relates all of
+it; $\flat A$ keeps $V_A$ and relates only raw-equal elements. So
+$\flat A \le A \le \sharp A \le \openm{\contract}{A}$, with the counit
+of $\flat$ and the unit of $\sharp$ raw identities: on each fibre $\flat$
+is an interior operator and $\sharp$ a closure operator fixing the
+domain. They are fibrewise operations, not adjoints to reindexing. SepTT
+does not identify these types with $A$ as shapes (there is no rule
+$\crestrict{\locks{\Gamma}}{\contract} \turn \flatty{A} \tyeq A$), so
+syntactically they lie over a different, isomorphic shape; adding such
+rules is sound in the model of Section~\ref{sec:obs-model} but we have
+not checked their effect on the rest of the theory.
 
 \subsection{Why not extension types}
 \label{sec:no-ext}
