@@ -18,7 +18,7 @@ Lemma neutral_whnf ph t : neutral ph t -> whnf ph t.
 Proof. intros [H _]; exact H. Qed.
 
 Lemma neData_whnf X : neData X -> whnf phe X.
-Proof. destruct 1; [apply neutral_whnf; assumption | exact I | exact I | exact I]. Qed.
+Proof. destruct 1; [apply neutral_whnf; assumption | exact I | exact I | exact I | exact I]. Qed.
 
 Lemma nfcE_whnf G w k v : nfcE G w k v -> whnf phe w.
 Proof. destruct 1; try exact I. apply neutral_whnf; assumption. Qed.
@@ -63,12 +63,12 @@ Ltac det_step :=
       | tvar _ => fail | tapp _ _ _ => fail | tinst _ _ _ => fail | tJ _ _ _ _ _ _ _ _ => fail
       | tH _ _ _ _ => fail | tunbox _ _ => fail | tletbox _ _ _ _ => fail
       | tfst _ _ _ => fail | tsnd _ _ _ => fail | tcase _ _ _ _ _ _ _ _ => fail
-      | texfalso _ _ _ => fail | tsel _ => fail | tflet _ _ _ _ _ _ => fail
+      | texfalso _ _ _ => fail | tsel _ => fail | tflet _ _ _ _ _ _ => fail | tunpack _ _ _ _ _ _ _ _ => fail
       | _ => exfalso; apply (proj2 N); exact I
       end
   | H : neData ?x |- _ =>
       lazymatch x with
-      | tsum _ _ _ => fail | tid _ _ _ _ => fail | tflat _ _ => fail
+      | tsum _ _ _ => fail | tid _ _ _ _ => fail | tflat _ _ => fail | texists _ _ _ _ => fail
       | _ => tryif is_var x then fail else (inversion H; subst; clear H)
       end
   | H : rel ?k, H' : ~ rel ?k |- _ => contradiction

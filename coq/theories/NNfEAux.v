@@ -67,6 +67,11 @@ Lemma inv_fall G A k kA kB F B : haspred G Pe -> notP k -> redTy G A (tfall kA k
   tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB.
 Proof. winv_start. Qed.
 
+Lemma inv_exists G A k kA kB F B : haspred G Pe -> notP k -> redTy G A (texists kA kB F B) k ->
+  kle (kpi kA kB) k /\ isty G F kA /\ isty (evar F kA :: G) B kB /\
+  tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB.
+Proof. winv_start. Qed.
+
 Lemma inv_sig G A k kA kB F B : haspred G Pe -> notP k -> redTy G A (tsig kA kB F B) k ->
   kle (ksig kA kB) k /\ isty G F kA /\ isty (evar F kA :: G) B kB.
 Proof. winv_start. Qed.
@@ -311,6 +316,7 @@ Proof.
       destruct (inv_sharp _ _ _ _ _ Hp (rel_notP _ Hk) R) as (_ & HA0);
       apply ty_sel; [apply isty_flat_in_e | apply typ_flat_in_e]; assumption end.
   - (* flet *) apply ty_flet; [assumption | apply decode; eapply nfE_typ; eassumption | assumption | eapply nfE_typ; eassumption].
+  - (* unpack *) apply ty_unpack; try assumption; [apply decode; eapply nfE_typ; eassumption | eapply nfE_typ; eassumption].
   - (* exfalso *) apply ty_exfalso; [assumption | apply decode; eapply nfE_typ; eassumption].
 Qed.
 

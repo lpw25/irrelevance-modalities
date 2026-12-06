@@ -50,6 +50,9 @@ Inductive nfE : ctx -> tm -> tm -> kind -> tm -> Prop :=
     nfE G (tunbox P t) A0 k0 vu -> nfE G t A k (tbox P vu)
 | nfE_fint G t A k k0 A0 a va : rel k -> redTy G A (tflat k0 A0) k -> redTm G t (tfint a) A k ->
     nfE (elock Mflat :: G) a A0 k0 va -> nfE G t A k (tfint va)
+| nfE_pack G t A k kA k0 F B a u vu : rel k -> redTy G A (texists kA k0 F B) k ->
+    redTm G t (tpack kA k0 a u) A k -> typ G a F kA ->
+    nfE G u (inst1 B a) k0 vu -> nfE G t A k (tpack kA k0 tstar vu)
 | nfE_sharp G t A k k0 A0 vs : rel k -> typ G t A k -> redTy G A (tsharp k0 A0) k ->
     nfE G (tsel t) A0 k0 vs -> nfE G t A k (tsint vs)
 | nfE_ne G t A k X n v T kn : rel k -> redTy G A X k -> neData X -> redTm G t n A k -> neutral phe n ->
@@ -75,6 +78,8 @@ with nfcE : ctx -> tm -> kind -> tm -> Prop :=
 | nfcE_flat G k0 A0 k' vA : nfE (elock Mflat :: G) A0 (tsort k0) (usort k0) vA ->
     nfcE G (tflat k0 A0) k' (tflat k0 vA)
 | nfcE_sharp G k0 A0 k' vA : nfE G A0 (tsort k0) (usort k0) vA -> nfcE G (tsharp k0 A0) k' (tsharp k0 vA)
+| nfcE_exists G kA kB F B k' vF vB : nfE G F (tsort kA) (usort kA) vF ->
+    nfE (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcE G (texists kA kB F B) k' (texists kA kB vF vB)
 | nfcE_unit G k' : nfcE G tunit k' tunit
 | nfcE_empty G k' : nfcE G tempty k' tempty
 | nfcE_unitT G k' : nfcE G tunitT k' tunitT
@@ -134,6 +139,15 @@ with nfneE : ctx -> tm -> tm -> tm -> kind -> Prop :=
     typ G M (tflat k A) k -> isty (elock Mflat :: G) A k ->
     nfE (evar (tflat k A) k :: G) C (tsort kC) (usort kC) vC -> nfE (ecrisp A k :: G) N (flatinst C) kC vN ->
     nfneE G (tflet kC k A C M N) (tflet kC k tstar vC vM vN) (inst1 C M) kC
+| nfneE_unpack G kA k kC A B C c e ve T kn vC vc : nfneE G e ve T kn -> rel kn -> exirr phe k = false ->
+    tyeqc G T (texists kA k A B) -> typ G e (texists kA k A B) (kpi kA k) ->
+    isty G A kA -> isty (evar A kA :: G) B k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+    tmeq (erestr Pc :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G)
+      (ren (upr S) c) (ren (upr (upr S)) c) (ren (upr S) (subst (packI kA k) C)) kC ->
+    nfE (evar (texists kA k A B) (kpi kA k) :: G) C (tsort kC) (usort kC) vC ->
+    nfE (evar B k :: evar A kA :: G) c (subst (packI kA k) C) kC vc ->
+    nfneE G (tunpack kA k kC A B C c e) (tunpack kA k kC tstar tstar vC vc ve) (inst1 C e) kC
 | nfneE_exfalso G k B a vB : typ G a tempty kP -> nfE G B (tsort k) (usort k) vB ->
     nfneE G (texfalso k B a) (texfalso k vB tstar) B k
 
@@ -143,7 +157,8 @@ with neData : tm -> Prop :=
 | neData_ne X : neutral phe X -> neData X
 | neData_sum k0 A1 A2 : neData (tsum k0 A1 A2)
 | neData_id kA A0 a b : neData (tid kA A0 a b)
-| neData_flat k0 A0 : neData (tflat k0 A0).
+| neData_flat k0 A0 : neData (tflat k0 A0)
+| neData_exists kA k0 F B : neData (texists kA k0 F B).
 
 Scheme nfE_mut := Induction for nfE Sort Prop
   with nfcE_mut := Induction for nfcE Sort Prop
