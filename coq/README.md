@@ -77,6 +77,7 @@ just phase lowering. Each case of the induction is a separate lemma:
 | `SoundSum.v`, `SoundSumCase.v` | Sums of relevant or ghost types: formation, injections, case analysis, β, congruences |
 | `SoundCoe.v` | `coe`: typing, `coe-Irr`, congruence |
 | `SoundExists.v` | `∃`: formation, `pack`, `unpack`, β, `∃-Irr`, congruences |
+| `SoundST.v` | Shape transparency: the code-level rules under `¶ₑ` (the erased codes agree) and the term-level rules under `🔒♯, ¶` (both sides agree in the erased and contracted layers) |
 | `SoundMain.v` | Assembly by mutual induction; relative consistency |
 
 **∀ is an intersection.** `∀(x : A). B` takes a domain of any sort `kA`
@@ -217,8 +218,9 @@ then phase):
 - the body premise `c ≡ c[j/i]` of `ty_unpack` and `cong_unpack` (for both
   bodies).
 
-`fall_irr` (∀-Irr), `coe_irr` and `exists_irr` have their premises and
-conclusion in `Γ, 🔒♯, ¶`.
+`fall_irr` (∀-Irr), `coe_irr`, `exists_irr` and the term-level
+shape-transparency rules (below) have their premises and conclusion in
+`Γ, 🔒♯, ¶`.
 
 None of this changes what is derivable. `NDecl.v` proves the old forms
 admissible: `eq_contracted_adm` (the one-step rule, via `tmeq_sharp_in`,
@@ -228,6 +230,47 @@ admissible: `eq_contracted_adm` (the one-step rule, via `tmeq_sharp_in`,
 `exists_irr_adm` (the Irr rules with premises and conclusion in any `Γ`
 proving `¶`). Under a phase the ♯-lock is
 invisible in both directions (`tmeq_phase_sharp`, `tmeq_phase_unsharp`).
+
+## Shape transparency
+
+`○`, `♭`, `♯`, `∀` and `∃` change validity only: under `¶` a type formed
+with them has the shape of its argument. The rules (`Typing.v`, after the
+congruences; the design is in `../notes/shape-transparency.md`):
+
+- **ST-Ty**, primitive at code level under `¶ₑ`: `st_open` (`○A ≡ A`,
+  for the contracted open modality `○ = ○_¶` only), `st_flat` (`♭A ≡ A`),
+  `st_sharp` (`♯A ≡ A`), `st_fall` (`∀(i:I).T ≡ T[a/i]`) and `st_exists`
+  (`∃(i:I).T ≡ T[a/i]`), as codes in a context proving `¶ₑ`.
+  `ShapeTransparency.v` derives the type-level rules in every context
+  proving `¶` (`tyeq_st_open`, `tyeq_st_flat`, `tyeq_st_sharp`,
+  `tyeq_st_fall`, `tyeq_st_exists`), by `Decode-Eq-Erased`.
+- **ST-Tm**, in `Γ, 🔒♯, ¶`: `st_unbox` (`unbox r ≡ r`), `st_sel`
+  (`M♮ ≡ M`), `st_inst` (`g • a ≡ g`), `st_fint` (`a♭ ≡ a`) and `st_pack`
+  (`pack a t ≡ t`). The typing of the right-hand side at the left-hand
+  type is a premise; it follows from ST-Ty. `ShapeTransparency.v` proves
+  the rules in every context proving `¶`, without that premise
+  (`st_unbox_gen`, `st_sel_gen`, `st_inst_gen`, `st_fint_gen`,
+  `st_pack_gen`).
+
+**Only at type level, only under `¶`.** Under `¶` the rules equate
+*types*, never codes, exactly as Prop-Collapse does. A code-level version
+under `¶` is inconsistent: `○𝟎 ≡ 𝟎 : ℙ` under `🔒♯, ¶` has both sides
+typed in `Γ`, so `Eq-Contracted♯` and `Eq-Structural` would give
+`○𝟎 ≡ 𝟎` in the empty context, and `box ⋆ : 𝟎` (`H` gives a second
+derivation). Under `¶ₑ` the code-level form is safe, since there is no
+`Eq-Contracted` for `¶ₑ`; that is where the primitive rules live, and the
+type-level rules under `¶` follow by `Decode-Eq-Erased`, which compares
+types at `¶ₑ`. Without a phase there are no rules at all: ST in `Γ, 🔒♯`
+alone is inconsistent. There is no `H-Irr`.
+
+**Derived rules** (`ShapeTransparency.v`, note §1.6), in every context
+proving `¶`: `box_st` (`box a ≡ a : ○A`), `sint_st` (`a♯ ≡ a : ♯A`),
+`Lam_st` (`Λi.u ≡ u[a/i]`), `flet_st` (`let u♭ ≔ M in N ≡ N[M/u]`) and
+`unpack_st_at` (`unpack s ≡ c[a/i, s/x]` for any `a : A`). In every
+context, `exists_eta` (∃-η): `s ≡ unpack s as [i]x in [i]x : ∃(i:A).B`;
+under `¶` both sides are `s` (`exists_eta_c`), and `Eq-Contracted` moves
+the equation out. `∀-Irr` and `∃-Irr` become derivable (`g • a ≡ g ≡
+g • b`, `pack a t ≡ t ≡ pack b t`); they are kept as primitive rules.
 
 ## Admissible rules
 
@@ -290,30 +333,33 @@ needs no axioms.
 - **Other contexts:** phase-c normal forms at `Γ, ¶`, using `CLR*`,
   `CFund*`, `CComplete` and `CDecide`.
 
-All three relations treat ∀ over a domain of any sort. The domain is a
-reducible family, as for Π, and the constancy premise is part of the
-reducibility of a ∀-type (field `c` of `LRfall`/`LRfall2`; at phase c it
-is recovered by inversion, `c_fall_cst`). Its validity (`VCst`) makes the
-codomains at any two reducible arguments equal (`Cst_fam`). At phase c the
-codomain of a ∀ of propositions is handled by Prop-Collapse
-(`c_fall_cst_code`). `NTyping.v` is generated from `Typing.v` by
-`gen_ntyping.py`; rerun it after changing the rules.
+**Shape transparency in reduction.** Weak-head reduction (`NRed.v`)
+implements shape transparency. In phases e and c (both prove `¶`) the
+term formers that ST makes the identity reduce away: `box_¶ a`,
+`unbox_¶ r`, `a♭`, `a♯`, `M♮`, `g • a` and `pack a t` reduce to their
+argument, `Λi.u` to `u[ε/i]`, `let u♭ ≔ M in N` to `N[M/u]`, and
+`unpack s` to its body at `(ε, s)` (`r_*_st`). Here `ε = exfalso ⋆`
+(`errt`) is the error point of the domain, which exists under `¶`. In
+phase e the codes `○_¶A`, `♭A` and `♯A` reduce to `A`, and `∀(i:I).T`,
+`∃(i:I).T` to `T[ε/i]`. Types are analysed by phase-e reduction of their
+codes, so none of the three relations has a case for `○_¶`, `♭`, `♯`,
+`∀` or `∃`, and normal forms of terms contain none of the ST term
+formers. At phase c codes are terms of a universe and are not erased:
+their normal forms keep `∀`, `∃`, `♭`, `♯` and `○_¶` (the `∀`/`∃` normal
+forms record the constancy premise), and the code-level `H` has separate
+neutral forms for `H_¶` and `H_ₑ`.
 
-∃ is a binder like ∀ (constant family, same reducibility data). Its
-elements are positive: they reduce to `pack a t` or to a neutral. Two
-packs are related when their second components are, at each witness, with
-no relation between the witnesses (`exWit`/`exWitEq`), since `∃-Irr` holds
-in every context that proves `¶`. The normal form of a pack erases the
-witness (`pack ⋆ v`). `unpack` on a pack β-reduces when the family is
-relevant; on a family in `ℙ` (and, at phase e, of ghost sort) it does not
-inspect the scrutinee and reduces to its body at error points (`exirr`,
-`unpackirr`; the points are `exfalso ⋆`, which exists under `¶`). In
-either case the body premise of `unpack` (the body is constant in the
-witness under `¶♯`) moves the body between witnesses (`MFundEx`,
-`CFundEx`). `coe` reduces to its argument at phases e and c (`r_coe`), so
-its fundamental lemma is anti-reduction plus constancy of the family
-(`MFundCoe`, `CFundCoe`). Neutral `unpack`s have normal forms
-`unpack ⋆ ⋆ vC vc vn` recording the motive and the body.
+The fundamental lemma for each ST construct is anti-reduction at every
+world, plus conversion along the ST type equation (`MFundST`; at phase c
+`CFundST`, with `RedAtC`, `VTmEqC_conv_w` and the error point
+`f_errtC`). The irrelevance premise of `Λ` and the body premise of
+`unpack` move a body between the error point and any other point
+(`f_cst_substC`, `ex_cst_body`); this gives `∀-β` and `∃-β`. `coe`
+reduces to its argument at phases e and c (`r_coe`), so its fundamental
+lemma is also anti-reduction plus constancy of the family (`MFundCoe`,
+`CFundCoe`).
+`NTyping.v` is generated from `Typing.v` by `gen_ntyping.py`; rerun it
+after changing the rules.
 
 The design is in `../notes/normalisation.md`. An earlier phase-c relation
 over `¶ₑ`-contexts, superseded by this one, is kept in `attic/` and is not
