@@ -5,7 +5,7 @@ Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NLRe NLReProps NNfE NNfEDet NNfEAux CNf.
 
 Lemma neDataC_whnf X : neDataC X -> whnf phe X.
-Proof. destruct 1; [apply neutral_whnf; assumption | exact I | exact I | exact I | exact I]. Qed.
+Proof. destruct 1; [apply neutral_whnf; assumption | exact I | exact I | exact I | exact I | exact I]. Qed.
 
 Lemma nfcC_whnf G w k v : nfcC G w k v -> whnf phc w.
 Proof. destruct 1; try exact I. apply neutral_whnf; assumption. Qed.

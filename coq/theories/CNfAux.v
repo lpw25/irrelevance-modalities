@@ -181,6 +181,8 @@ Proof.
   - (* flet *) match goal with Hp : haspred ?G Pc |- _ =>
       eapply ty_flet; [eassumption | eapply c_isty_nfE; [apply hp_var; exact Hp | eassumption] | eassumption |
                        eapply nfC_typ; eassumption] end.
+  - (* unpack *) match goal with Hp : haspred ?G Pc |- _ =>
+      apply ty_unpack; try assumption; [eapply c_isty_nfE; [apply hp_var; exact Hp | eassumption] | eapply nfC_typ; eassumption] end.
   - (* exfalso *) apply ty_exfalso; [assumption | eapply c_isty_nfE; eassumption].
   - (* letbox *) match goal with Hp : haspred _ Pc |- typ _ _ _ (kG ?i) =>
       change (kG i) with (kpred Pe i); eapply ty_letbox; [eassumption | eassumption | |];

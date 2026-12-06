@@ -131,6 +131,17 @@ Section CFormers.
              (tyeq_bind_e [erestr Pc; evar (wk F) kA; evar F kA] G _ _ _ HC)).
   Qed.
 
+  Lemma isty_exists_c kA kB F B : isty G F kA -> isty (evar F kA :: G) B kB ->
+    tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB ->
+    isty G (texists kA kB F B) (kpi kA kB).
+  Proof.
+    intros HF HB HC. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HF) |].
+    apply decode, ty_existsform;
+      [exact (isty_code_e _ _ _ (hp_here _ _) (e_isty _ _ _ HF))
+      | exact (isty_code_e _ _ _ (hp_var _ _ _ _ (hp_here _ _)) (isty_bind_e [evar F kA] G _ _ HB))
+      | exact (tyeq_phase_sharp _ _ _ _ _ (tyeq_bind_e [erestr Pc; evar (wk F) kA; evar F kA] G _ _ _ HC))].
+  Qed.
+
   Lemma isty_sig_c kA kB F B : isty G F kA -> isty (evar F kA :: G) B kB -> isty G (tsig kA kB F B) (ksig kA kB).
   Proof.
     intros HF HB. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HF) |].

@@ -160,6 +160,19 @@ Proof.
     eapply Typing.eq_trans; [apply sharp_eta; [exact HA0 | exact Tt']|].
     eapply Typing.eq_trans; [| apply Typing.eq_sym, sharp_eta; [exact HA0 | exact Tu']].
     apply cong_sint; [exact HA0 | apply tmeq_sharp_in; exact E].
+  - (* pack *) intros G t A k kA k0 F B a u vu Hk R RT Ta Hu IHu Hp k2 u' Hu' Hs. inv2C Hu'.
+    pose proof (typ_wf _ _ _ _ (proj1 (proj2 RT))) as Hw. pose proof (redTy_isty_l _ _ _ _ R) as HA.
+    destruct (inv_exists_c _ _ _ Hp Hw Hk _ _ _ _ R) as (Hkle & HF & HB & HC).
+    pose proof (tyeq_phase_sharp _ _ _ _ _ HC) as HC'.
+    pose proof (nfC_typ _ _ _ _ _ Hu) as Tu.
+    match goal with RT' : redTmC G u' (tpack _ _ ?a' ?u0) A k2, Ta' : typ G ?a' _ _, Hu0 : nfC G ?u0 _ _ _ |- _ =>
+      pose proof (c_exists_cst _ _ _ Hp Hw Hk _ _ _ _ _ _ R Ta' Ta) as Eaa;
+      pose proof (IHu Hp _ _ (nfC_conv _ _ _ _ _ _ Hu0 Hp Eaa) (samecls_refl _)) as E;
+      apply (redTmC_join _ _ _ _ _ _ _ _ Hs HA RT RT');
+      apply (tmeq_up _ _ _ _ _ _ _ R Hkle);
+      eapply Typing.eq_trans; [exact (exists_irr_adm _ _ _ _ a' _ _ _ Hp HF HB HC' Ta Ta' Tu)|];
+      apply cong_pack; [exact HF | exact HB | exact HC' | apply eq_refl'; exact Ta'
+                       | eapply eq_conv; [exact E | apply tyeq_sym; exact Eaa]] end.
   - (* ne *) intros G t A k X n v T kn Hk R HX RT Hn Hnn IHn Hkn Hc Hp k2 u Hu Hs. inv2C Hu.
     pose proof (redTy_isty_l _ _ _ _ R) as HA.
     match goal with RT' : redTmC G u ?n' A k2, Hnn' : nfneC G ?n' v _ _ |- _ =>
@@ -186,6 +199,17 @@ Proof.
       end end.
     apply (code_up _ _ _ _ _ Hle).
     apply cong_fall; [assumption | assumption | exact (tyeq_phase_sharp _ _ _ _ _ C1) | exact (tyeq_phase_sharp _ _ _ _ _ C2)].
+  - (* exists *) intros G kA kB F B k' vF vB Hle HF IHF HB IHB Hp w' Hw' T1 T2. inv2C Hw'.
+    match type of T2 with typ _ (texists _ _ ?F2 ?B2) _ _ =>
+      match goal with HF2 : nfC G F2 _ _ _, HB2 : nfC _ B2 _ _ _ |- _ =>
+        pose proof (IHF Hp _ _ HF2 (samecls_refl _)) as EF;
+        pose proof (IHB (hp_var _ _ _ _ Hp) _ _ (nfC_ctx _ _ _ _ _ _ _ _ HB2 Hp (isty_nfC_code _ _ _ _ HF)
+                                                   (tyeq_decode _ _ _ _ EF)) (samecls_refl _)) as EB;
+        pose proof (c_exists_cst_code _ _ _ _ _ _ Hp Hle T1 (isty_nfC_code _ _ _ _ HB)) as C1;
+        pose proof (c_exists_cst_code _ _ _ _ _ _ Hp Hle T2 (isty_nfC_code _ _ _ _ HB2)) as C2
+      end end.
+    apply (code_up _ _ _ _ _ Hle).
+    apply cong_exists; [assumption | assumption | exact (tyeq_phase_sharp _ _ _ _ _ C1) | exact (tyeq_phase_sharp _ _ _ _ _ C2)].
   - (* sig *) intros G kA kB F B k' vF vB Hle HF IHF HB IHB Hp w' Hw' T1 T2. inv2C Hw'.
     match type of T2 with typ _ (tsig _ _ ?F2 ?B2) _ _ =>
       match goal with HF2 : nfC G F2 _ _ _, HB2 : nfC _ B2 _ _ _ |- _ =>
@@ -327,6 +351,18 @@ Proof.
       tryif first [constr_eq Hc2 Hc | constr_eq HC2 HC | constr_eq HN2 HN] then fail else
       destruct (L_flet_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn Hk Hc TM HA HC Hs Hc2 ET En HC2
                   (IHN (hp_crisp _ _ _ _ Hp)) HN2) as [E1 E2] end.
+    ne_done E1 E2.
+  - (* unpack *) intros G kA k kC A B C c e ve T kn vC vc He IHe Hkn Hk Hc Te HiA HiB Cs Bc HC Hcc IHc Hp n' T' kn' Hn'.
+    inv2C Hn'. getIHC He IHe Hp.
+    pose proof (typ_wf _ _ _ _ Te) as Hw.
+    match goal with Hc2 : tyeqk G _ (texists _ _ _ _) _, HC2 : nfE (erestr Pe :: evar (texists _ _ _ _) _ :: G) _ _ _ _,
+                    Hcc2 : nfC (evar _ _ :: evar _ _ :: G) _ _ _ _,
+                    Cs2 : tyeq (erestr Pc :: elock Msharp :: _) _ _ _,
+                    Bc2 : tmeq (erestr Pc :: elock Msharp :: _) _ _ _ _ |- _ =>
+      tryif first [constr_eq Hc2 Hc | constr_eq HC2 HC | constr_eq Hcc2 Hcc | constr_eq Cs2 Cs | constr_eq Bc2 Bc]
+      then fail else
+      destruct (L_unpack_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn Hk Hc Te HiA HiB Cs Bc HC Hs Hc2 Cs2 Bc2
+                  ET En HC2 (IHc (hp_var _ _ _ _ (hp_var _ _ _ _ Hp))) Hcc2) as [E1 E2] end.
     ne_done E1 E2.
   - (* exfalso *) intros G k B a vB Ta HB Hp n' T' kn' Hn'. inv2C Hn'.
     pose proof (typ_wf _ _ _ _ Ta) as Hw.

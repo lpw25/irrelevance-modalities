@@ -71,14 +71,15 @@ Proof.
           | eapply nfC_sig; eassumption | eapply nfC_unit; eassumption | eapply nfC_inl; eassumption
           | eapply nfC_inr; eassumption | eapply nfC_refl; eassumption | eapply nfC_cbox; eassumption
           | eapply nfC_openc; eassumption | eapply nfC_opene; eassumption
-          | eapply nfC_fint; eassumption | eapply nfC_sharp; eassumption | eapply nfC_ne; eassumption ].
+          | eapply nfC_fint; eassumption | eapply nfC_sharp; eassumption | eapply nfC_pack; eassumption
+          | eapply nfC_ne; eassumption ].
 Qed.
 
 (** ** Codes at phase e at different universe levels *)
 
 Lemma nfcE_up G w k1 k2 v : nfcE G w k1 v -> kle k1 k2 -> nfcE G w k2 v.
 Proof.
-  intros H Hk. destruct H as [ | | | | | | | | | | | | | G0 n0 k0' v0 T0 kn0 k00 Hn Hnn Hr Hle Hc];
+  intros H Hk. destruct H as [ | | | | | | | | | | | | | | G0 n0 k0' v0 T0 kn0 k00 Hn Hnn Hr Hle Hc];
     try (econstructor; eassumption).
   exact (nfcE_ne _ _ _ _ _ _ _ Hn Hnn Hr (kle_trans _ _ _ Hle Hk) Hc).
 Qed.
@@ -183,6 +184,41 @@ Proof.
 Qed.
 
 (** ** Soundness of neutral eliminations at [¶] *)
+
+(** ** Context conversion for the branch of [unpack] *)
+
+Lemma wrenc_ex_conv_c G A A2 B B2 kA k : isty G A kA -> isty (evar A kA :: G) B k ->
+  tyeq G A A2 kA -> tyeq (evar A kA :: G) B B2 k ->
+  wrenc (evar (wk B) k :: evar (wk A) kA :: evar A kA :: G) (upr_n 3 (fun n => n))
+        (evar (wk B2) k :: evar (wk A2) kA :: evar A2 kA :: G).
+Proof.
+  intros HA HB EA EB. pose proof (isty_wf _ _ _ HA) as Hw. cbn [upr_n].
+  pose proof (wrenc_head G A2 A kA Hw HA EA) as w1.
+  pose proof (wf_var _ _ _ Hw HA) as Hw1.
+  pose proof (ren_isty _ _ _ _ _ HA (wren_wk1 _ _ _ Hw1)) as HA1.
+  assert (w2 : wrenc (evar (wk A) kA :: evar A kA :: G) (upr (upr (fun n => n))) (evar (wk A2) kA :: evar A2 kA :: G)).
+  { apply wrenc_ext; [exact w1 | exact HA1 |]. rewrite ren_upr_id'. exact (tyeq_wk _ _ _ _ _ _ EA HA). }
+  pose proof (wf_var _ _ _ Hw1 HA1) as Hw2.
+  pose proof (ren_isty _ _ _ _ _ HB (wren_wk1 _ _ _ Hw2)) as HB1.
+  apply wrenc_ext; [exact w2 | exact HB1 |].
+  rewrite (ren_var_id _ (upr (upr (fun n => n)))) by (intros [|[|n]]; reflexivity).
+  exact (tyeq_wk _ _ _ _ _ _ EB HA1).
+Qed.
+
+Lemma tyeq_uprS_c D FA FB kA k X Y kC : wf D -> isty D FA kA -> isty (evar FA kA :: D) FB k ->
+  tyeq (evar FB k :: evar FA kA :: D) X Y kC ->
+  tyeq (erestr Pc :: elock Msharp :: evar (wk FB) k :: evar (wk FA) kA :: evar FA kA :: D)
+    (ren (upr S) X) (ren (upr S) Y) kC.
+Proof.
+  intros Hw HFA HFB H.
+  pose proof (wf_var _ _ _ Hw HFA) as Hw1.
+  pose proof (isty_wk _ _ _ _ _ HFA HFA) as HwA.
+  pose proof (wf_var _ _ _ Hw1 HwA) as Hw2.
+  pose proof (wren_wk1 _ _ _ Hw2) as w1.
+  pose proof (isty_wk _ _ _ _ _ HFB HwA) as HwB.
+  pose proof (wren_up_isty _ _ _ _ _ HwB w1) as w2.
+  apply tyeq_phase_sharp, tyeq_wkr. exact (ren_tyeq _ _ _ _ _ _ H w2).
+Qed.
 
 Section NeSoundC.
   Variables (G : ctx) (Hp : haspred G Pc) (Hw : wf G).
@@ -525,4 +561,73 @@ Section NeSoundC.
     - exact (tmeq_lowerG_le _ _ _ _ _ _ (Nat.le_max_l i i2) (c_typ_isty _ _ _ _ Hp TL) EL).
   Qed.
 
+
+  Lemma L_unpack_c kA k kC A B C c e T kn vC vc A2 B2 C2 c2 e2 T2 kn2 :
+    notP kn -> exirr phc k = false -> tyeqk G T (texists kA k A B) kn -> typ G e (texists kA k A B) (kpi kA k) ->
+    isty G A kA -> isty (evar A kA :: G) B k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+    tmeq (erestr Pc :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G)
+      (ren (upr S) c) (ren (upr (upr S)) c) (ren (upr S) (subst (packI kA k) C)) kC ->
+    nfE (erestr Pe :: evar (texists kA k A B) (kpi kA k) :: G) C (tsort kC) (usort kC) vC ->
+    samecls kn kn2 -> tyeqk G T2 (texists kA k A2 B2) kn2 ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A2) kA :: evar A2 kA :: G) (wk B2) (ren (upr S) B2) k ->
+    tmeq (erestr Pc :: elock Msharp :: evar (wk B2) k :: evar (wk A2) kA :: evar A2 kA :: G)
+      (ren (upr S) c2) (ren (upr (upr S)) c2) (ren (upr S) (subst (packI kA k) C2)) kC ->
+    tyeqk G T T2 kn -> tmeq G e e2 T kn ->
+    nfE (erestr Pe :: evar (texists kA k A2 B2) (kpi kA k) :: G) C2 (tsort kC) (usort kC) vC ->
+    (forall k2 u, nfC (evar B k :: evar A kA :: G) u (subst (packI kA k) C) k2 vc -> samecls kC k2 ->
+       tmeq (evar B k :: evar A kA :: G) c u (subst (packI kA k) C) kC) ->
+    nfC (evar B2 k :: evar A2 kA :: G) c2 (subst (packI kA k) C2) kC vc ->
+    tyeq G (inst1 C e) (inst1 C2 e2) kC /\
+    tmeq G (tunpack kA k kC A B C c e) (tunpack kA k kC A2 B2 C2 c2 e2) (inst1 C e) kC.
+  Proof.
+    intros Hkn Hk Hc Te HA HB Cs Bc HC Hs2 Hc2 Cs2 Bc2 ET En HC2 IHc Hcc2.
+    assert (Hke : notP (kpi kA k)) by (destruct k; cbn in Hk |- *; [exact I | exact I | discriminate]).
+    pose proof (tyeqk_trans _ _ _ _ _ (tyeqk_sym _ _ _ _ Hc) (tyeqk_trans _ _ _ _ _ ET (tyeqk_cls _ _ _ _ _ Hs2 Hc2)))
+      as [m Em].
+    pose proof (c_typ_isty _ _ _ _ Hp Te) as HS.
+    pose proof (proj1 (c_tyeq_isty _ _ _ _ Hp Em)) as HiS.
+    pose proof (proj2 (c_tyeq_isty _ _ _ _ Hp Em)) as HiS2.
+    destruct (c_inv_exists _ _ _ _ Hp Hw (notP_kcls _ _ Hkn) Em _ _ _ _ (redTy_refl _ _ _ HiS)) as (A' & B' & R' & EA & Hpw).
+    apply redTy_whnf_eq in R'; [| exact I]. injection R' as <- <-.
+    pose proof (wf_var _ _ _ Hw HA) as Hw1.
+    assert (EB : tyeq (evar A kA :: G) B B2 k).
+    { assert (Tv : typ (evar A kA :: G) (tvar 0) (ren S A) kA) by (apply ty_var; [exact Hw1 | apply look_here]).
+      pose proof (Hpw _ _ (wren_wk1 _ _ _ Hw1) (tvar 0) Tv) as E. rewrite !inst1_upS_var0 in E. exact E. }
+    destruct (inv_exists_c _ _ _ Hp Hw Hke _ _ _ _ (redTy_refl _ _ _ HS)) as (_ & _ & _ & HCu).
+    destruct (inv_exists_c _ _ _ Hp Hw (notP_kcls _ _ Hkn) _ _ _ _ (redTy_refl _ _ _ HiS2)) as (_ & HA2 & HB2 & HCu2).
+    pose proof Hc as [j Ej].
+    pose proof (proj2 (c_tyeq_isty _ _ _ _ Hp Ej)) as HSj.
+    destruct (inv_exists_c _ _ _ Hp Hw (notP_kcls _ _ Hkn) _ _ _ _ (redTy_refl _ _ _ HSj)) as (Hkj & _ & _).
+    pose proof (tmeq_tyeqk _ _ _ _ _ _ _ (kle_kcls_samecls _ _ _ Hkj) En Hc HS) as Es.
+    pose proof (tyeq_exists_cong_c _ Hp Hw _ _ _ _ _ _ EA EB
+                  (tyeq_bind_e [erestr Pc; evar (wk A) kA; evar A kA] G _ _ _ HCu)
+                  (tyeq_bind_e [erestr Pc; evar (wk A2) kA; evar A2 kA] G _ _ _ HCu2)) as ESum.
+    assert (HC2' : nfE (erestr Pe :: evar (texists kA k A B) (kpi kA k) :: G) C2 (tsort kC) (usort kC) vC).
+    { pose proof (nfE_renc _ _ _ _ _ _ _ (tsort kC) HC2 (hp_here _ _)
+                   (wrenc_restr Pe _ _ _ (wrenc_head _ _ _ _ Hw HS ESum))) as H'.
+      rewrite !ren_upr_id' in H'. apply H'. apply tyeq_refl_usort. apply wf_restr. apply wf_var; [exact Hw | exact HS]. }
+    pose proof (nfE_sound _ _ _ _ _ _ (hp_here _ _) HC HC2') as ECe.
+    pose proof (tyeq_decode_erased _ _ _ _ (hp_var _ _ _ _ Hp) ECe) as EC.
+    (* the motive at a pack *)
+    pose proof (e_isty _ _ _ HA) as HAe.
+    pose proof (isty_bind_e [evar A kA] G _ _ HB) as HBe.
+    pose proof (ren_tyeq _ _ _ _ _ _ (tyeq_decode _ _ _ _ ECe) (wren_swap1 _ _ _ (e_isty _ _ _ HS))) as ECs.
+    rewrite !ren_id in ECs.
+    pose proof (packI_tyeq _ _ _ _ _ _ _ _ (hp_here _ _) HAe HBe
+                  (tyeq_bind_e [erestr Pc; evar (wk A) kA; evar A kA] G _ _ _ HCu) ECs) as EPCe.
+    pose proof (wf_var _ _ _ Hw1 HB) as Hw2.
+    pose proof (c_tyeq_mid [evar B k; evar A kA] G _ _ _ I Hp Hw2 EPCe) as EPC.
+    pose proof (IHc _ _ (nfC_ctx2 _ _ _ _ _ _ _ _ _ _ _ _ Hcc2 Hp HA HB EA EB EPC) (samecls_refl _)) as Ec.
+    (* the body premise of the right-hand side, in the left-hand context *)
+    pose proof (wrenc_ex_conv_c _ _ _ _ _ _ _ HA HB EA EB) as W3.
+    pose proof (wrenc_restr Pc _ _ _ (wrenc_lock Msharp _ _ _ W3)) as W5.
+    pose proof (renc_tmeq _ _ _ _ _ _ _ Bc2 W5) as Bc2'.
+    rewrite !(ren_var_id _ (upr_n 3 (fun n => n))) in Bc2' by apply upr_n_id.
+    pose proof (tyeq_uprS_c _ _ _ _ _ _ _ _ Hw HA HB (tyeq_sym _ _ _ _ EPC)) as EU.
+    split.
+    - exact (inst_tyeq_c _ Hp _ _ _ _ _ _ _ EC (e_tmeq _ _ _ _ _ Es)).
+    - apply cong_unpack; [exact EA | exact EB | exact Cs | exact Cs2 | exact EC | exact Ec | exact Bc
+                         | eapply eq_conv; [exact Bc2' | exact EU] | exact Es].
+  Qed.
 End NeSoundC.

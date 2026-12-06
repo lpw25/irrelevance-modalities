@@ -176,6 +176,30 @@ Proof.
     + exact (ren_isty _ _ _ _ _ HB (wren_up_isty _ _ _ _ _ HwF (wren_wk1 _ _ _ (isty_wf _ _ _ HB)))).
 Qed.
 
+Lemma c_exists_cst_code G kA kB F B k' : haspred G Pc -> kle (kpi kA kB) k' ->
+  typ G (texists kA kB F B) (tsort k') (usort k') -> isty (evar F kA :: G) B kB ->
+  tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB.
+Proof.
+  intros Hp Hle T HB. pose proof (typ_wf _ _ _ _ T) as Hw.
+  assert (Gen : notP k' -> tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB).
+  { intros Hk. pose proof (decode _ _ _ T) as HiT.
+    assert (RT : redTy (erestr Pe :: G) (texists kA kB F B) (texists kA kB F B) k').
+    { apply e_redTy. repeat split; [constructor | exact HiT | exact HiT | apply tyeq_refl; exact HiT]. }
+    destruct (inv_exists _ _ _ _ _ _ _ (hp_here _ _) Hk RT) as (_ & HF & _ & HC).
+    pose proof (c_isty _ _ _ Hp Hw HF) as HF'.
+    assert (Hw1 : wf (evar F kA :: G)) by (constructor; assumption).
+    assert (Hw3 : wf (erestr Pc :: evar (wk F) kA :: evar F kA :: G)).
+    { constructor. constructor; [exact Hw1 | exact (isty_wk _ _ _ _ _ HF' HF')]. }
+    exact (c_tyeq_mid [erestr Pc; evar (wk F) kA; evar F kA] G _ _ _ I Hp Hw3 HC). }
+  destruct kB as [j|j|]; [apply Gen; destruct k'; cbn in Hle |- *; tauto .. |].
+  - destruct (wf_inv_var _ _ _ (isty_wf _ _ _ HB)) as [Hw0 HF].
+    pose proof (isty_wk _ _ _ _ _ HF HF) as HwF.
+    pose proof (wf_var _ _ _ (isty_wf _ _ _ HB) HwF) as Hw2.
+    apply tyeq_prop_collapse; [apply hp_here | apply isty_wkr | apply isty_wkr].
+    + exact (isty_wk _ _ _ _ _ HB HwF).
+    + exact (ren_isty _ _ _ _ _ HB (wren_up_isty _ _ _ _ _ HwF (wren_wk1 _ _ _ (isty_wf _ _ _ HB)))).
+Qed.
+
 Lemma inv_closed G A k P k0 A0 : haspred G Pe -> notP k -> redTy G A (tclosed P k0 A0) k ->
   kle (kpred P (lvl k0)) k /\ isty G A0 k0.
 Proof. winv_start. Qed.
@@ -211,6 +235,27 @@ Section CInv.
   Proof.
     intros R Ha Hb. apply c_tyeq; [exact Hp | exact Hw |].
     exact (e_fall_cst _ _ _ _ _ _ _ (hp_here _ _) Hk (e_redTy _ _ _ _ R) _ _ (e_typ _ _ _ _ Ha) (e_typ _ _ _ _ Hb)).
+  Qed.
+
+  Lemma inv_exists_c kA kB F B : redTy G A (texists kA kB F B) k ->
+    kle (kpi kA kB) k /\ isty G F kA /\ isty (evar F kA :: G) B kB /\
+    tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB.
+  Proof.
+    intros R. destruct (inv_exists _ _ _ _ _ _ _ (hp_here _ _) Hk (e_redTy _ _ _ _ R)) as (K & HF & HB & HC).
+    pose proof (c_isty _ _ _ Hp Hw HF) as HF'.
+    assert (Hw1 : wf (evar F kA :: G)) by (constructor; assumption).
+    assert (Hw3 : wf (erestr Pc :: evar (wk F) kA :: evar F kA :: G)).
+    { constructor. constructor; [exact Hw1 | exact (isty_wk _ _ _ _ _ HF' HF')]. }
+    split; [exact K | split; [exact HF' | split; [apply c_isty1; [exact Hp | exact Hw1 | exact HB] |]]].
+    exact (c_tyeq_mid [erestr Pc; evar (wk F) kA; evar F kA] G _ _ _ I Hp Hw3 HC).
+  Qed.
+
+  (** The family of an [∃] is constant on its domain. *)
+  Lemma c_exists_cst kA kB F Gc a b : redTy G A (texists kA kB F Gc) k -> typ G a F kA -> typ G b F kA ->
+    tyeq G (inst1 Gc a) (inst1 Gc b) kB.
+  Proof.
+    intros R Ha Hb. apply c_tyeq; [exact Hp | exact Hw |].
+    exact (e_exists_cst _ _ _ _ _ _ _ (hp_here _ _) Hk (e_redTy _ _ _ _ R) _ _ (e_typ _ _ _ _ Ha) (e_typ _ _ _ _ Hb)).
   Qed.
 
   Lemma inv_sig_c kA kB F B : redTy G A (tsig kA kB F B) k ->
@@ -310,6 +355,16 @@ Section CEInv.
          tyeq D (inst1 (ren (upr r) Gc) a) (inst1 (ren (upr r) G') a) kB).
   Proof.
     intros R. destruct (e_inv_fall (erestr Pe :: G) A B k _ _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R)) as (F' & G' & R' & EF & Hpw).
+    exists F', G'. split; [exact (c_redTy _ _ _ _ Hp Hw R') | split; [exact (c_tyeq _ _ _ _ Hp Hw EF) |]].
+    exact (c_pointwise _ _ _ _ _ Hpw).
+  Qed.
+
+  Lemma c_inv_exists kA kB F Gc : redTy G A (texists kA kB F Gc) k ->
+    exists F' G', redTy G B (texists kA kB F' G') k /\ tyeq G F F' kA /\
+      (forall D r (w : wren D r G) a, typ D a (ren r F) kA ->
+         tyeq D (inst1 (ren (upr r) Gc) a) (inst1 (ren (upr r) G') a) kB).
+  Proof.
+    intros R. destruct (e_inv_exists (erestr Pe :: G) A B k _ _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R)) as (F' & G' & R' & EF & Hpw).
     exists F', G'. split; [exact (c_redTy _ _ _ _ Hp Hw R') | split; [exact (c_tyeq _ _ _ _ Hp Hw EF) |]].
     exact (c_pointwise _ _ _ _ _ Hpw).
   Qed.
