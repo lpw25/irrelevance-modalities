@@ -208,7 +208,7 @@ three layers of the paper's structural model.
 
 ## 6. How the rules are read
 
-- Unlocked `Γ ⊢ a ≡ b : A`: `a ≈ b` (W_e).
+- Unlocked `Γ ⊢ a ≡ b : A`: `a ≈ b` (W_e). **Wrong** (later finding): unsound for ♭-Intro congruence; judgemental equality must be structural in every model. See `equality-reflection.md`.
 - `Γ/♯ ⊢ a ≡ b : A`: `a = b` as raw maps out of `♭Γ` (W_i).
 - **Eq-Structural**: `a = b ⇒ a ≈ b` (since `a, b` respect `Γ`'s
   relation, being morphisms out of `Γ`).

@@ -4351,20 +4351,21 @@ listed at the end.
 The model above reads $\flat$ and $\sharp$ as the identity, because its
 judgemental equality is structural throughout. A model in which SepTT
 is consistent with function extensionality must separate the two
-equalities of the introduction. We expect it to have two levels: an
-intensional level, whose maps are raw maps with structural equality,
-and an extensional level, its quotient by the equality that
-observations respect. Unlocked judgemental equality is read in the
-extensional level and locked judgemental equality in the intensional
-one. \textsc{Eq-Structural} then says that the quotient map preserves
-equality, and \textsc{Eq-Contracted$\sharp$} that $\PP{\contract}$
-preserves structural equality. Equality reflection holds unlocked for
-$\tyid{A}{a}{b}$, and under the lock only for
-$\tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}$. Reading both equalities
-structurally under the lock fails, because $\sharp$ exposes ordinary
-variables: in $\lockf{\locks{\Gamma}}$ a funext variable $p \types
-\tyid{\tyempty \to \prop}{f}{g}$ would be read structurally and give
-structural function extensionality.
+equalities of the introduction, and only identity types can be
+extensional: judgemental equality stays structural in every model,
+locked or not. Indeed SepTT is inconsistent with equality reflection.
+In $\lockf{\cdot}, \PP{\contract}$ the path $\exfalso{}{\unit}$
+inhabits $\tyid{\mathrm{Bool}}{\mathsf{tt}}{\mathsf{ff}}$; reflection and
+the congruence of $\boxo{\contract}{}$ give
+$\boxo{\contract}{\mathsf{tt}} \termeq \boxo{\contract}{\mathsf{ff}}$
+in $\lockf{\cdot}$; the congruence of $\flat$-\textsc{Intro} turns
+this into a structural identity at $\flatty{\openm{\contract}{\mathrm{Bool}}}$,
+and \textsc{H} and the counit give
+$\tyid{\mathrm{Bool}}{\mathsf{tt}}{\mathsf{ff}}$. The culprit is the
+assumption that judgemental equality is structural: judgementally,
+lock weakening for equations (admissible because every rule is stable
+under a $\sharp$-lock, which reflection is not); propositionally, the
+congruence of $\flat$-\textsc{Intro}.
 
 \paragraph{Separated objects.} Fix a topos $\mathcal{T}$ ($\mathbf{Set}$
 for intuition). Let $\mathcal{G} \defn \mathcal{T}^{\to}$: objects are
