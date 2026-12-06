@@ -258,7 +258,7 @@ equalities for term arguments:
 | Lemma | Conclusion | Premises |
 |---|---|---|
 | `tyeq_pi`, `tyeq_sig` | `Π(x:A).B ≅ Π(x:A').B'`, same for Σ | `A ≅ A'`, `x : A ⊢ B ≅ B'` |
-| `tyeq_fall` | `∀(x:A).B ≅ ∀(x:A').B'` | as Π, and the constancy premise for both sides |
+| `tyeq_fall`, `tyeq_exists` | `∀(x:A).B ≅ ∀(x:A').B'`, same for ∃ | as Π, and the constancy premise for both sides |
 | `tyeq_id` | `Id(A, a, b) ≅ Id(A', a', b')` | `A ≅ A'`, `a ≡ a' : A`, `b ≡ b' : A` |
 | `tyeq_sum` | `A + B ≅ A' + B'` | `A ≅ A'`, `B ≅ B'` |
 | `tyeq_open` (`tyeq_openE`, `tyeq_open_phase`) | `○_P A ≅ ○_P A'` | `Γ, ¶P ⊢ A ≅ A'`, and `P = ¶ₑ` or `Γ` proves `¶` |
@@ -298,6 +298,22 @@ codomains at any two reducible arguments equal (`Cst_fam`). At phase c the
 codomain of a ∀ of propositions is handled by Prop-Collapse
 (`c_fall_cst_code`). `NTyping.v` is generated from `Typing.v` by
 `gen_ntyping.py`; rerun it after changing the rules.
+
+∃ is a binder like ∀ (constant family, same reducibility data). Its
+elements are positive: they reduce to `pack a t` or to a neutral. Two
+packs are related when their second components are, at each witness, with
+no relation between the witnesses (`exWit`/`exWitEq`), since `∃-Irr` holds
+in every context that proves `¶`. The normal form of a pack erases the
+witness (`pack ⋆ v`). `unpack` on a pack β-reduces when the family is
+relevant; on a family in `ℙ` (and, at phase e, of ghost sort) it does not
+inspect the scrutinee and reduces to its body at error points (`exirr`,
+`unpackirr`; the points are `exfalso ⋆`, which exists under `¶`). In
+either case the body premise of `unpack` (the body is constant in the
+witness under `¶♯`) moves the body between witnesses (`MFundEx`,
+`CFundEx`). `coe` reduces to its argument at phases e and c (`r_coe`), so
+its fundamental lemma is anti-reduction plus constancy of the family
+(`MFundCoe`, `CFundCoe`). Neutral `unpack`s have normal forms
+`unpack ⋆ ⋆ vC vc vn` recording the motive and the body.
 
 The design is in `../notes/normalisation.md`. An earlier phase-c relation
 over `¶ₑ`-contexts, superseded by this one, is kept in `attic/` and is not
