@@ -51,7 +51,7 @@ Section TmEqTm.
 
   Theorem LR_pTmEq_pTm G A k P : LR l rec G A k P -> forall t u, pTmEq P t u -> pTm P t /\ pTm P u.
   Proof.
-    induction 1; intros t u Htu; cbn in *; unfold irrTm, irrTmEq, funTmEq, sigTmEq in *; destr;
+    induction 1; intros t u Htu; cbn in *; unfold irrTm, irrTmEq, funTmEq, sigTmEq, exTmEq, exTm in *; destr;
       try (split; assumption).
     (* universe *)
     - split; split; try assumption; intros Hk;
@@ -63,6 +63,16 @@ Section TmEqTm.
     (* unit *)
     - split; split; try assumption; intros Hk;
         match goal with H : rel k -> _ |- _ => destruct (H Hk) end; assumption.
+    (* exists *)
+    - split; split; try assumption; intros Hk;
+        match goal with H : rel k -> _ |- _ => destruct (H Hk) as (w1 & w2 & R1 & R2 & Hc) end;
+        destruct Hc as [(a1 & t1 & a2 & t2 & -> & -> & W) | (N1 & N2)].
+      + eexists; split; [exact R1|]. left. exists a1, t1. split; [reflexivity|].
+        intros D0 r0 w0. destruct (W D0 r0 w0) as [h0 [h1 (Ht & _ & _)]]. exists h0; exact Ht.
+      + eexists; split; [exact R1|]. right; exact N1.
+      + eexists; split; [exact R2|]. left. exists a2, t2. split; [reflexivity|].
+        intros D0 r0 w0. destruct (W D0 r0 w0) as [h0 [h1 (_ & Hu & _)]]. exists h1; exact Hu.
+      + eexists; split; [exact R2|]. right; exact N2.
     (* sum *)
     - split; split; try assumption; intros Hk;
         match goal with H : rel k -> _ |- _ => destruct (H Hk) as (w1 & w2 & R1 & R2 & Hc) end;
@@ -127,6 +137,10 @@ Section AntiTy.
       + intros. eapply LR_tyrefl; [exact Hrec_refl | apply l0].
       + intros. eapply LR_tyrefl; [exact Hrec_refl | apply l1].
     - eexists. split; [eapply LRfall; try eassumption; eapply redTy_trans; eassumption|].
+      cbn. split; [assumption|]. exists F, Gc. splits; [eapply redTy_trans; eassumption | |].
+      + intros. eapply LR_tyrefl; [exact Hrec_refl | apply l2].
+      + intros. eapply LR_tyrefl; [exact Hrec_refl | apply l0].
+    - eexists. split; [eapply LRexists; try eassumption; eapply redTy_trans; eassumption|].
       cbn. split; [assumption|]. exists F, Gc. splits; [eapply redTy_trans; eassumption | |].
       + intros. eapply LR_tyrefl; [exact Hrec_refl | apply l2].
       + intros. eapply LR_tyrefl; [exact Hrec_refl | apply l0].
@@ -312,6 +326,22 @@ Section Anti.
     intros Hk D0 r0 w0 Ho. destruct (Hs Hk D0 r0 w0 Ho) as [ht [_ [E1 E2]]]. split; [exact E1 | exact E2].
   Qed.
 
+  Lemma anti_ex G A k (PF : forall D r, wren D r G -> Pack)
+      (PG : forall D r (w : wren D r G) a, pTm (PF D r w) a -> Pack) kA kB peq :
+    (forall D r w a h t, pTm (PG D r w a h) t -> pTmEq (PG D r w a h) t t) ->
+    AntiProp G A k (mkPack peq (exTm G A k PF PG kA kB) (exTmEq G A k PF PG kA kB)).
+  Proof.
+    intros RG. start. unfold exTm, exTmEq in *. destruct Hu as [_ Hr]. split.
+    - split; [exact Ht|]. intros Hk. destruct (Hr Hk) as [w [Rw Hc]].
+      exists w. split; [eapply redTm_trans; eassumption | exact Hc].
+    - splits; try assumption. intros Hk. destruct (Hr Hk) as [w [Rw Hc]].
+      exists w, w. splits; [eapply redTm_trans; eassumption | exact Rw |].
+      destruct Hc as [(a & v & -> & W) | Hn].
+      + left. exists a, v, a, v. splits; [reflexivity | reflexivity |].
+        intros D r w0. destruct (W D r w0) as [h Hs]. exists h, h. splits; [exact Hs | exact Hs | apply RG; exact Hs].
+      + right. split; assumption.
+  Qed.
+
   Lemma anti_sum G A k k0 A1 A2 P1 P2 :
     LR l rec G A1 k0 P1 -> AntiProp G A1 k0 P1 -> LR l rec G A2 k0 P2 -> AntiProp G A2 k0 P2 ->
     AntiProp G A k (sumPack G A k P1 k0 P2 A1 A2).
@@ -402,6 +432,9 @@ Section Anti.
     - apply anti_unit.
     - eapply anti_fun; [intros; apply reds_app; assumption | eassumption | eassumption].
     - eapply anti_fun; [intros; apply reds_inst; assumption | eassumption | eassumption].
+    - apply anti_ex. intros.
+      match goal with X : forall D r w a h, LR _ _ _ _ _ (?PG D r w a h) |- _ =>
+        eapply LR_tmrefl; [exact Hrec_refl | apply X | assumption] end.
     - eapply anti_sig; eassumption.
     - eapply anti_sum; eassumption.
     - eapply anti_id; eassumption.

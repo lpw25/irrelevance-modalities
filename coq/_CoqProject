@@ -81,6 +81,8 @@ theories/NFundSig.v
 theories/NFundSum.v
 theories/NFund10.v
 theories/NFundId.v
+theories/NFundCoe.v
+theories/NFundEx.v
 theories/NFundMain.v
 theories/NEInv.v
 theories/NNfEAux.v

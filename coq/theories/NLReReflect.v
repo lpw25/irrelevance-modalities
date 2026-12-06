@@ -186,6 +186,10 @@ Section Reflect.
     (* fall *)
     - ne_tm. apply funTm_ne; [intros; apply ne_inst; assumption | assumption | exact Hn | exact Nn].
     - ne_eq. apply funTmEq_ne; [intros; apply ne_inst; assumption | assumption ..].
+    (* exists *)
+    - ne_tm. unfold exTm. split; [exact Hn|]. intros Hk. exists nt. split; [apply redTm_refl; exact Hn | right; exact Nn].
+    - ne_eq. unfold exTmEq. splits; try assumption. intros Hk. exists nt, mt.
+      splits; try (apply redTm_refl; assumption). right; split; assumption.
     (* sig *)
     - ne_tm. split; [exact Hn|]. intros Hk. split; [apply wnf_ne; assumption|].
       intros D0 r0 w0 (H1 & H2 & H3 & H4).
