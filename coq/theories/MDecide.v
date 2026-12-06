@@ -67,6 +67,13 @@ Fixpoint step (ph : phase) (t : tm) : option tm :=
       end
   | tsel M =>
       match M with tsint a => Some a | _ => let? M' := step ph M in Some (tsel M') end
+  | tcoe _ _ _ _ _ _ _ w => if holds ph Pc then Some w else None
+  | tunpack kA k kC A B C c s =>
+      if exirr ph k then Some (unpackirr kA k A B c)
+      else match s with
+           | tpack _ _ a t => Some (inst2 c a t)
+           | _ => let? s' := step ph s in Some (tunpack kA k kC A B C c s')
+           end
   | _ => None
   end.
 
@@ -75,6 +82,7 @@ Proof.
   induction 1; cbn; try reflexivity;
     try (match goal with H : holds _ _ = _ |- _ => rewrite H end);
     try (match goal with H : fletirr _ _ _ = _ |- _ => rewrite H end);
+    try (match goal with H : exirr _ _ = _ |- _ => rewrite H end);
     try (destruct (pred_eq_dec _ _) as [_|C]; [reflexivity | congruence]);
     try reflexivity.
   all: match goal with IH : step _ ?s = Some _ |- _ => destruct s; cbn in IH |- *; try discriminate; rewrite ?IH; try reflexivity end.
@@ -98,6 +106,8 @@ Proof.
   - destruct H as [Hw Hn]. cbn. rewrite (IHt6 Hw). destruct t6; cbn in Hn; try contradiction; reflexivity.
   - destruct H as (Hh & Hw & Hn). cbn. rewrite Hh, (IHt3 Hw). destruct t3; cbn in Hn; try contradiction; reflexivity.
   - destruct H as [Hw Hn]. cbn. rewrite (IHt Hw). destruct t; cbn in Hn; try contradiction; reflexivity.
+  - cbn in H |- *. rewrite H. reflexivity.
+  - destruct H as (Hh & Hw & Hn). cbn. rewrite Hh, (IHt5 Hw). destruct t5; cbn in Hn; try contradiction; reflexivity.
 Qed.
 
 (** Weak-head normalisation with fuel. *)
@@ -168,6 +178,12 @@ Fixpoint nf (n : nat) (G : ctx) (t A : tm) (k : kind) {struct n} : option tm :=
         | _ => let? r := nfne n G w in Some (fst (fst r))
         end
     | tsharp k0 A0 => let? vs := nf n G (tsel t) A0 k0 in Some (tsint vs)
+    | texists kA kB F B =>
+        let? w := wh n t in
+        match w with
+        | tpack _ _ a u => let? vu := nf n G u (inst1 B a) kB in Some (tpack kA kB tstar vu)
+        | _ => let? r := nfne n G w in Some (fst (fst r))
+        end
     | _ => let? w := wh n t in let? r := nfne n G w in Some (fst (fst r))
     end
   else Some tstar
@@ -187,6 +203,9 @@ with nfc (n : nat) (G : ctx) (w : tm) (k' : kind) {struct n} : option tm :=
   | tsig kA kB F B =>
       let? vF := nf n G F (tsort kA) (usort kA) in
       let? vB := nf n (evar F kA :: G) B (tsort kB) (usort kB) in Some (tsig kA kB vF vB)
+  | texists kA kB F B =>
+      let? vF := nf n G F (tsort kA) (usort kA) in
+      let? vB := nf n (evar F kA :: G) B (tsort kB) (usort kB) in Some (texists kA kB vF vB)
   | tsum k0 A1 A2 =>
       let? v1 := nf n G A1 (tsort k0) (usort k0) in
       let? v2 := nf n G A2 (tsort k0) (usort k0) in Some (tsum k0 v1 v2)
@@ -294,6 +313,11 @@ with nfne (n : nat) (G : ctx) (m : tm) {struct n} : option (tm * tm * kind) :=
       let? vN := nf n (ecrisp A k :: G) N (flatinst C) kC in
       Some (tflet kC k tstar vC (fst (fst rM)) vN, inst1 C M, kC)
   | texfalso k B a => let? vB := nf n G B (tsort k) (usort k) in Some (texfalso k vB tstar, B, k)
+  | tunpack kA k kC A B C c s =>
+      let? rs := nfne n G s in
+      let? vC := nf n (evar (texists kA k A B) (kpi kA k) :: G) C (tsort kC) (usort kC) in
+      let? vc := nf n (evar B k :: evar A kA :: G) c (subst (packI kA k) C) kC in
+      Some (tunpack kA k kC tstar tstar vC vc (fst (fst rs)), inst1 C s, kC)
   | _ => None
   end
   end.
@@ -373,12 +397,14 @@ Proof.
     [ solve [exists 1; intros [|fu] Hfu; [lia|]; cbn; rewrite relb_false by assumption; reflexivity]
     | solve [match goal with
       HD : neData ?X, R0 : redTy _ _ ?X _, R1 : redTm _ ?t ?m _ _, Nm : neutral phe ?m |- _ =>
-        assert (HX : whnf phe X) by (destruct HD as [? NX | | | ]; [exact (proj1 NX) | exact I | exact I | exact I]);
+        assert (HX : whnf phe X) by (destruct HD as [? NX | | | | ]; [exact (proj1 NX) | exact I | exact I | exact I | exact I]);
         pose proof (whR _ _ _ _ R0 HX); pose proof (whT _ _ _ _ _ R1 (proj1 Nm));
         ev_start; rewrite relb_true by assumption;
         match goal with HN : forall n, _ <= n -> wh n _ = Some X |- _ => rewrite HN by lia end; cbn beta match zeta;
-        destruct HD as [X' NX | k1 A1 A2 | kA A0 a b | k1 A1];
+        destruct HD as [X' NX | k1 A1 A2 | kA A0 a b | k1 A1 | kA k1 F B];
         [ destruct X'; try (exfalso; exact (proj2 NX I)); ev_run
+        | match goal with HN : forall n, _ <= n -> wh n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;
+          destruct m; try (exfalso; exact (proj2 Nm I)); ev_run
         | match goal with HN : forall n, _ <= n -> wh n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;
           destruct m; try (exfalso; exact (proj2 Nm I)); ev_run
         | match goal with HN : forall n, _ <= n -> wh n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;

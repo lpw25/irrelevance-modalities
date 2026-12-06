@@ -298,6 +298,20 @@ Proof.
   exact (tyeq_wk _ _ _ _ _ _ EB HA1).
 Qed.
 
+Lemma nfE_ctx2 G A A2 B B2 kA k t T T' kT v : haspred G Pe -> nfE (evar B2 k :: evar A2 kA :: G) t T kT v ->
+  isty G A kA -> isty (evar A kA :: G) B k -> tyeq G A A2 kA -> tyeq (evar A kA :: G) B B2 k ->
+  tyeq (evar B k :: evar A kA :: G) T' T kT -> nfE (evar B k :: evar A kA :: G) t T' kT v.
+Proof.
+  intros Hp H HA HB EA EB ET. pose proof (isty_wf _ _ _ HA) as Hw.
+  pose proof (wrenc_head G A2 A kA Hw HA EA) as w1.
+  assert (w2 : wrenc (evar B k :: evar A kA :: G) (upr (upr (fun n => n))) (evar B2 k :: evar A2 kA :: G)).
+  { apply wrenc_ext; [exact w1 | exact HB | rewrite ren_upr_id'; exact EB]. }
+  assert (Hp2 : haspred (evar B2 k :: evar A2 kA :: G) Pe) by (repeat apply hp_var; exact Hp).
+  pose proof (nfE_renc _ _ _ _ _ _ _ T' H Hp2 w2) as H'.
+  rewrite !(ren_var_id _ (upr (upr (fun n => n)))) in H' by (intros [|[|n]]; reflexivity).
+  exact (H' ET).
+Qed.
+
 (** ** ♭: crisp context conversion and the [H] endpoint *)
 
 Lemma flatinst_tyeq G A k C C' kC : haspred G Pe -> isty (elock Mflat :: G) A k ->

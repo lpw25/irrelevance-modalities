@@ -118,6 +118,27 @@ Section BinderConv1.
     split; [eapply tyeq_trans; [apply tyeq_sym; exact HAB | exact H1] | exact H2].
   Qed.
 
+  Lemma exTm2_conv1 ka kb p : exTm2 G A k PF PG ka kb p -> exTm2 G B k PF' PG' ka kb p.
+  Proof.
+    intros X. assert (X' : exTm2 G A k PF' PG' ka kb p) by (eapply exTm2_resp; [exact HF | exact HG | exact X]).
+    destruct X' as [Ht Hr]. split; [apply (typ_iff2 _ _ _ _ HAB); exact Ht|]. intros Hk.
+    destruct (Hr Hk) as [v [Hv Hc]]. exists v. split; [apply (redTm_iff2 _ _ _ _ HAB); exact Hv|].
+    destruct Hc as [Hc | [Hn Hnf]]; [left; exact Hc|].
+    right. split; [exact Hn | exact (neNf_conv _ _ _ _ Hnf (tyeqc_rel _ _ _ _ Hk HAB))].
+  Qed.
+
+  Lemma exTmEq2_conv1 ka kb p q : exTmEq2 G A k PF PG ka kb p q -> exTmEq2 G B k PF' PG' ka kb p q.
+  Proof.
+    intros X. assert (X' : exTmEq2 G A k PF' PG' ka kb p q) by (eapply exTmEq2_resp; [exact HF | exact HG | exact X]).
+    destruct X' as (Hp & Hq & He & Hr). unfold exTmEq2.
+    split; [apply (typ_iff2 _ _ _ _ HAB); exact Hp|]. split; [apply (typ_iff2 _ _ _ _ HAB); exact Hq|].
+    split; [apply (tmeq_iff2 _ _ _ _ HAB); exact He|]. intros Hk.
+    destruct (Hr Hk) as (vp & vq & Hvp & Hvq & Hc). exists vp, vq.
+    split; [apply (redTm_iff2 _ _ _ _ HAB); exact Hvp|]. split; [apply (redTm_iff2 _ _ _ _ HAB); exact Hvq|].
+    destruct Hc as [Hc | (Hn1 & Hn2 & Hnf)]; [left; exact Hc|].
+    right. split; [exact Hn1|]. split; [exact Hn2 | exact (neNf2_conv _ _ _ _ _ Hnf (tyeqc_rel _ _ _ _ Hk HAB))].
+  Qed.
+
   Variable elim : tm -> tm -> tm.
 
   Lemma funTm_conv12 irr f : funTm G A k PF PG elim Cod kC irr f -> funTm G B k PF' PG' elim Cod' kC irr f.
@@ -206,6 +227,18 @@ Section BinderConv.
     - exact (binderEq_conv12 _ _ _ _ HBA2 _ _ _ _ HF'2 HG'2 _ _ X).
   Qed.
 
+  Lemma exTm2_conv ka kb t : exTm2 G A k PF PG ka kb t <-> exTm2 G B k PF' PG' ka kb t.
+  Proof.
+    split; intros X; [exact (exTm2_conv1 _ _ _ _ HAB _ _ _ _ HF HG _ _ _ X)
+                     | exact (exTm2_conv1 _ _ _ _ HBA2 _ _ _ _ HF'2 HG'2 _ _ _ X)].
+  Qed.
+
+  Lemma exTmEq2_conv ka kb t u : exTmEq2 G A k PF PG ka kb t u <-> exTmEq2 G B k PF' PG' ka kb t u.
+  Proof.
+    split; intros X; [exact (exTmEq2_conv1 _ _ _ _ HAB _ _ _ _ HF HG _ _ _ _ X)
+                     | exact (exTmEq2_conv1 _ _ _ _ HBA2 _ _ _ _ HF'2 HG'2 _ _ _ _ X)].
+  Qed.
+
   Variable elim : tm -> tm -> tm.
 
   Lemma funTm_conv2 irr t : funTm G A k PF PG elim Cod kC irr t <-> funTm G B k PF' PG' elim Cod' kC irr t.
@@ -291,6 +324,38 @@ Section BinderPER.
     split; [eapply TF; eassumption|].
     intros h. destruct Hq2 as [_ Hq']. destruct (Hq' Hk) as [_ Hc]. destruct (Hc D r w Ho) as [h1 _].
     eapply TG; [apply H2|]. apply (CG D r w _ h _ h1 H1). apply H2'.
+  Qed.
+
+  Hypothesis CGc : forall D r w a (ha : pTm (PF D r w) a) b (hb : pTm (PF D r w) b),
+    PackEq (PG D r w a ha) (PG D r w b hb).
+
+  Lemma exTmEq2_sym ka kb p q : exTmEq2 G A k PF PG ka kb p q -> exTmEq2 G A k PF PG ka kb q p.
+  Proof.
+    unfold exTmEq2. intros (Hp & Hq & He & Hr).
+    splits2; [assumption | assumption | apply Typing.eq_sym; assumption |].
+    intros Hk. destruct (Hr Hk) as (vp & vq & Hvp & Hvq & Hc). exists vq, vp. splits2; try assumption.
+    destruct Hc as [(a & t & b & u & -> & -> & W) | (Hn1 & Hn2 & Hnf)];
+      [left | right; splits2; [assumption | assumption | apply neNf2_sym; assumption]].
+    exists b, u, a, t. splits2; try reflexivity.
+    intros D r w. destruct (W D r w) as [ha [hb (Ht & Hu & E)]]. exists hb, ha.
+    split; [exact Hu|]. split; [exact Ht|].
+    apply (CGc D r w _ ha _ hb). apply SG. exact E.
+  Qed.
+
+  Lemma exTmEq2_trans ka kb p q o : exTmEq2 G A k PF PG ka kb p q -> exTmEq2 G A k PF PG ka kb q o ->
+    exTmEq2 G A k PF PG ka kb p o.
+  Proof.
+    unfold exTmEq2. intros (Hp & Hq & He & Hr) (_ & Ho & He' & Hr').
+    splits2; [assumption | assumption | eapply Typing.eq_trans; eassumption |].
+    intros Hk. destruct (Hr Hk) as (vp & vq & Hvp & Hvq & Hc). destruct (Hr' Hk) as (vq' & vo & Hvq' & Hvo & Hc').
+    exists vp, vo. split; [assumption|]. split; [assumption|].
+    destruct Hc as [(a & t & b & u & -> & -> & W) | (Hn1 & Hn2 & Hnf)];
+    destruct Hc' as [(b' & u' & c & v & -> & -> & W') | (Hn1' & Hn2' & Hnf')]; same_whnf_tm2; kill2.
+    - left. exists a, t, c, v. splits2; try reflexivity. intros D r w.
+      destruct (W D r w) as [ha [hb (Ht & _ & E1)]]. destruct (W' D r w) as [hb' [hc (_ & Hv & E2)]].
+      exists ha, hc. split; [exact Ht|]. split; [exact Hv|].
+      eapply TG; [exact E1|]. apply (CGc D r w _ hb' _ ha). exact E2.
+    - right. splits2; try assumption. eapply neNf2_trans; eassumption.
   Qed.
 End BinderPER.
 
@@ -556,6 +621,49 @@ Section Conv.
         * apply funTmEq_conv2; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | exact HC].
   Qed.
 
+  Lemma props_exists2 G A k kA kB F Gc PF PG : notP k -> redTy G A (texists kA kB F Gc) k ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LR2 l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRprops2 D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+       pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) ->
+    (forall D r (w : wren D r G), LR2 l rec D (ren r F) kA (PF D r w)) ->
+    (forall D r (w : wren D r G), LRprops2 D (ren r F) kA (PF D r w)) ->
+    LRprops2 G A k (mkPack (fun B => binderEq G A k PF PG B (texists kA kB))
+                          (exTm2 G A k PF PG kA kB) (exTmEq2 G A k PF PG kA kB)).
+  Proof.
+    intros Hk0 HA XG IG HGeq XF IF.
+    assert (SG : forall D r w a h t u, pTmEq (PG D r w a h) t u -> pTmEq (PG D r w a h) u t)
+      by (intros; apply (proj1 (IG _ _ _ _ _)); assumption).
+    assert (TG : forall D r w a h t u v, pTmEq (PG D r w a h) t u -> pTmEq (PG D r w a h) u v ->
+                                         pTmEq (PG D r w a h) t v)
+      by (intros; eapply (proj1 (proj2 (IG _ _ _ _ _))); eassumption).
+    assert (CG0 : forall D r w a (ha : pTm (PF D r w) a) b (hb : pTm (PF D r w) b),
+               PackEq (PG D r w a ha) (PG D r w b hb))
+      by (intros; eapply (proj2 (proj2 (IG _ _ _ _ _))); [apply XG | apply HGeq; assumption]).
+    start2; cbn in *.
+    - eapply exTmEq2_sym; eauto.
+    - eapply exTmEq2_trans; eauto.
+    - unfold binderEq in HB. inv_second2.
+      match goal with
+      | H1 : forall D r w, pEq (PF D r w) (ren r ?F0),
+        H2 : forall D r w a h, pEq (PG D r w a h) (inst1 (ren (upr r) ?G0) a),
+        XF' : forall D r w, LR2 _ _ D (ren r ?F0) ?ka (?PF' D r w),
+        XG' : forall D r w a h, LR2 _ _ D (inst1 (ren (upr r) ?G0) a) ?kc (?PG' D r w a h) |- _ =>
+          assert (CF : forall D r w, pEq (PF' D r w) (ren r F) /\ PackEq (PF D r w) (PF' D r w))
+            by (intros D' r' w'; eapply (proj2 (proj2 (IF D' r' w'))); [apply XF' | apply H1]);
+          assert (CG : forall D r w a h h', pEq (PG' D r w a h') (inst1 (ren (upr r) Gc) a) /\
+                                            PackEq (PG D r w a h) (PG' D r w a h'))
+            by (intros D' r' w' a' h1 h1'; eapply (proj2 (proj2 (IG D' r' w' a' h1))); [apply XG' | apply H2])
+      end.
+      split.
+      + split; [apply tyeq_sym; assumption|]. exists F, Gc. splits2; [assumption | intros; apply (proj1 (CF _ _ _)) |].
+        intros D0 r0 w0 a0 h'. assert (hh : pTm (PF D0 r0 w0) a0) by (apply (proj1 (proj2 (proj2 (CF D0 r0 w0)))); exact h').
+        apply (proj1 (CG D0 r0 w0 a0 hh h')).
+      + apply binder_conv2; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _)) | intros | intros].
+        * apply exTm2_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _))].
+        * apply exTmEq2_conv; [assumption | intros; apply (proj2 (CF _ _ _)) | intros; apply (proj2 (CG _ _ _ _ _ _))].
+  Qed.
+
   Lemma props_sig2 G A k kA kB F Gc PF PG : notP k -> redTy G A (tsig kA kB F Gc) k ->
     (forall D r (w : wren D r G), LR2 l rec D (ren r F) kA (PF D r w)) ->
     (forall D r (w : wren D r G), LRprops2 D (ren r F) kA (PF D r w)) ->
@@ -661,6 +769,7 @@ Section Conv.
     - eapply props_unit2; eassumption.
     - eapply props_pi2; eassumption.
     - eapply props_fall2; eassumption.
+    - eapply props_exists2; eassumption.
     - eapply props_sig2; eassumption.
     - eapply props_sum2; eassumption.
     - eapply props_id2; eassumption.

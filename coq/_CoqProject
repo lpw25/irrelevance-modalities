@@ -113,7 +113,7 @@ theories/MFund9.v
 theories/MFund10.v
 theories/MFundSig.v
 theories/MFundSum.v
-theories/MFundId.v
+theories/MFundId.v theories/MFundCoe.v theories/MFundEx.v
 theories/MFundMain.v
 theories/MComplete.v
 theories/MDecide.v

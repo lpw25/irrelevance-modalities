@@ -65,6 +65,46 @@ Section BinderWk.
       apply (Hb D' r' w' a h h0). rewrite ren_up_comp_eq2. apply H2.
   Qed.
 
+  Lemma exWit_wk2 a u : exWit G PF PG a u -> exWit D PF' PG' (ren r a) (ren r u).
+  Proof.
+    intros H D' r' w'. destruct (H D' _ (wcomp2 w' wr)) as [h0 Hs]. rewrite !ren_comp_eq2.
+    assert (h : pTm (PF' D' r' w') (ren (fun n => r' (r n)) a)) by (apply (Ha D' r' w'); exact h0).
+    exists h. apply (Hb D' r' w' _ h h0). exact Hs.
+  Qed.
+
+  Lemma exWitEq_wk2 a u b v : exWitEq G PF PG a u b v -> exWitEq D PF' PG' (ren r a) (ren r u) (ren r b) (ren r v).
+  Proof.
+    intros H D' r' w'. destruct (H D' _ (wcomp2 w' wr)) as [h0 [h0' (Ht & Hu & Hs)]]. rewrite !ren_comp_eq2.
+    assert (h : pTm (PF' D' r' w') (ren (fun n => r' (r n)) a)) by (apply (Ha D' r' w'); exact h0).
+    assert (h' : pTm (PF' D' r' w') (ren (fun n => r' (r n)) b)) by (apply (Ha D' r' w'); exact h0').
+    exists h, h'. split; [apply (Hb D' r' w' _ h h0); exact Ht|].
+    split; [apply (Hb D' r' w' _ h' h0'); exact Hu | apply (Hb D' r' w' _ h h0); exact Hs].
+  Qed.
+
+  Lemma exTm2_wk (hp : haspred G Pe) kA kB p : exTm2 G A k PF PG kA kB p -> exTm2 D (ren r A) k PF' PG' kA kB (ren r p).
+  Proof.
+    unfold exTm2. intros [Ht Hr]. split; [eapply ren_typ; eassumption|]. intros Hk.
+    destruct (Hr Hk) as [v [Hv Hc]]. exists (ren r v). split; [eapply redTm_ren2; eassumption|].
+    destruct Hc as [(a & u & -> & W)|[Hn Hnf]].
+    - left. exists (ren r a), (ren r u). split; [reflexivity | apply exWit_wk2; exact W].
+    - right. split; [apply ren_neutral; assumption | exact (neNf_ren _ _ _ _ _ hp wr Hnf)].
+  Qed.
+
+  Lemma exTmEq2_wk (hp : haspred G Pe) kA kB p q : exTmEq2 G A k PF PG kA kB p q ->
+    exTmEq2 D (ren r A) k PF' PG' kA kB (ren r p) (ren r q).
+  Proof.
+    unfold exTmEq2. intros (Hp & Hq & He & Hr).
+    split; [eapply ren_typ; eassumption|]. split; [eapply ren_typ; eassumption|].
+    split; [eapply ren_tmeq; eassumption|]. intros Hk.
+    destruct (Hr Hk) as (vp & vq & Hvp & Hvq & Hc). exists (ren r vp), (ren r vq).
+    split; [eapply redTm_ren2; eassumption|]. split; [eapply redTm_ren2; eassumption|].
+    destruct Hc as [(a & u & b & v & -> & -> & W)|(Hn1 & Hn2 & Hnf)].
+    - left. exists (ren r a), (ren r u), (ren r b), (ren r v).
+      split; [reflexivity|]. split; [reflexivity|]. apply exWitEq_wk2; exact W.
+    - right. split; [apply ren_neutral; assumption|]. split; [apply ren_neutral; assumption|].
+      exact (neNf2_ren _ _ _ _ _ _ hp wr Hnf).
+  Qed.
+
   Variables (elim : tm -> tm -> tm) (Cod : tm) (kC : kind).
 
   Lemma codT_wk2 r' a : codT (ren (upr r) Cod) r' a = codT Cod (fun n => r' (r n)) a.
@@ -269,6 +309,23 @@ Section Wk.
         * eapply binderEq_wk2; [exact Ha | exact Hb | reflexivity | eassumption].
         * eapply funTm_wk2; [exact Ha | exact Hb | eassumption].
         * eapply funTmEq_wk2; [exact Ha | exact Hb | eassumption].
+    - pose (PF' := fun D' r' (w' : wren D' r' D0) => PF D' _ (wcomp2 w' wr)).
+      pose (PG' := fun D' r' (w' : wren D' r' D0) a (h : pTm (PF' D' r' w') a) => PG D' _ (wcomp2 w' wr) a h).
+      assert (Ha : forall D' r' (w' : wren D' r' D0), PackEq (PF' D' r' w') (PF D' _ (wcomp2 w' wr)))
+        by (intros; apply PackEq_refl2).
+      assert (Hb : forall D' r' (w' : wren D' r' D0) a h h0, PackEq (PG' D' r' w' a h) (PG D' _ (wcomp2 w' wr) a h0))
+        by (intros; eapply LR_irrel2; apply l0).
+      exists (mkPack (fun B => binderEq D0 (ren r0 A) k PF' PG' B (texists kA kB))
+                    (exTm2 D0 (ren r0 A) k PF' PG' kA kB)
+                    (exTmEq2 D0 (ren r0 A) k PF' PG' kA kB)).
+      split.
+      + apply (LRexists2 _ _ _ _ _ kA kB (ren r0 F) (ren (upr r0) Gc) PF' PG'); try (binder_wk_fields2 wr l2 l0 p).
+        * intros D' r' w' a b ha hb. cbn. rewrite ren_up_comp_eq2. apply p. exact hb.
+        * exact (cst_ren2 _ _ _ _ _ _ _ i1 c wr).
+      + split; [|split]; intros; cbn in *.
+        * eapply binderEq_wk2; [exact Ha | exact Hb | reflexivity | eassumption].
+        * eapply exTm2_wk; [exact Ha | exact Hb | exact h | eassumption].
+        * eapply exTmEq2_wk; [exact Ha | exact Hb | exact h | eassumption].
     - pose (PF' := fun D' r' (w' : wren D' r' D0) => PF D' _ (wcomp2 w' wr)).
       pose (PG' := fun D' r' (w' : wren D' r' D0) a (h : pTm (PF' D' r' w') a) => PG D' _ (wcomp2 w' wr) a h).
       assert (Ha : forall D' r' (w' : wren D' r' D0), PackEq (PF' D' r' w') (PF D' _ (wcomp2 w' wr)))
