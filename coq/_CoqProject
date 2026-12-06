@@ -160,4 +160,6 @@ theories/CComplete.v
 theories/Decide.v
 theories/TyCong.v
 theories/STEscape.v
+theories/LocksPhase.v
+theories/Functionality.v
 theories/CheckAssumptions.v

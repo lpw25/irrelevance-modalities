@@ -3,7 +3,7 @@
     Every main theorem, and the rules of [STEscape.v], should be
     "Closed under the global context". *)
 
-From IGTT Require Import SoundMain NFundMain CFundMain NDecl Decide ShapeTransparency STEscape.
+From IGTT Require Import SoundMain NFundMain CFundMain NDecl Decide ShapeTransparency STEscape LocksPhase Functionality.
 
 Print Assumptions soundness.
 Print Assumptions relative_consistency.
@@ -26,3 +26,14 @@ Print Assumptions openE_sharp.
 Print Assumptions openE_fall.
 Print Assumptions openE_exists.
 Print Assumptions boxE_code_open.
+Print Assumptions locks_phase_flat.
+Print Assumptions locks_phase_sharp.
+Print Assumptions locks_phase_move.
+Print Assumptions locks_phase_typ.
+Print Assumptions locks_phase_tmeq.
+Print Assumptions tyeq_unlock_phase.
+Print Assumptions functionality_ty.
+Print Assumptions functionality_tm.
+Print Assumptions functionality_tm_c.
+Print Assumptions functionality_ty_e.
+Print Assumptions functionality_tm_e.

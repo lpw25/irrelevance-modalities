@@ -1400,31 +1400,24 @@ For every judgement $\mathcal{J}$:
   $\ccons{\cbind{\lockc{\Gamma}}{x}{A}}{\Theta} \turn \mathcal{J}$: a
   variable may be moved across a $\sharp$-lock and the phase.
 \end{enumerate}
-These are admissible.
+These are admissible (mechanised: \texttt{locks\_phase\_flat},
+\texttt{locks\_phase\_sharp}, \texttt{locks\_phase\_move} in
+\texttt{LocksPhase.v}, which also hold under any further telescope).
 \end{lemma}
-\begin{proof}[Proof sketch]
-The left-to-right direction of the first equivalence in~(1) and the
-right-to-left direction of~(2) are lock weakening, and the second
-equivalence in~(1), from left to right, is the preservation of every
-rule by a $\sharp$-lock (proof of Proposition~\ref{prop:eq-contracted}).
-The other directions are by induction on derivations, with
-presuppositions. Variables are covered by the observation above: the
-rule $\acc{\Gamma}{x}{A}, \Gamma \turn \PP{\contract} \Rightarrow
-\accc{\Gamma}{x}{A}$ makes every usable variable crisply usable, so
-adding or removing a lock does not change which variables are usable,
-or how. The remaining lock-sensitive rules are \textsc{Eq-Structural},
-\textsc{Eq-Contracted$\sharp$} and the rules of
-Section~\ref{sec:forall} whose conclusion lives in $\lockc{\Gamma}$.
-The only case that is not immediate is such a rule whose conclusion
-must be moved out of the lock. For instance $\inst{g}{a} \termeq
-\inst{g}{b} \types \subst{T}{i}{a}$ moves to an unlocked context
-proving $\PP{\contract}$ by \textsc{Eq-Structural}, once
-$\inst{g}{b} \types \subst{T}{i}{a}$ is available there; that needs
-$\subst{T}{i}{a} \tyeq \subst{T}{i}{b}$, which is the induction
-hypothesis applied to the formation premise of $\tyfallname$,
-instantiated at $a$ and $b$. With shape transparency
-(Section~\ref{sec:shape-transparency}) it is immediate:
-$\subst{T}{i}{a} \tyeq \tyfall{i}{I}{T} \tyeq \subst{T}{i}{b}$.
+\begin{proof}
+Each direction is an instance of renaming along the identity on
+variables, which moves any judgement to a context in which every
+variable is usable at least as well as before. The rule
+$\acc{\Gamma}{x}{A}, \Gamma \turn \PP{\contract} \Rightarrow
+\accc{\Gamma}{x}{A}$ makes every usable variable crisply usable under
+the phase, so adding or removing either lock, or moving a variable
+across $\sharp$ and the phase, does not change which variables are
+usable, or how. The renaming theorem is an induction on derivations.
+Its only non-immediate case is a rule whose conclusion lives in
+$\lockc{\Gamma}$ (the \textsc{Irr} rules and the term-level rules of
+shape transparency) when the context is renamed out of the lock; there
+\textsc{Eq-Contracted$\sharp$} and \textsc{Eq-Structural} move the
+conclusion, using the typings that these rules carry as premises.
 \end{proof}
 The lemma is sound in both models, however it is stated: a context
 that proves $\PP{\contract}$ has no valid points, and in such a context
@@ -1452,32 +1445,20 @@ Let $\Delta \turn a \termeq a' \types A$.
 \item If $\cbind{\Delta}{z}{A} \turn t \types B$ then $\Delta \turn
   \subst{t}{z}{a} \termeq \subst{t}{z}{a'} \types \subst{B}{z}{a}$.
 \end{enumerate}
-This is admissible.
+This is admissible (mechanised in \texttt{Functionality.v}, taking
+$\Delta \turn a, a' \types A$ and, in~(2), $\cbind{\Delta}{z}{A} \turn B
+\isty{\kind}$ as hypotheses; see Section~\ref{sec:open}).
 \end{lemma}
-\begin{proof}[Proof sketch]
-By simultaneous induction on the derivation of $C$ or $t$, applying at
-each step the congruence rule of the last rule used: a type-level
-congruence of Fig.~\ref{fig:tycong}, or a term congruence, whose
-premises are in the same modified contexts as those of its rule. The
-cases with a premise in a modified context are these.
-\begin{itemize}
-\item Under $\PP{\contract}$ (as in $\openname$-Intro): weaken $a
-  \termeq a'$ by the restriction.
-\item Under $\lockglyph_{\sharp}$ ($\sharp$-Intro, the constancy
-  premises): weaken $a \termeq a'$ by the lock, as in the proof of
-  Proposition~\ref{prop:eq-contracted}.
-\item Under $\lockglyph_{\flat}$ ($\flat$-Form, $\flat$-Intro): if
-  $\Delta \turn \PP{\contract}$, use Lemma~\ref{lem:locks-phase};
-  otherwise the ordinary variable $z$ is not usable behind the lock, and
-  the subderivation does not mention it.
-\item A constancy premise $\lockc{(\cbind{\cbind{\cbind{\Delta}{z}{A}}{i}{I}}{j}{I})}
-  \turn u \termeq \subst{u}{i}{j}$: the congruence rule asks for it at
-  $\subst{u}{z}{a}$ and at $\subst{u}{z}{a'}$, and each is a
-  substitution instance of the given premise.
-\item Conversion along $B' \tyeq B$: the induction hypothesis, and
-  substitution in the type equality.
-\item The variable $z$: the hypothesis $a \termeq a'$. \qedhere
-\end{itemize}
+\begin{proof}
+For~(2), $\subst{t}{z}{a} \termeq \app{(\lam{z}{A}{t})}{a} \termeq
+\app{(\lam{z}{A}{t})}{a'} \termeq \subst{t}{z}{a'}$ by
+$\typiname$-$\beta$ and the congruence of application, converting the
+last step along $\subst{B}{z}{a'} \tyeq \subst{B}{z}{a}$, which is~(1).
+For~(1), apply the same argument to the code of $C$, which exists in
+$\cbind{\Delta}{z}{A}$, or under $\PP{\erase}$ when the context proves
+$\PP{\contract}$, and conclude by \textsc{Decode-Eq} or
+\textsc{Decode-Eq-Erased}. This uses the presuppositions $\Delta
+\turn a, a' \types A$ and $\cbind{\Delta}{z}{A} \turn B \isty{\kind}$.
 \end{proof}
 
 \begin{figure}[t]
@@ -5245,11 +5226,15 @@ its $\Pi$-types.)
 
 We collect what this paper states without a complete proof.
 \begin{itemize}
-\item \emph{Locks under the phase and functionality}
-  (Lemmas~\ref{lem:locks-phase} and~\ref{lem:functionality}) are proved
-  by standard inductions on derivations, which we have sketched; their
-  mechanisation is in progress. \todo{Coq: lemmas} The rule \textsc{TyEq-Unlock$\P$}, sound in both models,
-  is a safe alternative to the first.
+\item \emph{Functionality} (Lemma~\ref{lem:functionality}) is
+  mechanised with its presuppositions as hypotheses
+  (\texttt{functionality\_ty}, \texttt{functionality\_tm}): $\Delta
+  \turn a, a' \types A$, and $\cbind{\Delta}{z}{A} \turn B \isty{\kind}$ for
+  terms. Without them it is mechanised in contexts that prove
+  $\PP{\erase}$ (\texttt{functionality\_ty\_e},
+  \texttt{functionality\_tm\_e}). Removing the hypotheses in general
+  needs a syntactic presupposition theorem for contexts that prove no
+  phase. Every use in this paper has the presuppositions at hand.
 \item \emph{Non-derivability.} That $\openm{\contract}{A} \le
   \tyfall{i}{\tyempty}{A}$ is not derivable with shape transparency
   (Section~\ref{sec:shape-transparency}) is argued on paper and has a
