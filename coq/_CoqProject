@@ -44,6 +44,8 @@ theories/SoundUnit.v
 theories/SoundSig.v
 theories/SoundSum.v
 theories/SoundSumCase.v
+theories/SoundCoe.v
+theories/SoundExists.v
 theories/SoundMain.v
 theories/NTyping.v
 theories/NSubst.v

@@ -554,3 +554,76 @@ Proof.
   apply eq_structural; [exact T1 | exact T2 |].
   apply eq_contracted_sharp; [exact (typ_sharp_in _ _ _ _ T1) | exact (typ_sharp_in _ _ _ _ T2) | exact E].
 Qed.
+
+(** The ingredients of an [Irr] rule's premises moved under [🔒♯, ¶]. *)
+Lemma irr_ctx G A kA : wf G -> isty G A kA ->
+  wren (erestr Pc :: elock Msharp :: G) (fun n => n) G /\
+  isty (erestr Pc :: elock Msharp :: G) A kA /\
+  wren (evar A kA :: erestr Pc :: elock Msharp :: G) (upr (fun n => n)) (evar A kA :: G).
+Proof.
+  intros Hw HA.
+  pose proof (wren_comp _ _ _ _ _ (wren_wkr _ Pc (wf_lock _ _ Hw)) (wren_sharp_in _ Hw)) as W0. cbn beta in W0.
+  pose proof (ren_isty _ _ _ _ _ HA W0) as HA0.
+  pose proof (wren_up_isty _ _ _ _ _ HA0 W0) as W1. rewrite ren_id in HA0, W1.
+  split; [exact W0 | split; [exact HA0 | exact W1]].
+Qed.
+
+Lemma irr_cst G A B kA k : isty (erestr Pc :: elock Msharp :: G) A kA ->
+  wren (evar A kA :: erestr Pc :: elock Msharp :: G) (upr (fun n => n)) (evar A kA :: G) ->
+  tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+  tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: erestr Pc :: elock Msharp :: G)
+    (wk B) (ren (upr S) B) k.
+Proof.
+  intros HA0 W1 Hc.
+  assert (HA2 : isty (evar A kA :: erestr Pc :: elock Msharp :: G) (ren (upr (fun n => n)) (wk A)) kA)
+    by (rewrite ren_upr_id0; exact (isty_wk _ _ _ _ _ HA0 HA0)).
+  pose proof (wren_up_isty _ _ _ _ _ HA2 W1) as W2. rewrite ren_upr_id0 in W2.
+  pose proof (wren_restr Pc _ _ _ (wren_lock Msharp _ _ _ W2)) as W3.
+  pose proof (ren_tyeq _ _ _ _ _ _ Hc W3) as Hc'. rewrite !ren_upr2_id0 in Hc'. exact Hc'.
+Qed.
+
+(** [coe-Irr] in a context that proves [¶]. *)
+Lemma coe_irr_adm G A P x y e v kA k : haspred G Pc ->
+  isty G A kA -> isty (evar A kA :: G) P k ->
+  tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk P) (ren (upr S) P) k ->
+  typ G x A kA -> typ G y A kA -> typ G e (tid kA A x y) (kT (lvl kA)) -> typ G v (inst1 P x) k ->
+  tmeq G (tcoe kA k A P x y e v) v (inst1 P y) k.
+Proof.
+  intros Hp HA HP Hc Hx Hy He Hv.
+  pose proof (isty_wf _ _ _ HA) as Hw.
+  destruct (irr_ctx _ _ _ Hw HA) as (W0 & HA0 & W1).
+  pose proof (ren_isty _ _ _ _ _ HP W1) as HP'. rewrite ren_upr_id0 in HP'.
+  pose proof (irr_cst _ _ _ _ _ HA0 W1 Hc) as Hc'.
+  pose proof (ren_typ _ _ _ _ _ _ Hx W0) as Hx'. pose proof (ren_typ _ _ _ _ _ _ Hy W0) as Hy'.
+  pose proof (ren_typ _ _ _ _ _ _ He W0) as He'. pose proof (ren_typ _ _ _ _ _ _ Hv W0) as Hv'.
+  rewrite !ren_id in Hx', Hy', He', Hv'.
+  pose proof (coe_irr _ _ _ _ _ _ _ _ _ HA0 HP' Hc' Hx' Hy' He' Hv') as E.
+  pose proof (cst_inst _ _ _ _ _ _ _ Hp (tyeq_phase_unsharp _ _ _ _ _ Hc) Hx Hy) as Exy.
+  pose proof (ty_coe _ _ _ _ _ _ _ _ _ HA HP Hc Hx Hy He Hv) as T1.
+  pose proof (ty_conv _ _ _ _ _ Hv Exy) as T2.
+  apply eq_structural; [exact T1 | exact T2 |].
+  apply eq_contracted_sharp; [exact (typ_sharp_in _ _ _ _ T1) | exact (typ_sharp_in _ _ _ _ T2) | exact E].
+Qed.
+
+(** [∃-Irr] in a context that proves [¶]. *)
+Lemma exists_irr_adm G A B a b t kA k : haspred G Pc ->
+  isty G A kA -> isty (evar A kA :: G) B k ->
+  tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+  typ G a A kA -> typ G b A kA -> typ G t (inst1 B a) k ->
+  tmeq G (tpack kA k a t) (tpack kA k b t) (texists kA k A B) (kpi kA k).
+Proof.
+  intros Hp HA HB Hc Ha Hb Ht.
+  pose proof (isty_wf _ _ _ HA) as Hw.
+  destruct (irr_ctx _ _ _ Hw HA) as (W0 & HA0 & W1).
+  pose proof (ren_isty _ _ _ _ _ HB W1) as HB'. rewrite ren_upr_id0 in HB'.
+  pose proof (irr_cst _ _ _ _ _ HA0 W1 Hc) as Hc'.
+  pose proof (ren_typ _ _ _ _ _ _ Ha W0) as Ha'. pose proof (ren_typ _ _ _ _ _ _ Hb W0) as Hb'.
+  pose proof (ren_typ _ _ _ _ _ _ Ht W0) as Ht'.
+  rewrite !ren_id in Ha', Hb', Ht'.
+  pose proof (exists_irr _ _ _ _ _ _ _ _ HA0 HB' Hc' Ha' Hb' Ht') as E.
+  pose proof (cst_inst _ _ _ _ _ _ _ Hp (tyeq_phase_unsharp _ _ _ _ _ Hc) Ha Hb) as Eab.
+  pose proof (ty_pack _ _ _ _ _ _ _ HA HB Hc Ha Ht) as T1.
+  pose proof (ty_pack _ _ _ _ _ _ _ HA HB Hc Hb (ty_conv _ _ _ _ _ Ht Eab)) as T2.
+  apply eq_structural; [exact T1 | exact T2 |].
+  apply eq_contracted_sharp; [exact (typ_sharp_in _ _ _ _ T1) | exact (typ_sharp_in _ _ _ _ T2) | exact E].
+Qed.

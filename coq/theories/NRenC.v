@@ -269,7 +269,8 @@ Qed.
 Ltac renc_rw :=
   repeat first
     [ rewrite ren_inst1 | rewrite ren_inst3 | rewrite ren_reflinst | rewrite ren_boxinst | rewrite ren_flatinst
-    | rewrite ren_sinl | rewrite ren_sinr | rewrite ren_wk | rewrite ren_uprS_wk_ren ].
+    | rewrite ren_sinl | rewrite ren_sinr | rewrite ren_wk | rewrite ren_uprS_wk_ren
+    | rewrite ren_inst2 | rewrite ren_packI | rewrite ren_uprS2_ren ].
 
 Ltac destr_C :=
   repeat match goal with
@@ -296,7 +297,8 @@ Ltac wrenc_solve :=
 Ltac renc_rw_back :=
   repeat first
     [ rewrite <- ren_reflinst | rewrite <- ren_boxinst | rewrite <- ren_flatinst | rewrite <- ren_sinl | rewrite <- ren_sinr
-    | rewrite <- ren_inst1 | rewrite <- ren_inst3 | rewrite <- ren_wk | rewrite <- ren_uprS_wk_ren ].
+    | rewrite <- ren_inst1 | rewrite <- ren_inst3 | rewrite <- ren_wk | rewrite <- ren_uprS_wk_ren
+    | rewrite <- ren_inst2 | rewrite <- ren_packI | rewrite <- ren_uprS2_ren ].
 
 Ltac renc_prem Hr :=
   first
@@ -315,6 +317,13 @@ Ltac renc_prem Hr :=
 Ltac renc_case rule :=
   destr_C; split; [renc_ctx | intros ?D ?r ?Hr; cbn [ren] in *; renc_rw;
                              eapply rule; renc_prem Hr].
+
+Ltac body_premc r A B k kA G D :=
+    match goal with H : forall D r, wrenc D r (erestr Pc :: elock Msharp :: evar (wk _) _ :: evar (wk _) _ :: evar _ _ :: _) -> tmeq _ _ _ _ _ |- _ =>
+      let W := fresh in
+      assert (W : wrenc (erestr Pc :: elock Msharp :: evar (wk (ren (upr r) B)) k :: evar (wk (ren r A)) kA :: evar (ren r A) kA :: D)
+                    (upr (upr (upr r))) (erestr Pc :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G)) by wrenc_solve;
+      let HH := fresh in pose proof (H _ _ W) as HH; rewrite ?ren_uprS_wk_ren, ?ren_uprS2_ren, ?ren_packI in HH; exact HH end.
 
 Theorem renaming_conv :
   (forall G, wf G -> Cwf G) /\
@@ -390,6 +399,12 @@ Proof.
   - renc_case ty_sharpform.
   - renc_case ty_sint.
   - renc_case ty_sel.
+  - renc_case ty_coe.
+  - renc_case ty_existsform.
+  - renc_case ty_pack.
+  - destr_C; split; [renc_ctx | intros ?D ?r ?Hr; cbn [ren] in *; renc_rw; eapply ty_unpack].
+    1-5,7: renc_prem Hr.
+    body_premc r A B k kA G D.
   - renc_case ty_subst.
   - renc_case ty_csubst.
   - renc_case tyeq_decode.
@@ -496,6 +511,42 @@ Proof.
   - renc_case cong_sharp.
   - renc_case cong_sint.
   - renc_case cong_sel.
+  - (* coe_irr: the admissible form in Δ (which proves ¶) *)
+    destr_C; split; [renc_ctx | intros ?D ?r ?Hr].
+    rename H7 into IHA, H6 into IHP, H12 into IHc, H11 into IHx, H10 into IHy, H9 into IHe, H8 into IHv, H0 into HR.
+    pose proof Hr as (HwD & _ & HpD & _).
+    pose proof (HpD _ (hp_here _ _)) as HpcD.
+    assert (W1 : wrenc (evar (ren r A) kA :: D) (upr r) (evar A kA :: erestr Pc :: elock Msharp :: G))
+      by (apply wrenc_up; [exact HR | exact Hr | reflexivity]).
+    assert (W2 : wrenc (evar (wk (ren r A)) kA :: evar (ren r A) kA :: D) (upr (upr r))
+                       (evar (wk A) kA :: evar A kA :: erestr Pc :: elock Msharp :: G))
+      by (apply wrenc_up; [renc_ctx | exact W1 | apply wk_ren]).
+    pose proof (IHc _ _ (wrenc_restr Pc _ _ _ (wrenc_lock Msharp _ _ _ W2))) as Hc.
+    rewrite ren_wk, ren_uprS_wk_ren in Hc.
+    pose proof (IHe _ _ Hr) as Te. cbn [ren] in Te |- *.
+    pose proof (IHv _ _ Hr) as Tv. rewrite ren_inst1 in Tv |- *.
+    exact (coe_irr_adm _ _ _ _ _ _ _ _ _ HpcD (IHA _ _ Hr) (IHP _ _ W1) Hc (IHx _ _ Hr) (IHy _ _ Hr) Te Tv).
+  - renc_case cong_coe.
+  - renc_case exists_beta.
+  - (* exists_irr: the admissible form in Δ (which proves ¶) *)
+    destr_C; split; [renc_ctx | intros ?D ?r ?Hr].
+    rename H6 into IHA, H5 into IHB, H10 into IHc, H9 into IHa, H8 into IHb, H7 into IHt, H0 into HR.
+    pose proof Hr as (HwD & _ & HpD & _).
+    pose proof (HpD _ (hp_here _ _)) as HpcD.
+    assert (W1 : wrenc (evar (ren r A) kA :: D) (upr r) (evar A kA :: erestr Pc :: elock Msharp :: G))
+      by (apply wrenc_up; [exact HR | exact Hr | reflexivity]).
+    assert (W2 : wrenc (evar (wk (ren r A)) kA :: evar (ren r A) kA :: D) (upr (upr r))
+                       (evar (wk A) kA :: evar A kA :: erestr Pc :: elock Msharp :: G))
+      by (apply wrenc_up; [renc_ctx | exact W1 | apply wk_ren]).
+    pose proof (IHc _ _ (wrenc_restr Pc _ _ _ (wrenc_lock Msharp _ _ _ W2))) as Hc.
+    rewrite ren_wk, ren_uprS_wk_ren in Hc.
+    pose proof (IHt _ _ Hr) as Tt. rewrite ren_inst1 in Tt. cbn [ren].
+    exact (exists_irr_adm _ _ _ _ _ _ _ _ HpcD (IHA _ _ Hr) (IHB _ _ W1) Hc (IHa _ _ Hr) (IHb _ _ Hr) Tt).
+  - renc_case cong_exists.
+  - renc_case cong_pack.
+  - destr_C; split; [renc_ctx | intros ?D ?r ?Hr; cbn [ren] in *; renc_rw; eapply cong_unpack].
+    1-6,9: renc_prem Hr.
+    all: body_premc r A B k kA G D.
   - renc_case eq_subst.
   - renc_case eq_csubst.
 Qed.

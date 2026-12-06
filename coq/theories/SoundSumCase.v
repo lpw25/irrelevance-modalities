@@ -1772,12 +1772,16 @@ Proof.
   rewrite sc_ups_subst. apply SyntaxLemmas.ups_ext. intros m. rewrite sc_ups_subst. apply SyntaxLemmas.ups_ext. intros m'. apply sc_ups_subst.
 Qed.
 
+Lemma sc_ups2_subst s s' n : subst (Syntax.ups (Syntax.ups s)) (Syntax.ups (Syntax.ups s') n) =
+  Syntax.ups (Syntax.ups (fun m => subst s (s' m))) n.
+Proof. rewrite sc_ups_subst. apply SyntaxLemmas.ups_ext. intros m. apply sc_ups_subst. Qed.
+
 Lemma sc_subst_subst t : forall s s', subst s (subst s' t) = subst (fun n => subst s (s' n)) t.
 Proof.
   induction t; intros s0 s1; cbn; f_equal;
     try (match goal with IH : forall s s', subst s (subst s' ?u) = _ |- subst _ (subst _ ?u) = _ =>
            rewrite IH; apply subst_ext; intros;
-           first [apply sc_ups_subst | apply sc_ups3_subst | reflexivity] end).
+           first [apply sc_ups_subst | apply sc_ups2_subst | apply sc_ups3_subst | reflexivity] end).
   all: reflexivity.
 Qed.
 

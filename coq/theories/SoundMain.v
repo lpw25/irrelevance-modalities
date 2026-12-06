@@ -3,7 +3,7 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax Typing NSubst TSyntax TTyping TMeta TFunc TLemmas Translation TransSubst SoundBase SoundCodes
-  Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul SoundSubst SoundCongFall SoundCongJ SoundCongMisc SoundCongFun SoundUnit SoundSig SoundSum SoundSumCase.
+  Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul SoundSubst SoundCongFall SoundCongJ SoundCongMisc SoundCongFun SoundUnit SoundSig SoundSum SoundSumCase SoundCoe SoundExists.
 
 (** ** Soundness of ♭ and ♯
 
@@ -347,6 +347,10 @@ Proof.
   - eapply s_sharpform; eassumption.
   - eapply s_sint; eassumption.
   - eapply s_sel; eassumption.
+  - eapply s_coe; eassumption.
+  - eapply s_existsform; eassumption.
+  - eapply s_pack; eassumption.
+  - eapply s_unpack; eassumption.
   - eapply sr_ty_subst; eassumption.
   - eapply sr_ty_csubst; eassumption.
   (* tyeq *)
@@ -431,6 +435,13 @@ Proof.
   - eapply sr_cong_sharp; eassumption.
   - eapply sr_cong_sint; eassumption.
   - eapply sr_cong_sel; eassumption.
+  - eapply s_coe_irr; eassumption.
+  - eapply s_cong_coe; eassumption.
+  - eapply s_exists_beta; eassumption.
+  - eapply s_exists_irr; eassumption.
+  - eapply s_cong_exists; eassumption.
+  - eapply s_cong_pack; eassumption.
+  - eapply s_cong_unpack; eassumption.
   - eapply sr_eq_subst; eassumption.
   - eapply sr_eq_csubst; eassumption.
 Qed.

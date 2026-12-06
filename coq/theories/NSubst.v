@@ -171,3 +171,22 @@ Proof. rewrite !ren_wk. reflexivity. Qed.
 
 Lemma ren_arrow r kA kB A B : ren r (arrow kA kB A B) = arrow kA kB (ren r A) (ren r B).
 Proof. unfold arrow. cbn. rewrite ren_wk. reflexivity. Qed.
+
+(** ** [unpack]: the body's instantiation and the [pack] substitution. *)
+Lemma ren_inst2 r t a b : ren r (inst2 t a b) = inst2 (ren (upr (upr r)) t) (ren r a) (ren r b).
+Proof. unfold inst2. rewrite ren_subst, subst_ren. apply subst_ext. intros [|[|n]]; reflexivity. Qed.
+
+Lemma subst_inst2 s t a b : subst s (inst2 t a b) = inst2 (subst (ups (ups s)) t) (subst s a) (subst s b).
+Proof. unfold inst2. rewrite !subst_subst. apply subst_ext. intros [|[|n]]; var_case. Qed.
+
+Lemma ren_packI r kA k C : ren (upr (upr r)) (subst (packI kA k) C) = subst (packI kA k) (ren (upr r) C).
+Proof. rewrite ren_subst, subst_ren. apply subst_ext. intros [|n]; reflexivity. Qed.
+
+Lemma subst_packI s kA k C : subst (ups (ups s)) (subst (packI kA k) C) = subst (packI kA k) (subst (ups s) C).
+Proof. rewrite !subst_subst. apply subst_ext. intros [|n]; var_case. Qed.
+
+Lemma ren_uprS2_ren r t : ren (upr (upr (upr r))) (ren (upr (upr S)) t) = ren (upr (upr S)) (ren (upr (upr r)) t).
+Proof. rewrite !ren_ren. apply ren_ext. intros [|[|n]]; reflexivity. Qed.
+
+Lemma inst2_packI kA k C a b : inst2 (subst (packI kA k) C) a b = inst1 C (tpack kA k a b).
+Proof. unfold inst2, inst1. rewrite subst_subst. apply subst_ext. intros [|n]; reflexivity. Qed.

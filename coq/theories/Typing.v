@@ -178,6 +178,32 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
 | ty_sharpform G A k : typ G A (tsort k) (usort k) -> typ G (tsharp k A) (tsort k) (usort k)
 | ty_sint G A a k : isty G A k -> typ (elock Msharp :: G) a A k -> typ G (tsint a) (tsharp k A) k
 | ty_sel G A M k : isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) M (tsharp k A) k -> typ G (tsel M) A k
+(* transport that moves only validity: the family is constant under the
+   ♯-lock and the contracted phase *)
+| ty_coe G A P x y e v kA k :
+    isty G A kA -> isty (evar A kA :: G) P k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk P) (ren (upr S) P) k ->
+    typ G x A kA -> typ G y A kA -> typ G e (tid kA A x y) (kT (lvl kA)) -> typ G v (inst1 P x) k ->
+    typ G (tcoe kA k A P x y e v) (inst1 P y) k
+(* the indexed join [∃(i : A). B]: the dual of [∀] *)
+| ty_existsform G A B kA k :
+    typ G A (tsort kA) (usort kA) -> typ (evar A kA :: G) B (tsort k) (usort k) ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+    typ G (texists kA k A B) (tsort (kpi kA k)) (usort (kpi kA k))
+| ty_pack G A B a t kA k :
+    isty G A kA -> isty (evar A kA :: G) B k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+    typ G a A kA -> typ G t (inst1 B a) k ->
+    typ G (tpack kA k a t) (texists kA k A B) (kpi kA k)
+| ty_unpack G A B C c s kA k kC :
+    isty G A kA -> isty (evar A kA :: G) B k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+    isty (evar (texists kA k A B) (kpi kA k) :: G) C kC ->
+    typ (evar B k :: evar A kA :: G) c (subst (packI kA k) C) kC ->
+    tmeq (erestr Pc :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G)
+      (ren (upr S) c) (ren (upr (upr S)) c) (ren (upr S) (subst (packI kA k) C)) kC ->
+    typ G s (texists kA k A B) (kpi kA k) ->
+    typ G (tunpack kA k kC A B C c s) (inst1 C s) kC
 (* substitution (admissible in the paper; primitive here, like weakening) *)
 | ty_subst G A k t B k' a : typ (evar A k :: G) t B k' -> typ G a A k -> typ G (inst1 t a) (inst1 B a) k'
 (* crisp substitution: a term typed under a ♭-lock for a crisp variable *)
@@ -377,6 +403,56 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     tmeq G (tsint a) (tsint a') (tsharp k A) k
 | cong_sel G A M M' k : isty (elock Mflat :: G) A k -> tmeq (elock Mflat :: G) M M' (tsharp k A) k ->
     tmeq G (tsel M) (tsel M') A k
+(* transport that moves only validity, and the indexed join *)
+| coe_irr G A P x y e v kA k :
+    isty (erestr Pc :: elock Msharp :: G) A kA -> isty (evar A kA :: (erestr Pc :: elock Msharp :: G)) P k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: (erestr Pc :: elock Msharp :: G)) (wk P) (ren (upr S) P) k ->
+    typ (erestr Pc :: elock Msharp :: G) x A kA -> typ (erestr Pc :: elock Msharp :: G) y A kA -> typ (erestr Pc :: elock Msharp :: G) e (tid kA A x y) (kT (lvl kA)) ->
+    typ (erestr Pc :: elock Msharp :: G) v (inst1 P x) k ->
+    tmeq (erestr Pc :: elock Msharp :: G) (tcoe kA k A P x y e v) v (inst1 P y) k
+| cong_coe G A A' P P' x x' y y' e e' v v' kA k :
+    tyeq G A A' kA -> tyeq (evar A kA :: G) P P' k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk P) (ren (upr S) P) k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A') kA :: evar A' kA :: G) (wk P') (ren (upr S) P') k ->
+    tmeq G x x' A kA -> tmeq G y y' A kA -> tmeq G e e' (tid kA A x y) (kT (lvl kA)) ->
+    tmeq G v v' (inst1 P x) k ->
+    tmeq G (tcoe kA k A P x y e v) (tcoe kA k A' P' x' y' e' v') (inst1 P y) k
+| exists_beta G A B C c a t kA k kC :
+    isty G A kA -> isty (evar A kA :: G) B k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+    isty (evar (texists kA k A B) (kpi kA k) :: G) C kC ->
+    typ (evar B k :: evar A kA :: G) c (subst (packI kA k) C) kC ->
+    tmeq (erestr Pc :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G)
+      (ren (upr S) c) (ren (upr (upr S)) c) (ren (upr S) (subst (packI kA k) C)) kC ->
+    typ G a A kA -> typ G t (inst1 B a) k ->
+    tmeq G (tunpack kA k kC A B C c (tpack kA k a t)) (inst2 c a t) (inst1 C (tpack kA k a t)) kC
+| exists_irr G A B a b t kA k :
+    isty (erestr Pc :: elock Msharp :: G) A kA -> isty (evar A kA :: (erestr Pc :: elock Msharp :: G)) B k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: (erestr Pc :: elock Msharp :: G)) (wk B) (ren (upr S) B) k ->
+    typ (erestr Pc :: elock Msharp :: G) a A kA -> typ (erestr Pc :: elock Msharp :: G) b A kA -> typ (erestr Pc :: elock Msharp :: G) t (inst1 B a) k ->
+    tmeq (erestr Pc :: elock Msharp :: G) (tpack kA k a t) (tpack kA k b t) (texists kA k A B) (kpi kA k)
+| cong_exists G A A' B B' kA k :
+    tmeq G A A' (tsort kA) (usort kA) -> tmeq (evar A kA :: G) B B' (tsort k) (usort k) ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A') kA :: evar A' kA :: G) (wk B') (ren (upr S) B') k ->
+    tmeq G (texists kA k A B) (texists kA k A' B') (tsort (kpi kA k)) (usort (kpi kA k))
+| cong_pack G A B a a' t t' kA k :
+    isty G A kA -> isty (evar A kA :: G) B k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+    tmeq G a a' A kA -> tmeq G t t' (inst1 B a) k ->
+    tmeq G (tpack kA k a t) (tpack kA k a' t') (texists kA k A B) (kpi kA k)
+| cong_unpack G A A' B B' C C' c c' s s' kA k kC :
+    tyeq G A A' kA -> tyeq (evar A kA :: G) B B' k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A') kA :: evar A' kA :: G) (wk B') (ren (upr S) B') k ->
+    tyeq (evar (texists kA k A B) (kpi kA k) :: G) C C' kC ->
+    tmeq (evar B k :: evar A kA :: G) c c' (subst (packI kA k) C) kC ->
+    tmeq (erestr Pc :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G)
+      (ren (upr S) c) (ren (upr (upr S)) c) (ren (upr S) (subst (packI kA k) C)) kC ->
+    tmeq (erestr Pc :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G)
+      (ren (upr S) c') (ren (upr (upr S)) c') (ren (upr S) (subst (packI kA k) C)) kC ->
+    tmeq G s s' (texists kA k A B) (kpi kA k) ->
+    tmeq G (tunpack kA k kC A B C c s) (tunpack kA k kC A' B' C' c' s') (inst1 C s) kC
 (* substitution *)
 | eq_subst G A k t u B k' a : tmeq (evar A k :: G) t u B k' -> typ G a A k -> tmeq G (inst1 t a) (inst1 u a) (inst1 B a) k'
 | eq_csubst G A k t u B k' a : tmeq (ecrisp A k :: G) t u B k' -> typ (elock Mflat :: G) a A k ->

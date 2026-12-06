@@ -87,7 +87,15 @@ Inductive tm : Type :=
 | tflet (kC k : kind) (A C M N : tm)         (* M : ♭A of sort k; C binds 1 (x : ♭A), N binds 1 (crisp u) *)
 | tsharp (k : kind) (A : tm)
 | tsint (a : tm)
-| tsel (M : tm).
+| tsel (M : tm)
+(* transport that moves only validity: [coe] along [e : Id(A, x, y)] in the
+   family [P] (which binds 1) *)
+| tcoe (kA k : kind) (A P x y e v : tm)
+(* [∃(i : A). B], the dependent sum without its first component: an indexed
+   join over [A] of a family [B] constant under the ♯-lock and [¶] *)
+| texists (kA k : kind) (A B : tm)            (* B binds 1 *)
+| tpack (kA k : kind) (a t : tm)              (* [a] is an annotation *)
+| tunpack (kA k kC : kind) (A B C c s : tm).  (* B binds 1, C binds 1 (z), c binds 2 (i, x) *)
 
 (** ** Renaming and substitution *)
 
@@ -134,6 +142,11 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
   | tsharp k A => tsharp k (ren r A)
   | tsint a => tsint (ren r a)
   | tsel M => tsel (ren r M)
+  | tcoe kA k A P x y e v => tcoe kA k (ren r A) (ren (upr r) P) (ren r x) (ren r y) (ren r e) (ren r v)
+  | texists kA k A B => texists kA k (ren r A) (ren (upr r) B)
+  | tpack kA k a t => tpack kA k (ren r a) (ren r t)
+  | tunpack kA k kC A B C c s =>
+      tunpack kA k kC (ren r A) (ren (upr r) B) (ren (upr r) C) (ren (upr_n 2 r) c) (ren r s)
   end.
 
 Definition wk (t : tm) : tm := ren S t.
@@ -183,6 +196,11 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
   | tsharp k A => tsharp k (subst s A)
   | tsint a => tsint (subst s a)
   | tsel M => tsel (subst s M)
+  | tcoe kA k A P x y e v => tcoe kA k (subst s A) (subst (ups s) P) (subst s x) (subst s y) (subst s e) (subst s v)
+  | texists kA k A B => texists kA k (subst s A) (subst (ups s) B)
+  | tpack kA k a t => tpack kA k (subst s a) (subst s t)
+  | tunpack kA k kC A B C c x =>
+      tunpack kA k kC (subst s A) (subst (ups s) B) (subst (ups s) C) (subst (ups_n 2 s) c) (subst s x)
   end.
 
 Definition scons (a : tm) (s : nat -> tm) : nat -> tm :=
@@ -190,6 +208,12 @@ Definition scons (a : tm) (s : nat -> tm) : nat -> tm :=
 
 (** [t[a/0]]: instantiate the last-bound variable. *)
 Definition inst1 (t a : tm) : tm := subst (scons a tvar) t.
+
+(** [t[a/1, b/0]]: instantiate the two variables bound by the body of [unpack]. *)
+Definition inst2 (t a b : tm) : tm := subst (scons b (scons a tvar)) t.
+
+(** [C[pack i x / z]], for the body of [unpack]. *)
+Definition packI (kA k : kind) : nat -> tm := scons (tpack kA k (tvar 1) (tvar 0)) (fun n => tvar (S (S n))).
 
 (** [t[c/2, b/1, e/0]]: instantiate the three variables bound by a [J] motive. *)
 Definition inst3 (t a b e : tm) : tm := subst (scons e (scons b (scons a tvar))) t.

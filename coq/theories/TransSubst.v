@@ -3,6 +3,7 @@
 From Coq Require Import List Arith Lia Bool.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas TSyntax Translation.
+From IGTT Require NSubst.
 
 (** ** Substitution into the generic terms of [J] *)
 
@@ -279,6 +280,13 @@ Proof.
   | |- E (ren _ (tfint _)) = _ => cbn [ren E]; apply IHt
   | |- E (ren _ (tsint _)) = _ => cbn [ren E]; apply IHt
   | |- E (ren _ (tsel _)) = _ => cbn [ren E]; apply IHt
+  | |- E (ren _ (tcoe _ _ _ _ _ _ _ _)) = _ => cbn [ren E]; apply IHt6
+  | |- E (ren _ (texists _ _ _ _)) = _ =>
+      cbn [ren E]; rewrite fallE_ren', IHt1, IHt2, tren_Supr; reflexivity
+  | |- E (ren _ (tpack _ _ _ _)) = _ => cbn [ren E]; apply IHt2
+  | |- E (ren _ (tunpack ?kA _ _ _ _ _ _ _)) = _ =>
+      cbn [ren E]; rewrite IHt4, IHt5, IHt1, tsubst_tren, tren_tsubst; apply tsubst_ext;
+      intros [|[|n]]; cbn; [reflexivity | destruct kA; reflexivity | reflexivity]
   | _ =>
     kdestr; cbn [ren E]; unf;
     rewrite ?JE_ren, ?IHt, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6; cbn;
@@ -321,6 +329,15 @@ Proof.
   | |- E (subst _ (tfint _)) = _ => cbn [subst E]; apply IHt
   | |- E (subst _ (tsint _)) = _ => cbn [subst E]; apply IHt
   | |- E (subst _ (tsel _)) = _ => cbn [subst E]; apply IHt
+  | |- E (subst _ (tcoe _ _ _ _ _ _ _ _)) = _ => cbn [subst E]; apply IHt6
+  | |- E (subst _ (texists _ _ _ _)) = _ =>
+      cbn [subst E]; rewrite fallE_sub', IHt1, IHt2, tsubst_E_ups; reflexivity
+  | |- E (subst _ (tpack _ _ _ _)) = _ => cbn [subst E]; apply IHt2
+  | |- E (subst _ (tunpack ?kA _ _ _ _ _ _ _)) = _ =>
+      cbn [subst E]; rewrite IHt4, IHt5, IHt1, !tsubst_tsubst; apply tsubst_ext;
+      intros [|[|n]]; [reflexivity | destruct kA; reflexivity |];
+      cbn [ups_n Syntax.ups]; unfold Syntax.wk; rewrite !E_ren, !tsubst_tren; cbn;
+      apply tsubst_id_ext; intros; reflexivity
   | _ =>
     kdestr; cbn [subst E]; unf;
     rewrite ?JE_sub, ?IHt, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6; cbn;
@@ -587,6 +604,87 @@ Proof.
     unfold twk. rewrite !tsubst_tren, tren_as_tsubst. apply tsubst_ext. intros; reflexivity.
 Qed.
 
+(** ** [coe] and [∃] *)
+
+Lemma existsC_ren kA kB EcA CA CB r :
+  tren r (existsC kA kB EcA CA CB) = existsC kA kB (tren r EcA) (tren r CA) (tren (upr (upr r)) CB).
+Proof. destruct kB; cbn; elrw; shrw; reflexivity. Qed.
+
+Lemma existsC_sub kA kB EcA CA CB s :
+  tsubst s (existsC kA kB EcA CA CB) = existsC kA kB (tsubst s EcA) (tsubst s CA) (tsubst (ups (ups s)) CB).
+Proof. destruct kB; cbn; elsb; ssrw; reflexivity. Qed.
+
+Lemma clb_COEgen kA : clb 10 (COEgen kA) = true.
+Proof. destruct kA; reflexivity. Qed.
+
+Lemma COE_sub kA l s : length l = 10 ->
+  tsubst s (tsubst (sl l) (COEgen kA)) = tsubst (sl (map (tsubst s) l)) (COEgen kA).
+Proof.
+  intros Hl. rewrite tsubst_tsubst. eapply clb_subst; [apply clb_COEgen |].
+  intros n Hn. do 10 (destruct l as [|? l]; [discriminate|]).
+  do 10 (destruct n as [|n]; [reflexivity|]). lia.
+Qed.
+
+Lemma COE_ren kA l r : length l = 10 ->
+  tren r (tsubst (sl l) (COEgen kA)) = tsubst (sl (map (tren r) l)) (COEgen kA).
+Proof.
+  intros Hl. rewrite tren_as_tsubst, COE_sub by exact Hl. f_equal. f_equal.
+  apply map_ext. intros a. symmetry. apply tren_as_tsubst.
+Qed.
+
+Lemma coeF_ren k CvP Evv Cvv r :
+  tren r (coeF k CvP Evv Cvv) = coeF k (tren (upr (upr r)) CvP) (tren r Evv) (tren r Cvv).
+Proof. unfold coeF. cbn [tren]. elrw. shrw. reflexivity. Qed.
+
+Lemma coeF_sub k CvP Evv Cvv s :
+  tsubst s (coeF k CvP Evv Cvv) = coeF k (tsubst (ups (ups s)) CvP) (tsubst s Evv) (tsubst s Cvv).
+Proof. unfold coeF. cbn [tsubst]. elsb. ssrw. reflexivity. Qed.
+
+Lemma unpackCsub_ren kA EcA Ecs Cs r X :
+  tren r (tsubst (unpackCsub kA EcA Ecs Cs) X) =
+  tsubst (unpackCsub kA (tren r EcA) (tren r Ecs) (tren r Cs)) (tren (upr (upr (upr (upr r)))) X).
+Proof.
+  rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|[|[|[|n]]]]; cbn; elrw; elrw; reflexivity.
+Qed.
+
+Lemma unpackCsub_sub kA EcA Ecs Cs s X :
+  tsubst s (tsubst (unpackCsub kA EcA Ecs Cs) X) =
+  tsubst (unpackCsub kA (tsubst s EcA) (tsubst s Ecs) (tsubst s Cs)) (tsubst (ups (ups (ups (ups s)))) X).
+Proof.
+  rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|[|[|n]]]]; cbn; elsb; elsb; try reflexivity.
+  unfold twk. rewrite !tsubst_tren. cbn. symmetry. apply tsubst_id_ext. intros; reflexivity.
+Qed.
+
+Lemma unpackVsub_ren Evs Cvs r X :
+  tren (upr r) (tsubst (unpackVsub Evs Cvs) X) =
+  tsubst (unpackVsub (tren r Evs) (tren r Cvs)) (tren (upr (upr (upr (upr (upr (upr r)))))) X).
+Proof.
+  rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|[|[|[|[|[|n]]]]]]; cbn; try reflexivity;
+    unfold twk; rewrite !tren_tren; apply tren_ext; intros; reflexivity.
+Qed.
+
+Lemma unpackVsub_sub Evs Cvs s X :
+  tsubst (ups s) (tsubst (unpackVsub Evs Cvs) X) =
+  tsubst (unpackVsub (tsubst s Evs) (tsubst s Cvs)) (tsubst (ups (ups (ups (ups (ups (ups s)))))) X).
+Proof.
+  rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|[|[|[|[|n]]]]]]; cbn; try reflexivity;
+    unfold twk; rewrite ?tsubst_tren, ?tren_tsubst; cbn; try reflexivity;
+    try (apply tsubst_ext; intros; reflexivity).
+  all: rewrite ?tsubst_tren; cbn; rewrite ?tren_as_tsubst; apply tsubst_ext; intros; reflexivity.
+Qed.
+
+Lemma V_unpack kA k kC A B C' c s :
+  V (tunpack kA k kC A B C' c s) =
+  tSqE (Elv kC (Cv (inst1 C' s)) (Ev (tunpack kA k kC A B C' c s)) (Cv (tunpack kA k kC A B C' c s)))
+       (tsubst (unpackVsub (Ev s) (Cv s)) (V c)) (V s).
+Proof. reflexivity. Qed.
+
+Lemma inst1_ren_syn r C' s : inst1 (ren (Syntax.upr r) C') (ren r s) = ren r (inst1 C' s).
+Proof. unfold inst1. rewrite ren_subst, subst_ren. apply subst_ext. intros [|n]; reflexivity. Qed.
+
+Lemma inst1_subst_syn sg C' s : inst1 (subst (Syntax.ups sg) C') (subst sg s) = subst sg (inst1 C' s).
+Proof. symmetry. apply NSubst.subst_inst1. Qed.
+
 Ltac crw :=
   rewrite ?piC_ren, ?fallC_ren, ?idC_ren, ?errsub_ren, ?lbC_ren, ?Ele_ren, ?Elc_ren, ?erre_ren, ?errc_ren,
           ?Elv_ren, ?truePred_ren.
@@ -647,6 +745,14 @@ Proof.
   | |- C (ren _ (tfint _)) = _ => cbn [ren C]; apply IHt
   | |- C (ren _ (tsint _)) = _ => cbn [ren C]; apply IHt
   | |- C (ren _ (tsel _)) = _ => cbn [ren C]; apply IHt
+  | |- C (ren _ (tcoe _ _ _ _ _ _ _ _)) = _ => cbn [ren C]; apply IHt6
+  | |- C (ren _ (texists _ _ _ _)) = _ =>
+      cbn [ren C]; rewrite existsC_ren, Ec_ren, IHt1, IHt2, tren_r2_upr; reflexivity
+  | |- C (ren _ (tpack _ _ _ _)) = _ => cbn [ren C]; apply IHt2
+  | |- C (ren _ (tunpack ?kA _ _ _ _ _ _ _)) = _ =>
+      cbn [ren C]; rewrite unpackCsub_ren, IHt4, IHt5, !Ec_ren; f_equal;
+      apply tren_ext; intros m; cbn [upr_n]; rewrite !r2_upr;
+      destruct m as [|[|[|[|m]]]]; cbn [upr]; try reflexivity; rewrite r2_upr; reflexivity
   | |- C (ren _ (tcase ?k ?kC _ _ _ _ _ _)) = _ =>
       cbn [ren C]; rewrite caseT0_ren; destruct (isP kC); [reflexivity|]; destruct (isT k);
       rewrite ?caseCrel_ren, ?caseCghost_ren, ?Ec_ren, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6, ?tren_r2_upr;
@@ -741,6 +847,14 @@ Proof.
   | |- C (subst _ (tfint _)) = _ => cbn [subst C]; apply IHt
   | |- C (subst _ (tsint _)) = _ => cbn [subst C]; apply IHt
   | |- C (subst _ (tsel _)) = _ => cbn [subst C]; apply IHt
+  | |- C (subst _ (tcoe _ _ _ _ _ _ _ _)) = _ => cbn [subst C]; apply IHt6
+  | |- C (subst _ (texists _ _ _ _)) = _ =>
+      cbn [subst C]; rewrite existsC_sub, Ec_subst, IHt1, IHt2, tsubst_s2_ups; reflexivity
+  | |- C (subst _ (tpack _ _ _ _)) = _ => cbn [subst C]; apply IHt2
+  | |- C (subst _ (tunpack ?kA _ _ _ _ _ _ _)) = _ =>
+      cbn [subst C]; rewrite unpackCsub_sub, IHt4, IHt5, !Ec_subst; f_equal;
+      apply tsubst_ext; intros m; cbn [ups_n]; rewrite s2_ups; destruct m as [|[|m]]; cbn [ups]; try reflexivity;
+      rewrite s2_ups; reflexivity
   | |- C (subst _ (tcase ?k ?kC _ _ _ _ _ _)) = _ =>
       cbn [subst C]; rewrite caseT0_subst; destruct (isP kC); [reflexivity|]; destruct (isT k);
       rewrite ?caseCrel_sub, ?caseCghost_sub, ?Ec_subst, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6,
@@ -819,6 +933,24 @@ Proof.
   | |- V (ren _ (tfint _)) = _ => cbn [ren V]; apply IHt
   | |- V (ren _ (tsint _)) = _ => cbn [ren V]; apply IHt
   | |- V (ren _ (tsel _)) = _ => cbn [ren V]; apply IHt
+  | |- V (ren _ (tcoe ?kA ?k ?A ?P ?x ?y ?e ?v)) = _ =>
+      cbn [ren V]; rewrite COE_ren by reflexivity; cbn [map];
+      rewrite coeF_ren, !Ev_ren, !Cv_ren, IHt5, IHt6, C_ren, !tren_tren;
+      replace (tren (fun n => upr (upr evc) (r2 (Syntax.upr r) n)) (C P))
+        with (tren (fun n => upr (upr (r3 r)) (upr (upr evc) n)) (C P)); [reflexivity|];
+      apply tren_ext; intros m; rewrite r2_upr; destruct m as [|[|m]]; cbn [upr]; try reflexivity;
+      f_equal; f_equal; symmetry; apply evc_r
+  | |- V (ren _ (tpack _ _ _ _)) = _ => cbn [ren V]; rewrite !Ev_ren, !Cv_ren, IHt1, IHt2; reflexivity
+  | |- V (ren ?r (tunpack ?kA ?k ?kC ?A ?B ?C' ?c ?s)) = _ =>
+      change (ren r (tunpack kA k kC A B C' c s))
+        with (tunpack kA k kC (ren r A) (ren (Syntax.upr r) B) (ren (Syntax.upr r) C') (ren (upr_n 2 r) c) (ren r s));
+      rewrite !V_unpack;
+      change (tunpack kA k kC (ren r A) (ren (Syntax.upr r) B) (ren (Syntax.upr r) C') (ren (upr_n 2 r) c) (ren r s))
+        with (ren r (tunpack kA k kC A B C' c s));
+      rewrite inst1_ren_syn; cbn [tren]; elrw; rewrite !Ev_ren, !Cv_ren, IHt4, IHt5, unpackVsub_ren; f_equal;
+      f_equal; apply tren_ext; intros m; cbn [upr_n]; rewrite !r3_upr;
+      do 3 (destruct m as [|m]; [reflexivity|]); cbn [upr]; rewrite r3_upr;
+      do 3 (destruct m as [|m]; [reflexivity|]); reflexivity
   | |- V (ren _ (tcase ?k ?kC _ _ _ _ _ _)) = _ =>
       cbn [ren V]; rewrite !caseT0_ren, Cv_sum_ren; destruct (isT k);
       rewrite ?caseVrel_ren, ?caseVghost_ren; elrw;
@@ -945,6 +1077,23 @@ Proof.
   | |- V (subst _ (tfint _)) = _ => cbn [subst V]; apply IHt
   | |- V (subst _ (tsint _)) = _ => cbn [subst V]; apply IHt
   | |- V (subst _ (tsel _)) = _ => cbn [subst V]; apply IHt
+  | |- V (subst _ (tcoe ?kA ?k ?A ?P ?x ?y ?e ?v)) = _ =>
+      cbn [subst V]; rewrite COE_sub by reflexivity; cbn [map];
+      rewrite coeF_sub, !Ev_subst, !Cv_subst, IHt5, IHt6, C_subst, tsubst_tren, tren_tsubst;
+      replace (tsubst (fun n => tren (upr (upr evc)) (s2 (Syntax.ups sg) n)) (C P))
+        with (tsubst (fun n => ups (ups (s3 sg)) (upr (upr evc) n)) (C P)); [reflexivity|];
+      apply tsubst_ext; intros m; rewrite s2_ups; destruct m as [|[|m]]; cbn [ups upr]; try reflexivity;
+      rewrite s3_evc; unfold twk; rewrite !tren_tren; apply tren_ext; intros; reflexivity
+  | |- V (subst _ (tpack _ _ _ _)) = _ => cbn [subst V]; rewrite !Ev_subst, !Cv_subst, IHt1, IHt2; reflexivity
+  | |- V (subst ?sg (tunpack ?kA ?k ?kC ?A ?B ?C' ?c ?s)) = _ =>
+      change (subst sg (tunpack kA k kC A B C' c s))
+        with (tunpack kA k kC (subst sg A) (subst (Syntax.ups sg) B) (subst (Syntax.ups sg) C') (subst (ups_n 2 sg) c) (subst sg s));
+      rewrite !V_unpack;
+      change (tunpack kA k kC (subst sg A) (subst (Syntax.ups sg) B) (subst (Syntax.ups sg) C') (subst (ups_n 2 sg) c) (subst sg s))
+        with (subst sg (tunpack kA k kC A B C' c s));
+      rewrite inst1_subst_syn; cbn [tsubst]; elsb; rewrite !Ev_subst, !Cv_subst, IHt4, IHt5, unpackVsub_sub; f_equal;
+      f_equal; apply tsubst_ext; intros m; cbn [ups_n]; rewrite s3_ups; destruct m as [|[|[|m]]]; cbn [ups]; try reflexivity;
+      rewrite s3_ups; reflexivity
   | |- V (subst _ (tcase ?k ?kC _ _ _ _ _ _)) = _ =>
       cbn [subst V]; rewrite !caseT0_subst, Cv_sum_subst; destruct (isT k);
       rewrite ?caseVrel_sub, ?caseVghost_sub; elsb;
