@@ -226,9 +226,6 @@ Proof.
     cbn [ren]. constructor. exact (IHA Hp D r _ wr (tyeq_refl_usort _ _ HwD)).
   - (* closed *) intros G P k0 A0 k' vA HA IHA Hp D r wr. pose proof (wrenc_wf _ _ _ wr) as HwD.
     cbn [ren]. constructor. exact (IHA Hp D r _ wr (tyeq_refl_usort _ _ HwD)).
-  - (* ext *) intros G P k0 A0 b k' vA vb HA IHA Hb IHb Hp D r wr. pose proof (wrenc_wf _ _ _ wr) as HwD.
-    pose proof (renc_isty _ _ _ _ _ (isty_nfE_code _ _ _ _ HA) wr) as HiA.
-    cbn [ren]. constructor; [exact (IHA Hp D r _ wr (tyeq_refl_usort _ _ HwD)) | exact (IHb Hp D r _ wr (tyeq_refl _ _ _ HiA))].
   - (* flat *) intros G k0 A0 k' vA HA IHA Hp D r wr. pose proof (wrenc_wf _ _ _ wr) as HwD.
     cbn [ren]. constructor.
     exact (IHA (hp_lock _ _ _ Hp) _ r _ (wrenc_lock Mflat _ _ _ wr) (tyeq_refl_usort _ _ (wf_lock _ _ HwD))).

@@ -86,7 +86,7 @@ Ltac detC_step :=
   | N : neutral _ ?x |- _ =>
       lazymatch x with
       | tvar _ => fail | tapp _ _ _ => fail | tinst _ _ _ => fail | tJ _ _ _ _ _ _ _ _ => fail
-      | tH _ _ _ _ => fail | tunbox _ _ => fail | tletbox _ _ _ _ => fail | toutS _ _ _ => fail
+      | tH _ _ _ _ => fail | tunbox _ _ => fail | tletbox _ _ _ _ => fail
       | tfst _ _ _ => fail | tsnd _ _ _ => fail | tcase _ _ _ _ _ _ _ _ => fail
       | texfalso _ _ _ => fail | tsel _ => fail | tflet _ _ _ _ _ _ => fail
       | _ => exfalso; apply (proj2 N); exact I
@@ -109,15 +109,5 @@ Proof.
   apply nfC_ind3; intros;
     match goal with H : _ |- _ => inversion H; subst; clear H end;
     repeat detC_step;
-    (* the η-rule of extension types: instantiate both premises at the boundary of the type *)
-    try match goal with
-    | IH : forall b', tmeq (erestr Pe :: ?G) ?b b' ?A0 ?k0 -> forall k2 v', nfC ?G (toutS Pe b' ?t) ?A0 k2 v' -> _ -> ?v = v',
-      H : forall b', tmeq (erestr Pe :: ?G) ?b b' ?A0 ?k0 -> nfC ?G _ _ _ ?v2,
-      Hb : typ (erestr Pe :: ?G) ?b ?A0 ?k0 |- _ =>
-        tryif constr_eq v v2 then fail else
-        let Eb := constr:(eq_refl' _ _ _ _ Hb) in
-        pose proof (H _ Eb) as H';
-        pose proof (IH _ Eb _ _ H' (samecls_refl _)) as E'; subst
-    end;
     repeat detC_step; auto; try (split; [reflexivity | split; [reflexivity | first [exact I | apply samecls_refl]]]).
 Qed.

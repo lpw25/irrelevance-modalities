@@ -365,21 +365,6 @@ Proof.
            (tyeq_phase_sharp _ _ _ _ _ H5)).
 Qed.
 
-Lemma ty_inS_adm G P A a b k : typ G a A k -> tmeq (erestr P :: G) a b A k ->
-  isty (elock Mflat :: G) A k -> typ (erestr P :: elock Mflat :: G) b A k ->
-  typ G (tinS P a) (text P k A b) (kpred P (lvl k)).
-Proof. intros H1 H2 H3 H4. exact (ty_inS _ _ _ _ _ _ H1 (tmeq_phase_sharp _ _ _ _ _ _ H2) H3 H4). Qed.
-
-Lemma cong_inS_adm G P A a a' b k : tmeq G a a' A k -> tmeq (erestr P :: G) a b A k ->
-  isty (elock Mflat :: G) A k -> typ (erestr P :: elock Mflat :: G) b A k ->
-  tmeq G (tinS P a) (tinS P a') (text P k A b) (kpred P (lvl k)).
-Proof. intros H1 H2 H3 H4. exact (cong_inS _ _ _ _ _ _ _ H1 (tmeq_phase_sharp _ _ _ _ _ _ H2) H3 H4). Qed.
-
-Lemma ext_beta_adm G P A a b k : typ G a A k -> tmeq (erestr P :: G) a b A k ->
-  typ G (tinS P a) (text P k A b) (kpred P (lvl k)) ->
-  tmeq G (toutS P b (tinS P a)) a A k.
-Proof. intros H1 H2 H3. exact (ext_beta _ _ _ _ _ _ H1 (tmeq_phase_sharp _ _ _ _ _ _ H2) H3). Qed.
-
 (** ** Every type is a code, possibly only under [¶ₑ] *)
 
 Lemma ren_upr_id0 t : ren (upr (fun n => n)) t = t.

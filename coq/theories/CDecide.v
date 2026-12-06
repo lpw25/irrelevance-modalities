@@ -68,7 +68,6 @@ Fixpoint cnf (n : nat) (G : ctx) (t A : tm) (k : kind) {struct n} : option tm :=
     | tunitT => Some tstarT
     | topen Pc k0 A0 => let? vu := cnf n G (tunbox Pc t) A0 k0 in Some (tbox Pc vu)
     | topen Pe k0 A0 => let? vu := nf n (erestr Pe :: G) (tunbox Pe t) A0 k0 in Some (tbox Pe vu)
-    | text Pe k0 A0 b => let? vo := cnf n G (toutS Pe b t) A0 k0 in Some (tinS Pe vo)
     | tsum k0 A1 A2 =>
         let? w := whc n t in
         match w with
@@ -124,12 +123,6 @@ with cnfc (n : nat) (G : ctx) (w : tm) (k' : kind) {struct n} : option tm :=
   | topen Pc k0 A0 => let? vA := cnf n (erestr Pc :: G) A0 (tsort k0) (usort k0) in Some (topen Pc k0 vA)
   | topen Pe k0 A0 => let? vA := nf n (erestr Pe :: G) A0 (tsort k0) (usort k0) in Some (topen Pe k0 vA)
   | tclosed P k0 A0 => let? vA := cnf n G A0 (tsort k0) (usort k0) in Some (tclosed P k0 vA)
-  | text Pc k0 A0 b =>
-      let? vA := cnf n G A0 (tsort k0) (usort k0) in
-      let? vb := cnf n (erestr Pc :: G) b A0 k0 in Some (text Pc k0 vA vb)
-  | text Pe k0 A0 b =>
-      let? vA := cnf n G A0 (tsort k0) (usort k0) in
-      let? vb := nf n (erestr Pe :: G) b A0 k0 in Some (text Pe k0 vA vb)
   | tflat k0 A0 => let? vA := cnf n (elock Mflat :: G) A0 (tsort k0) (usort k0) in Some (tflat k0 vA)
   | tsharp k0 A0 => let? vA := cnf n G A0 (tsort k0) (usort k0) in Some (tsharp k0 vA)
   | tunit => Some tunit
@@ -237,13 +230,6 @@ with cnfne (n : nat) (G : ctx) (m : tm) {struct n} : option (tm * tm) :=
           let? vB := nf n (erestr Pe :: evar (tclosed Pe k0 A0) (kG (lvl k0)) :: G) B (tsort (kG 0)) (usort (kG 0)) in
           let? vb := cnf n (evar A0 k0 :: G) b (boxinst Pe B) (kG 0) in
           Some (tletbox P vB (fst r) vb, inst1 B a)
-      | _ => None
-      end
-  | toutS P b x =>
-      let? r := cnfne n G x in
-      let? W := wh n (snd r) in
-      match W with
-      | text _ k0 A0 _ => Some (toutS P tstar (fst r), A0)
       | _ => None
       end
   | _ => None

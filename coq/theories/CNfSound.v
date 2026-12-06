@@ -146,15 +146,6 @@ Section CFormers.
     apply decode, ty_closedform. exact (c_code _ _ _ HA).
   Qed.
 
-  Lemma isty_ext_c P k A b : isty G A k -> typ (erestr Pe :: G) b A k -> isty G (text P k A b) (kpred P (lvl k)).
-  Proof.
-    intros HA Hb. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HA) |].
-    assert (Hpe : haspred (erestr Pe :: G) Pc) by (apply hp_erase, hp_here).
-    apply decode, ty_extform; [exact (typ_flat_c _ Hpe _ _ _ (c_code _ _ _ HA)) |].
-    pose proof (typ_flat_c _ Hpe _ _ _ Hb) as Hb1.
-    pose proof (ren_typ _ _ _ _ _ _ Hb1 (wren_wkr _ P (typ_wf _ _ _ _ Hb1))) as Hb'. rewrite !ren_id in Hb'. exact Hb'.
-  Qed.
-
   Lemma isty_sum_c k A B : sumsort k -> isty G A k -> isty G B k -> isty G (tsum k A B) k.
   Proof.
     intros Hs HA HB. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HA) |].

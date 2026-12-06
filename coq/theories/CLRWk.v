@@ -304,19 +304,6 @@ Section Wk.
           -- left; exists (ren r0 a0), (ren r0 a1); splits2; auto.
           -- right; split; [apply ren_neutral; assumption|]. split; [apply ren_neutral; assumption|].
              exact (neNfC2_ren _ _ _ _ _ _ _ h wr Hnf).
-    (* ext *)
-    - pose (PF' := fun D' r' (w' : wren D' r' D0) => PF D' _ (wcompc w' wr)).
-      exists (extPackC D0 (ren r0 A) k PF' k0 (ren r0 A0) (ren r0 b)). split.
-      + apply LRCext; try wk_basicC wr; try wk_tyC wr.
-        intros D' r' w'. rewrite ren_comp_eq2. exact (X D' _ (wcompc w' wr)).
-      + unfold PackWk2; split; [|split]; intros; cbn in *; destr2.
-        * split; [wk_tyC wr|]. exists (ren r0 x), (ren r0 x0). split; [redTy_wkC wr|]. split; [|wk_tyC wr].
-          intros D' r' w'. subst PF'. cbn. rewrite ren_comp_eq2. auto.
-        * split; [wk_tyC wr|]. intros D' r' w' b1 b2 E1 E2. subst PF'. cbn.
-          rewrite ren_comp_eq2. rewrite !ren_comp_eq2 in E1, E2. apply H1; assumption.
-        * split; [wk_tyC wr|]. split; [wk_tyC wr|]. split; [wk_tyC wr|].
-          intros D' r' w' b1 b2 E1 E2. subst PF'. cbn.
-          rewrite !ren_comp_eq2. rewrite !ren_comp_eq2 in E1, E2. apply H3; assumption.
     (* flat *)
     - destruct (IHLRC (elock Mflat :: D0) r0 (wren_lock Mflat _ _ _ wr)) as [PA' [RA (WAe & WAt & WAq)]].
       exists (flatPackC D0 (ren r0 A) k PA' k0 (ren r0 A0)). split.

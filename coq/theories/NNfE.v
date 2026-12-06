@@ -72,8 +72,6 @@ with nfcE : ctx -> tm -> kind -> tm -> Prop :=
     nfcE G (tid kA A0 a b) k' (tid kA vA va vb)
 | nfcE_open G P k0 A0 k' vA : nfE G A0 (tsort k0) (usort k0) vA -> nfcE G (topen P k0 A0) k' (topen P k0 vA)
 | nfcE_closed G P k0 A0 k' vA : nfE G A0 (tsort k0) (usort k0) vA -> nfcE G (tclosed P k0 A0) k' (tclosed P k0 vA)
-| nfcE_ext G P k0 A0 b k' vA vb : nfE G A0 (tsort k0) (usort k0) vA -> nfE G b A0 k0 vb ->
-    nfcE G (text P k0 A0 b) k' (text P k0 vA vb)
 | nfcE_flat G k0 A0 k' vA : nfE (elock Mflat :: G) A0 (tsort k0) (usort k0) vA ->
     nfcE G (tflat k0 A0) k' (tflat k0 vA)
 | nfcE_sharp G k0 A0 k' vA : nfE G A0 (tsort k0) (usort k0) vA -> nfcE G (tsharp k0 A0) k' (tsharp k0 vA)

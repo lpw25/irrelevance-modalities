@@ -146,10 +146,6 @@ Section AntiTy.
       cbn. split; [assumption|]. eexists. splits; [eapply redTy_trans; eassumption |]. eapply LR_tyrefl; eassumption.
     - eexists. split; [eapply LRclosed; try eassumption; eapply redTy_trans; eassumption|].
       cbn. split; [assumption|]. eexists. splits; [eapply redTy_trans; eassumption |]. eapply LR_tyrefl; eassumption.
-    - eexists. split; [eapply LRext; try eassumption; eapply redTy_trans; eassumption|].
-      cbn. split; [assumption|]. do 2 eexists. splits; [eapply redTy_trans; eassumption | |].
-      + eapply LR_tyrefl; eassumption.
-      + eapply LR_tmrefl; eassumption.
     - eexists. split; [eapply LRflat; try eassumption; eapply redTy_trans; eassumption|].
       cbn. split; [assumption|]. eexists. splits; [eapply redTy_trans; eassumption |]. eapply LR_tyrefl; eassumption.
     - eexists. split; [eapply LRsharp; try eassumption; eapply redTy_trans; eassumption|].
@@ -410,7 +406,6 @@ Section Anti.
     - eapply anti_sum; eassumption.
     - eapply anti_id; eassumption.
     - eapply anti_open; eassumption.
-    - start. unfold irrTm, irrTmEq. split; [exact Ht | splits; assumption].
     - start. unfold irrTm, irrTmEq. split; [exact Ht | splits; assumption].
     - eapply anti_flat; eassumption.
     - eapply anti_sharp; eassumption.

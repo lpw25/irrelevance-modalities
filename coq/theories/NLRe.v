@@ -203,13 +203,6 @@ Section Packs2.
       (fun B => tyeq G A B k /\ exists A0', redTy G B (tclosed P kA A0') k /\ pEq PA A0')
       irrTm irrTmEq.
 
-  (** [{A₀ | P ↪ b}]: also of ghost or prop sort. *)
-  Definition extPack (P : pred) (A0 b : tm) : Pack :=
-    mkPack
-      (fun B => tyeq G A B k /\ exists A0' b', redTy G B (text P kA A0' b') k /\ pEq PA A0' /\
-         pTmEq PA b b')
-      irrTm irrTmEq.
-
   (** [♭A₀]: positive, compared through weak-head normal forms [a♭] (with
       [a] reducible at the world under a [♭]-lock) or neutrals. *)
   Definition flatPack (A0 : tm) : Pack :=
@@ -311,9 +304,6 @@ Inductive LR (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm -> 
 | LRclosed G A k P k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tclosed P k0 A0) k)
     (k1 : kle (kpred P (lvl k0)) k) (X : LR l rec G A0 k0 PA) :
     LR l rec G A k (closedPack G A k PA k0 P A0)
-| LRext G A k P k0 A0 b PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (text P k0 A0 b) k)
-    (k1 : kle (kpred P (lvl k0)) k) (X : LR l rec G A0 k0 PA) (p : pTm PA b) :
-    LR l rec G A k (extPack G A k PA k0 P A0 b)
 | LRflat G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tflat k0 A0) k)
     (k1 : kle k0 k) (X : LR l rec (elock Mflat :: G) A0 k0 PA) :
     LR l rec G A k (flatPack G A k PA k0 A0)
@@ -384,9 +374,6 @@ Inductive LR0 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm ->
 | LR0closed G A k P k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tclosed P k0 A0) k)
     (k1 : kle (kpred P (lvl k0)) k) (X : LR l rec G A0 k0 PA) :
     LR0 l rec G A k (closedPack G A k PA k0 P A0)
-| LR0ext G A k P k0 A0 b PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (text P k0 A0 b) k)
-    (k1 : kle (kpred P (lvl k0)) k) (X : LR l rec G A0 k0 PA) (p : pTm PA b) :
-    LR0 l rec G A k (extPack G A k PA k0 P A0 b)
 | LR0flat G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tflat k0 A0) k)
     (k1 : kle k0 k) (X : LR l rec (elock Mflat :: G) A0 k0 PA) :
     LR0 l rec G A k (flatPack G A k PA k0 A0)

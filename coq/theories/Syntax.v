@@ -25,7 +25,7 @@ Definition kpi (k1 k2 : kind) : kind :=
   | kP => kP
   end.
 
-(** [𝕂(P)]: the sort of closed modalities and extension types. *)
+(** [𝕂(P)]: the sort of closed modalities. *)
 Definition kpred (P : pred) (i : nat) : kind := match P with Pc => kP | Pe => kG i end.
 
 (** The sort of a [Σ] type: the larger of its components' sorts
@@ -64,9 +64,6 @@ Inductive tm : Type :=
 | tclosed (P : pred) (kA : kind) (A : tm)
 | tcbox (P : pred) (a : tm)
 | tletbox (P : pred) (B a b : tm)             (* B binds 1 (y), b binds 1 (x) *)
-| text (P : pred) (kA : kind) (A a : tm)
-| tinS (P : pred) (a : tm)
-| toutS (P : pred) (b s : tm)                 (* b is the boundary *)
 | tdummy (B : tm)
 | tfall (kA kB : kind) (A B : tm)              (* B binds 1 *)
 | tLam (kA kB : kind) (A b : tm)              (* b binds 1 *)
@@ -118,9 +115,6 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
   | tclosed P kA A => tclosed P kA (ren r A)
   | tcbox P a => tcbox P (ren r a)
   | tletbox P B a b => tletbox P (ren (upr r) B) (ren r a) (ren (upr r) b)
-  | text P kA A a => text P kA (ren r A) (ren r a)
-  | tinS P a => tinS P (ren r a)
-  | toutS P b s => toutS P (ren r b) (ren r s)
   | tdummy B => tdummy (ren r B)
   | tfall i kB A B => tfall i kB (ren r A) (ren (upr r) B)
   | tLam kA kB A b => tLam kA kB (ren r A) (ren (upr r) b)
@@ -170,9 +164,6 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
   | tclosed P kA A => tclosed P kA (subst s A)
   | tcbox P a => tcbox P (subst s a)
   | tletbox P B a b => tletbox P (subst (ups s) B) (subst s a) (subst (ups s) b)
-  | text P kA A a => text P kA (subst s A) (subst s a)
-  | tinS P a => tinS P (subst s a)
-  | toutS P b x => toutS P (subst s b) (subst s x)
   | tdummy B => tdummy (subst s B)
   | tfall i kB A B => tfall i kB (subst s A) (subst (ups s) B)
   | tLam kA kB A b => tLam kA kB (subst s A) (subst (ups s) b)

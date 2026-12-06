@@ -9,12 +9,7 @@
     - the argument of a [∀]-application is erased (∀-Irr);
     - [○] is η-expanded through [unbox_c], [○ₑ] through [unbox_e]
       normalised at phase e under [¶ₑ];
-    - [{A | e ↪ b}] is η-expanded through [outS_e]. The boundary of
-      [outS_e] is an annotation that conversion of the type changes, so
-      the premise is asked at every boundary convertible to [b] (at the
-      same context): this makes normal forms invariant under conversion
-      of the type and of the context. [●ₑ] is data;
-      [●] and [{A | c ↪ b}] are propositions;
+    - [●ₑ] is data; [●] is a proposition;
     - types occurring in terms (motives) are compared as codes at phase e
       under [¶ₑ] ([nfE]), since type equality is code equality under [¶ₑ];
       codes as terms of a universe are compared at phase c ([nfcC]), their
@@ -65,10 +60,6 @@ Inductive nfC : ctx -> tm -> tm -> kind -> tm -> Prop :=
     nfC G (tunbox Pc t) A0 k0 vu -> nfC G t A k (tbox Pc vu)
 | nfC_opene G t A k k0 A0 vu : notP k -> typ G t A k -> redTy G A (topen Pe k0 A0) k ->
     nfE (erestr Pe :: G) (tunbox Pe t) A0 k0 vu -> nfC G t A k (tbox Pe vu)
-| nfC_ext G t A k k0 A0 b vo : notP k -> haspred G Pc -> typ G t A k -> redTy G A (text Pe k0 A0 b) k ->
-    isty G A0 k0 -> typ (erestr Pe :: G) b A0 k0 ->
-    (forall b', tmeq (erestr Pe :: G) b b' A0 k0 -> nfC G (toutS Pe b' t) A0 k0 vo) ->
-    nfC G t A k (tinS Pe vo)
 | nfC_fint G t A k k0 A0 a va : notP k -> redTy G A (tflat k0 A0) k -> redTmC G t (tfint a) A k ->
     nfC (elock Mflat :: G) a A0 k0 va -> nfC G t A k (tfint va)
 | nfC_sharp G t A k k0 A0 vs : notP k -> typ G t A k -> redTy G A (tsharp k0 A0) k ->
@@ -96,10 +87,6 @@ with nfcC : ctx -> tm -> kind -> tm -> Prop :=
 | nfcC_opene G k0 A0 k' vA : kle k0 k' -> nfE (erestr Pe :: G) A0 (tsort k0) (usort k0) vA ->
     nfcC G (topen Pe k0 A0) k' (topen Pe k0 vA)
 | nfcC_closed G P k0 A0 k' vA : kle (kpred P (lvl k0)) k' -> nfC G A0 (tsort k0) (usort k0) vA -> nfcC G (tclosed P k0 A0) k' (tclosed P k0 vA)
-| nfcC_extc G k0 A0 b k' vA vb : kle (kpred Pc (lvl k0)) k' -> nfC G A0 (tsort k0) (usort k0) vA -> nfC (erestr Pc :: G) b A0 k0 vb ->
-    nfcC G (text Pc k0 A0 b) k' (text Pc k0 vA vb)
-| nfcC_exte G k0 A0 b k' vA vb : kle (kpred Pe (lvl k0)) k' -> nfC G A0 (tsort k0) (usort k0) vA -> nfE (erestr Pe :: G) b A0 k0 vb ->
-    nfcC G (text Pe k0 A0 b) k' (text Pe k0 vA vb)
 | nfcC_flat G k0 A0 k' vA : kle k0 k' -> nfC (elock Mflat :: G) A0 (tsort k0) (usort k0) vA ->
     nfcC G (tflat k0 A0) k' (tflat k0 vA)
 | nfcC_sharp G k0 A0 k' vA : kle k0 k' -> nfC G A0 (tsort k0) (usort k0) vA ->
@@ -165,9 +152,7 @@ with nfneC : ctx -> tm -> tm -> tm -> kind -> Prop :=
     nfE (erestr Pe :: evar (tclosed Pe k0 A0) (kG (lvl k0)) :: G) B (tsort (kG i)) (usort (kG i)) vB ->
     nfC (evar A0 k0 :: G) b (boxinst Pe B) (kG i) vb ->
     nfneC G (tletbox Pe B n b) (tletbox Pe vB vn vb) (inst1 B n) (kG i)
-| nfneC_outS G b n vn T kn k0 A0 b0 : nfneC G n vn T kn -> notP kn -> redTy G T (text Pe k0 A0 b0) kn ->
-    typ G n (text Pe k0 A0 b) (kG (lvl k0)) -> typ (erestr Pe :: G) b A0 k0 -> tmeq (erestr Pe :: G) b0 b A0 k0 ->
-    nfneC G (toutS Pe b n) (toutS Pe tstar vn) A0 k0
+
 
 (** Data types: their elements are compared through weak-head normal
     forms. *)

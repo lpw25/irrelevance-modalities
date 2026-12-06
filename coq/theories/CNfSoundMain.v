@@ -139,17 +139,6 @@ Proof.
       apply open_eta; [exact (tm_down _ _ _ _ _ _ R Hkle HO Tt)
                       | exact (tm_down _ _ _ _ _ _ R Hkle HO (typ_samecls _ _ _ _ _ Hs HA Tu)) |];
       exact (nfE_sound _ _ _ _ _ _ (hp_here _ _) Hu0 Hu') end.
-  - (* ext *) intros G t A k k0 A0 b vo Hk HpG Tt R HA0 Hb Hprem IHprem Hp k2 u Hu Hs. inv2C Hu.
-    pose proof (typ_wf _ _ _ _ Tt) as Hw. pose proof (redTy_isty_l _ _ _ _ R) as HA.
-    pose proof (eq_refl' _ _ _ _ Hb) as Eb0.
-    match goal with H2 : forall b', tmeq (erestr Pe :: G) _ b' _ _ -> nfC G (toutS Pe b' u) _ _ _ |- _ =>
-      pose proof (H2 _ Eb0) as Hu' end.
-    pose proof (IHprem _ Eb0 Hp _ _ Hu' (samecls_refl _)) as E.
-    destruct (inv_ext_c _ _ _ Hp Hw Hk _ _ _ _ R) as (Hkle & _ & _).
-    pose proof (isty_ext_c _ Hp Pe _ _ _ HA0 Hb) as HX.
-    apply (tmeq_up _ _ _ _ _ _ _ R Hkle).
-    apply ext_eta; [exact (tm_down _ _ _ _ _ _ R Hkle HX Tt) | | exact E].
-    match goal with Tu : typ G u A k2 |- _ => exact (tm_down _ _ _ _ _ _ R Hkle HX (typ_samecls _ _ _ _ _ Hs HA Tu)) end.
   - (* fint *) intros G t A k k0 A0 a va Hk R RT Ha IHa Hp k2 u Hu Hs. inv2C Hu.
     pose proof (typ_wf _ _ _ _ (proj1 (proj2 RT))) as Hw. pose proof (redTy_isty_l _ _ _ _ R) as HA.
     destruct (inv_flat_c _ _ _ Hp Hw Hk _ _ R) as (Hkle & HA0).
@@ -230,23 +219,6 @@ Proof.
     match type of T2 with typ _ (tclosed _ _ ?A0') _ _ =>
       match goal with HA' : nfC G A0' _ _ _ |- _ => pose proof (IHA Hp _ _ HA' (samecls_refl _)) as EA end end.
     apply (code_up _ _ _ _ _ Hle). apply cong_closed. exact EA.
-  - (* extc *) intros G k0 A0 b k' vA vb Hle HA IHA Hb IHb Hp w' Hw' T1 T2. inv2C Hw'.
-    match type of T2 with typ _ (text _ _ ?A0' ?b') _ _ =>
-      match goal with HA' : nfC G A0' _ _ _, Hb' : nfC _ b' _ _ _ |- _ =>
-        pose proof (IHA Hp _ _ HA' (samecls_refl _)) as EA;
-        pose proof (IHb (hp_here _ _) _ _ (nfC_conv _ _ _ _ _ _ Hb' (hp_here _ _)
-                       (tyeq_decode _ _ _ _ (eq_wkr _ Pc _ _ _ _ (Typing.eq_sym _ _ _ _ _ EA)))) (samecls_refl _)) as Eb
-      end end.
-    apply (code_up _ _ _ _ _ Hle). apply cong_ext; [exact (tmeq_flat_c _ Hp _ _ _ _ EA) | exact (tmeq_restr_flat_c _ _ _ _ _ _ Hp Eb)].
-  - (* exte *) intros G k0 A0 b k' vA vb Hle HA IHA Hb Hp w' Hw' T1 T2. inv2C Hw'.
-    match type of T2 with typ _ (text _ _ ?A0' ?b') _ _ =>
-      match goal with HA' : nfC G A0' _ _ _, Hb' : nfE _ b' _ _ _ |- _ =>
-        pose proof (IHA Hp _ _ HA' (samecls_refl _)) as EA;
-        pose proof (nfE_sound _ _ _ _ _ _ (hp_here _ _) Hb
-                      (nfE_conv _ _ _ _ _ _ Hb' (hp_here _ _)
-                         (tyeq_decode _ _ _ _ (eq_wkr _ Pe _ _ _ _ (Typing.eq_sym _ _ _ _ _ EA))))) as Eb
-      end end.
-    apply (code_up _ _ _ _ _ Hle). apply cong_ext; [exact (tmeq_flat_c _ Hp _ _ _ _ EA) | exact (tmeq_restr_flat_c _ _ _ _ _ _ Hp Eb)].
   - (* flat *) intros G k0 A0 k' vA Hle HA IHA Hp w' Hw' T1 T2. inv2C Hw'.
     match type of T2 with typ _ (tflat _ ?A0') _ _ =>
       match goal with HA' : nfC _ A0' _ _ _ |- _ => pose proof (IHA (hp_lock Mflat _ _ Hp) _ _ HA' (samecls_refl _)) as EA end end.
@@ -373,12 +345,6 @@ Proof.
       destruct (L_letbox_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn R HA0 HB TL Hs R2 HB2 Hb2 ET En
                   (IHb (hp_var _ _ _ _ Hp))) as [E1 E2] end.
     split; [exact I|]. split; assumption.
-  - (* outS *) intros G b n vn T kn k0 A0 b0 Hn IHn Hkn R Tn Tb Eb0 Hp n' T' kn' Hn'. inv2C Hn'. getIHC Hn IHn Hp.
-    pose proof (typ_wf _ _ _ _ Tn) as Hw.
-    match goal with R2 : redTy G _ (text Pe _ _ _) _, Eb2 : tmeq (erestr Pe :: G) _ _ _ _ |- _ =>
-      tryif first [constr_eq R2 R | constr_eq Eb2 Eb0] then fail else
-      destruct (L_outS_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn R Eb0 Hs R2 Eb2 ET En) as (E0 & E1 & E2) end.
-    subst. ne_done E1 E2.
 Qed.
 
 Corollary nfC_sound' G t u A k v : haspred G Pc -> nfC G t A k v -> nfC G u A k v -> tmeq G t u A k.

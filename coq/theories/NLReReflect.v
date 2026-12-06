@@ -244,9 +244,7 @@ Section Reflect.
       + apply ty_unbox; [eapply typ_lower; [exact Hq | exact HO | eapply ty_conv; [exact Hn | apply r]] | apply haspred_any; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf _ _ _ _ _ _ X))) end].
       + apply ty_unbox; [eapply typ_lower; [exact Hq | exact HO | eapply ty_conv; [exact Hm | apply r]] | apply haspred_any; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf _ _ _ _ _ _ X))) end].
       + apply cong_unbox; [eapply tmeq_lower; [exact Hq | exact HO | eapply eq_conv; [exact Hnm | apply r]] | apply haspred_any; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf _ _ _ _ _ _ X))) end].
-    (* closed, ext *)
-    - auto.
-    - auto.
+    (* closed *)
     - auto.
     - auto.
     (* flat *)

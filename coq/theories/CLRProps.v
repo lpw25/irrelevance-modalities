@@ -45,7 +45,7 @@ Section Escape.
                                    | eapply LRC0fall; eassumption | eapply LRC0sig; eassumption
                                    | eapply LRC0sum; eassumption | eapply LRC0id; eassumption
                                    | eapply LRC0openc; eassumption | eapply LRC0opene; eassumption
-                                   | eapply LRC0closed; eassumption | eapply LRC0ext; eassumption
+                                   | eapply LRC0closed; eassumption
                                    | eapply LRC0flat; eassumption | eapply LRC0sharp; eassumption ]
                            | apply PackEq_refl2 ]).
     match goal with IH : exists P0, _ /\ _ |- _ => destruct IH as [P0 [X0 E0]] end.
@@ -56,7 +56,7 @@ Section Escape.
   Proof.
     destruct 1; [ eapply LRCprop | eapply LRCU | eapply LRCne | eapply LRCunit | eapply LRCpi | eapply LRCfall
                 | eapply LRCsig | eapply LRCsum | eapply LRCid | eapply LRCopenc | eapply LRCopene
-                | eapply LRCclosed | eapply LRCext | eapply LRCflat | eapply LRCsharp ];
+                | eapply LRCclosed | eapply LRCflat | eapply LRCsharp ];
       eassumption.
   Qed.
 End Escape.
@@ -140,22 +140,6 @@ Proof.
   - refine (binderEqC_resp G A k PF' PF PG' PG _ _ _ _ X); intros; apply PackEq_sym2; auto.
 Qed.
 
-(** Extension packs with equivalent families. *)
-Lemma extPackC_PackEq G A k PF PF1 kA A0 b : (forall D r w, PackEq (PF D r w) (PF1 D r w)) ->
-  PackEq (extPackC G A k PF kA A0 b) (extPackC G A k PF1 kA A0 b).
-Proof.
-  intros H. split; [|split]; cbn; intros; split.
-  - intros (E & A0' & b' & R & H1 & H2). split; [exact E|]. exists A0', b'. split; [exact R|]. split; [|exact H2].
-    intros D r w. apply (H D r w). apply H1.
-  - intros (E & A0' & b' & R & H1 & H2). split; [exact E|]. exists A0', b'. split; [exact R|]. split; [|exact H2].
-    intros D r w. apply (H D r w). apply H1.
-  - intros (T & H1). split; [exact T|]. intros D r w b1 b2 E1 E2. apply (H D r w). apply H1; assumption.
-  - intros (T & H1). split; [exact T|]. intros D r w b1 b2 E1 E2. apply (H D r w). apply H1; assumption.
-  - intros (T1 & T2 & E & H1). split; [exact T1|]. split; [exact T2|]. split; [exact E|].
-    intros D r w b1 b2 E1 E2. apply (H D r w). apply H1; assumption.
-  - intros (T1 & T2 & E & H1). split; [exact T1|]. split; [exact T2|]. split; [exact E|].
-    intros D r w b1 b2 E1 E2. apply (H D r w). apply H1; assumption.
-Qed.
 
 Ltac whnf_ofC W :=
   first [ apply canonical_whnf2; cbn; exact I
@@ -202,13 +186,6 @@ Ltac binder_caseC :=
             | exact (sigTmEqC_resp _ _ _ PF1 PF PG1 PG HF' HG' _ _ _ _ _ _ ltac:(eassumption)) ]
   end.
 
-Ltac ext_caseC :=
-  match goal with
-  | IHF : forall D r w P', LRC D _ _ P' -> PackEq (?PF D r w) P',
-    XF : forall D r w, LRC D _ _ (?PF1 D r w) |- PackEq (extPackC _ _ _ ?PF _ _ _) (extPackC _ _ _ ?PF1 _ _ _) =>
-      apply extPackC_PackEq; intros; apply IHF; apply XF
-  end.
-
 Ltac comp_caseC :=
   repeat match goal with
          | IH : forall P', LRC ?G ?A ?k P' -> PackEq ?P P', X : LRC ?G ?A ?k ?P0 |- _ =>
@@ -234,7 +211,7 @@ Section Irrel.
       (destruct (LRC_LRC0 _ _ _ _ Y) as [P0 [Y0 E0]]; eapply PackEq_trans2; [|exact E0]); clear Y E0;
       inversion Y0; subst; killC;
       try (same_whnfC; subst; killC); try (apply PackEq_refl2);
-      first [binder_caseC | ext_caseC | comp_caseC].
+      first [binder_caseC | comp_caseC].
   Qed.
 End Irrel.
 

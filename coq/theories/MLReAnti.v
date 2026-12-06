@@ -147,10 +147,6 @@ Section AntiTy.
       cbn. split; [assumption|]. eexists. splits2; [eapply redTy_trans2; eassumption |]. eapply LR_tyrefl2; eassumption.
     - eexists. split; [eapply LRclosed2; try eassumption; eapply redTy_trans2; eassumption|].
       cbn. split; [assumption|]. eexists. splits2; [eapply redTy_trans2; eassumption |]. eapply LR_tyrefl2; eassumption.
-    - eexists. split; [eapply LRext2; try eassumption; eapply redTy_trans2; eassumption|].
-      cbn. split; [assumption|]. do 2 eexists. splits2; [eapply redTy_trans2; eassumption | |].
-      + eapply LR_tyrefl2; eassumption.
-      + eapply LR_tmrefl2; eassumption.
     - eexists. split; [eapply LRflat2; try eassumption; eapply redTy_trans2; eassumption|].
       cbn. split; [assumption|]. eexists. splits2; [eapply redTy_trans2; eassumption |]. eapply LR_tyrefl2; eassumption.
     - eexists. split; [eapply LRsharp2; try eassumption; eapply redTy_trans2; eassumption|].
@@ -411,7 +407,6 @@ Section Anti.
     - eapply anti_sum2; eassumption.
     - eapply anti_id2; eassumption.
     - eapply anti_open2; eassumption.
-    - start2. unfold irrTm, irrTmEq. split; [exact Ht | splits2; assumption].
     - start2. unfold irrTm, irrTmEq. split; [exact Ht | splits2; assumption].
     - eapply anti_flat2; eassumption.
     - eapply anti_sharp2; eassumption.

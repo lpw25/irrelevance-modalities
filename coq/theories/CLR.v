@@ -197,25 +197,6 @@ Section Packs2C.
           (neutral phc wt /\ neutral phc wu /\ neNfC2 G wt wu A k))).
 End Packs2C.
 
-(** [{A₀ | e ↪ b}] (ghost sort): η through [outS_e], with any boundaries
-    equal to [b] under [¶ₑ], at every world. *)
-Section ExtPackC.
-  Variables (G : ctx) (A : tm) (k : kind) (PF : forall D r, wren D r G -> Pack) (kA : kind) (A0 b : tm).
-
-  Definition extPackC : Pack :=
-    mkPack
-      (fun B => tyeq G A B k /\ exists A0' b', redTy G B (text Pe kA A0' b') k /\
-         (forall D r w, pEq (PF D r w) (ren r A0')) /\ tmeq (erestr Pe :: G) b b' A0 kA)
-      (fun t => typ G t A k /\
-         forall D r (w : wren D r G) b1 b2,
-           tmeq (erestr Pe :: D) (ren r b) b1 (ren r A0) kA -> tmeq (erestr Pe :: D) (ren r b) b2 (ren r A0) kA ->
-           pTmEq (PF D r w) (toutS Pe b1 (ren r t)) (toutS Pe b2 (ren r t)))
-      (fun t u => typ G t A k /\ typ G u A k /\ tmeq G t u A k /\
-         forall D r (w : wren D r G) b1 b2,
-           tmeq (erestr Pe :: D) (ren r b) b1 (ren r A0) kA -> tmeq (erestr Pe :: D) (ren r b) b2 (ren r A0) kA ->
-           pTmEq (PF D r w) (toutS Pe b1 (ren r t)) (toutS Pe b2 (ren r u))).
-End ExtPackC.
-
 (** ** The relation *)
 Inductive LRC : ctx -> tm -> kind -> Pack -> Prop :=
 | LRCprop G A (w : wf G) (h : haspred G Pc) (i : isty G A kP) :
@@ -276,10 +257,6 @@ Inductive LRC : ctx -> tm -> kind -> Pack -> Prop :=
 | LRCclosed G A k k0 A0 PA (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tclosed Pe k0 A0) k)
     (k1 : kle (kG (lvl k0)) k) (X : LRC G A0 k0 PA) :
     LRC G A k (closedPackC G A k PA k0 A0)
-| LRCext G A k k0 A0 b PF (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (text Pe k0 A0 b) k)
-    (k1 : kle (kG (lvl k0)) k) (i : isty G A0 k0)
-    (X : forall D r (w : wren D r G), LRC D (ren r A0) k0 (PF D r w)) (p : typ (erestr Pe :: G) b A0 k0) :
-    LRC G A k (extPackC G A k PF k0 A0 b)
 | LRCflat G A k k0 A0 PA (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tflat k0 A0) k)
     (k1 : kle k0 k) (X : LRC (elock Mflat :: G) A0 k0 PA) :
     LRC G A k (flatPackC G A k PA k0 A0)
@@ -350,10 +327,6 @@ Inductive LRC0 : ctx -> tm -> kind -> Pack -> Prop :=
 | LRC0closed G A k k0 A0 PA (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tclosed Pe k0 A0) k)
     (k1 : kle (kG (lvl k0)) k) (X : LRC G A0 k0 PA) :
     LRC0 G A k (closedPackC G A k PA k0 A0)
-| LRC0ext G A k k0 A0 b PF (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (text Pe k0 A0 b) k)
-    (k1 : kle (kG (lvl k0)) k) (i : isty G A0 k0)
-    (X : forall D r (w : wren D r G), LRC D (ren r A0) k0 (PF D r w)) (p : typ (erestr Pe :: G) b A0 k0) :
-    LRC0 G A k (extPackC G A k PF k0 A0 b)
 | LRC0flat G A k k0 A0 PA (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tflat k0 A0) k)
     (k1 : kle k0 k) (X : LRC (elock Mflat :: G) A0 k0 PA) :
     LRC0 G A k (flatPackC G A k PA k0 A0)

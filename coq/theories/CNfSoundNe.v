@@ -70,7 +70,7 @@ Proof.
     solve [ eapply nfC_code; eassumption | eapply nfC_pi; eassumption | eapply nfC_fall; eassumption
           | eapply nfC_sig; eassumption | eapply nfC_unit; eassumption | eapply nfC_inl; eassumption
           | eapply nfC_inr; eassumption | eapply nfC_refl; eassumption | eapply nfC_cbox; eassumption
-          | eapply nfC_openc; eassumption | eapply nfC_opene; eassumption | eapply nfC_ext; eassumption
+          | eapply nfC_openc; eassumption | eapply nfC_opene; eassumption
           | eapply nfC_fint; eassumption | eapply nfC_sharp; eassumption | eapply nfC_ne; eassumption ].
 Qed.
 
@@ -78,7 +78,7 @@ Qed.
 
 Lemma nfcE_up G w k1 k2 v : nfcE G w k1 v -> kle k1 k2 -> nfcE G w k2 v.
 Proof.
-  intros H Hk. destruct H as [ | | | | | | | | | | | | | | G0 n0 k0' v0 T0 kn0 k00 Hn Hnn Hr Hle Hc];
+  intros H Hk. destruct H as [ | | | | | | | | | | | | | G0 n0 k0' v0 T0 kn0 k00 Hn Hnn Hr Hle Hc];
     try (econstructor; eassumption).
   exact (nfcE_ne _ _ _ _ _ _ _ Hn Hnn Hr (kle_trans _ _ _ Hle Hk) Hc).
 Qed.
@@ -525,25 +525,4 @@ Section NeSoundC.
     - exact (tmeq_lowerG_le _ _ _ _ _ _ (Nat.le_max_l i i2) (c_typ_isty _ _ _ _ Hp TL) EL).
   Qed.
 
-  Lemma L_outS_c b n T kn k0 A0 b0 b2 n2 T2 kn2 k02 A02 b02 :
-    notP kn -> redTy G T (text Pe k0 A0 b0) kn -> tmeq (erestr Pe :: G) b0 b A0 k0 ->
-    samecls kn kn2 -> redTy G T2 (text Pe k02 A02 b02) kn2 -> tmeq (erestr Pe :: G) b02 b2 A02 k02 ->
-    tyeqk G T T2 kn -> tmeq G n n2 T kn ->
-    k0 = k02 /\ tyeq G A0 A02 k0 /\ tmeq G (toutS Pe b n) (toutS Pe b2 n2) A0 k0.
-  Proof.
-    intros Hkn R Eb Hs R2 Eb2 ET En.
-    destruct (tyeqk_whnf _ _ _ _ _ _ _ Hs R R2 ET) as [m Em].
-    pose proof (proj1 (c_tyeq_isty _ _ _ _ Hp Em)) as HiX.
-    destruct (c_inv_ext _ _ _ _ Hp Hw (notP_kcls _ _ Hkn) Em _ _ _ _ (redTy_refl _ _ _ HiX))
-      as (A0' & b0' & R' & EA0 & Eb0).
-    apply redTy_whnf_eq in R'; [| exact I]. injection R' as E1 E2 E3. subst k02 A02 b02.
-    destruct (inv_ext_c _ _ _ Hp Hw Hkn _ _ _ _ R) as (Hkle & HA0 & Tb0).
-    pose proof (tmeq_down _ _ _ _ _ _ _ R Hkle (isty_ext_c _ Hp Pe _ _ _ HA0 Tb0) En) as En'.
-    assert (Ebb : tmeq (erestr Pe :: G) b b2 A0 k0).
-    { eapply Typing.eq_trans; [apply Typing.eq_sym; exact Eb|]. eapply Typing.eq_trans; [exact Eb0|].
-      eapply eq_conv; [exact Eb2 | apply tyeq_sym; exact (e_tyeq _ _ _ _ EA0)]. }
-    split; [reflexivity|]. split; [exact EA0|].
-    apply cong_outS; [| exact Ebb | exact HA0].
-    eapply eq_conv; [exact En'|]. exact (tyeq_ext_cong_c _ Hp Hw Pe _ _ _ _ _ (tyeq_refl _ _ _ HA0) Eb).
-  Qed.
 End NeSoundC.

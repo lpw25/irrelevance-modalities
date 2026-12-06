@@ -370,9 +370,6 @@ Proof.
   - renc_case ty_closedform.
   - renc_case ty_cbox.
   - renc_case ty_letbox.
-  - renc_case ty_extform.
-  - renc_case ty_inS.
-  - renc_case ty_outS.
   - renc_case ty_dummy.
   - renc_case ty_fallform.
   - renc_case ty_Lam.
@@ -441,9 +438,6 @@ Proof.
   - renc_case open_beta.
   - renc_case open_eta.
   - renc_case closed_beta.
-  - renc_case ext_beta.
-  - renc_case ext_eta.
-  - renc_case ext_irr.
   - renc_case fall_beta.
   - renc_case fall_eta.
   - (* fall_irr: the admissible form in Δ (which proves ¶) *)
@@ -463,7 +457,6 @@ Proof.
   - renc_case cong_pi.
   - renc_case cong_app.
   - renc_case cong_id.
-  - renc_case cong_outS.
   - renc_case cong_lam.
   - renc_case cong_exfalso.
   - renc_case cong_refl.
@@ -476,8 +469,6 @@ Proof.
   - renc_case cong_closed.
   - renc_case cong_cbox.
   - renc_case cong_letbox.
-  - renc_case cong_ext.
-  - renc_case cong_inS.
   - renc_case cong_dummy.
   - renc_case cong_fall.
   - renc_case cong_Lam.

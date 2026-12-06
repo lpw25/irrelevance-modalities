@@ -173,11 +173,6 @@ Section Transfer.
       destruct (IHLR ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
       exists (closedPack G A k Q k0 P A0). split; [apply LRclosed; assumption|].
       split; [|split]; cbn; intros; [setoid_rewrite Ea | reflexivity | reflexivity]; reflexivity.
-    (* ext *)
-    - pose proof (rank_pred _ _ _ n k1) as Hk0.
-      destruct (IHLR ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
-      exists (extPack G A k Q k0 P A0 b). split; [apply LRext; try assumption; apply Eb; assumption|].
-      split; [|split]; cbn; intros; [setoid_rewrite Ea; setoid_rewrite Ec | reflexivity | reflexivity]; reflexivity.
     (* flat *)
     - pose proof (rank_kle _ _ k1) as Hk0.
       destruct (IHLR ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].

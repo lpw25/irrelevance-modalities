@@ -136,9 +136,6 @@ Section Refl.
       destruct Hc as [[a [-> Ha]] | [Hn Hnf]].
       + left. exists a, a. split; [reflexivity|]. split; [reflexivity|]. auto.
       + right. split; [exact Hn|]. split; [exact Hn|]. apply neNfC_refl; exact Hnf.
-    (* ext *)
-    - cbn in *. destruct Ht as (T & Ho). split; [exact T|]. split; [exact T|]. split; [apply eq_refl'; exact T|].
-      exact Ho.
     (* flat *)
     - cbn in *. destruct Ht as (T & w0 & R & Hc). split; [exact T|]. split; [exact T|]. split; [apply eq_refl'; exact T|].
       exists w0, w0. split; [exact R|]. split; [exact R|].
@@ -180,9 +177,6 @@ Section Refl.
     - split; [apply tyeq_refl; exact (redTy_isty_l2 _ _ _ _ r)|]. exists A0. split; [exact r|]. apply tyeq_refl; exact i.
     (* closed *)
     - split; [apply tyeq_refl; exact (redTy_isty_l2 _ _ _ _ r)|]. exists A0. split; [exact r | auto].
-    (* ext *)
-    - split; [apply tyeq_refl; exact (redTy_isty_l2 _ _ _ _ r)|]. exists A0, b. split; [exact r|]. split; auto.
-      apply eq_refl'; exact p.
     (* flat *)
     - split; [apply tyeq_refl; exact (redTy_isty_l2 _ _ _ _ r)|]. exists A0. split; [exact r | auto].
     (* sharp *)

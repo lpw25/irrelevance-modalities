@@ -185,8 +185,6 @@ Proof.
   - (* letbox *) match goal with Hp : haspred _ Pc |- typ _ _ _ (kG ?i) =>
       change (kG i) with (kpred Pe i); eapply ty_letbox; [eassumption | eassumption | |];
       [eapply c_isty_nfE; [apply hp_var; exact Hp | eassumption] | eapply nfC_typ; eassumption] end.
-  - (* outS *) match goal with Hp : haspred ?G Pc, Hk : notP ?k, R : redTy ?G _ (text _ _ _ _) ?k, Tn : typ ?G _ (text _ _ _ _) _ |- _ =>
-      eapply ty_outS; [exact Tn | eassumption | exact (proj1 (proj2 (inv_ext_c _ _ _ Hp (typ_wf _ _ _ _ Tn) Hk _ _ _ _ R)))] end.
 Qed.
 
 Corollary nfneC_typ G n v T kn : nfneC G n v T kn -> haspred G Pc -> typ G n T kn.

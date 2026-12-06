@@ -180,10 +180,6 @@ Lemma inv_closed G A k P k0 A0 : haspred G Pe -> notP k -> redTy G A (tclosed P 
   kle (kpred P (lvl k0)) k /\ isty G A0 k0.
 Proof. winv_start. Qed.
 
-Lemma inv_ext G A k P k0 A0 b : haspred G Pe -> notP k -> redTy G A (text P k0 A0 b) k ->
-  kle (kpred P (lvl k0)) k /\ isty G A0 k0 /\ typ G b A0 k0.
-Proof. winv_start. Qed.
-
 Section CInv.
   Variables (G : ctx) (A : tm) (k : kind).
   Hypotheses (Hp : haspred G Pc) (Hw : wf G) (Hk : notP k).
@@ -255,13 +251,6 @@ Section CInv.
   Proof.
     intros R. destruct (inv_closed _ _ _ _ _ _ (hp_here _ _) Hk (e_redTy _ _ _ _ R)) as (K & H1).
     split; [exact K | apply c_isty; assumption].
-  Qed.
-
-  Lemma inv_ext_c P k0 A0 b : redTy G A (text P k0 A0 b) k ->
-    kle (kpred P (lvl k0)) k /\ isty G A0 k0 /\ typ (erestr Pe :: G) b A0 k0.
-  Proof.
-    intros R. destruct (inv_ext _ _ _ _ _ _ _ (hp_here _ _) Hk (e_redTy _ _ _ _ R)) as (K & H1 & H2).
-    split; [exact K | split; [apply c_isty; assumption | exact H2]].
   Qed.
 
   Lemma flat_isty_c B kB : isty (elock Mflat :: erestr Pe :: G) B kB -> isty (elock Mflat :: G) B kB.
@@ -362,13 +351,6 @@ Section CEInv.
   Proof.
     intros R. destruct (e_inv_closed (erestr Pe :: G) A B k _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R)) as (A0' & R' & E0).
     exists A0'. split; [exact (c_redTy _ _ _ _ Hp Hw R') | apply c_tyeq; assumption].
-  Qed.
-
-  Lemma c_inv_ext P k0 A0 b : redTy G A (text P k0 A0 b) k ->
-    exists A0' b', redTy G B (text P k0 A0' b') k /\ tyeq G A0 A0' k0 /\ tmeq (erestr Pe :: G) b b' A0 k0.
-  Proof.
-    intros R. destruct (e_inv_ext (erestr Pe :: G) A B k _ _ _ _ Hp' Hk HAB' (e_redTy _ _ _ _ R)) as (A0' & b' & R' & E0 & Eb).
-    exists A0', b'. split; [exact (c_redTy _ _ _ _ Hp Hw R') | split; [apply c_tyeq; assumption | exact Eb]].
   Qed.
 
   Lemma c_inv_flat k0 A0 : redTy G A (tflat k0 A0) k ->

@@ -342,13 +342,6 @@ Section Wk.
         exists (ren r0 x). splits2; auto.
           match goal with H : redTy _ ?X _ _ |- redTy _ (ren _ ?X) _ _ =>
             pose proof (redTy_ren2 _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
-    - destruct (IHLR2 D0 r0 wr) as [PA' [RA (WAe & WAt & WAq)]].
-      exists (extPack D0 (ren r0 A) k PA' k0 P (ren r0 A0) (ren r0 b)). split.
-      + apply LRext2; try wk_basic2 wr; auto.
-      + pw2; try wk_ty2 wr.
-        exists (ren r0 x), (ren r0 x0). splits2; auto.
-          match goal with H : redTy _ ?X _ _ |- redTy _ (ren _ ?X) _ _ =>
-            pose proof (redTy_ren2 _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
     - destruct (IHLR2 (elock Mflat :: D0) r0 (wren_lock Mflat _ _ _ wr)) as [PA' [RA (WAe & WAt & WAq)]].
       exists (flatPack2 D0 (ren r0 A) k PA' k0 (ren r0 A0)). split.
       + apply LRflat2; try wk_basic2 wr; auto.

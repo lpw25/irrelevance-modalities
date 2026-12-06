@@ -197,11 +197,6 @@ Section Cumul.
       + apply LRclosed2; try assumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
       + split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr2; splits2; try lift2.
         eexists; splits2; [lift2 | assumption].
-    (* ext *)
-    - exists (extPack G A kt PA k0 P A0 b). split.
-      + apply LRext2; try assumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
-      + split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr2; splits2; try lift2.
-        do 2 eexists; splits2; [lift2 | assumption | assumption].
     (* flat *)
     - exists (flatPack2 G A kt PA k0 A0). split.
       + apply LRflat2; try assumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
@@ -421,13 +416,6 @@ Section CumulRev.
       + split.
         * split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr2; splits2; try lift2.
           eexists; splits2; [lift2 | assumption].
-        * split; cbn; unfold irrTm, irrTmEq; intros; destr2; splits2; try assumption; low2.
-    (* ext *)
-    - exists (extPack G A kt PA k0 P A0 b). get_isty2. split.
-      + apply LRext2; try assumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
-      + split.
-        * split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr2; splits2; try lift2.
-          do 2 eexists; splits2; [lift2 | assumption | assumption].
         * split; cbn; unfold irrTm, irrTmEq; intros; destr2; splits2; try assumption; low2.
     (* flat *)
     - exists (flatPack2 G A kt PA k0 A0). get_isty2. split.

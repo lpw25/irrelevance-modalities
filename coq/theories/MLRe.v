@@ -138,9 +138,6 @@ Inductive LR2 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm ->
 | LRclosed2 G A k P k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tclosed P k0 A0) k)
     (k1 : kle (kpred P (lvl k0)) k) (X : LR2 l rec G A0 k0 PA) :
     LR2 l rec G A k (closedPack G A k PA k0 P A0)
-| LRext2 G A k P k0 A0 b PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (text P k0 A0 b) k)
-    (k1 : kle (kpred P (lvl k0)) k) (X : LR2 l rec G A0 k0 PA) (p : pTm PA b) :
-    LR2 l rec G A k (extPack G A k PA k0 P A0 b)
 | LRflat2 G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tflat k0 A0) k)
     (k1 : kle k0 k) (X : LR2 l rec (elock Mflat :: G) A0 k0 PA) :
     LR2 l rec G A k (flatPack2 G A k PA k0 A0)
@@ -212,9 +209,6 @@ Inductive LR02 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm -
 | LR0closed2 G A k P k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tclosed P k0 A0) k)
     (k1 : kle (kpred P (lvl k0)) k) (X : LR2 l rec G A0 k0 PA) :
     LR02 l rec G A k (closedPack G A k PA k0 P A0)
-| LR0ext2 G A k P k0 A0 b PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (text P k0 A0 b) k)
-    (k1 : kle (kpred P (lvl k0)) k) (X : LR2 l rec G A0 k0 PA) (p : pTm PA b) :
-    LR02 l rec G A k (extPack G A k PA k0 P A0 b)
 | LR0flat2 G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tflat k0 A0) k)
     (k1 : kle k0 k) (X : LR2 l rec (elock Mflat :: G) A0 k0 PA) :
     LR02 l rec G A k (flatPack2 G A k PA k0 A0)

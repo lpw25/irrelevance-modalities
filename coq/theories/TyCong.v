@@ -139,15 +139,6 @@ Proof.
   - apply tyeq_decode, cong_closed. exact (nopc_code0 _ _ _ _ Hn HA).
 Qed.
 
-(** Extension types are crisp: the type is formed under the [♭]-lock. *)
-Lemma tyeq_ext G P A A' a a' k : tyeq (elock Mflat :: G) A A' k -> tmeq (erestr P :: elock Mflat :: G) a a' A k ->
-  tyeq G (text P k A a) (text P k A' a') (kpred P (lvl k)).
-Proof.
-  intros HA Ha. destruct (haspred_dec G Pc) as [Hp|Hn].
-  - apply tyeq_decode_erased; [exact Hp|].
-    apply cong_ext; [exact (ins_tyeq_code [_] _ _ _ _ HA) | exact (ins_tmeq [_; _] _ _ _ _ _ Ha)].
-  - apply tyeq_decode. apply cong_ext; [exact (nopc_codeL _ _ _ _ _ Hn HA) | exact Ha].
-Qed.
 
 Lemma tyeq_flat G A A' k : tyeq (elock Mflat :: G) A A' k -> tyeq G (tflat k A) (tflat k A') k.
 Proof.

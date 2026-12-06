@@ -46,12 +46,6 @@ Fixpoint step (ph : phase) (t : tm) : option tm :=
       | tcbox Q a0 => if pred_eq_dec P Q then Some (inst1 b a0) else None
       | _ => let? a' := step ph a in Some (tletbox P B a' b)
       end
-  | toutS P b x =>
-      if holds ph P then Some b else
-      match x with
-      | tinS Q a => if pred_eq_dec P Q then Some a else None
-      | _ => let? x' := step ph x in Some (toutS P b x')
-      end
   | tfst kA kB p =>
       match p with tpair _ _ a _ => Some a | _ => let? p' := step ph p in Some (tfst kA kB p') end
   | tsnd kA kB p =>
@@ -97,8 +91,6 @@ Proof.
   - destruct H as [Hw Hn]. cbn. rewrite (IHt Hw). destruct t; cbn in Hn; try contradiction; try reflexivity.
     destruct (pred_eq_dec _ _); [contradiction | reflexivity].
   - destruct H as [Hw Hn]. cbn. rewrite (IHt2 Hw). destruct t2; cbn in Hn; try contradiction; try reflexivity.
-    destruct (pred_eq_dec _ _); [contradiction | reflexivity].
-  - destruct H as (Hh & Hw & Hn). cbn. rewrite Hh, (IHt2 Hw). destruct t2; cbn in Hn; try contradiction; try reflexivity.
     destruct (pred_eq_dec _ _); [contradiction | reflexivity].
   - destruct H as [Hw Hn]. cbn. rewrite (IHt1 Hw). destruct t1; cbn in Hn; try contradiction; reflexivity.
   - destruct H as [Hw Hn]. cbn. rewrite (IHt Hw). destruct t; cbn in Hn; try contradiction; reflexivity.
@@ -204,9 +196,6 @@ with nfc (n : nat) (G : ctx) (w : tm) (k' : kind) {struct n} : option tm :=
       let? vb := nf n G b A0 kA in Some (tid kA vA va vb)
   | topen P k0 A0 => let? vA := nf n G A0 (tsort k0) (usort k0) in Some (topen P k0 vA)
   | tclosed P k0 A0 => let? vA := nf n G A0 (tsort k0) (usort k0) in Some (tclosed P k0 vA)
-  | text P k0 A0 b =>
-      let? vA := nf n G A0 (tsort k0) (usort k0) in
-      let? vb := nf n G b A0 k0 in Some (text P k0 vA vb)
   | tflat k0 A0 => let? vA := nf n (elock Mflat :: G) A0 (tsort k0) (usort k0) in Some (tflat k0 vA)
   | tsharp k0 A0 => let? vA := nf n G A0 (tsort k0) (usort k0) in Some (tsharp k0 vA)
   | tunit => Some tunit

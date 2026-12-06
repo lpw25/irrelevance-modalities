@@ -15,7 +15,6 @@ theories/Syntax.v
 theories/SyntaxLemmas.v
 theories/Typing.v
 theories/FunextDerivation.v
-theories/HDerivation.v
 theories/Extension.v
 theories/TSyntax.v
 theories/TTyping.v
@@ -51,7 +50,6 @@ theories/NSubst.v
 theories/NRen.v
 theories/NRenC.v
 theories/NRed.v
-theories/NConfusion.v
 theories/NDecl.v
 theories/NCode.v
 theories/NLift.v

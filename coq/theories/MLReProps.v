@@ -105,7 +105,7 @@ Section Escape.
                                    | eapply LR0fall2; eassumption | eapply LR0sig2; eassumption
                                    | eapply LR0sum2; eassumption | eapply LR0id2; eassumption
                                    | eapply LR0open2; eassumption | eapply LR0closed2; eassumption
-                                   | eapply LR0ext2; eassumption | eapply LR0flat2; eassumption | eapply LR0sharp2; eassumption ]
+                                   | eapply LR0flat2; eassumption | eapply LR0sharp2; eassumption ]
                            | apply PackEq_refl2 ]).
     match goal with IH : exists P0, _ /\ _ |- _ => destruct IH as [P0 [X0 E0]] end.
     exists P0. split; [exact X0 | eapply PackEq_trans2; eassumption].
@@ -114,7 +114,7 @@ Section Escape.
   Lemma LR0_LR2 G A k P : LR02 l rec G A k P -> LR2 l rec G A k P.
   Proof.
     destruct 1; [ eapply LRprop2 | eapply LRU2 | eapply LRne2 | eapply LRunit2 | eapply LRpi2 | eapply LRfall2
-                | eapply LRsig2 | eapply LRsum2 | eapply LRid2 | eapply LRopen2 | eapply LRclosed2 | eapply LRext2 | eapply LRflat2 | eapply LRsharp2 ];
+                | eapply LRsig2 | eapply LRsum2 | eapply LRid2 | eapply LRopen2 | eapply LRclosed2 | eapply LRflat2 | eapply LRsharp2 ];
       eassumption.
   Qed.
 End Escape.

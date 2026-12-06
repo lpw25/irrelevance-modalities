@@ -470,23 +470,6 @@ Section Conv.
       + unpack_PackEq2. conv_pack2 H.
   Qed.
 
-  Lemma props_ext2 G A k P k0 A0 b PA : notP k -> redTy G A (text P k0 A0 b) k ->
-    LR2 l rec G A0 k0 PA -> LRprops2 G A0 k0 PA -> pTm PA b ->
-    LRprops2 G A k (extPack G A k PA k0 P A0 b).
-  Proof.
-    intros Hk0 HA X1 (S1 & T1 & C1) Hb. start2; cbn in *; unfold irrTmEq in *; destr2.
-    - splits2; auto using Typing.eq_sym.
-    - splits2; eauto using Typing.eq_trans.
-    - inv_second2. cbn in *. use_conv2. unpack_PackEq2.
-      match goal with Hb' : pTmEq PA b ?b', E1 : forall t u, pTmEq PA t u <-> pTmEq ?Q t u |- _ =>
-        assert (Eb : forall x, pTmEq Q b x <-> pTmEq Q b' x)
-          by (intros; rewrite <- !E1; apply per_left2; auto);
-        split; [split; [auto using tyeq_sym|]; do 2 eexists; splits2; try eassumption;
-                apply E1, S1; assumption |]
-      end.
-      conv_pack2 H.
-  Qed.
-
   Ltac binder_facts2 IF IG :=
     assert (SG : forall D r w a h t u, pTmEq (_ D r w a h) t u -> pTmEq (_ D r w a h) u t)
       by (intros; apply (proj1 (IG _ _ _ _ _)); assumption);
@@ -683,7 +666,6 @@ Section Conv.
     - eapply props_id2; eassumption.
     - eapply props_open2; eassumption.
     - eapply props_closed2; eassumption.
-    - eapply props_ext2; eassumption.
     - eapply props_flat2; eassumption.
     - eapply props_sharp2; eassumption.
     - eapply props_conv2; eassumption.

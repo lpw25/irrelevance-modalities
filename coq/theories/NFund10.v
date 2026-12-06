@@ -245,21 +245,6 @@ Proof.
   - eapply eq_trans; [exact (closed_beta _ _ _ _ _ _ _ _ Ta HiB Tb) | exact T12].
 Qed.
 
-(** ** Extension types *)
-
-Lemma VTy_ext G P A b k : VTy G A k -> VTm (erestr P :: G) b A k -> VTy G (text P k A b) (kpred P (lvl k)).
-Proof. intros VA Vb. exact (VTyEq_VTy _ _ _ _ (f_tyeq_decode _ _ _ _ (f_cong_ext _ P _ _ _ _ _ (VTyEq_code _ _ _ _ (f_tyeq_refl _ _ _ VA)) Vb))). Qed.
-
-Lemma outS_red D P A a b k : haspred D Pe -> typ D a (text P k A b) (kpred P (lvl k)) -> typ D b A k -> isty D A k ->
-  redTm D (toutS P b a) b A k.
-Proof.
-  intros Hp Ha Hb HA. unfold redTm. splits.
-  - eapply reds_step; [apply r_outSirr, holds_e | apply reds_refl].
-  - exact (ty_outS _ _ _ _ _ _ Ha (ty_wkr _ P _ _ _ Hb) HA).
-  - exact Hb.
-  - exact (ext_irr _ _ _ _ _ _ (haspred_any _ P Hp) Ha (ty_wkr _ P _ _ _ Hb)).
-Qed.
-
 Lemma typ_restr_flat_in_e D P t A k : haspred D Pe -> typ (erestr P :: D) t A k -> typ (erestr P :: elock Mflat :: D) t A k.
 Proof.
   intros Hp H. pose proof (typ_wf _ _ _ _ H) as Hw. pose proof (wf_inv_restr _ _ Hw) as HwD.
@@ -273,97 +258,6 @@ Proof.
   intros Hp H. pose proof (tmeq_wf _ _ _ _ _ H) as Hw. pose proof (wf_inv_restr _ _ Hw) as HwD.
   pose proof (ren_tmeq _ _ _ _ _ _ _ H (wren_restr P _ _ _ (wren_flat_in_phase _ HwD (hp_erase _ Hp)))) as R.
   rewrite !ren_id in R. exact R.
-Qed.
-
-Lemma f_cong_inS G P A a a' b k : VTmEq G a a' A k -> VTmEq (erestr P :: G) a b A k ->
-  VTmEq G (tinS P a) (tinS P a') (text P k A b) (kpred P (lvl k)).
-Proof.
-  intros Va Vab. pose proof (VTm_VTy _ _ _ _ _ Va) as VA. pose proof (VTmEq_refl_r _ _ _ _ _ Vab) as Vb.
-  apply nonrel_V; [apply nonrel_pred | exact (VTy_ext _ _ _ _ _ VA Vb) |].
-  intros D s s' Hw Hp V. cbn [subst].
-  destruct (VTm_esc _ _ _ _ _ _ _ _ Va Hw Hp V) as (Ta & Ta' & Taa').
-  destruct (VTm_esc _ _ _ _ _ _ _ _ Vab Hw Hp (VSubEq_restr _ _ _ _ P Hp (VSubEq_refl_l _ _ _ _ V))) as (_ & Tb & Tab).
-  destruct (VA D s s' Hw Hp V) as [PA0 (XA0 & _)].
-  pose proof (isty_flat_in_e _ _ _ Hp (proj2 (proj2 (LRl_wf _ _ _ _ _ XA0)))) as HiA.
-  pose proof (ty_wkr _ P _ _ _ (typ_flat_in_e _ _ _ _ Hp Tb)) as Tb'.
-  splits.
-  - exact (ty_inS_adm _ _ _ _ _ _ Ta (eq_wkr _ P _ _ _ _ Tab) HiA Tb').
-  - exact (ty_inS_adm _ _ _ _ _ _ Ta' (eq_wkr _ P _ _ _ _ (eq_trans _ _ _ _ _ _ (eq_sym _ _ _ _ _ Taa') Tab)) HiA Tb').
-  - exact (cong_inS_adm _ _ _ _ _ _ _ Taa' (eq_wkr _ P _ _ _ _ Tab) HiA Tb').
-Qed.
-
-Lemma f_inS G P A a b k : VTm G a A k -> VTmEq (erestr P :: G) a b A k ->
-  VTm G (tinS P a) (text P k A b) (kpred P (lvl k)).
-Proof. apply f_cong_inS. Qed.
-
-Lemma f_cong_outS G P A a a' b b' k : VTmEq G a a' (text P k A b) (kpred P (lvl k)) -> VTmEq (erestr P :: G) b b' A k ->
-  VTy G A k -> VTmEq G (toutS P b a) (toutS P b' a') A k.
-Proof.
-  intros Va Vb VA. vstart. destruct (VA D s s' Hw Hp V) as [PA (XA & EA)].
-  pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XA))) as HiA.
-  exists PA. splits; [exact XA | exact EA |]. cbn [subst].
-  pose proof (VSubEq_restr _ _ _ _ P Hp V) as Vr.
-  destruct (VTm_esc _ _ _ _ _ _ _ _ Vb Hw Hp Vr) as (Tb & Tb' & Tbb').
-  destruct (VTm_esc _ _ _ _ _ _ _ _ Va Hw Hp V) as (Ta & Ta' & _). cbn [subst] in Ta, Ta'.
-  pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ Vb Hw Hp Vr (le_n _) XA) as Hbb.
-  assert (Ta'' : typ D (subst s' a') (text P k (subst s A) (subst s' b')) (kpred P (lvl k))).
-  { eapply ty_conv; [exact Ta'|]. apply tyeq_decode. apply cong_ext;
-      [apply eq_refl'; exact (typ_flat_in_e _ _ _ _ Hp (isty_code_e _ _ _ Hp HiA))
-      | exact (eq_wkr _ P _ _ _ _ (tmeq_flat_in_e _ _ _ _ _ Hp Tbb'))]. }
-  pose proof (LRl_antired _ _ _ _ _ XA) as AR.
-  destruct (elem_at _ _ _ _ _ _ _ XA Hbb) as (_ & _ & _ & h1 & h2).
-  destruct (AR _ _ (outS_red _ _ _ _ _ _ Hp Ta Tb HiA) h1) as [_ H1].
-  destruct (AR _ _ (outS_red _ _ _ _ _ _ Hp Ta'' Tb' HiA) h2) as [_ H2].
-  exact (LRl_tmtrans _ _ _ _ _ _ _ _ XA H1 (LRl_tmtrans _ _ _ _ _ _ _ _ XA Hbb (LRl_tmsym _ _ _ _ _ _ _ XA H2))).
-Qed.
-
-Lemma f_outS G P A a b k : VTm G a (text P k A b) (kpred P (lvl k)) -> VTm (erestr P :: G) b A k ->
-  VTy G A k -> VTm G (toutS P b a) A k.
-Proof. apply f_cong_outS. Qed.
-
-Lemma f_ext_beta G P A a b k : VTm G a A k -> VTmEq (erestr P :: G) a b A k ->
-  VTm G (tinS P a) (text P k A b) (kpred P (lvl k)) -> VTmEq G (toutS P b (tinS P a)) a A k.
-Proof.
-  intros Va Vab Vin. pose proof (VTm_VTy _ _ _ _ _ Va) as VA.
-  vstart. destruct (VA D s s' Hw Hp V) as [PA (XA & EA)].
-  pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XA))) as HiA.
-  exists PA. splits; [exact XA | exact EA |]. cbn [subst].
-  pose proof (VSubEq_refl_l _ _ _ _ V) as Vl.
-  destruct (VTm_esc _ _ _ _ _ _ _ _ Vin Hw Hp Vl) as (T1 & _). cbn [subst] in T1.
-  destruct (VTm_esc _ _ _ _ _ _ _ _ Vab Hw Hp (VSubEq_restr _ _ _ _ P Hp Vl)) as (_ & Tb & _).
-  pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ (f_eq_sym _ _ _ _ _ Vab) Hw Hp (VSubEq_restr _ _ _ _ P Hp V) (le_n _) XA) as Hba.
-  destruct (elem_at _ _ _ _ _ _ _ XA Hba) as (_ & _ & _ & h1 & _).
-  destruct (LRl_antired _ _ _ _ _ XA _ _ (outS_red _ _ _ _ _ _ Hp T1 Tb HiA) h1) as [_ H1].
-  exact (LRl_tmtrans _ _ _ _ _ _ _ _ XA H1 Hba).
-Qed.
-
-Lemma f_ext_eta G P A a b c k : VTm G a (text P k A c) (kpred P (lvl k)) ->
-  VTm G b (text P k A c) (kpred P (lvl k)) -> VTmEq G (toutS P c a) (toutS P c b) A k ->
-  VTmEq G a b (text P k A c) (kpred P (lvl k)).
-Proof.
-  intros Va Vb Ve. apply nonrel_V; [apply nonrel_pred | exact (VTm_VTy _ _ _ _ _ Va) |].
-  intros D s s' Hw Hp V. pose proof (VSubEq_refl_l _ _ _ _ V) as Vl. cbn [subst].
-  destruct (VTm_esc _ _ _ _ _ _ _ _ Va Hw Hp Vl) as (Ta & _). cbn [subst] in Ta.
-  destruct (VTm_esc _ _ _ _ _ _ _ _ Vb Hw Hp Vl) as (Tb & _). cbn [subst] in Tb.
-  destruct (VTm_esc _ _ _ _ _ _ _ _ Vb Hw Hp V) as (_ & Tb' & Tbb'). cbn [subst] in Tb', Tbb'.
-  destruct (VTm_esc _ _ _ _ _ _ _ _ Ve Hw Hp Vl) as (_ & _ & Tcab). cbn [subst] in Tcab.
-  splits; [exact Ta | exact Tb' | eapply eq_trans; [exact (ext_eta _ _ _ _ _ _ _ Ta Tb Tcab) | exact Tbb']].
-Qed.
-
-Lemma f_ext_irr G P A a b k : haspred G P -> VTm G a (text P k A b) (kpred P (lvl k)) ->
-  VTm (erestr P :: G) b A k -> VTmEq G (toutS P b a) b A k.
-Proof.
-  intros _ Va Vb. pose proof (VTm_VTy _ _ _ _ _ Vb) as VA.
-  vstart. pose proof (VSubEq_restr _ _ _ _ P Hp V) as Vr.
-  destruct (VA D s s' Hw Hp Vr) as [PA (XA & EA)].
-  pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XA))) as HiA.
-  exists PA. splits; [exact XA | exact EA |]. cbn [subst].
-  destruct (VTm_esc _ _ _ _ _ _ _ _ Va Hw Hp (VSubEq_refl_l _ _ _ _ V)) as (Ta & _). cbn [subst] in Ta.
-  destruct (VTm_esc _ _ _ _ _ _ _ _ Vb Hw Hp Vr) as (Tb & _).
-  pose proof (VTm_in _ _ _ _ _ _ _ _ _ _ Vb Hw Hp Vr (le_n _) XA) as Hbb.
-  destruct (elem_at _ _ _ _ _ _ _ XA Hbb) as (_ & _ & _ & h1 & _).
-  destruct (LRl_antired _ _ _ _ _ XA _ _ (outS_red _ _ _ _ _ _ Hp Ta Tb HiA) h1) as [_ H1].
-  exact (LRl_tmtrans _ _ _ _ _ _ _ _ XA H1 Hbb).
 Qed.
 
 (** ** The flat modality *)

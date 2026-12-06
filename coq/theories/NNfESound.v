@@ -194,10 +194,6 @@ Lemma inv_closed G A k P k0 A0 : haspred G Pe -> notP k -> redTy G A (tclosed P 
   kle (kpred P (lvl k0)) k /\ isty G A0 k0.
 Proof. winv_start. Qed.
 
-Lemma inv_ext G A k P k0 A0 b : haspred G Pe -> notP k -> redTy G A (text P k0 A0 b) k ->
-  kle (kpred P (lvl k0)) k /\ isty G A0 k0.
-Proof. winv_start. Qed.
-
 Lemma tmeq_down G t u A W k k0 : redTy G A W k -> kle k0 k -> isty G W k0 -> tmeq G t u A k -> tmeq G t u W k0.
 Proof.
   intros R Hk HW H. eapply tmeq_lower; [exact (kle_kleq0 _ _ Hk) | exact HW |].
@@ -753,14 +749,6 @@ Proof.
     match type of T2 with typ _ (tclosed _ _ ?A0') _ _ =>
       match goal with HA' : nfE G A0' _ _ _ |- _ => pose proof (IHA Hp _ HA') as EA end end.
     apply (code_up _ _ _ _ _ Hkle). apply cong_closed. exact EA.
-  - (* ext *) intros G P k0 A0 b k' vA vb HA IHA Hb IHb Hp Hk' w' Hw' T1 T2. inv2 Hw'.
-    destruct (inv_ext _ _ _ _ _ _ _ Hp Hk' (redTy_refl _ _ _ (decode _ _ _ T1))) as (Hkle & _).
-    match type of T2 with typ _ (text _ _ ?A0' ?b') _ _ =>
-      match goal with HA' : nfE G A0' _ _ _, Hb' : nfE G b' _ _ _ |- _ =>
-        pose proof (IHA Hp _ HA') as EA;
-        pose proof (IHb Hp _ (nfE_conv _ _ _ _ _ _ Hb' Hp (tyeq_sym _ _ _ _ (tyeq_decode _ _ _ _ EA)))) as Eb
-      end end.
-    apply (code_up _ _ _ _ _ Hkle). apply cong_ext; [apply tmeq_flat_in_e; [exact Hp | exact EA] | apply tmeq_restr_flat_in_e; [exact Hp | apply eq_wkr; exact Eb]].
   - (* flat *) intros G k0 A0 k' vA HA IHA Hp Hk' w' Hw' T1 T2. inv2 Hw'.
     destruct (inv_flat _ _ _ _ _ Hp Hk' (redTy_refl _ _ _ (decode _ _ _ T1))) as (Hkle & _).
     match type of T2 with typ _ (tflat _ ?A0') _ _ =>

@@ -447,7 +447,7 @@ Section Reflect.
   Lemma esc_closed G A k P k0 A0 PA : wf G -> haspred G Pe -> notP k -> redTy G A (tclosed P k0 A0) k ->
     kle (kpred P (lvl k0)) k -> LR2 l rec G A0 k0 PA -> Esc2 G A0 k0 PA -> Esc2 G A k (closedPack G A k PA k0 P A0).
   Proof.
-    intros w h n r k1 X IH. pose proof (nrel_kpred _ _ _ k1) as Hk. unfold Esc2, closedPack, extPack, irrTm, irrTmEq; cbn.
+    intros w h n r k1 X IH. pose proof (nrel_kpred _ _ _ k1) as Hk. unfold Esc2, closedPack, irrTm, irrTmEq; cbn.
     split; [|split; [|split; [|split; [|split]]]].
     - intros; assumption.
     - intros; splits2; assumption.
@@ -457,24 +457,6 @@ Section Reflect.
       exists (tclosed P k0 A0), (tclosed P k0 vA). split; [exact r | apply nfcE_closed; exact HvA].
     - intros B (_ & A0' & RB & HE) _. destruct (Esc2_code2 _ _ _ _ _ _ _ X IH HE) as (vA & HvA & HvA').
       exists (tclosed P k0 A0), (tclosed P k0 A0'), (tclosed P k0 vA). splits2; [exact r | exact RB | apply nfcE_closed; assumption ..].
-  Qed.
-
-  Lemma esc_ext G A k P k0 A0 b PA : wf G -> haspred G Pe -> notP k -> redTy G A (text P k0 A0 b) k ->
-    kle (kpred P (lvl k0)) k -> LR2 l rec G A0 k0 PA -> Esc2 G A0 k0 PA -> pTm PA b ->
-    Esc2 G A k (extPack G A k PA k0 P A0 b).
-  Proof.
-    intros w h n r k1 X IH p. pose proof (nrel_kpred _ _ _ k1) as Hk. unfold Esc2, closedPack, extPack, irrTm, irrTmEq; cbn.
-    split; [|split; [|split; [|split; [|split]]]].
-    - intros; assumption.
-    - intros; splits2; assumption.
-    - intros t Ht. exists tstar. apply nfE_irr; assumption.
-    - intros t u (Ht & Hu & _). exists tstar. split; apply nfE_irr; assumption.
-    - intros _. destruct (Esc2_code _ _ _ _ _ _ X IH) as [vA HvA]. destruct (proj1 (proj2 (proj2 IH)) _ p) as [vb Hvb].
-      exists (text P k0 A0 b), (text P k0 vA vb). split; [exact r | apply nfcE_ext; assumption].
-    - intros B (_ & A0' & b' & RB & HE & Hb') _. destruct (Esc2_code2 _ _ _ _ _ _ _ X IH HE) as (vA & HvA & HvA').
-      destruct (proj1 (proj2 (proj2 (proj2 IH))) _ _ Hb') as (vb & Hvb & Hvb').
-      exists (text P k0 A0 b), (text P k0 A0' b'), (text P k0 vA vb). splits2; [exact r | exact RB | apply nfcE_ext; assumption |].
-      apply nfcE_ext; [exact HvA' | exact (nfE_conv _ _ _ _ _ _ Hvb' h (LR_pEq2 _ _ _ _ _ _ _ X HE))].
   Qed.
 
   (** Binders. [D1] is the world under the binder, where the bound
@@ -743,7 +725,6 @@ Section Reflect.
     - eapply esc_id; eassumption.
     - eapply esc_open; eassumption.
     - eapply esc_closed; eassumption.
-    - eapply esc_ext; eassumption.
     - eapply esc_flat; eassumption.
     - eapply esc_sharp; eassumption.
     - eapply Esc2_conv; eassumption.
