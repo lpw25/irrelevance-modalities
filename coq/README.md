@@ -272,6 +272,38 @@ under `¶` both sides are `s` (`exists_eta_c`), and `Eq-Contracted` moves
 the equation out. `∀-Irr` and `∃-Irr` become derivable (`g • a ≡ g ≡
 g • b`, `pack a t ≡ t ≡ pack b t`); they are kept as primitive rules.
 
+**What escapes the lock** (`STEscape.v`; paper "What escapes the lock",
+note §1.4). Each rule is proved in a context proving `¶` (the `_c`
+lemma) and moved to any context by `eq_contracted_adm`:
+- `flat_eta` (full ♭-η, with commuting conversions): for `Γ ⊢ M : ♭A` and
+  `Γ, x : ♭A ⊢ N : C`, `let u♭ ≔ M in N[u♭/x] ≡ N[M/x] : C[M/x]`
+  (`N[u♭/x]` is `flatinst N`); `flat_eta_var` is `let u♭ ≔ M in u♭ ≡ M`;
+- `exists_eta_full` (full ∃-η, with commuting conversions): for
+  `Γ, z : ∃(i:A).B ⊢ d : C`,
+  `unpack s as [i]x in d[[i]x/z] ≡ d[s/z] : C[s/z]`; the body premise
+  holds by `∃-Irr` and functionality (`exists_body_cst`);
+- `fall_eta_one` (∀-η from one instance): `g • a ≡ h • a : T[a/i]` for one
+  `a : I` gives `g ≡ h : ∀(i:I).T`; `Lam_cong_one`: `Λi.u ≡ Λi.u'` from
+  `u[a/i] ≡ u'[a/i]`;
+- `fall_beta_moved` (β at a moved index): `(Λi.u) • a ≡ u[b/i] : T[a/i]`
+  whenever `T[a/i] ≅ T[b/i]`;
+- `openE_shape`: `Γ, ¶ ⊢ A ≅ B` gives `○ₑA ≅ ○ₑB` in any `Γ`; hence
+  `○ₑ○A ≅ ○ₑA`, `○ₑ♭A ≅ ○ₑA`, `○ₑ♯A ≅ ○ₑA`, `○ₑ(∀(i:I).T) ≅ ○ₑ(T[a/i])`
+  and the same for ∃ (`openE_open`, `openE_flat`, `openE_sharp`,
+  `openE_fall`, `openE_exists`); `boxE_code_open` is
+  `boxₑ⌜○A⌝ ≡ boxₑ⌜A⌝ : ○ₑ𝒰`.
+
+For the contracted `○` the paper's item "○ depends only on shape"
+(`○○A ≅ ○A` in a context without `¶`) is not derived: here `○`'s
+type-level congruence `tyeq_open` needs `Γ ⊢ ¶`, and its only congruence
+in other contexts is the code-level `cong_open`, whose premise
+`Γ, ¶ ⊢ A ≡ A' : 𝒰` is a code equality under `¶`, which ST does not give.
+The non-derivability of `○A ≤ ∀(i:𝟎).A` (note §1.7) is not mechanised: it
+concerns typing in a context without `¶`, for which there are no normal
+forms here (conversion is decided at `Γ, ¶`, where `○`, `∀` and `coe` are
+erased). `CheckAssumptions.v` prints the assumptions of the main theorems
+and of these rules.
+
 ## Admissible rules
 
 `NDecl.v` also proves:
