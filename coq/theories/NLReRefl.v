@@ -44,16 +44,6 @@ Section Refl.
     (* pi *)
     - intros ?D ?r ?w ?a ?h ?Ho. match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH end.
       match goal with Ha : forall D r w a h, elimOk _ _ _ _ _ _ _ _ -> pTm _ _ |- _ => apply Ha; assumption end.
-    (* fall *)
-    - intros ?D ?r ?w ?a ?h ?Ho. match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH end.
-      match goal with Ha : forall D r w a h, elimOk _ _ _ _ _ _ _ _ -> pTm _ _ |- _ => apply Ha; assumption end.
-    (* exists *)
-    - eexists; eexists. splits; try eassumption.
-      match goal with Hc : _ \/ _ |- _ => destruct Hc as [(a & u & -> & W) | Hn] end.
-      + left. exists a, u, a, u. splits; [reflexivity | reflexivity |].
-        intros D0 r0 w0. destruct (W D0 r0 w0) as [h0 Hs]. exists h0, h0. split; [exact Hs|]. split; [exact Hs|].
-        match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH; exact Hs end.
-      + right. split; assumption.
     (* sig *)
     - intros D0 r0 w0 Ho.
       match goal with Hc : forall D r w, projOk _ _ _ _ _ _ _ _ _ _ _ -> exists h, _ |- _ => destruct (Hc D0 r0 w0 Ho) as [h0 Hs] end.
@@ -79,15 +69,6 @@ Section Refl.
         all: match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
       + right. split; assumption.
     (* open *)
-    - splits; try assumption.
-      match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
-    (* flat *)
-    - eexists; eexists. splits; try eassumption.
-      match goal with Hc : _ \/ _ |- _ => destruct Hc as [[a [-> Ha]] | Hn] end.
-      + left. eexists; eexists. splits; [reflexivity | reflexivity |].
-        match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
-      + right. split; assumption.
-    (* sharp *)
     - splits; try assumption.
       match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
   Qed.

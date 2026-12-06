@@ -42,8 +42,7 @@ Inductive nfC : ctx -> tm -> tm -> kind -> tm -> Prop :=
     nfC G t A k v
 | nfC_pi G t A k kA kB F B vb : notP k -> typ G t A k -> redTy G A (tpi kA kB F B) k ->
     nfC (evar F kA :: G) (tapp kB (wk t) (tvar 0)) B kB vb -> nfC G t A k (tlam kB tstar vb)
-| nfC_fall G t A k kA kB F B vb : notP k -> typ G t A k -> redTy G A (tfall kA kB F B) k ->
-    nfC (evar F kA :: G) (tinst kB (wk t) (tvar 0)) B kB vb -> nfC G t A k (tLam kA kB tstar vb)
+
 | nfC_sig G t A k kA kB F B v1 v2 : notP k -> typ G t A k -> redTy G A (tsig kA kB F B) k ->
     nfC G (tfst kA kB t) F kA v1 -> nfC G (tsnd kA kB t) (inst1 B (tfst kA kB t)) kB v2 ->
     nfC G t A k (tpair kA kB v1 v2)
@@ -56,17 +55,10 @@ Inductive nfC : ctx -> tm -> tm -> kind -> tm -> Prop :=
     nfC G x A0 kA vx -> nfC G t A k (trefl kA vx)
 | nfC_cbox G t A k k0 A0 a va : notP k -> redTy G A (tclosed Pe k0 A0) k -> redTmC G t (tcbox Pe a) A k ->
     nfC G a A0 k0 va -> nfC G t A k (tcbox Pe va)
-| nfC_openc G t A k k0 A0 vu : notP k -> haspred G Pc -> typ G t A k -> redTy G A (topen Pc k0 A0) k ->
-    nfC G (tunbox Pc t) A0 k0 vu -> nfC G t A k (tbox Pc vu)
+
 | nfC_opene G t A k k0 A0 vu : notP k -> typ G t A k -> redTy G A (topen Pe k0 A0) k ->
     nfE (erestr Pe :: G) (tunbox Pe t) A0 k0 vu -> nfC G t A k (tbox Pe vu)
-| nfC_fint G t A k k0 A0 a va : notP k -> redTy G A (tflat k0 A0) k -> redTmC G t (tfint a) A k ->
-    nfC (elock Mflat :: G) a A0 k0 va -> nfC G t A k (tfint va)
-| nfC_sharp G t A k k0 A0 vs : notP k -> typ G t A k -> redTy G A (tsharp k0 A0) k ->
-    nfC G (tsel t) A0 k0 vs -> nfC G t A k (tsint vs)
-| nfC_pack G t A k kA k0 F B a u vu : notP k -> redTy G A (texists kA k0 F B) k ->
-    redTmC G t (tpack kA k0 a u) A k -> typ G a F kA ->
-    nfC G u (inst1 B a) k0 vu -> nfC G t A k (tpack kA k0 tstar vu)
+
 | nfC_ne G t A k X n v T kn : notP k -> redTy G A X k -> neDataC X -> redTmC G t n A k -> neutral phc n ->
     nfneC G n v T kn -> samecls kn k -> tyeqk G T A kn -> nfC G t A k v
 
@@ -78,9 +70,13 @@ with nfcC : ctx -> tm -> kind -> tm -> Prop :=
 | nfcC_pi G kA kB F B k' vF vB : kle (kpi kA kB) k' -> nfC G F (tsort kA) (usort kA) vF ->
     nfC (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcC G (tpi kA kB F B) k' (tpi kA kB vF vB)
 | nfcC_fall G kA kB F B k' vF vB : kle (kpi kA kB) k' -> nfC G F (tsort kA) (usort kA) vF ->
-    nfC (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcC G (tfall kA kB F B) k' (tfall kA kB vF vB)
+    nfC (evar F kA :: G) B (tsort kB) (usort kB) vB ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB ->
+    nfcC G (tfall kA kB F B) k' (tfall kA kB vF vB)
 | nfcC_exists G kA kB F B k' vF vB : kle (kpi kA kB) k' -> nfC G F (tsort kA) (usort kA) vF ->
-    nfC (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcC G (texists kA kB F B) k' (texists kA kB vF vB)
+    nfC (evar F kA :: G) B (tsort kB) (usort kB) vB ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB ->
+    nfcC G (texists kA kB F B) k' (texists kA kB vF vB)
 | nfcC_sig G kA kB F B k' vF vB : kle (ksig kA kB) k' -> nfC G F (tsort kA) (usort kA) vF ->
     nfC (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcC G (tsig kA kB F B) k' (tsig kA kB vF vB)
 | nfcC_sum G k0 A1 A2 k' v1 v2 : sumsort k0 -> kle k0 k' -> nfC G A1 (tsort k0) (usort k0) v1 -> nfC G A2 (tsort k0) (usort k0) v2 ->
@@ -108,9 +104,7 @@ with nfneC : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | nfneC_app G kB n a vn va T kn kA F B : nfneC G n vn T kn -> notP kn -> redTy G T (tpi kA kB F B) kn ->
     typ G n (tpi kA kB F B) (kpi kA kB) -> nfC G a F kA va ->
     nfneC G (tapp kB n a) (tapp kB vn va) (inst1 B a) kB
-| nfneC_inst G kB n a vn T kn kA F B : nfneC G n vn T kn -> notP kn -> redTy G T (tfall kA kB F B) kn ->
-    typ G n (tfall kA kB F B) (kpi kA kB) -> typ G a F kA ->
-    nfneC G (tinst kB n a) (tinst kB vn tstar) (inst1 B a) kB
+
 | nfneC_fst G kA kB n vn T kn F B : nfneC G n vn T kn -> notP kn -> redTy G T (tsig kA kB F B) kn ->
     typ G n (tsig kA kB F B) (ksig kA kB) ->
     nfneC G (tfst kA kB n) (tfst kA kB vn) F kA
@@ -127,38 +121,26 @@ with nfneC : ctx -> tm -> tm -> tm -> kind -> Prop :=
     nfE (erestr Pe :: Jctx G A kA) B (tsort kB) (usort kB) vB -> nfC (evar A kA :: G) d (reflinst kA B) kB vd ->
     nfC G a A kA va -> nfC G b A kA vb ->
     nfneC G (tJ kA kB A B d a b e) (tJ kA kB tstar vB vd va vb ve) (inst3 B a b e) kB
-| nfneC_H G P k A a b e ve T kn X x y X1 A1 va : nfneC G e ve T kn -> rel kn -> notP k -> haspred G Pc ->
-    redTy G T (tid k X x y) kn -> redTy G X (tflat k X1) k -> redTy (elock Mflat :: G) X1 (topen P k A1) k ->
-    tyeqk G T (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) kn ->
-    typ G e (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT (lvl k)) ->
+| nfneC_Hc G k A a b e ve T kn X x y va : nfneC G e ve T kn -> rel kn -> notP k -> haspred G Pc ->
+    redTy G T (tid k X x y) kn ->
+    tyeqk G T (tid k (tflat k (topen Pc k A)) (tfint (tbox Pc a)) (tfint (tbox Pc b))) kn ->
+    typ G e (tid k (tflat k (topen Pc k A)) (tfint (tbox Pc a)) (tfint (tbox Pc b))) (kT (lvl k)) ->
+    typ (elock Mflat :: G) b A k ->
+    nfC (elock Mflat :: G) a X k va ->
+    nfneC G (tH Pc k a e) (tH Pc k va ve) (tid k X x y) (kT (lvl k))
+| nfneC_He G k A a b e ve T kn X x y A1 va : nfneC G e ve T kn -> rel kn -> notP k -> haspred G Pc ->
+    redTy G T (tid k X x y) kn -> redTy G X (topen Pe k A1) k ->
+    tyeqk G T (tid k (tflat k (topen Pe k A)) (tfint (tbox Pe a)) (tfint (tbox Pe b))) kn ->
+    typ G e (tid k (tflat k (topen Pe k A)) (tfint (tbox Pe a)) (tfint (tbox Pe b))) (kT (lvl k)) ->
     typ (elock Mflat :: G) b A k ->
     nfC (elock Mflat :: G) a A1 k va ->
-    nfneC G (tH P k a e) (tH P k va ve) (tid k (tflat k A1) (tfint a) (Hend P k X1 A1 y)) (kT (lvl k))
+    nfneC G (tH Pe k a e) (tH Pe k va ve) (tid k A1 a (tunbox Pe y)) (kT (lvl k))
 | nfneC_HP G P A a b e ve T kn X x y : nfneC G e ve T kn -> rel kn -> haspred G Pc ->
     redTy G T (tid kP X x y) kn -> tyeqk G T (tid kP (tflat kP (topen P kP A)) (tfint (tbox P a)) (tfint (tbox P b))) kn ->
     typ G e (tid kP (tflat kP (topen P kP A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT 0) ->
     typ (elock Mflat :: G) b A kP -> typ (elock Mflat :: G) a A kP ->
     nfneC G (tH P kP a e) (tH P kP tstar ve) (tid kP X (tfint a) y) (kT 0)
-| nfneC_unbox G n vn T kn k0 A0 : nfneC G n vn T kn -> notP kn -> haspred G Pc ->
-    redTy G T (topen Pc k0 A0) kn -> typ G n (topen Pc k0 A0) k0 ->
-    nfneC G (tunbox Pc n) (tunbox Pc vn) A0 k0
-| nfneC_sel G n vn T kn k0 A0 : nfneC G n vn T kn -> notP kn -> redTy G T (tsharp k0 A0) kn ->
-    typ G n (tsharp k0 A0) k0 ->
-    nfneC G (tsel n) (tsel vn) A0 k0
-| nfneC_flet G kC k A C M N vM T kn vC vN : nfneC G M vM T kn -> notP kn -> notP k -> tyeqk G T (tflat k A) kn ->
-    typ G M (tflat k A) k -> isty (elock Mflat :: G) A k ->
-    nfE (erestr Pe :: evar (tflat k A) k :: G) C (tsort kC) (usort kC) vC ->
-    nfC (ecrisp A k :: G) N (flatinst C) kC vN ->
-    nfneC G (tflet kC k A C M N) (tflet kC k tstar vC vM vN) (inst1 C M) kC
-| nfneC_unpack G kA k kC A B C c e ve T kn vC vc : nfneC G e ve T kn -> notP kn -> exirr phc k = false ->
-    tyeqk G T (texists kA k A B) kn -> typ G e (texists kA k A B) (kpi kA k) ->
-    isty G A kA -> isty (evar A kA :: G) B k ->
-    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
-    tmeq (erestr Pc :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G)
-      (ren (upr S) c) (ren (upr (upr S)) c) (ren (upr S) (subst (packI kA k) C)) kC ->
-    nfE (erestr Pe :: evar (texists kA k A B) (kpi kA k) :: G) C (tsort kC) (usort kC) vC ->
-    nfC (evar B k :: evar A kA :: G) c (subst (packI kA k) C) kC vc ->
-    nfneC G (tunpack kA k kC A B C c e) (tunpack kA k kC tstar tstar vC vc ve) (inst1 C e) kC
+
 | nfneC_exfalso G k B a vB : typ G a tempty kP -> nfE (erestr Pe :: G) B (tsort k) (usort k) vB ->
     nfneC G (texfalso k B a) (texfalso k vB tstar) B k
 | nfneC_letbox G B n b vn T kn k0 A0 i vB vb : nfneC G n vn T kn -> notP kn ->
@@ -174,9 +156,7 @@ with neDataC : tm -> Prop :=
 | neDataC_ne X : neutral phe X -> neDataC X
 | neDataC_sum k0 A1 A2 : neDataC (tsum k0 A1 A2)
 | neDataC_id kA A0 a b : neDataC (tid kA A0 a b)
-| neDataC_closed k0 A0 : neDataC (tclosed Pe k0 A0)
-| neDataC_flat k0 A0 : neDataC (tflat k0 A0)
-| neDataC_exists kA k0 F B : neDataC (texists kA k0 F B).
+| neDataC_closed k0 A0 : neDataC (tclosed Pe k0 A0).
 
 Scheme nfC_mut := Induction for nfC Sort Prop
   with nfcC_mut := Induction for nfcC Sort Prop

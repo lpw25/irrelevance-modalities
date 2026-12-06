@@ -145,12 +145,12 @@ Proof. apply f_cong_id. Qed.
 (** ** Open modalities *)
 
 Lemma LRl_open l G A k P k0 A0 PA : wf G -> haspred G Pe -> notP k -> redTy G A (topen P k0 A0) k ->
-  kle k0 k -> LRl l G A0 k0 PA -> LRl l G A k (openPack G A k PA k0 P A0).
+  kle k0 k -> LRl l G A0 k0 PA -> P = Pe -> LRl l G A k (openPack G A k PA k0 P A0).
 Proof. intros. destruct l; cbn in *; apply LRopen; assumption. Qed.
 
-Lemma open_at D P k A A' : wf D -> haspred D Pe -> CodeAt D A A' k -> CodeAt D (topen P k A) (topen P k A') k.
+Lemma open_at D P k A A' : P = Pe -> wf D -> haspred D Pe -> CodeAt D A A' k -> CodeAt D (topen P k A) (topen P k A') k.
 Proof.
-  intros Hw Hp (HA & HA' & HAA & PA & XA & EA).
+  intros EP Hw Hp (HA & HA' & HAA & PA & XA & EA).
   pose proof (ty_openform _ _ _ _ (ty_wkr _ P _ _ _ HA)) as TX.
   pose proof (ty_openform _ _ _ _ (ty_wkr _ P _ _ _ HA')) as TY.
   pose proof (cong_open _ _ _ _ _ (eq_wkr _ P _ _ _ _ HAA)) as TXY.
@@ -162,16 +162,16 @@ Proof.
   - subst k. apply prop_LR; try assumption; [apply decode; exact TX | apply decode; exact TY | apply tyeq_decode; exact TXY].
 Qed.
 
-Lemma f_cong_open G P A A' k : VTmEq (erestr P :: G) A A' (tsort k) (usort k) ->
-  VTmEq G (topen P k A) (topen P k A') (tsort k) (usort k).
+Lemma f_cong_open_e G A A' k : VTmEq (erestr Pe :: G) A A' (tsort k) (usort k) ->
+  VTmEq G (topen Pe k A) (topen Pe k A') (tsort k) (usort k).
 Proof.
-  intros VA. apply code_intro; intros D s s' Hw Hp V; cbn [subst]; apply open_at; try assumption.
-  - exact (VCode_at _ _ _ _ VA D s s' Hw Hp (conj V (haspred_any _ P Hp))).
-  - exact (VCode_at _ A' A' k (VTmEq_refl_r _ _ _ _ _ VA) D s s' Hw Hp (conj V (haspred_any _ P Hp))).
+  intros VA. apply code_intro; intros D s s' Hw Hp V; cbn [subst]; apply open_at; try assumption; try reflexivity.
+  - exact (VCode_at _ _ _ _ VA D s s' Hw Hp (conj V (haspred_any _ Pe Hp))).
+  - exact (VCode_at _ A' A' k (VTmEq_refl_r _ _ _ _ _ VA) D s s' Hw Hp (conj V (haspred_any _ Pe Hp))).
 Qed.
 
-Lemma f_openform G P A k : VTm (erestr P :: G) A (tsort k) (usort k) -> VTm G (topen P k A) (tsort k) (usort k).
-Proof. apply f_cong_open. Qed.
+Lemma f_openform_e G A k : VTm (erestr Pe :: G) A (tsort k) (usort k) -> VTm G (topen Pe k A) (tsort k) (usort k).
+Proof. apply f_cong_open_e. Qed.
 
 (** ** Closed modalities *)
 

@@ -252,8 +252,8 @@ Proof.
   pose proof (proj2 (proj2 (LRl_wf2 _ _ _ _ _ XS))) as HiX.
   pose proof (decode _ _ _ (ty_sumform _ _ _ _ Hk (isty_code_e _ _ _ Hp HiA') (isty_code_e _ _ _ Hp HiB'))) as HiX'.
   pose proof Hs as Hs'. unfold SP in Hs'. cbn in Hs'. destruct Hs' as (_ & _ & _ & Hrel).
-  destruct (Hrel Hrk) as [wt [wu (red1 & red2 & Hc)]].
-  pose proof red1 as (R1 & _ & Twt & Eew). pose proof red2 as (R2 & _ & Twu & Eew').
+  destruct (Hrel Hrk) as [wt [wu (red12 & red2 & Hc)]].
+  pose proof red12 as (R1 & _ & Twt & Eew). pose proof red2 as (R2 & _ & Twu & Eew').
   pose proof (eq_conv _ _ _ _ _ _ Eew' HX) as Eew''.
   pose proof (ty_conv _ _ _ _ _ Twu HX) as Twu'.
   pose proof (sum_inst_cong2 _ _ _ _ _ _ _ Hp HiX HiC Eew Te Twt) as SI1.
@@ -264,7 +264,7 @@ Proof.
     assert (hS : pTm SP (tinl k a)).
     { unfold SP. cbn. split; [exact Twt|]. intros _. exists (tinl k a).
       split; [apply redTm_refl2; exact Twt | left; exists a; split; [reflexivity | exact ha]]. }
-    pose proof (proj2 (ARS _ _ red1 hS)) as Hew.
+    pose proof (proj2 (ARS _ _ red12 hS)) as Hew.
     destruct (Hl a a' Haa) as [Q (YQ & HQ)].
     pose proof (LRl_conv2 _ _ _ _ _ _ _ X0 YQ (HCf _ Hew)) as PQ.
     pose proof (PE_tmeq22 _ _ _ _ PQ HQ) as HQ0.
@@ -292,7 +292,7 @@ Proof.
     assert (hS : pTm SP (tinr k b)).
     { unfold SP. cbn. split; [exact Twt|]. intros _. exists (tinr k b).
       split; [apply redTm_refl2; exact Twt | right; left; exists b; split; [reflexivity | exact hb]]. }
-    pose proof (proj2 (ARS _ _ red1 hS)) as Hew.
+    pose proof (proj2 (ARS _ _ red12 hS)) as Hew.
     destruct (Hr b b' Hbb) as [Q (YQ & HQ)].
     pose proof (LRl_conv2 _ _ _ _ _ _ _ X0 YQ (HCf _ Hew)) as PQ.
     pose proof (PE_tmeq22 _ _ _ _ PQ HQ) as HQ0.

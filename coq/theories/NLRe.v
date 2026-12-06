@@ -301,30 +301,6 @@ Inductive LR (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm -> 
       (mkPack (fun B => binderEq G A k PF PG B (tpi kA kB))
               (funTm G A k PF PG (tapp kB) Gc kB False)
               (funTmEq G A k PF PG (tapp kB) Gc kB False))
-| LRfall G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tfall kA kB F Gc) k)
-    (k0 : kle (kpi kA kB) k) (i1 : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
-    (l0 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
-       LR l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
-    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
-       pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b))
-    (l2 : forall D r (w : wren D r G), LR l rec D (ren r F) kA (PF D r w))
-    (c : tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk Gc) (ren (upr S) Gc) kB) :
-    LR l rec G A k
-      (mkPack (fun B => binderEq G A k PF PG B (tfall kA kB))
-              (funTm G A k PF PG (tinst kB) Gc kB True)
-              (funTmEq G A k PF PG (tinst kB) Gc kB True))
-| LRexists G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (texists kA kB F Gc) k)
-    (k0 : kle (kpi kA kB) k) (i1 : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
-    (l0 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
-       LR l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
-    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
-       pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b))
-    (l2 : forall D r (w : wren D r G), LR l rec D (ren r F) kA (PF D r w))
-    (c : tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk Gc) (ren (upr S) Gc) kB) :
-    LR l rec G A k
-      (mkPack (fun B => binderEq G A k PF PG B (texists kA kB))
-              (exTm G A k PF PG kA kB)
-              (exTmEq G A k PF PG kA kB))
 | LRsig G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tsig kA kB F Gc) k)
     (k0 : kle (ksig kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
     (l0 : forall D r (w : wren D r G), LR l rec D (ren r F) kA (PF D r w))
@@ -343,17 +319,11 @@ Inductive LR (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm -> 
     (k0 : kle (kT (lvl kA)) k) (X : LR l rec G A0 kA PA) (p : pTm PA a) (p0 : pTm PA b) :
     LR l rec G A k (idPack G A k PA kA A0 a b)
 | LRopen G A k P k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (topen P k0 A0) k)
-    (k1 : kle k0 k) (X : LR l rec G A0 k0 PA) :
+    (k1 : kle k0 k) (X : LR l rec G A0 k0 PA) (eP : P = Pe) :
     LR l rec G A k (openPack G A k PA k0 P A0)
 | LRclosed G A k P k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tclosed P k0 A0) k)
     (k1 : kle (kpred P (lvl k0)) k) (X : LR l rec G A0 k0 PA) :
     LR l rec G A k (closedPack G A k PA k0 P A0)
-| LRflat G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tflat k0 A0) k)
-    (k1 : kle k0 k) (X : LR l rec (elock Mflat :: G) A0 k0 PA) :
-    LR l rec G A k (flatPack G A k PA k0 A0)
-| LRsharp G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tsharp k0 A0) k)
-    (k1 : kle k0 k) (X : LR l rec G A0 k0 PA) :
-    LR l rec G A k (sharpPack G A k PA k0 A0)
 (** Closure under equivalence of packs, so that families of packs can be
     chosen canonically. *)
 | LRconv G A k P Q (X : LR l rec G A k P) (E : PackEq P Q) :
@@ -383,30 +353,6 @@ Inductive LR0 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm ->
       (mkPack (fun B => binderEq G A k PF PG B (tpi kA kB))
               (funTm G A k PF PG (tapp kB) Gc kB False)
               (funTmEq G A k PF PG (tapp kB) Gc kB False))
-| LR0fall G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tfall kA kB F Gc) k)
-    (k0 : kle (kpi kA kB) k) (i1 : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
-    (l0 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
-       LR l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
-    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
-       pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b))
-    (l2 : forall D r (w : wren D r G), LR l rec D (ren r F) kA (PF D r w))
-    (c : tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk Gc) (ren (upr S) Gc) kB) :
-    LR0 l rec G A k
-      (mkPack (fun B => binderEq G A k PF PG B (tfall kA kB))
-              (funTm G A k PF PG (tinst kB) Gc kB True)
-              (funTmEq G A k PF PG (tinst kB) Gc kB True))
-| LR0exists G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (texists kA kB F Gc) k)
-    (k0 : kle (kpi kA kB) k) (i1 : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
-    (l0 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
-       LR l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
-    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
-       pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b))
-    (l2 : forall D r (w : wren D r G), LR l rec D (ren r F) kA (PF D r w))
-    (c : tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk Gc) (ren (upr S) Gc) kB) :
-    LR0 l rec G A k
-      (mkPack (fun B => binderEq G A k PF PG B (texists kA kB))
-              (exTm G A k PF PG kA kB)
-              (exTmEq G A k PF PG kA kB))
 | LR0sig G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tsig kA kB F Gc) k)
     (k0 : kle (ksig kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
     (l0 : forall D r (w : wren D r G), LR l rec D (ren r F) kA (PF D r w))
@@ -425,17 +371,11 @@ Inductive LR0 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm ->
     (k0 : kle (kT (lvl kA)) k) (X : LR l rec G A0 kA PA) (p : pTm PA a) (p0 : pTm PA b) :
     LR0 l rec G A k (idPack G A k PA kA A0 a b)
 | LR0open G A k P k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (topen P k0 A0) k)
-    (k1 : kle k0 k) (X : LR l rec G A0 k0 PA) :
+    (k1 : kle k0 k) (X : LR l rec G A0 k0 PA) (eP : P = Pe) :
     LR0 l rec G A k (openPack G A k PA k0 P A0)
 | LR0closed G A k P k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tclosed P k0 A0) k)
     (k1 : kle (kpred P (lvl k0)) k) (X : LR l rec G A0 k0 PA) :
-    LR0 l rec G A k (closedPack G A k PA k0 P A0)
-| LR0flat G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tflat k0 A0) k)
-    (k1 : kle k0 k) (X : LR l rec (elock Mflat :: G) A0 k0 PA) :
-    LR0 l rec G A k (flatPack G A k PA k0 A0)
-| LR0sharp G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tsharp k0 A0) k)
-    (k1 : kle k0 k) (X : LR l rec G A0 k0 PA) :
-    LR0 l rec G A k (sharpPack G A k PA k0 A0).
+    LR0 l rec G A k (closedPack G A k PA k0 P A0).
 
 Fixpoint LRl (l : nat) : ctx -> tm -> kind -> Pack -> Prop :=
   match l with

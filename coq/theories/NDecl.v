@@ -627,3 +627,89 @@ Proof.
   apply eq_structural; [exact T1 | exact T2 |].
   apply eq_contracted_sharp; [exact (typ_sharp_in _ _ _ _ T1) | exact (typ_sharp_in _ _ _ _ T2) | exact E].
 Qed.
+
+(** ** Shape transparency: the term-level rules in any context proving [¶]
+
+    Each rule is stated in [Γ/♯, ¶]; in a context that proves [¶] it
+    follows by moving the premises there, then [Eq-Contracted♯] and
+    [Eq-Structural]. *)
+
+Lemma locked_adm G a b A k : typ G a A k -> typ G b A k ->
+  tmeq (erestr Pc :: elock Msharp :: G) a b A k -> tmeq G a b A k.
+Proof.
+  intros T1 T2 E. apply eq_structural; [exact T1 | exact T2 |].
+  apply eq_contracted_sharp; [exact (typ_sharp_in _ _ _ _ T1) | exact (typ_sharp_in _ _ _ _ T2) | exact E].
+Qed.
+
+Lemma locked_wren G : wf G -> wren (erestr Pc :: elock Msharp :: G) (fun n => n) G.
+Proof.
+  intros Hw. pose proof (wren_comp _ _ _ _ _ (wren_wkr _ Pc (wf_lock _ _ Hw)) (wren_sharp_in _ Hw)) as W0.
+  cbn beta in W0. exact W0.
+Qed.
+
+Lemma st_unbox_adm G A r k : haspred G Pc -> isty G A k -> typ G r (topen Pc k A) k -> typ G r A k ->
+  tmeq G (tunbox Pc r) r A k.
+Proof.
+  intros Hp HA Hr Hr2. pose proof (locked_wren _ (isty_wf _ _ _ HA)) as W0.
+  pose proof (ren_isty _ _ _ _ _ HA W0) as HA'. pose proof (ren_typ _ _ _ _ _ _ Hr W0) as Hr'.
+  pose proof (ren_typ _ _ _ _ _ _ Hr2 W0) as Hr2'. cbn [ren] in Hr'. repeat rewrite ren_id in *.
+  apply locked_adm; [exact (ty_unbox _ _ _ _ _ Hr Hp HA) | exact Hr2 |].
+  exact (st_unbox _ _ _ _ HA' Hr' Hr2').
+Qed.
+
+Lemma st_sel_adm G A M k : haspred G Pc -> isty (elock Mflat :: G) A k ->
+  typ (elock Mflat :: G) M (tsharp k A) k -> typ G M A k -> tmeq G (tsel M) M A k.
+Proof.
+  intros Hp HA HM HM2. pose proof (locked_wren _ (typ_wf _ _ _ _ HM2)) as W0.
+  pose proof (wren_lock Mflat _ _ _ W0) as W1.
+  pose proof (ren_isty _ _ _ _ _ HA W1) as HA'. pose proof (ren_typ _ _ _ _ _ _ HM W1) as HM'.
+  pose proof (ren_typ _ _ _ _ _ _ HM2 W0) as HM2'. cbn [ren] in HM'. repeat rewrite ren_id in *.
+  apply locked_adm; [exact (ty_sel _ _ _ _ HA HM) | exact HM2 |].
+  exact (st_sel _ _ _ _ HA' HM' HM2').
+Qed.
+
+Lemma st_inst_adm G A B g a kA k : haspred G Pc ->
+  typ G g (tfall kA k A B) (kpi kA k) -> typ G a A kA -> isty (evar A kA :: G) B k ->
+  tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+  typ G g (inst1 B a) k -> tmeq G (tinst k g a) g (inst1 B a) k.
+Proof.
+  intros Hp Hg Ha HB Hc Hg2.
+  pose proof (typ_wf _ _ _ _ Hg) as Hw.
+  destruct (wf_inv_var _ _ _ (isty_wf _ _ _ HB)) as [_ HA].
+  destruct (irr_ctx _ _ _ Hw HA) as (W0 & HA0 & W1).
+  pose proof (ren_isty _ _ _ _ _ HB W1) as HB'. rewrite ren_upr_id0 in HB'.
+  pose proof (irr_cst _ _ _ _ _ HA0 W1 Hc) as Hc'.
+  pose proof (ren_typ _ _ _ _ _ _ Hg W0) as Hg'. pose proof (ren_typ _ _ _ _ _ _ Ha W0) as Ha'.
+  pose proof (ren_typ _ _ _ _ _ _ Hg2 W0) as Hg2'. repeat rewrite ren_id in *.
+  apply locked_adm; [exact (ty_inst _ _ _ _ _ _ _ Hg Ha HB Hc) | exact Hg2 |].
+  exact (st_inst _ _ _ _ _ _ _ Hg' Ha' HB' Hc' Hg2').
+Qed.
+
+Lemma st_fint_adm G A a k : haspred G Pc -> isty (elock Mflat :: G) A k ->
+  typ (elock Mflat :: G) a A k -> typ G a (tflat k A) k -> tmeq G (tfint a) a (tflat k A) k.
+Proof.
+  intros Hp HA Ha Ha2. pose proof (locked_wren _ (typ_wf _ _ _ _ Ha2)) as W0.
+  pose proof (wren_lock Mflat _ _ _ W0) as W1.
+  pose proof (ren_isty _ _ _ _ _ HA W1) as HA'. pose proof (ren_typ _ _ _ _ _ _ Ha W1) as Ha'.
+  pose proof (ren_typ _ _ _ _ _ _ Ha2 W0) as Ha2'. cbn [ren] in Ha2'. repeat rewrite ren_id in *.
+  apply locked_adm; [exact (ty_fint _ _ _ _ HA Ha) | exact Ha2 |].
+  exact (st_fint _ _ _ _ HA' Ha' Ha2').
+Qed.
+
+Lemma st_pack_adm G A B a t kA k : haspred G Pc ->
+  isty G A kA -> isty (evar A kA :: G) B k ->
+  tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+  typ G a A kA -> typ G t (inst1 B a) k -> typ G t (texists kA k A B) (kpi kA k) ->
+  tmeq G (tpack kA k a t) t (texists kA k A B) (kpi kA k).
+Proof.
+  intros Hp HA HB Hc Ha Ht Ht2.
+  pose proof (isty_wf _ _ _ HA) as Hw.
+  destruct (irr_ctx _ _ _ Hw HA) as (W0 & HA0 & W1).
+  pose proof (ren_isty _ _ _ _ _ HB W1) as HB'. rewrite ren_upr_id0 in HB'.
+  pose proof (irr_cst _ _ _ _ _ HA0 W1 Hc) as Hc'.
+  pose proof (ren_typ _ _ _ _ _ _ Ha W0) as Ha'. pose proof (ren_typ _ _ _ _ _ _ Ht W0) as Ht'.
+  pose proof (ren_typ _ _ _ _ _ _ Ht2 W0) as Ht2'. cbn [ren] in Ht2'.
+  repeat rewrite ren_id in *. rewrite ren_upr_id0 in Ht2'.
+  apply locked_adm; [exact (ty_pack _ _ _ _ _ _ _ HA HB Hc Ha Ht) | exact Ht2 |].
+  exact (st_pack _ _ _ _ _ _ _ HA0 HB' Hc' Ha' Ht' Ht2').
+Qed.

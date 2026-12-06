@@ -356,6 +356,37 @@ Ltac body_prem r A B k kA G D :=
                     (upr (upr (upr r))) (erestr Pc :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G)) by wren_solve;
       let HH := fresh in pose proof (H _ _ W) as HH; rewrite ?ren_uprS_wk_ren, ?ren_uprS2_ren, ?ren_packI in HH; exact HH end.
 
+(** Renaming a judgement stated in [Γ/♯, ¶]: conclude in [Δ/♯, ¶], then
+    [Eq-Contracted♯] and [Eq-Structural], given both sides typed at every
+    renaming. *)
+Lemma ren_locked G D r a b A k : wren D r (erestr Pc :: elock Msharp :: G) ->
+  (forall E, wren E r (erestr Pc :: elock Msharp :: G) -> typ E a A k /\ typ E b A k) ->
+  (wren (erestr Pc :: elock Msharp :: D) r (erestr Pc :: elock Msharp :: G) ->
+     tmeq (erestr Pc :: elock Msharp :: D) a b A k) ->
+  tmeq D a b A k.
+Proof.
+  intros Hr TI Hc. pose proof Hr as (HwD & _ & HpD & _).
+  pose proof (HpD _ (hp_here _ _)) as HpcD.
+  pose proof (wren_sharp_both _ _ _ (wren_unrestr _ _ _ _ Hr)) as Hs.
+  pose proof (wren_restr Pc _ _ _ Hs) as Hs2.
+  assert (Hs1 : wren (elock Msharp :: D) r (erestr Pc :: elock Msharp :: G))
+    by (apply wren_restr_r; [exact Hs | apply hp_lock; exact HpcD]).
+  destruct (TI _ Hr) as [T1 T2]. destruct (TI _ Hs1) as [S1 S2].
+  apply eq_structural; [exact T1 | exact T2 |].
+  apply eq_contracted_sharp; [exact S1 | exact S2 | exact (Hc Hs2)].
+Qed.
+
+Lemma wren_pc G E r : wren E r (erestr Pc :: elock Msharp :: G) -> haspred E Pc.
+Proof. intros (_ & _ & Hp & _). apply Hp, hp_here. Qed.
+
+Ltac st_case rule ty :=
+  destr_R; split; [ren_ctx | intros ?D ?r ?Hr; cbn [ren] in *; ren_rw;
+    apply (ren_locked _ _ _ _ _ _ _ Hr);
+    [ intros ?E ?HE; split;
+        [ eapply ty; first [ exact (wren_pc _ _ _ HE) | ren_prem HE ]
+        | ren_prem HE ]
+    | intros ?HE; eapply rule; ren_prem HE ]].
+
 Theorem renaming :
   (forall G, wf G -> Rwf G) /\
   (forall G A k, isty G A k -> Risty G A k) /\
@@ -676,6 +707,16 @@ Proof.
   - destr_R; split; [ren_ctx | intros ?D ?r ?Hr; cbn [ren] in *; ren_rw; eapply cong_unpack].
     1-6,9: ren_prem Hr.
     all: body_prem r A B k kA G D.
+  - ren_case st_open.
+  - ren_case st_flat.
+  - ren_case st_sharp.
+  - ren_case st_fall.
+  - ren_case st_exists.
+  - st_case st_unbox ty_unbox.
+  - st_case st_sel ty_sel.
+  - st_case st_inst ty_inst.
+  - st_case st_fint ty_fint.
+  - st_case st_pack ty_pack.
   - ren_case eq_subst.
   - ren_case eq_csubst.
 Qed.

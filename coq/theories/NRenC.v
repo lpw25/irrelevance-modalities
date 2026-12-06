@@ -547,6 +547,16 @@ Proof.
   - destr_C; split; [renc_ctx | intros ?D ?r ?Hr; cbn [ren] in *; renc_rw; eapply cong_unpack].
     1-6,9: renc_prem Hr.
     all: body_premc r A B k kA G D.
+  - renc_case st_open.
+  - renc_case st_flat.
+  - renc_case st_sharp.
+  - renc_case st_fall.
+  - renc_case st_exists.
+  - renc_case st_unbox_adm.
+  - renc_case st_sel_adm.
+  - renc_case st_inst_adm.
+  - renc_case st_fint_adm.
+  - renc_case st_pack_adm.
   - renc_case eq_subst.
   - renc_case eq_csubst.
 Qed.

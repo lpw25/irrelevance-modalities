@@ -164,8 +164,8 @@ Section World.
     forall h : pTm PF (tfst kA kB (tpair kA kB ra rb)), pTmEq (PG _ h) (tsnd kA kB (tpair kA kB ra rb)) rb.
   Proof.
     intros Ha Hb ha [Q (XQ & hb)]. destruct XF as [P (XP & EP)].
-    pose proof (sig_fst_red2 _ _ _ _ _ _ _ HF HC Ha Hb) as red1.
-    destruct (LRl_antired2 _ _ _ _ _ XP _ _ red1 (PE_tm22 _ _ _ EP ha)) as [_ H1].
+    pose proof (sig_fst_red2 _ _ _ _ _ _ _ HF HC Ha Hb) as red12.
+    destruct (LRl_antired2 _ _ _ _ _ XP _ _ red12 (PE_tm22 _ _ _ EP ha)) as [_ H1].
     pose proof (PE_tmeq12 _ _ _ _ EP H1) as H1'.
     split; [exact H1'|]. intros h.
     destruct (XG _ h) as [R (XR & ER)].
@@ -524,9 +524,9 @@ Proof.
   destruct (VTm_esc2 _ _ _ _ _ _ _ _ Va Hw Hp Vl) as (Ta & _).
   destruct (VTm_esc2 _ _ _ _ _ _ _ _ Vb Hw Hp Vl) as (Tb & _). rewrite subst_inst1 in Tb.
   destruct (VA D s s Hw Hp Vl) as [PA (XA & _)].
-  pose proof (sig_fst_red2 _ _ _ _ _ _ _ HiA HiB Ta Tb) as red1.
+  pose proof (sig_fst_red2 _ _ _ _ _ _ _ HiA HiB Ta Tb) as red12.
   pose proof (VTm_in2 _ _ _ _ _ _ _ _ _ _ Va Hw Hp Vl (le_n _) XA) as Haa.
-  destruct (LRl_antired2 _ _ _ _ _ XA _ _ red1 (proj1 (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ XA Haa))) as [_ H1].
+  destruct (LRl_antired2 _ _ _ _ _ XA _ _ red12 (proj1 (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ XA Haa))) as [_ H1].
   pose proof (VSubEq_ext2 _ _ _ _ _ _ _ _ _ _ Vl XA XA (LRl_tyrefl2 _ _ _ _ _ XA) H1) as Vfa.
   destruct (VB _ _ _ Hw Hp Vfa) as [Pb (Xb & Eb)]. rewrite !subst_scons2 in Xb, Eb.
   pose proof (LRl_escEq2 _ _ _ _ _ _ Xb Eb) as Efa.

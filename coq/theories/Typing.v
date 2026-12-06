@@ -453,6 +453,59 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
       (ren (upr S) c') (ren (upr (upr S)) c') (ren (upr S) (subst (packI kA k) C)) kC ->
     tmeq G s s' (texists kA k A B) (kpi kA k) ->
     tmeq G (tunpack kA k kC A B C c s) (tunpack kA k kC A' B' C' c' s') (inst1 C s) kC
+(* shape transparency. Under [¶ₑ] the codes of [○], [♭], [♯], [∀] and [∃]
+   are those of their arguments ([∀] and [∃] at any point of the domain):
+   the type-level rules under [¶] follow by Decode-Eq-Erased. Under the
+   [♯]-lock and [¶] the canonical map between a validity-only former and
+   its argument is the identity on terms: the destructor of the negative
+   formers [○], [♯], [∀], the constructor of the positive ones [♭], [∃].
+   There is no code-level rule under [¶] (it is inconsistent), and none
+   without a phase. The typing of the right-hand side of the term-level
+   rules is a presupposition (it follows from the type-level rules). *)
+| st_open G A k : haspred G Pe -> typ G A (tsort k) (usort k) ->
+    tmeq G (topen Pc k A) A (tsort k) (usort k)
+| st_flat G A k : haspred G Pe -> typ G A (tsort k) (usort k) ->
+    tmeq G (tflat k A) A (tsort k) (usort k)
+| st_sharp G A k : haspred G Pe -> typ G A (tsort k) (usort k) ->
+    tmeq G (tsharp k A) A (tsort k) (usort k)
+| st_fall G A B a kA k : haspred G Pe ->
+    typ G A (tsort kA) (usort kA) -> typ (evar A kA :: G) B (tsort k) (usort k) ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+    typ G a A kA ->
+    tmeq G (tfall kA k A B) (inst1 B a) (tsort (kpi kA k)) (usort (kpi kA k))
+| st_exists G A B a kA k : haspred G Pe ->
+    typ G A (tsort kA) (usort kA) -> typ (evar A kA :: G) B (tsort k) (usort k) ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+    typ G a A kA ->
+    tmeq G (texists kA k A B) (inst1 B a) (tsort (kpi kA k)) (usort (kpi kA k))
+| st_unbox G A r k :
+    isty (erestr Pc :: elock Msharp :: G) A k -> typ (erestr Pc :: elock Msharp :: G) r (topen Pc k A) k ->
+    typ (erestr Pc :: elock Msharp :: G) r A k ->
+    tmeq (erestr Pc :: elock Msharp :: G) (tunbox Pc r) r A k
+| st_sel G A M k :
+    isty (elock Mflat :: erestr Pc :: elock Msharp :: G) A k ->
+    typ (elock Mflat :: erestr Pc :: elock Msharp :: G) M (tsharp k A) k ->
+    typ (erestr Pc :: elock Msharp :: G) M A k ->
+    tmeq (erestr Pc :: elock Msharp :: G) (tsel M) M A k
+| st_inst G A B g a kA k :
+    typ (erestr Pc :: elock Msharp :: G) g (tfall kA k A B) (kpi kA k) ->
+    typ (erestr Pc :: elock Msharp :: G) a A kA ->
+    isty (evar A kA :: erestr Pc :: elock Msharp :: G) B k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: erestr Pc :: elock Msharp :: G)
+      (wk B) (ren (upr S) B) k ->
+    typ (erestr Pc :: elock Msharp :: G) g (inst1 B a) k ->
+    tmeq (erestr Pc :: elock Msharp :: G) (tinst k g a) g (inst1 B a) k
+| st_fint G A a k :
+    isty (elock Mflat :: erestr Pc :: elock Msharp :: G) A k ->
+    typ (elock Mflat :: erestr Pc :: elock Msharp :: G) a A k ->
+    typ (erestr Pc :: elock Msharp :: G) a (tflat k A) k ->
+    tmeq (erestr Pc :: elock Msharp :: G) (tfint a) a (tflat k A) k
+| st_pack G A B a t kA k :
+    isty (erestr Pc :: elock Msharp :: G) A kA -> isty (evar A kA :: (erestr Pc :: elock Msharp :: G)) B k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: (erestr Pc :: elock Msharp :: G)) (wk B) (ren (upr S) B) k ->
+    typ (erestr Pc :: elock Msharp :: G) a A kA -> typ (erestr Pc :: elock Msharp :: G) t (inst1 B a) k ->
+    typ (erestr Pc :: elock Msharp :: G) t (texists kA k A B) (kpi kA k) ->
+    tmeq (erestr Pc :: elock Msharp :: G) (tpack kA k a t) t (texists kA k A B) (kpi kA k)
 (* substitution *)
 | eq_subst G A k t u B k' a : tmeq (evar A k :: G) t u B k' -> typ G a A k -> tmeq G (inst1 t a) (inst1 u a) (inst1 B a) k'
 | eq_csubst G A k t u B k' a : tmeq (ecrisp A k :: G) t u B k' -> typ (elock Mflat :: G) a A k ->

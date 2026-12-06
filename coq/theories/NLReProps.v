@@ -102,10 +102,9 @@ Section Escape.
     induction 1;
       try (eexists; split; [ first [ eapply LR0prop; eassumption | eapply LR0U; eassumption | eapply LR0ne; eassumption
                                    | eapply LR0unit; eassumption | eapply LR0pi; eassumption
-                                   | eapply LR0fall; eassumption | eapply LR0exists; eassumption | eapply LR0sig; eassumption
+                                   | eapply LR0sig; eassumption
                                    | eapply LR0sum; eassumption | eapply LR0id; eassumption
-                                   | eapply LR0open; eassumption | eapply LR0closed; eassumption
-                                   | eapply LR0flat; eassumption | eapply LR0sharp; eassumption ]
+                                   | eapply LR0open; eassumption | eapply LR0closed; eassumption ]
                            | apply PackEq_refl ]).
     match goal with IH : exists P0, _ /\ _ |- _ => destruct IH as [P0 [X0 E0]] end.
     exists P0. split; [exact X0 | eapply PackEq_trans; eassumption].
@@ -113,8 +112,8 @@ Section Escape.
 
   Lemma LR0_LR G A k P : LR0 l rec G A k P -> LR l rec G A k P.
   Proof.
-    destruct 1; [ eapply LRprop | eapply LRU | eapply LRne | eapply LRunit | eapply LRpi | eapply LRfall | eapply LRexists
-                | eapply LRsig | eapply LRsum | eapply LRid | eapply LRopen | eapply LRclosed | eapply LRflat | eapply LRsharp ];
+    destruct 1; [ eapply LRprop | eapply LRU | eapply LRne | eapply LRunit | eapply LRpi
+                | eapply LRsig | eapply LRsum | eapply LRid | eapply LRopen | eapply LRclosed ];
       eassumption.
   Qed.
 End Escape.
@@ -228,8 +227,8 @@ Proof.
   - refine (binderEq_resp G A k PF' PF PG' PG _ _ _ _ X); intros; apply PackEq_sym; auto.
 Qed.
 
-Lemma canonical_whnf ph t : canonical t -> whnf ph t.
-Proof. destruct t; cbn; tauto. Qed.
+Lemma canonical_whnf ph t : stable t -> whnf ph t.
+Proof. destruct t; cbn; try tauto; destruct P; cbn; tauto. Qed.
 
 Ltac whnf_of W :=
   first [ apply canonical_whnf; cbn; exact I
@@ -342,18 +341,3 @@ Proof. intros Hw. apply decode. destruct k; constructor; exact Hw. Qed.
 
 (** ** Irrelevant [♭]-scrutinees at phases e and c *)
 
-Lemma fletirr_e_ok G k A d : haspred G Pe -> fletirr phe k A = Some d -> fletirr_ok G k d A.
-Proof.
-  intros Hp. destruct k as [i|i|]; cbn; intros H; try discriminate; injection H as <-.
-  - left. exists i. repeat split; assumption.
-  - right. repeat split. apply hp_erase. exact Hp.
-Qed.
-
-Lemma fletirr_c_ok G k A d : haspred G Pc -> fletirr phc k A = Some d -> fletirr_ok G k d A.
-Proof. intros Hp. destruct k; cbn; intros H; try discriminate; injection H as <-. right. repeat split. exact Hp. Qed.
-
-Lemma fletirr_e_none k A : fletirr phe k A = None -> rel k.
-Proof. destruct k; cbn; intros H; try discriminate; exact I. Qed.
-
-Lemma fletirr_e_rel k A : rel k -> fletirr phe k A = None.
-Proof. destruct k; cbn; intros H; try contradiction; reflexivity. Qed.

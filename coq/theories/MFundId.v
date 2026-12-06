@@ -2,10 +2,10 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NCode NLift NLRe NLReReflect MLRe NNfE NNfEAux NNfERen
-  NNfESound MNf MNfHead MLReProps MLReWk
-  MLReRefl MLReConv MLReReflect MLReAnti MLReLevel MLReCumul MValid MFund0 MFund1 MFund2 MFund3 MFund5
-  MFund6 MFund7 MFund8 MFundSum MFund10.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NCode NLift ShapeTransparency NLRe
+  NLReReflect MLRe NNfE NNfEAux NNfERen NNfESound MNf MNfHead MLReProps MLReWk MLReRefl MLReConv MLReReflect MLReAnti
+  MLReLevel MLReCumul MValid MFund0 MFund1 MFund2 MFund3 MFund4 MFund5 MFund6 MFund7 MFund8 MFund9 MFundSig MFundSum
+  MFund10 MFundCoe MFundST.
 
 Ltac destr2 := repeat match goal with
                      | H : _ /\ _ |- _ => destruct H
@@ -598,58 +598,6 @@ Proof. intros Hp Hi. apply decode, ty_openform, ty_wkr, isty_code_e; assumption.
 Lemma idj_box_ty2 D P F a k : typ D a F k -> typ D (tbox P a) (topen P k F) k.
 Proof. intros H. apply ty_box, ty_wkr, H. Qed.
 
-Lemma idj_unbox_ty2 D P F x k : haspred D Pe -> isty D F k -> typ D x (topen P k F) k -> typ D (tunbox P x) F k.
-Proof. intros Hp Hi Hx. exact (ty_unbox _ _ _ _ _ Hx (haspred_any2 _ P Hp) Hi). Qed.
-
-Lemma idj_unbox_box2 D P F k PA a : LRl2 (rank k) D F k PA -> pTm PA a -> pTmEq PA (tunbox P (tbox P a)) a.
-Proof.
-  intros X ha. destruct (LRl_wf2 _ _ _ _ _ X) as (Hw & Hp & Hi). pose proof (LRl_escTm2 _ _ _ _ _ _ X ha) as ta.
-  assert (red : redTm D (tunbox P (tbox P a)) a F k).
-  { unfold redTm. splits2.
-    - eapply reds_step; [apply r_unboxbeta | apply reds_refl].
-    - exact (idj_unbox_ty2 _ _ _ _ _ Hp Hi (idj_box_ty2 _ _ _ _ _ ta)).
-    - exact ta.
-    - exact (open_beta _ _ _ _ _ ta (haspred_any2 _ P Hp)). }
-  exact (proj2 (LRl_antired2 _ _ _ _ _ X _ _ red ha)).
-Qed.
-
-Lemma idj_open_LR2 D P k F PA : LRl2 (rank k) D F k PA ->
-  exists PO, LRl2 (rank k) D (topen P k F) k PO /\ (rel k -> PO = openPack D (topen P k F) k PA k P F).
-Proof.
-  intros X. destruct (LRl_wf2 _ _ _ _ _ X) as (Hw & Hp & Hi). pose proof (idj_open_ty2 _ P _ _ Hp Hi) as Hio.
-  destruct (notP_dec2 k) as [Hk|Hk].
-  - exists (openPack D (topen P k F) k PA k P F). split; [|reflexivity].
-    exact (LRl_open2 _ D (topen P k F) k P k F PA Hw Hp Hk (redTy_refl2 _ _ _ Hio) (kle_refl2 _) X).
-  - subst k. exists (propPack D (topen P kP F) kP). split; [apply LRl_prop2; assumption | intros []].
-Qed.
-
-Lemma idj_unbox_rel2 D P k F PA PO x y : LRl2 (rank k) D F k PA -> LRl2 (rank k) D (topen P k F) k PO ->
-  pTmEq PO x y -> pTmEq PA (tunbox P x) (tunbox P y).
-Proof.
-  intros XA XO H. destruct (LRl_wf2 _ _ _ _ _ XA) as (Hw & Hp & Hi).
-  destruct (rel_dec2 k) as [Hr|Hr].
-  - destruct (idj_open_LR2 D P k F PA XA) as [PO' (XO' & EPO)]. specialize (EPO Hr). subst PO'.
-    pose proof (pTmEq_irr2 _ _ _ _ _ _ _ _ XO XO' H) as H'. cbn [pTmEq openPack] in H'.
-    destruct H' as (_ & _ & _ & Hr'). destruct (Hr' Hr) as (_ & _ & Hu). exact Hu.
-  - destruct (elem_at2 _ _ _ _ _ _ _ XO H) as (tx & ty & txy & _).
-    apply (LRl_nonrel_tmeq2 _ _ _ _ _ _ _ Hr XA (idj_unbox_ty2 _ _ _ _ _ Hp Hi tx) (idj_unbox_ty2 _ _ _ _ _ Hp Hi ty)).
-    exact (cong_unbox _ _ _ _ _ _ txy (haspred_any2 _ P Hp) Hi).
-Qed.
-
-Lemma idj_box_in2 D P k F PA PO a : LRl2 (rank k) D F k PA -> LRl2 (rank k) D (topen P k F) k PO ->
-  pTm PA a -> pTmEq PO (tbox P a) (tbox P a).
-Proof.
-  intros XA XO ha. pose proof (LRl_escTm2 _ _ _ _ _ _ XA ha) as ta. pose proof (idj_box_ty2 _ P _ _ _ ta) as Tb.
-  destruct (rel_dec2 k) as [Hr|Hr].
-  - destruct (idj_open_LR2 D P k F PA XA) as [PO' (XO' & EPO)]. specialize (EPO Hr). subst PO'.
-    apply (pTmEq_irr2 _ _ _ _ _ _ _ _ XO' XO). cbn [pTmEq openPack].
-    splits2; [exact Tb | exact Tb | apply eq_refl'; exact Tb |]. intros _.
-    splits2; [exact (wnf_whnf2 _ _ _ _ _ (redTm_refl2 _ _ _ _ Tb) I) | exact (wnf_whnf2 _ _ _ _ _ (redTm_refl2 _ _ _ _ Tb) I) |].
-    pose proof (idj_unbox_box2 _ P _ _ _ _ XA ha) as Hu.
-    exact (LRl_tmrefl2 _ _ _ _ _ _ XA (proj1 (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ XA Hu))).
-  - exact (LRl_nonrel_tmeq2 _ _ _ _ _ _ _ Hr XO Tb Tb (eq_refl' _ _ _ _ Tb)).
-Qed.
-
 (** [H] on a reflexivity: a derived conversion. *)
 Lemma idj_H_red2 D P A a b x k : haspred D Pe -> isty (elock Mflat :: D) A k ->
   typ (elock Mflat :: D) a A k -> typ (elock Mflat :: D) b A k ->
@@ -671,63 +619,52 @@ Proof.
     [apply eq_refl'; exact TF | apply eq_refl'; exact tfa | exact Eab].
 Qed.
 
-(** The endpoints of a path between boxed endpoints are reducibly equal. *)
-Lemma idj_fint_endpoints2 D P k A PA PF PO PFO a b : wf D -> haspred D Pe ->
-  LRl2 (rank k) (elock Mflat :: D) A k PA -> LRl2 (rank k) D (tflat k A) k PF ->
-  LRl2 (rank k) (elock Mflat :: D) (topen P k A) k PO -> LRl2 (rank k) D (tflat k (topen P k A)) k PFO ->
-  pTm PA a -> pTm PA b -> pTmEq PFO (tfint (tbox P a)) (tfint (tbox P b)) -> pTmEq PF (tfint a) (tfint b).
-Proof.
-  intros Hw Hp XA XF XO XFO ha hb H.
-  destruct (rel_dec2 k) as [Hr|Hr].
-  - apply (fint_in2 _ _ _ _ _ _ _ Hw Hp XA XF).
-    pose proof (fint_out2 _ _ _ _ _ _ _ Hr Hw Hp XO XFO H) as Hbox.
-    pose proof (idj_unbox_rel2 _ _ _ _ _ _ _ _ XA XO Hbox) as Hu.
-    exact (LRl_tmtrans2 _ _ _ _ _ _ _ _ XA (LRl_tmsym2 _ _ _ _ _ _ _ XA (idj_unbox_box2 _ P _ _ _ _ XA ha))
-             (LRl_tmtrans2 _ _ _ _ _ _ _ _ XA Hu (idj_unbox_box2 _ P _ _ _ _ XA hb))).
-  - pose proof (proj2 (proj2 (LRl_wf2 _ _ _ _ _ XA))) as HiA.
-    pose proof (ty_fint _ _ _ _ HiA (LRl_escTm2 _ _ _ _ _ _ XA ha)) as T1.
-    pose proof (ty_fint _ _ _ _ HiA (LRl_escTm2 _ _ _ _ _ _ XA hb)) as T2.
-    exact (LRl_nonrel_tmeq2 _ _ _ _ _ _ _ Hr XF T1 T2 (nonrel_irr2 _ _ _ _ _ Hr Hp (flat_isty2 _ _ _ Hp HiA) T1 T2)).
-Qed.
-
 Lemma idj_cong_H_core2 G P A a a' b e e' k : VTm2 (elock Mflat :: G) a A k -> VTm2 (elock Mflat :: G) b A k ->
   VTmEq2 (elock Mflat :: G) a a' A k ->
   VTmEq2 G e e' (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT (lvl k)) ->
   VTmEq2 G (tH P k a e) (tH P k a' e') (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
 Proof.
   intros Va Vb Vaa Ve. pose proof (VTm_VTy2 _ _ _ _ _ Va) as VA.
+  pose proof (VTy_unlock2 _ _ _ _ VA) as VA0.
+  pose proof (VTm_unlock2 _ _ _ _ _ Va) as Va0. pose proof (VTm_unlock2 _ _ _ _ _ Vb) as Vb0.
+  pose proof (VTmEq_unlock2 _ _ _ _ _ _ Vaa) as Vaa0.
+  assert (VO : VTy2 G (topen P k A) k) by (apply f_decode2, f_openform2, f_ty_wkr2, VTy_code2, VA0).
+  pose proof (f_box2 _ P _ _ k (f_ty_wkr2 _ P _ _ _ Va0)) as Vba. pose proof (f_box2 _ P _ _ k (f_ty_wkr2 _ P _ _ _ Vb0)) as Vbb.
   vstart2. cbn [subst].
   pose proof (wf_flat2 _ Hw) as Hwf. pose proof (hp_flat2 _ Hp) as Hpf.
-  pose proof (VSubEq_flat2 _ _ _ _ Hw Hp V) as Vf. pose proof (VSubEq_refl_r2 _ _ _ _ Vf) as Vfr.
-  destruct (VA _ s s' Hwf Hpf Vf) as [PA (XA & EA)].
-  destruct (VA _ s' s' Hwf Hpf Vfr) as [PAr (XAr & _)].
-  pose proof (proj2 (proj2 (LRl_wf2 _ _ _ _ _ XA))) as HiA.
-  pose proof (VTm_in2 _ _ _ _ _ _ _ _ _ _ Va Hwf Hpf Vf (le_n _) XA) as Haa.
-  pose proof (VTm_in2 _ _ _ _ _ _ _ _ _ _ Vb Hwf Hpf Vf (le_n _) XA) as Hbb.
-  pose proof (VTm_in2 _ _ _ _ _ _ _ _ _ _ Vaa Hwf Hpf Vf (le_n _) XA) as Haa'.
-  destruct (elem_at2 _ _ _ _ _ _ _ XA Haa) as (ta & _ & _ & ha & _).
-  destruct (elem_at2 _ _ _ _ _ _ _ XA Hbb) as (tb & _ & _ & hb & _).
-  destruct (elem_at2 _ _ _ _ _ _ _ XA Haa') as (_ & ta' & taa' & _ & ha').
-  (* the flat pack of the result *)
-  destruct (flat_LR_any2 _ _ _ _ Hw Hp XA) as [PF XF].
-  destruct (flat_LR_any2 _ _ _ _ Hw Hp XAr) as [PFr XFr].
-  pose proof (flat_eq2 _ _ _ _ _ _ _ Hw Hp XA XAr EA XF) as EF.
-  pose proof (fint_in2 _ _ _ _ _ _ _ Hw Hp XA XF Haa) as HFa.
-  pose proof (fint_in2 _ _ _ _ _ _ _ Hw Hp XA XF Hbb) as HFb.
-  pose proof (fint_in2 _ _ _ _ _ _ _ Hw Hp XA XF Haa') as HFaa'.
-  pose proof (fint_in2 _ _ _ _ _ _ _ Hw Hp XA XF (LRl_tmrefl2 _ _ _ _ _ _ XA ha)) as HFa0.
-  pose proof (fint_in2 _ _ _ _ _ _ _ Hw Hp XA XF (LRl_tmrefl2 _ _ _ _ _ _ XA hb)) as HFb0.
+  pose proof (VSubEq_flat2 _ _ _ _ Hw Hp V) as Vf.
+  pose proof (VSubEq_refl_l2 _ _ _ _ V) as Vl. pose proof (VSubEq_refl_r2 _ _ _ _ V) as Vr.
+  (* typing under the lock *)
+  pose proof (Vesc_ty2 _ _ _ _ _ _ VA Hwf Hpf Vf) as HiA.
+  destruct (VTm_esc2 _ _ _ _ _ _ _ _ Va Hwf Hpf Vf) as (ta & _).
+  destruct (VTm_esc2 _ _ _ _ _ _ _ _ Vb Hwf Hpf Vf) as (tb & _).
+  destruct (VTm_esc2 _ _ _ _ _ _ _ _ Vaa Hwf Hpf Vf) as (_ & ta' & taa').
+  (* the packs of the domain and of its flat *)
+  destruct (VA0 D s s' Hw Hp V) as [PA (XA & EA)].
+  destruct (VA0 D s' s' Hw Hp Vr) as [PAr (XAr & _)].
+  pose proof (VTm_in2 _ _ _ _ _ _ _ _ _ _ Va0 Hw Hp V (le_n _) XA) as Haa.
+  pose proof (VTm_in2 _ _ _ _ _ _ _ _ _ _ Vb0 Hw Hp V (le_n _) XA) as Hbb.
+  pose proof (VTm_in2 _ _ _ _ _ _ _ _ _ _ Vaa0 Hw Hp V (le_n _) XA) as Haa'.
+  destruct (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ XA Haa) as [ha _].
+  destruct (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ XA Hbb) as [hb _].
+  destruct (flat_LR2 _ _ _ _ _ Hp XA) as [PF (XF & _ & _ & HCF & _ & HFF)].
+  destruct (flat_LR2 _ _ _ _ _ Hp XAr) as [PFr (XFr & EFr & _)].
+  assert (EF : pEq PF (tflat k (subst s' A))).
+  { apply HCF. destruct (LRl_conv_hyp2 _ _ _ _ _ XA _ _ XAr EA) as [_ HC']. apply HC'. exact EFr. }
+  pose proof (HFF _ _ Haa) as HFa. pose proof (HFF _ _ Hbb) as HFb. pose proof (HFF _ _ Haa') as HFaa'.
+  pose proof (HFF _ _ (LRl_tmrefl2 _ _ _ _ _ _ XA ha)) as HFa0.
+  pose proof (HFF _ _ (LRl_tmrefl2 _ _ _ _ _ _ XA hb)) as HFb0.
   destruct (idj_id_LR2 _ _ _ _ _ _ XF (proj1 (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ XF HFa0))
               (proj1 (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ XF HFb0))) as [Qa (Za & Yt & EQa)].
   exists (idPack2 D (tid k (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))) (kT (lvl k)) Qa k
             (tflat k (subst s A)) (tfint (subst s a)) (tfint (subst s b))).
   splits2; [exact Yt | exact (idj_id_eq2 _ _ _ _ _ _ _ _ _ _ _ XF XFr EF HFa HFb EQa) |].
   (* the pack of the path *)
-  destruct (idj_open_LR2 _ P k (subst s A) PA XA) as [PO (XO & _)].
-  destruct (flat_LR_any2 _ _ _ _ Hw Hp XO) as [PFO XFO].
-  pose proof (idj_box_in2 _ P _ _ _ _ _ XA XO ha) as hba. pose proof (idj_box_in2 _ P _ _ _ _ _ XA XO hb) as hbb.
-  pose proof (fint_in2 _ _ _ _ _ _ _ Hw Hp XO XFO hba) as hfba.
-  pose proof (fint_in2 _ _ _ _ _ _ _ Hw Hp XO XFO hbb) as hfbb.
+  destruct (VO D s s' Hw Hp V) as [PO (XO & _)]. cbn [subst] in XO.
+  destruct (flat_LR2 _ _ _ _ _ Hp XO) as [PFO (XFO & _ & _ & _ & HTO & HFO)].
+  pose proof (VTm_in2 _ _ _ _ _ _ _ _ _ _ Vba Hw Hp Vl (le_n _) XO) as hba. cbn [subst] in hba.
+  pose proof (VTm_in2 _ _ _ _ _ _ _ _ _ _ Vbb Hw Hp Vl (le_n _) XO) as hbb. cbn [subst] in hbb.
+  pose proof (HFO _ _ hba) as hfba. pose proof (HFO _ _ hbb) as hfbb.
   destruct (idj_id_LR2 _ _ _ _ _ _ XFO (proj1 (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ XFO hfba))
               (proj1 (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ XFO hfbb))) as [QO (ZO & YO & EQO)].
   pose proof (VTm_in2 _ _ _ _ _ _ _ _ _ _ Ve Hw Hp V (le_n _) YO) as Hee.
@@ -775,8 +712,10 @@ Proof.
   pose proof Hee as Hee'. cbn [pTmEq idPack2] in Hee'. destruct Hee' as (_ & _ & _ & Hrel).
   destruct (Hrel I) as [wp [wq ((Sp & _ & Twp & Tewp) & (Sq & _ & Twq & Tewq) & [Hrf | [Np [Nq Hnn]]])]].
   2: {
-    assert (Hva : notP k -> exists va, nfE (elock Mflat :: D) (subst s a) (subst s A) k va /\ nfE (elock Mflat :: D) (subst s' a') (subst s A) k va)
-      by (intros _; exact (LRl_esc_eq2 _ _ _ _ _ XA _ _ Haa')).
+    assert (Hva : notP k -> exists va, nfE (elock Mflat :: D) (subst s a) (subst s A) k va /\ nfE (elock Mflat :: D) (subst s' a') (subst s A) k va).
+    { intros _. destruct (LRl_flat_in2 _ _ _ _ _ Hw Hp XA) as [PA' (XA' & _ & _ & Wk)].
+      pose proof (Wk _ _ Haa') as Haa''. rewrite !ren_id in Haa''.
+      exact (LRl_esc_eq2 _ _ _ _ _ XA' _ _ Haa''). }
     pose proof (refl_ne2 _ _ _ _ _ _ _ Yt (idj_ty_H2 _ _ _ _ _ _ _ Hp HiA ta tb Twp) (tyH' _ Twq)
                   (idj_ne_H2 _ _ _ _ Np) (idj_ne_H2 _ _ _ _ Nq)
                   (congH _ _ (Typing.eq_trans _ _ _ _ _ _ (Typing.eq_sym _ _ _ _ _ Tewp) (Typing.eq_trans _ _ _ _ _ _ Tee' Tewq)))
@@ -802,7 +741,11 @@ Proof.
   destruct (elem_at2 _ _ _ _ _ _ _ XFO Hby') as (_ & _ & tby & _).
   (* the endpoints are reducibly equal *)
   pose proof (LRl_tmtrans2 _ _ _ _ _ _ _ _ XFO Hax' (LRl_tmsym2 _ _ _ _ _ _ _ XFO Hbx')) as Hfab.
-  pose proof (idj_fint_endpoints2 _ _ _ _ _ _ _ _ _ _ Hw Hp XA XF XO XFO ha hb Hfab) as Hab.
+  assert (Hab : pTmEq PF (tfint (subst s a)) (tfint (subst s b))).
+  { destruct (rel_dec2 k) as [Hr|Hr].
+    - exact (HFF _ _ (fint_box_endpoints2 _ _ _ _ _ _ _ _ _ Hw Hp Hr XA XO XFO HTO ha hb hba hbb Hfab)).
+    - pose proof (ty_fint _ _ _ _ HiA ta) as T1.
+      exact (LRl_nonrel_tmeq2 _ _ _ _ _ _ _ Hr XF T1 tfb (nonrel_irr2 _ _ _ _ _ Hr Hp HiF T1 tfb)). }
   pose proof (LRl_tmtrans2 _ _ _ _ _ _ _ _ XF (LRl_tmsym2 _ _ _ _ _ _ _ XF HFaa') Hab) as Ha'b.
   destruct (elem_at2 _ _ _ _ _ _ _ XF Hab) as (_ & _ & tab & _).
   destruct (elem_at2 _ _ _ _ _ _ _ XF Ha'b) as (_ & _ & ta'b & _).
@@ -848,6 +791,10 @@ Proof.
   destruct (AR _ _ redL hr1) as [_ H1]. destruct (AR _ _ redR hr2) as [_ H2].
   exact (LRl_tmtrans2 _ _ _ _ _ _ _ _ Yt H1 (LRl_tmtrans2 _ _ _ _ _ _ _ _ Yt HR (LRl_tmsym2 _ _ _ _ _ _ _ Yt H2))).
 Qed.
+
+Lemma VTy_flat2 G A k : VTy2 (elock Mflat :: G) A k -> VTy2 G (tflat k A) k.
+Proof. intros VA. exact (f_decode2 _ _ _ (f_flatform2 _ _ _ (VTy_code2 _ _ _ VA))). Qed.
+
 
 (** The premises under the [♭]-lock are valid exactly when they are valid
     in the context itself ([VSubEq2] is transparent on locks). *)

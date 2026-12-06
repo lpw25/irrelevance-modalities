@@ -135,12 +135,12 @@ Proof.
   pose proof (LRl_antired2 _ _ _ _ _ XR) as AR.
   pose proof (beta_redTm2 _ _ _ _ _ _ a _ (ren_typ _ _ _ _ _ _ Tb1 R1) (ren_isty _ _ _ _ _ IB1 R1)
                 (ty_conv _ _ _ _ _ ta (ren_tyeq _ _ _ _ _ _ HAF1 w))
-                (tyeq_sym _ _ _ _ (LRl_escEq2 _ _ _ _ _ _ XR ER1))) as red1.
+                (tyeq_sym _ _ _ _ (LRl_escEq2 _ _ _ _ _ _ XR ER1))) as red12.
   pose proof (beta_redTm2 _ _ _ _ _ _ c _ (ren_typ _ _ _ _ _ _ Tb2 R2) (ren_isty _ _ _ _ _ IB2 R2)
                 (ty_conv _ _ _ _ _ tc (ren_tyeq _ _ _ _ _ _ HAF2 w))
                 (tyeq_sym _ _ _ _ (LRl_escEq2 _ _ _ _ _ _ XR ER2))) as red2.
   destruct (LRl_pTmEq_pTm2 _ _ _ _ _ _ _ XR HQ') as [h1 h2].
-  destruct (AR _ _ red1 h1) as [_ H1]. destruct (AR _ _ red2 h2) as [_ H2].
+  destruct (AR _ _ red12 h1) as [_ H1]. destruct (AR _ _ red2 h2) as [_ H2].
   cbn [ren].
   exact (LRl_tmtrans2 _ _ _ _ _ _ _ _ XR H1 (LRl_tmtrans2 _ _ _ _ _ _ _ _ XR HQ' (LRl_tmsym2 _ _ _ _ _ _ _ XR H2))).
 Qed.
