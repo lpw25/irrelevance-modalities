@@ -145,6 +145,8 @@ theories/CFundSum.v
 theories/CFundId.v
 theories/CFundMod.v
 theories/CFundFlat.v
+theories/CFundCoe.v
+theories/CFundEx.v
 theories/CFundMain.v
 theories/CComplete.v
 theories/Decide.v

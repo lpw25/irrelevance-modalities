@@ -7,7 +7,7 @@ From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing Sound NSubst NRen NRenC NRed NDecl NLRe NLReProps
   CTy CNf CLR CLRProps CLRWk CLRRefl CLRConv CLRReflect CLRPack CLRAnti CInv CValid CFund0
-  CFundSort CFundPi CFundFall CFundSig CFundSum CFundId CFundMod CFundFlat.
+  CFundSort CFundPi CFundFall CFundSig CFundSum CFundId CFundMod CFundFlat CFundCoe CFundEx.
 
 (** Premises under [Γ/♯, ¶P]: under a phase the [♯]-lock is invisible. *)
 Ltac cvC := first [ eassumption
@@ -88,6 +88,10 @@ Proof.
   - (* ty_sharpform *) eapply f_sharpformC; eassumption.
   - (* ty_sint *) eapply f_sintC; eassumption.
   - (* ty_sel *) eapply f_selC; eassumption.
+  - (* ty_coe *) eapply f_coeC; eassumption.
+  - (* ty_existsform *) eapply f_existsformC; eassumption.
+  - (* ty_pack *) eapply f_packC; eassumption.
+  - (* ty_unpack *) eapply f_unpackC; eassumption.
   - (* ty_subst *) eapply f_ty_substC; eassumption.
   - (* ty_csubst *) eapply f_ty_csubstC; eassumption.
   - (* tyeq_decode *) exact I.
@@ -171,6 +175,13 @@ Proof.
   - (* cong_sharp *) eapply f_cong_sharpC; eassumption.
   - (* cong_sint *) eapply f_cong_sintC; eassumption.
   - (* cong_sel *) eapply f_cong_selC; eassumption.
+  - (* coe_irr *) eapply f_coe_irrC; eassumption.
+  - (* cong_coe *) eapply f_cong_coeC; eassumption.
+  - (* exists_beta *) eapply f_exists_betaC; eassumption.
+  - (* exists_irr *) eapply f_exists_irrC; eassumption.
+  - (* cong_exists *) eapply f_cong_existsC; eassumption.
+  - (* cong_pack *) eapply f_cong_packC; eassumption.
+  - (* cong_unpack *) eapply f_cong_unpackC; eassumption.
   - (* eq_subst *) eapply f_eq_substC; eassumption.
   - (* eq_csubst *) eapply f_eq_csubstC; eassumption.
 Qed.
