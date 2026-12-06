@@ -31,16 +31,6 @@ Proof.
     exists F', G'. split; [exact R'|]. split.
     + intros D r0 w0. apply H. exact (ren_tyeq _ _ _ _ _ _ EF w0).
     + intros D r0 w0 a h0. apply H0. apply Hpw; [exact w0 | exact (LRC_pTm _ _ _ _ _ (l0 D r0 w0) h0)].
-  (* fall *)
-  - split; [exact EB|]. destruct (c_inv_fall _ _ _ _ h w n EB _ _ _ _ r) as (F' & G' & R' & EF & Hpw).
-    exists F', G'. split; [exact R'|]. split.
-    + intros D r0 w0. apply H. exact (ren_tyeq _ _ _ _ _ _ EF w0).
-    + intros D r0 w0 a h0. apply H0. apply Hpw; [exact w0 | exact (LRC_pTm _ _ _ _ _ (l0 D r0 w0) h0)].
-  (* exists *)
-  - split; [exact EB|]. destruct (c_inv_exists _ _ _ _ h w n EB _ _ _ _ r) as (F' & G' & R' & EF & Hpw).
-    exists F', G'. split; [exact R'|]. split.
-    + intros D r0 w0. apply H. exact (ren_tyeq _ _ _ _ _ _ EF w0).
-    + intros D r0 w0 a h0. apply H0. apply Hpw; [exact w0 | exact (LRC_pTm _ _ _ _ _ (l0 D r0 w0) h0)].
   (* sig *)
   - split; [exact EB|]. destruct (c_inv_sig _ _ _ _ h w n EB _ _ _ _ r) as (F' & G' & R' & EF & Hpw).
     exists F', G'. split; [exact R'|]. split.
@@ -52,20 +42,11 @@ Proof.
   (* id *)
   - split; [exact EB|]. destruct (c_inv_id _ _ _ _ h w n EB _ _ _ _ r) as (A0' & a' & b' & R' & E0 & Ea & Eb).
     exists A0', a', b'. split; [exact R'|]. split; [apply IHLRC; exact E0 | split; assumption].
-  (* openc *)
-  - split; [exact EB|]. destruct (c_inv_open _ _ _ _ h w n EB _ _ _ r) as (A0' & R' & E0).
-    exists A0'. split; [exact R'|]. apply IHLRC. exact (c_tyeq _ _ _ _ h w E0).
   (* opene *)
-  - split; [exact EB|]. destruct (c_inv_open _ _ _ _ h w n EB _ _ _ r) as (A0' & R' & E0).
+  - split; [exact EB|]. destruct (c_inv_open _ _ _ _ h w n EB _ _ r) as (A0' & R' & E0).
     exists A0'. split; [exact R' | exact E0].
   (* closed *)
   - split; [exact EB|]. destruct (c_inv_closed _ _ _ _ h w n EB _ _ _ r) as (A0' & R' & E0).
-    exists A0'. split; [exact R'|]. apply IHLRC. exact E0.
-  (* flat *)
-  - split; [exact EB|]. destruct (c_inv_flat _ _ _ _ h w n EB _ _ r) as (A0' & R' & E0).
-    exists A0'. split; [exact R'|]. apply IHLRC. exact E0.
-  (* sharp *)
-  - split; [exact EB|]. destruct (c_inv_sharp _ _ _ _ h w n EB _ _ r) as (A0' & R' & E0).
     exists A0'. split; [exact R'|]. apply IHLRC. exact E0.
   (* conv *)
   - apply (PE_eq12 _ _ _ E). apply IHLRC. exact EB.
@@ -175,40 +156,6 @@ Section Packable.
         refine (pk_peq _ _ _ _ _ _ _ _ _ (wren_haspred _ _ _ _ ws HpD) _ XF hab
                   (pk_cod _ _ _ _ _ _ l0 H0 _ _ w0 HpD E s ws a (LRC_pTm _ _ _ _ _ XF ha))).
         exact (ren_isty _ _ _ _ _ HB (wren_up_isty _ _ _ _ _ (proj2 (proj2 (LRC_wf _ _ _ _ XF))) ws)).
-    (* fall *)
-    - eexists. pose proof (redTy_at _ _ _ _ _ _ HpD w0 r) as R. cbn [ren] in R.
-      destruct (inv_fall_c _ _ _ HpD HwD n _ _ _ _ R) as (Hkle & HF & HB & _).
-      apply (LRCfall _ _ _ kA kB (ren r0 F) (ren (upr r0) Gc)
-               (fun E s _ => canonC E (ren s (ren r0 F)) kA)
-               (fun E s _ a _ => canonC E (inst1 (ren (upr s) (ren (upr r0) Gc)) a) kB));
-        [exact HwD | exact HpD | exact n | exact R | exact Hkle | exact HF | exact HB | | |].
-      + intros E s ws. exact (pk_dom _ _ _ H0 _ _ w0 HpD E s ws).
-      + intros E s ws a ha. apply (pk_cod _ _ _ _ _ _ l2 H _ _ w0 HpD E s ws a).
-        exact (LRC_pTm _ _ _ _ _ (pk_dom _ _ _ H0 _ _ w0 HpD E s ws) ha).
-      + intros E s ws a b ha0 hb0. cbn.
-        pose proof (pk_dom _ _ _ H0 _ _ w0 HpD E s ws) as XF.
-        pose proof (LRC_pTm _ _ _ _ _ XF ha0) as ha. pose proof (LRC_pTm _ _ _ _ _ XF hb0) as hb.
-        apply (LRC_pEq_complete _ _ _ _ (pk_cod _ _ _ _ _ _ l2 H _ _ w0 HpD E s ws a ha)).
-        pose proof (wren_haspred _ _ _ _ ws HpD) as HpE.
-        pose proof (redTy_ren _ _ _ _ _ _ R ws) as RE. cbn [ren] in RE.
-        exact (c_fall_cst _ _ _ HpE (wren_wf _ _ _ ws) n _ _ _ _ _ _ RE ha hb).
-    (* exists *)
-    - eexists. pose proof (redTy_at _ _ _ _ _ _ HpD w0 r) as R. cbn [ren] in R.
-      destruct (inv_exists_c _ _ _ HpD HwD n _ _ _ _ R) as (Hkle & HF & HB & _).
-      apply (LRCexists _ _ _ kA kB (ren r0 F) (ren (upr r0) Gc)
-               (fun E s _ => canonC E (ren s (ren r0 F)) kA)
-               (fun E s _ a _ => canonC E (inst1 (ren (upr s) (ren (upr r0) Gc)) a) kB));
-        [exact HwD | exact HpD | exact n | exact R | exact Hkle | exact HF | exact HB | | |].
-      + intros E s ws. exact (pk_dom _ _ _ H0 _ _ w0 HpD E s ws).
-      + intros E s ws a ha. apply (pk_cod _ _ _ _ _ _ l2 H _ _ w0 HpD E s ws a).
-        exact (LRC_pTm _ _ _ _ _ (pk_dom _ _ _ H0 _ _ w0 HpD E s ws) ha).
-      + intros E s ws a b ha0 hb0. cbn.
-        pose proof (pk_dom _ _ _ H0 _ _ w0 HpD E s ws) as XF.
-        pose proof (LRC_pTm _ _ _ _ _ XF ha0) as ha. pose proof (LRC_pTm _ _ _ _ _ XF hb0) as hb.
-        apply (LRC_pEq_complete _ _ _ _ (pk_cod _ _ _ _ _ _ l2 H _ _ w0 HpD E s ws a ha)).
-        pose proof (wren_haspred _ _ _ _ ws HpD) as HpE.
-        pose proof (redTy_ren _ _ _ _ _ _ R ws) as RE. cbn [ren] in RE.
-        exact (c_exists_cst _ _ _ HpE (wren_wf _ _ _ ws) n _ _ _ _ _ _ RE ha hb).
     (* sig *)
     - eexists. pose proof (redTy_at _ _ _ _ _ _ HpD w0 r) as R. cbn [ren] in R.
       destruct (inv_sig_c _ _ _ HpD HwD n _ _ _ _ R) as (Hkle & HF & HB).
@@ -235,21 +182,13 @@ Section Packable.
       + exact (ren_typ _ _ _ _ _ _ (LR_pTm _ _ _ _ _ _ _ H p) w0).
       + exact (ren_typ _ _ _ _ _ _ (LR_pTm _ _ _ _ _ _ _ H p0) w0).
     (* open *)
-    - destruct P; pose proof (redTy_at _ _ _ _ _ _ HpD w0 r) as R; cbn [ren] in R; eexists.
-      + eapply LRCopenc; [exact HwD | exact HpD | exact n | exact R | exact k1 | exact (proj2_sig' _ _ _ (IHLR D r0 w0 HpD))].
-      + eapply LRCopene; [exact HwD | exact HpD | exact n | exact R | exact k1 |].
-        exact (ren_isty _ _ _ _ _ (proj2 (proj2 (LR_wf _ _ _ _ _ _ H))) w0).
+    - subst P. pose proof (redTy_at _ _ _ _ _ _ HpD w0 r) as R; cbn [ren] in R; eexists.
+      eapply LRCopene; [exact HwD | exact HpD | exact n | exact R | exact k1 |].
+      exact (ren_isty _ _ _ _ _ (proj2 (proj2 (LR_wf _ _ _ _ _ _ H))) w0).
     (* closed *)
     - destruct P; pose proof (redTy_at _ _ _ _ _ _ HpD w0 r) as R; cbn [ren] in R; eexists.
       + destruct k; cbn in k1, n; contradiction.
       + eapply LRCclosed; [exact HwD | exact HpD | exact n | exact R | exact k1 | exact (proj2_sig' _ _ _ (IHLR D r0 w0 HpD))].
-    (* flat *)
-    - eexists. pose proof (redTy_at _ _ _ _ _ _ HpD w0 r) as R. cbn [ren] in R.
-      eapply LRCflat; [exact HwD | exact HpD | exact n | exact R | exact k1 |].
-      exact (proj2_sig' _ _ _ (IHLR (elock Mflat :: D) r0 (wren_lock_e _ _ _ HwD HpD w0) (hp_lock _ _ _ HpD))).
-    (* sharp *)
-    - eexists. pose proof (redTy_at _ _ _ _ _ _ HpD w0 r) as R. cbn [ren] in R.
-      eapply LRCsharp; [exact HwD | exact HpD | exact n | exact R | exact k1 | exact (proj2_sig' _ _ _ (IHLR D r0 w0 HpD))].
     (* conv *)
     - eexists. exact (proj2_sig' _ _ _ (IHLR D r0 w0 HpD)).
     Unshelve. all: exact (mkPack (fun _ => True) (fun _ => True) (fun _ _ => True)).

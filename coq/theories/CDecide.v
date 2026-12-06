@@ -60,13 +60,10 @@ Fixpoint cnf (n : nat) (G : ctx) (t A : tm) (k : kind) {struct n} : option tm :=
     | tsort k' => let? w := whc n t in cnfc n G w k'
     | tpi kA kB F B =>
         let? vb := cnf n (evar F kA :: G) (tapp kB (wk t) (tvar 0)) B kB in Some (tlam kB tstar vb)
-    | tfall kA kB F B =>
-        let? vb := cnf n (evar F kA :: G) (tinst kB (wk t) (tvar 0)) B kB in Some (tLam kA kB tstar vb)
     | tsig kA kB F B =>
         let? v1 := cnf n G (tfst kA kB t) F kA in
         let? v2 := cnf n G (tsnd kA kB t) (inst1 B (tfst kA kB t)) kB in Some (tpair kA kB v1 v2)
     | tunitT => Some tstarT
-    | topen Pc k0 A0 => let? vu := cnf n G (tunbox Pc t) A0 k0 in Some (tbox Pc vu)
     | topen Pe k0 A0 => let? vu := nf n (erestr Pe :: G) (tunbox Pe t) A0 k0 in Some (tbox Pe vu)
     | tsum k0 A1 A2 =>
         let? w := whc n t in
@@ -85,19 +82,6 @@ Fixpoint cnf (n : nat) (G : ctx) (t A : tm) (k : kind) {struct n} : option tm :=
         let? w := whc n t in
         match w with
         | tcbox _ a => let? va := cnf n G a A0 k0 in Some (tcbox Pe va)
-        | _ => let? r := cnfne n G w in Some (fst r)
-        end
-    | tflat k0 A0 =>
-        let? w := whc n t in
-        match w with
-        | tfint a => let? va := cnf n (elock Mflat :: G) a A0 k0 in Some (tfint va)
-        | _ => let? r := cnfne n G w in Some (fst r)
-        end
-    | tsharp k0 A0 => let? vs := cnf n G (tsel t) A0 k0 in Some (tsint vs)
-    | texists kA kB F B =>
-        let? w := whc n t in
-        match w with
-        | tpack _ _ a u => let? vu := cnf n G u (inst1 B a) kB in Some (tpack kA kB tstar vu)
         | _ => let? r := cnfne n G w in Some (fst r)
         end
     | _ => let? w := whc n t in let? r := cnfne n G w in Some (fst r)
@@ -153,13 +137,6 @@ with cnfne (n : nat) (G : ctx) (m : tm) {struct n} : option (tm * tm) :=
       | tpi kA _ F B => let? va := cnf n G a F kA in Some (tapp kB (fst r) va, inst1 B a)
       | _ => None
       end
-  | tinst kB f a =>
-      let? r := cnfne n G f in
-      let? W := wh n (snd r) in
-      match W with
-      | tfall _ _ F B => Some (tinst kB (fst r) tstar, inst1 B a)
-      | _ => None
-      end
   | tfst kA kB p =>
       let? r := cnfne n G p in
       let? W := wh n (snd r) in
@@ -195,45 +172,22 @@ with cnfne (n : nat) (G : ctx) (m : tm) {struct n} : option (tm * tm) :=
           match k with
           | kP => Some (tH P kP tstar (fst re), tid kP X (tfint a) y)
           | _ =>
-              let? W' := wh n X in
-              match W' with
-              | tflat _ X1 =>
-                  let? W'' := wh n X1 in
-                  match W'' with
+              match P with
+              | Pc =>
+                  let? va := cnf n (elock Mflat :: G) a X k in
+                  Some (tH Pc k va (fst re), tid k X x y)
+              | Pe =>
+                  let? W' := wh n X in
+                  match W' with
                   | topen _ _ A1 =>
                       let? va := cnf n (elock Mflat :: G) a A1 k in
-                      Some (tH P k va (fst re), tid k (tflat k A1) (tfint a) (Hend P k X1 A1 y))
+                      Some (tH Pe k va (fst re), tid k A1 a (tunbox Pe y))
                   | _ => None
                   end
-              | _ => None
               end
           end
       | _ => None
       end
-  | tunbox P a =>
-      let? r := cnfne n G a in
-      let? W := wh n (snd r) in
-      match W with
-      | topen _ k0 A0 => Some (tunbox P (fst r), A0)
-      | _ => None
-      end
-  | tsel a =>
-      let? r := cnfne n G a in
-      let? W := wh n (snd r) in
-      match W with
-      | tsharp k0 A0 => Some (tsel (fst r), A0)
-      | _ => None
-      end
-  | tflet kC k A C M N =>
-      let? rM := cnfne n G M in
-      let? vC := nf n (erestr Pe :: evar (tflat k A) k :: G) C (tsort kC) (usort kC) in
-      let? vN := cnf n (ecrisp A k :: G) N (flatinst C) kC in
-      Some (tflet kC k tstar vC (fst rM) vN, inst1 C M)
-  | tunpack kA k kC A B C c e =>
-      let? re := cnfne n G e in
-      let? vC := nf n (erestr Pe :: evar (texists kA k A B) (kpi kA k) :: G) C (tsort kC) (usort kC) in
-      let? vc := cnf n (evar B k :: evar A kA :: G) c (subst (packI kA k) C) kC in
-      Some (tunpack kA k kC tstar tstar vC vc (fst re), inst1 C e)
   | texfalso k B a =>
       let? vB := nf n (erestr Pe :: G) B (tsort k) (usort k) in Some (texfalso k vB tstar, B)
   | tletbox P B a b =>
@@ -352,12 +306,8 @@ Proof.
         pose proof (whRc _ _ _ _ R0 (neDataC_whnf _ HD)); pose proof (whTc _ _ _ _ _ R1 (proj1 Nm));
         cev_start; rewrite notPb_true by assumption;
         match goal with HN : forall n, _ <= n -> wh n _ = Some X |- _ => rewrite HN by lia end; cbn beta match zeta;
-        destruct HD as [X' NX | k1 A1 A2 | kA A0 a b | k0 A0 | k0 A0 | kA k0 F B];
+        destruct HD as [X' NX | k1 A1 A2 | kA A0 a b | k0 A0];
         [ destruct X'; try (exfalso; exact (proj2 NX I)); cev_run
-        | match goal with HN : forall n, _ <= n -> whc n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;
-          destruct m; try (exfalso; exact (proj2 Nm I)); cev_run
-        | match goal with HN : forall n, _ <= n -> whc n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;
-          destruct m; try (exfalso; exact (proj2 Nm I)); cev_run
         | match goal with HN : forall n, _ <= n -> whc n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;
           destruct m; try (exfalso; exact (proj2 Nm I)); cev_run
         | match goal with HN : forall n, _ <= n -> whc n t = Some m |- _ => rewrite HN by lia end; cbn beta match zeta;

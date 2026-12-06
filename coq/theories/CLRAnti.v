@@ -17,9 +17,6 @@ Proof.
   repeat split; [eapply reds_trans; eassumption | assumption | assumption | eapply Typing.eq_trans; eassumption].
 Qed.
 
-Lemma reds_selC ph a a' : reds ph a a' -> reds ph (tsel a) (tsel a').
-Proof. induction 1; [constructor | econstructor; [apply r_sel; eassumption | assumption]]. Qed.
-
 Section RedElim.
   Variables (G : ctx) (Hp : haspred G Pc) (Hw : wf G).
 
@@ -32,20 +29,6 @@ Section RedElim.
     unfold codT in O1, O2. rewrite inst1_upS_var0 in O1, O2.
     repeat split.
     - apply reds_app2, ren_reds, Rd.
-    - exact (O1 _ (ren_typ _ _ _ _ _ _ Tt w1)).
-    - exact (O1 _ (ren_typ _ _ _ _ _ _ Tt' w1)).
-    - exact (O2 _ _ (ren_tmeq _ _ _ _ _ _ _ E w1)).
-  Qed.
-
-  Lemma redC_inst0 t t' A k kA kB F B : notP k -> redTy G A (tfall kA kB F B) k -> redTmC G t t' A k ->
-    redTmC (evar F kA :: G) (tinst kB (wk t) (tvar 0)) (tinst kB (wk t') (tvar 0)) B kB.
-  Proof.
-    intros Hk R (Rd & Tt & Tt' & E). destruct (inv_fall_c _ _ _ Hp Hw Hk _ _ _ _ R) as (_ & HF & _ & _).
-    pose proof (wf_var _ _ _ Hw HF) as Hw1. pose proof (wren_wk1 _ _ _ Hw1) as w1.
-    pose proof (elimOk_fall_c _ _ _ Hp Hw Hk _ _ _ _ _ _ _ R w1 (var0_typC _ _ _ Hw HF)) as [O1 O2].
-    unfold codT in O1, O2. rewrite inst1_upS_var0 in O1, O2.
-    repeat split.
-    - apply reds_inst2, ren_reds, Rd.
     - exact (O1 _ (ren_typ _ _ _ _ _ _ Tt w1)).
     - exact (O1 _ (ren_typ _ _ _ _ _ _ Tt' w1)).
     - exact (O2 _ _ (ren_tmeq _ _ _ _ _ _ _ E w1)).
@@ -81,25 +64,6 @@ Section RedElim.
     - exact (eq_conv _ _ _ _ _ _ (cong_snd _ _ _ _ _ _ _ E1 HF HB) EB).
   Qed.
 
-  Lemma redC_unbox t t' A k k0 A0 : notP k -> redTy G A (topen Pc k0 A0) k -> redTmC G t t' A k ->
-    redTmC G (tunbox Pc t) (tunbox Pc t') A0 k0.
-  Proof.
-    intros Hk R (Rd & Tt & Tt' & E). repeat split.
-    - apply reds_unbox2, Rd.
-    - exact (typ_unbox_c _ Hp Hw _ _ _ _ _ Hk Tt R).
-    - exact (typ_unbox_c _ Hp Hw _ _ _ _ _ Hk Tt' R).
-    - exact (tmeq_unbox_c _ Hp Hw _ _ _ _ _ _ Hk E R).
-  Qed.
-
-  Lemma redC_sel t t' A k k0 A0 : notP k -> redTy G A (tsharp k0 A0) k -> redTmC G t t' A k ->
-    redTmC G (tsel t) (tsel t') A0 k0.
-  Proof.
-    intros Hk R (Rd & Tt & Tt' & E). repeat split.
-    - apply reds_selC, Rd.
-    - exact (typ_sel_c _ Hp Hw _ _ _ _ _ Hk Tt R).
-    - exact (typ_sel_c _ Hp Hw _ _ _ _ _ Hk Tt' R).
-    - exact (tmeq_sel_c _ Hp Hw _ _ _ _ _ _ Hk E R).
-  Qed.
 End RedElim.
 
 (** ** Normal forms *)
@@ -111,8 +75,6 @@ Proof.
   - eapply nfC_code; [eassumption | eassumption | eapply redTmC_trans; eassumption | eassumption].
   - pose proof (typ_wf _ _ _ _ T0) as Hw. eapply nfC_pi; [eassumption | exact T0 | eassumption |].
     apply IHnfC; [exact (hp_var _ _ _ _ Hp)|]. eapply redC_app0; eassumption.
-  - pose proof (typ_wf _ _ _ _ T0) as Hw. eapply nfC_fall; [eassumption | exact T0 | eassumption |].
-    apply IHnfC; [exact (hp_var _ _ _ _ Hp)|]. eapply redC_inst0; eassumption.
   - pose proof (typ_wf _ _ _ _ T0) as Hw. eapply nfC_sig; [eassumption | exact T0 | eassumption | |].
     + apply IHnfC1; [exact Hp|]. eapply redC_fst; eassumption.
     + match goal with R : redTy _ _ (tsig _ _ ?F ?B) _, Hk : notP _ |- _ =>
@@ -126,19 +88,13 @@ Proof.
   - eapply nfC_inr; [eassumption | eassumption | eapply redTmC_trans; eassumption | eassumption].
   - eapply nfC_refl; [eassumption | eassumption | eapply redTmC_trans; eassumption | eassumption].
   - eapply nfC_cbox; [eassumption | eassumption | eapply redTmC_trans; eassumption | eassumption].
-  - pose proof (typ_wf _ _ _ _ T0) as Hw. eapply nfC_openc; [eassumption | eassumption | exact T0 | eassumption |].
-    apply IHnfC; [exact Hp|]. eapply redC_unbox; eassumption.
   - pose proof (typ_wf _ _ _ _ T0) as Hw. eapply nfC_opene; [eassumption | exact T0 | eassumption |].
     match goal with Hu : nfE _ _ _ _ _, R : redTy _ _ (topen Pe ?k0 ?A0) _, Hk : notP _ |- _ =>
-      destruct (inv_open_c _ _ _ Hp Hw Hk _ _ _ R) as (Hkle & HA0);
+      destruct (inv_open_c _ _ _ Hp Hw Hk _ _ R) as (Hkle & HA0);
       pose proof (isty_open_c _ Hp Pe _ _ Hw HA0) as HO;
       apply (proj1 (conv_iff_nf_e _ _ _ _ _ _ (hp_here _ _) Hu));
       apply cong_unbox; [| apply hp_here | exact HA0];
       apply e_tmeq; apply Typing.eq_sym; exact (tmeq_down _ _ _ _ _ _ _ R Hkle HO (proj2 (proj2 (proj2 Rt)))) end.
-  - eapply nfC_fint; [eassumption | eassumption | eapply redTmC_trans; eassumption | eassumption].
-  - pose proof (typ_wf _ _ _ _ T0) as Hw. eapply nfC_sharp; [eassumption | exact T0 | eassumption |].
-    apply IHnfC; [exact Hp|]. eapply redC_sel; eassumption.
-  - eapply nfC_pack; [eassumption | eassumption | eapply redTmC_trans; eassumption | eassumption | eassumption].
   - eapply nfC_ne; [eassumption | eassumption | eassumption | eapply redTmC_trans; eassumption | eassumption ..].
 Qed.
 
@@ -161,16 +117,6 @@ Proof.
   - destruct Htu as (? & ? & _). split; assumption.
   - destruct Htu as (? & ? & _). split; assumption.
   - destruct Htu as (? & ? & _). split; assumption.
-  - unfold exTmEqC, exTmC in *. destruct Htu as (Ht & Hu & _ & wt & wu & Rt & Ru & Hc).
-    destruct Hc as [(a1 & t1 & a2 & t2 & -> & -> & W) | (Nt & Nu & Hnf)].
-    + split.
-      * split; [exact Ht|]. exists (tpack kA kB a1 t1). split; [exact Rt|]. left. exists a1, t1. split; [reflexivity|].
-        intros D0 r0 w0. destruct (W D0 r0 w0) as [h0 [h1 (Hx & _ & _)]]. exists h0; exact Hx.
-      * split; [exact Hu|]. exists (tpack kA kB a2 t2). split; [exact Ru|]. left. exists a2, t2. split; [reflexivity|].
-        intros D0 r0 w0. destruct (W D0 r0 w0) as [h0 [h1 (_ & Hy & _)]]. exists h1; exact Hy.
-    + split; split; try assumption; eexists; (split; [eassumption|]); right; split; try assumption;
-        [exact (neNfC2_l _ _ _ _ _ Hnf) | exact (neNfC2_r _ _ _ _ _ Hnf)].
-  - destruct Htu as (? & ? & _). split; assumption.
   - destruct Htu as (Ht & Hu & _ & wt & wu & Rt & Ru & Hc).
     destruct Hc as [(a & a' & -> & -> & Ha) | [(b & b' & -> & -> & Hb) | (Nt & Nu & Hnf)]].
     + destruct (IHLRC1 _ _ Ha) as [H1 H2]. split; split; try assumption; eexists; (split; [eassumption|]); left; eexists; eauto.
@@ -182,19 +128,12 @@ Proof.
     + destruct (IHLRC _ _ Hxy) as [H1 H2]. split; split; try assumption; eexists; (split; [eassumption|]); left; eexists; eauto.
     + split; split; try assumption; eexists; (split; [eassumption|]); right; split; try assumption;
         [exact (neNfC2_l _ _ _ _ _ Hnf) | exact (neNfC2_r _ _ _ _ _ Hnf)].
-  - destruct Htu as (Ht & Hu & _ & Hun). destruct (IHLRC _ _ Hun) as [H1 H2]. split; split; assumption.
   - destruct Htu as (? & ? & _). split; assumption.
   - destruct Htu as (Ht & Hu & _ & wt & wu & Rt & Ru & Hc).
     destruct Hc as [(a & a' & -> & -> & Ha) | (Nt & Nu & Hnf)].
     + destruct (IHLRC _ _ Ha) as [H1 H2]. split; split; try assumption; eexists; (split; [eassumption|]); left; eexists; eauto.
     + split; split; try assumption; eexists; (split; [eassumption|]); right; split; try assumption;
         [exact (neNfC2_l _ _ _ _ _ Hnf) | exact (neNfC2_r _ _ _ _ _ Hnf)].
-  - destruct Htu as (Ht & Hu & _ & wt & wu & Rt & Ru & Hc).
-    destruct Hc as [(a & a' & -> & -> & Ha) | (Nt & Nu & Hnf)].
-    + destruct (IHLRC _ _ Ha) as [H1 H2]. split; split; try assumption; eexists; (split; [eassumption|]); left; eexists; eauto.
-    + split; split; try assumption; eexists; (split; [eassumption|]); right; split; try assumption;
-        [exact (neNfC2_l _ _ _ _ _ Hnf) | exact (neNfC2_r _ _ _ _ _ Hnf)].
-  - destruct Htu as (Ht & Hu & _ & Hun). destruct (IHLRC _ _ Hun) as [H1 H2]. split; split; assumption.
   - destruct (IHLRC _ _ (PE_tmeq22 _ _ _ _ E Htu)) as [H1 H2]. split; apply (PE_tm12 _ _ _ E); assumption.
 Qed.
 
@@ -331,18 +270,6 @@ Proof.
   - split; [exact Ht | repeat split; assumption].
   (* pi *)
   - eapply antiC_fun; [intros; apply reds_app2; assumption | eassumption | eassumption | exact Htu | exact Hu].
-  (* fall *)
-  - eapply antiC_fun; [intros; apply reds_inst2; assumption | eassumption | eassumption | exact Htu | exact Hu].
-  (* exists *)
-  - unfold exTmC, exTmEqC in *. destruct Hu as [_ (wu & Rw & Hc)]. split.
-    + split; [exact Ht|]. exists wu. split; [eapply redTmC_trans; eassumption | exact Hc].
-    + split; [exact Ht|]. split; [exact Hu'|]. split; [exact Ee|]. exists wu, wu.
-      split; [eapply redTmC_trans; eassumption|]. split; [exact Rw|].
-      destruct Hc as [(a & v & -> & W) | (Nw & Hnf)].
-      * left. exists a, v, a, v. split; [reflexivity|]. split; [reflexivity|].
-        intros D r1 w1. destruct (W D r1 w1) as [h0 Hs]. exists h0, h0. split; [exact Hs|]. split; [exact Hs|].
-        eapply LRC_tmrefl; [apply l1 | exact Hs].
-      * right. split; [exact Nw|]. split; [exact Nw|]. apply neNfC_refl; exact Hnf.
   (* sig *)
   - eapply antiC_sig; [eassumption .. | exact Htu | exact Hu].
   (* sum *)
@@ -362,9 +289,6 @@ Proof.
       destruct Hc as [(x & -> & Hx) | (Nw & Hnf)].
       * left. exists x, x. split; [reflexivity|]. split; [reflexivity|]. eapply LRC_tmrefl; [eassumption | exact Hx].
       * right. split; [exact Nw|]. split; [exact Nw|]. apply neNfC_refl; exact Hnf.
-  (* openc *)
-  - destruct Hu as [_ Hun]. pose proof (redC_unbox _ h w _ _ _ _ _ _ n r Htu) as Rn.
-    destruct (IHLRC _ _ Rn Hun) as [H1 H2]. split; [split; assumption|]. repeat split; assumption.
   (* opene *)
   - split; [exact Ht | repeat split; assumption].
   (* closed *)
@@ -375,17 +299,6 @@ Proof.
       destruct Hc as [(a & -> & Ha) | (Nw & Hnf)].
       * left. exists a, a. split; [reflexivity|]. split; [reflexivity|]. eapply LRC_tmrefl; [eassumption | exact Ha].
       * right. split; [exact Nw|]. split; [exact Nw|]. apply neNfC_refl; exact Hnf.
-  (* flat *)
-  - destruct Hu as [_ (wu & Rw & Hc)]. split.
-    + split; [exact Ht|]. exists wu. split; [eapply redTmC_trans; eassumption | exact Hc].
-    + split; [exact Ht|]. split; [exact Hu'|]. split; [exact Ee|]. exists wu, wu.
-      split; [eapply redTmC_trans; eassumption|]. split; [exact Rw|].
-      destruct Hc as [(a & -> & Ha) | (Nw & Hnf)].
-      * left. exists a, a. split; [reflexivity|]. split; [reflexivity|]. eapply LRC_tmrefl; [eassumption | exact Ha].
-      * right. split; [exact Nw|]. split; [exact Nw|]. apply neNfC_refl; exact Hnf.
-  (* sharp *)
-  - destruct Hu as [_ Hun]. pose proof (redC_sel _ h w _ _ _ _ _ _ n r Htu) as Rn.
-    destruct (IHLRC _ _ Rn Hun) as [H1 H2]. split; [split; assumption|]. repeat split; assumption.
   (* conv *)
   - destruct (IHLRC t u Htu (PE_tm22 _ _ _ E Hu)) as [H1 H2].
     split; [exact (PE_tm12 _ _ _ E H1) | exact (PE_tmeq12 _ _ _ _ E H2)].
