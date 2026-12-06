@@ -392,3 +392,36 @@ to the shallow model.
   because it refutes function extensionality.
 - Inductive types.
 - The shallow model (`Forall.v`) still has ∀ only for ghost domains.
+
+## Locks under the phase and functionality
+
+The paper's two admissibility lemmas "Locks under the phase" and
+"Functionality" are proved in `LocksPhase.v` and `Functionality.v`.
+
+- **Locks under the phase** (`LocksPhase.v`). `judg_equiv Γ Δ` says that
+  `Θ ++ Γ` and `Θ ++ Δ` prove the same judgements (`wf`, `isty`, `typ`,
+  `tyeq`, `tmeq`) for every telescope `Θ`. Part (1): if `Δ` proves `¶`,
+  then `judg_equiv (Δ, 🔒♭) Δ` (`locks_phase_flat`) and
+  `judg_equiv Δ (Δ, 🔒♯)` (`locks_phase_sharp`); the halves that hold in
+  every context are `flat_out_judg` and `sharp_in_judg`. Part (2): if
+  `Γ ⊢ A type`, then `judg_equiv ((Γ, x : A), 🔒♯, ¶) ((Γ, 🔒♯, ¶), x : A)`
+  (`locks_phase_move`). The induction on derivations is the renaming
+  theorem (`NRen.v`): every direction is an identity renaming
+  (`wren_flat_out`, `wren_flat_in_phase`, `wren_sharp_in`,
+  `wren_sharp_out_pc`, `wren_move_in`, `wren_move_out`), extended through
+  `Θ` by `wren_id_app`. Usability is preserved because under `¶` every
+  usable variable is crisply usable (`cl_phase`); the rules concluding in
+  `Γ, 🔒♯, ¶` are the `ren_locked` cases of the renaming theorem. No
+  presupposition is needed.
+- **Functionality** (`Functionality.v`). From `Δ ⊢ a ≡ a' : A`,
+  `functionality_ty` gives `Δ ⊢ C[a/z] ≅ C[a'/z]` for `Δ, z : A ⊢ C type`,
+  and `functionality_tm` gives `Δ ⊢ t[a/z] ≡ t[a'/z] : B[a/z]` for
+  `Δ, z : A ⊢ t : B`. No induction is needed: `t[a/z]` is `(λz. t) a` by
+  `β`, and application is a congruence (for a type, the same argument on
+  its code, under `¶ₑ` when the context proves `¶`). The paper's
+  presuppositions are hypotheses here (`Δ ⊢ a : A`, `Δ ⊢ a' : A` and, for
+  terms, `Δ, z : A ⊢ B type`), since there is no syntactic presupposition
+  lemma for contexts without a phase. They are dropped where the
+  normalisation proof provides one: the type presupposition in contexts
+  proving `¶` (`functionality_tm_c`), and all of them in contexts proving
+  `¶ₑ` (`functionality_ty_e`, `functionality_tm_e`).

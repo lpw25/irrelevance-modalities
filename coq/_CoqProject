@@ -159,3 +159,5 @@ theories/CFundMain.v
 theories/CComplete.v
 theories/Decide.v
 theories/TyCong.v
+theories/LocksPhase.v
+theories/Functionality.v
