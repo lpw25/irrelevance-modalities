@@ -1230,11 +1230,13 @@ The round trips are:
   sound in both models.
 - **Functionality** (§2.2) is the standard syntactic argument,
   sketched rather than written out.
-- **Normalisation and decidability with ST.** Conversion in Γ is
-  conversion in D, and there every term equals its shape erasure
-  (§1.4). So an algorithm can erase and compare. This needs SepTT
-  normalisation, which is conjectural (paper §5.3), and conservativity
-  of D-conversion over the erased fragment.
+- **Normalisation and decidability with ST: resolved (mechanised).**
+  The Coq development now includes ST (code-level under ¶ₑ as primitive,
+  `st_open` … `st_exists`; type-level under ¶ derived, `tyeq_st_*`; the
+  five term rules `st_unbox`, `st_sel`, `st_inst`, `st_fint`,
+  `st_pack`). Its decision procedure implements ST by reduction where ¶
+  holds, so normal forms are shape erasures; soundness, `tmeq_dec`,
+  `tyeq_dec` and judgemental ∃-η (`exists_eta`) are axiom-free.
 - **Non-derivability claims** rely on normal forms (conjectural):
   `○A ≤ ∀(i:𝟎).A` (§1.7), and `∀ ≇ T[a/i]` without ST (verdict 2).
 - **M_obs.** The construction of §3 is complete in its definitions,

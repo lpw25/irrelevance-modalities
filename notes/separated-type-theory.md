@@ -661,3 +661,16 @@ observational model with casts by shape, hyperdoctrine).
 - **Erased-layer primitives ∀ₑ, ∃ₑ, coeₑ**: not needed (13.1).
 - **J-Structural** (§11): still rejected; coe-Irr replaces it.
 
+
+## 14. Shape transparency (decided, 6 Dec 2026)
+
+○ (contracted), ♭, ♯, ∀ and ∃ are fibre operations: under ¶ they are
+the identity on types (type-level only, like Prop-Collapse; in the
+ghost extension code-level under ¶ₑ), and under 🔒♯,¶ the destructor of
+each negative former and the constructor of each positive former is
+the identity. Consequences: judgemental ∃-η and ♭-η, ∀-Irr/∃-Irr
+derivable, the hyperdoctrine holds syntactically. Code-level ST under ¶,
+ST without ¶, and transparency of ○ₑ, ●, ●ₑ are inconsistent or unsound.
+Details: `shape-transparency.md`; paper §2.8; Coq `ShapeTransparency.v`,
+`SoundST.v`. M_obs is rebuilt with inductive-recursive codes (the raw
+triple version was not transitive).

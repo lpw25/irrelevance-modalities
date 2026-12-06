@@ -2252,8 +2252,13 @@ each former changes the partial equivalence relation and nothing else.
 So the rules say, in $\mathbb{S}$, that $L$ sends these maps to
 identities. They are sound in the structural model
 (Section~\ref{sec:soundness}) and in the observational model
-(Section~\ref{sec:obs-model}). The mechanisation does not include them
-yet \todo{Coq: ST}.
+(Section~\ref{sec:obs-model}). The mechanisation includes them
+(\texttt{ShapeTransparency.v}, \texttt{SoundST.v}): since it covers the
+ghost extension, the type-level rules are derived there from the
+code-level form under $\PP{\erase}$ of Section~\ref{sec:ghosts}
+(\texttt{tyeq\_st\_open}, \ldots, \texttt{tyeq\_st\_exists}), and the
+term-level rules are \texttt{st\_unbox}, \texttt{st\_sel},
+\texttt{st\_inst}, \texttt{st\_fint} and \texttt{st\_pack}.
 
 \paragraph{Derived rules.} Everything else follows from the ten rules
 by $\beta$ and $\eta$. Write $\Delta \defn \lockc{\Gamma}$ and
@@ -2296,8 +2301,7 @@ $\subst{T}{i}{a} \tyeq \tyex{i}{I}{T} \tyeq \subst{T}{i}{b}$.
 
 So \textsc{$\tyfallname$-Irr} and \textsc{$\tyexname$-Irr} are redundant
 as primitives once shape transparency is adopted; we keep them, so that
-the theory without shape transparency, which the mechanisation covers,
-is a fragment. The other choice in each term-level rule
+the theory without shape transparency is a fragment. The other choice in each term-level rule
 ($\boxo{\contract}{a} \termeq a$ instead of $\unboxo{\contract}{r}
 \termeq r$, and so on) is equivalent. The term-level rules do not follow
 from the type-level ones: no other rule relates $\flatin{a}$ to $a$, or
@@ -4212,8 +4216,17 @@ $\beta$ and \textsc{$\tyexname$-Irr}) and coercion (\texttt{tcoe}, with
 \texttt{coe\_irr}; the computation rule is admissible), and a congruence rule for each term former.
 Extension types, which earlier versions of the deep embedding had, are
 removed. The shape-transparency rules of
-Section~\ref{sec:shape-transparency} are not part of the rule set
-described here \todo{Coq: ST}. The
+Section~\ref{sec:shape-transparency} are included: code-level
+transparency under $\PP{\erase}$ for the contracted $\openm{\contract}{}$,
+$\flat$, $\sharp$, $\forall$ and $\exists$ (\texttt{st\_open},
+\texttt{st\_flat}, \texttt{st\_sharp}, \texttt{st\_fall},
+\texttt{st\_exists}), from which the type-level rules under
+$\PP{\contract}$ follow by \textsc{Decode-Eq-Erased}
+(\texttt{tyeq\_st\_*}), and the five term-level rules in
+$\lockc{\Gamma}$ (\texttt{SoundST.v}). The derived rules of
+Section~\ref{sec:shape-transparency} are proved in
+\texttt{ShapeTransparency.v}, among them judgemental $\exists$-$\eta$ in
+every context (\texttt{exists\_eta}). The
 type-level congruences of Fig.~\ref{fig:tycong} are admissible in the
 full system (\texttt{TyCong.v}: \texttt{tyeq\_pi}, \texttt{tyeq\_sig},
 \texttt{tyeq\_fall}, \texttt{tyeq\_exists}, \ldots). The proof uses that type equality is code
@@ -5030,13 +5043,18 @@ equal if and only if their normal forms coincide.
 \end{theorem}
 
 The deep embedding is the mechanised rule set of
-Section~\ref{sec:model-coq}, with unions and coercion and without
-extension types or shape transparency. With shape transparency
-unlocked conversion is still conversion in the locked, contracted
-context, and there every term is equal to its shape erasure
-(Lemma~\ref{lem:erasure}), so the natural algorithm erases and compares;
-that it is complete needs normalisation for the extended rule set
-\todo{Coq: ST}. A coercion reduces to its argument in the erased and
+Section~\ref{sec:model-coq}, with unions, coercion and shape
+transparency, and without extension types. Shape transparency is
+implemented by reduction: wherever $\PP{\contract}$ holds, box and
+unbox, $\flatin{(-)}$, $\sharp$-introduction and elimination,
+instantiation and packing reduce to their argument, $\Lambda$ and
+$\textsf{open}$ reduce to their body at the default element, and in the
+erased phase the codes of $\openm{\contract}{}$, $\flat$, $\sharp$,
+$\forall$ and $\exists$ reduce to their bodies. Normal forms therefore
+are exactly shape erasures (Lemma~\ref{lem:erasure}) where the phase
+holds, and the fundamental lemma for each transparency rule is
+anti-reduction plus conversion along the corresponding type equation
+(\texttt{CFundST.v}, \texttt{NFundST.v}, \texttt{MFundST.v}). A coercion reduces to its argument in the erased and
 contracted phases, and a pair of a union is compared by its second
 component only, its witness being erased in normal forms; the
 fundamental lemmas for both use the constancy premises
@@ -5120,16 +5138,11 @@ We collect what this paper states without a complete proof.
   by standard inductions on derivations, which we have sketched and not
   written out. The rule \textsc{TyEq-Unlock$\P$}, sound in both models,
   is a safe alternative to the first.
-\item \emph{Decidability with shape transparency.} The mechanised
-  normalisation and decidability (Theorem~\ref{thm:decidable}) are for
-  the rule set without it. With it, conversion can be decided by
-  erasing (Lemma~\ref{lem:erasure}) and comparing in the locked,
-  contracted context; this needs normalisation for the extended rules
-  \todo{Coq: ST}.
 \item \emph{Non-derivability.} That $\openm{\contract}{A} \le
   \tyfall{i}{\tyempty}{A}$ is not derivable with shape transparency
-  (Section~\ref{sec:shape-transparency}) assumes normal forms for the
-  extended rules.
+  (Section~\ref{sec:shape-transparency}) is argued from the normal
+  forms of the mechanised decision procedure; the argument is on paper
+  only.
 \item \emph{The observational model}: the routine cases of
   Lemma~\ref{lem:fundamental}, the existence of the inductive-recursive
   universes, general inductive types, and the parts of the ghost layer
