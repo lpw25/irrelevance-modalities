@@ -30,8 +30,6 @@ Proof. intros [Hw _]. exists n. split; [constructor | exact Hw]. Qed.
 Lemma ne_app kB f a : neutral phe f -> neutral phe (tapp kB f a).
 Proof. intros [Hw Hc]. split; [cbn; split; [exact Hw | destruct f; cbn in *; tauto] | cbn; tauto]. Qed.
 
-Lemma ne_inst kB f a : neutral phe f -> neutral phe (tinst kB f a).
-Proof. intros [Hw Hc]. split; [cbn; split; [exact Hw | destruct f; cbn in *; tauto] | cbn; tauto]. Qed.
 
 Lemma ne_fst kA kB p : neutral phe p -> neutral phe (tfst kA kB p).
 Proof. intros [Hw Hc]. split; [cbn; split; [exact Hw | destruct p; cbn in *; tauto] | cbn; tauto]. Qed.
@@ -39,14 +37,9 @@ Proof. intros [Hw Hc]. split; [cbn; split; [exact Hw | destruct p; cbn in *; tau
 Lemma ne_snd kA kB p : neutral phe p -> neutral phe (tsnd kA kB p).
 Proof. intros [Hw Hc]. split; [cbn; split; [exact Hw | destruct p; cbn in *; tauto] | cbn; tauto]. Qed.
 
-Lemma ne_unbox P a : neutral phe a -> neutral phe (tunbox P a).
-Proof. intros [Hw Hc]. split; [cbn; split; [exact Hw | destruct a; cbn in *; tauto] | cbn; tauto]. Qed.
+Lemma ne_unbox a : neutral phe a -> neutral phe (tunbox Pe a).
+Proof. intros [Hw Hc]. split; [cbn; split; [reflexivity | split; [exact Hw | destruct a; cbn in *; tauto]] | cbn; tauto]. Qed.
 
-Lemma ne_sel a : neutral phe a -> neutral phe (tsel a).
-Proof. intros [Hw Hc]. split; [cbn; split; [exact Hw | destruct a; cbn in *; tauto] | cbn; tauto]. Qed.
-
-Lemma ne_flet kC k A C a N : fletirr phe k A = None -> neutral phe a -> neutral phe (tflet kC k A C a N).
-Proof. intros Hk [Hw Hc]. split; [cbn; split; [exact Hk | split; [exact Hw | destruct a; cbn in *; tauto]] | cbn; tauto]. Qed.
 
 (** Under [¶ₑ] the [♭]-lock is invisible. *)
 Lemma typ_flat_in_e G t A k : haspred G Pe -> typ G t A k -> typ (elock Mflat :: G) t A k.
@@ -183,13 +176,6 @@ Section Reflect.
     (* pi *)
     - ne_tm. apply funTm_ne; [intros; apply ne_app; assumption | assumption | exact Hn | exact Nn].
     - ne_eq. apply funTmEq_ne; [intros; apply ne_app; assumption | assumption ..].
-    (* fall *)
-    - ne_tm. apply funTm_ne; [intros; apply ne_inst; assumption | assumption | exact Hn | exact Nn].
-    - ne_eq. apply funTmEq_ne; [intros; apply ne_inst; assumption | assumption ..].
-    (* exists *)
-    - ne_tm. unfold exTm. split; [exact Hn|]. intros Hk. exists nt. split; [apply redTm_refl; exact Hn | right; exact Nn].
-    - ne_eq. unfold exTmEq. splits; try assumption. intros Hk. exists nt, mt.
-      splits; try (apply redTm_refl; assumption). right; split; assumption.
     (* sig *)
     - ne_tm. split; [exact Hn|]. intros Hk. split; [apply wnf_ne; assumption|].
       intros D0 r0 w0 (H1 & H2 & H3 & H4).
@@ -233,16 +219,16 @@ Section Reflect.
     - ne_eq. splits; try assumption. intros Hk. exists nt, mt.
       splits; try (apply redTm_refl; assumption). right; split; assumption.
     (* open *)
-    - ne_tm. split; [exact Hn|]. intros Hk. split; [apply wnf_ne; assumption|].
+    - match goal with E : ?X = Pe |- _ => subst X end. ne_tm. split; [exact Hn|]. intros Hk. split; [apply wnf_ne; assumption|].
       match goal with X : LR _ _ _ A0 _ _ |- _ => pose proof (proj2 (proj2 (LR_wf _ _ _ _ _ _ X))) as HA0 end.
-      assert (HO : isty G (topen P k0 A0) k0) by (apply decode, ty_openform, ty_wkr, isty_code_e; assumption).
+      assert (HO : isty G (topen Pe k0 A0) k0) by (apply decode, ty_openform, ty_wkr, isty_code_e; assumption).
       pose proof (kle_kleq0 _ _ k1) as Hq.
       match goal with IH : Reflects _ _ _ _ |- _ => apply (proj1 IH) end; [| apply ne_unbox; exact Nn].
       apply ty_unbox; [eapply typ_lower; [exact Hq | exact HO | eapply ty_conv; [exact Hn | apply r]] | apply haspred_any; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf _ _ _ _ _ _ X))) end].
-    - ne_eq. splits; try assumption. intros Hk. split; [apply wnf_ne; assumption|].
+    - match goal with E : ?X = Pe |- _ => subst X end. ne_eq. splits; try assumption. intros Hk. split; [apply wnf_ne; assumption|].
       split; [apply wnf_ne; assumption|].
       match goal with X : LR _ _ _ A0 _ _ |- _ => pose proof (proj2 (proj2 (LR_wf _ _ _ _ _ _ X))) as HA0 end.
-      assert (HO : isty G (topen P k0 A0) k0) by (apply decode, ty_openform, ty_wkr, isty_code_e; assumption).
+      assert (HO : isty G (topen Pe k0 A0) k0) by (apply decode, ty_openform, ty_wkr, isty_code_e; assumption).
       pose proof (kle_kleq0 _ _ k1) as Hq.
       match goal with IH : Reflects _ _ _ _ |- _ => apply (proj2 IH) end; try (apply ne_unbox; assumption).
       + apply ty_unbox; [eapply typ_lower; [exact Hq | exact HO | eapply ty_conv; [exact Hn | apply r]] | apply haspred_any; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf _ _ _ _ _ _ X))) end].
@@ -251,21 +237,6 @@ Section Reflect.
     (* closed *)
     - auto.
     - auto.
-    (* flat *)
-    - ne_tm. split; [exact Hn|]. intros Hk. exists nt. split; [apply redTm_refl; exact Hn | right; exact Nn].
-    - ne_eq. splits; try assumption. intros Hk. exists nt, mt.
-      splits; try (apply redTm_refl; assumption). right; split; assumption.
-    (* sharp *)
-    - ne_tm. split; [exact Hn|]. intros Hk. split; [apply wnf_ne; assumption|].
-      match goal with IH : Reflects _ _ _ _ |- _ => apply (proj1 IH) end; [| apply ne_sel; exact Nn].
-      eapply sel_typ_e; try eassumption. match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf _ _ _ _ _ _ X))) end.
-    - ne_eq. splits; try assumption. intros Hk. split; [apply wnf_ne; assumption|].
-      split; [apply wnf_ne; assumption|].
-      match goal with X : LR _ _ _ A0 _ _ |- _ => pose proof (proj2 (proj2 (LR_wf _ _ _ _ _ _ X))) as HA0 end.
-      match goal with IH : Reflects _ _ _ _ |- _ => apply (proj2 IH) end; try (apply ne_sel; assumption).
-      + eapply sel_typ_e; eassumption.
-      + eapply sel_typ_e; eassumption.
-      + eapply sel_tmeq_e; eassumption.
     (* conv *)
     - ne_tm. apply (PE_tm1 _ _ _ E). match goal with IH : Reflects _ _ _ _ |- _ => apply (proj1 IH); assumption end.
     - ne_eq. apply (PE_tmeq1 _ _ _ _ E). match goal with IH : Reflects _ _ _ _ |- _ => apply (proj2 IH); assumption end.

@@ -46,6 +46,8 @@ theories/SoundSum.v
 theories/SoundSumCase.v
 theories/SoundCoe.v
 theories/SoundExists.v
+theories/SoundFlat.v
+theories/SoundST.v
 theories/SoundMain.v
 theories/NTyping.v
 theories/NSubst.v
@@ -55,6 +57,7 @@ theories/NRed.v
 theories/NDecl.v
 theories/NCode.v
 theories/NLift.v
+theories/ShapeTransparency.v
 theories/NLRe.v
 theories/NNfE.v
 theories/NNfEDet.v

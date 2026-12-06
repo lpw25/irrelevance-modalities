@@ -285,40 +285,6 @@ Section Wk.
       assert (Ha : forall D' r' (w' : wren D' r' D0), PackEq (PF' D' r' w') (PF D' _ (wcomp w' wr)))
         by (intros; apply PackEq_refl).
       assert (Hb : forall D' r' (w' : wren D' r' D0) a h h0, PackEq (PG' D' r' w' a h) (PG D' _ (wcomp w' wr) a h0))
-        by (intros; eapply LR_irrel; apply l0).
-      exists (mkPack (fun B => binderEq D0 (ren r0 A) k PF' PG' B (tfall kA kB))
-                    (funTm D0 (ren r0 A) k PF' PG' (tinst kB) (ren (upr r0) Gc) kB True)
-                    (funTmEq D0 (ren r0 A) k PF' PG' (tinst kB) (ren (upr r0) Gc) kB True)).
-      split.
-      + apply (LRfall _ _ _ _ _ kA kB (ren r0 F) (ren (upr r0) Gc) PF' PG'); try (binder_wk_fields wr l2 l0 p).
-        * intros D' r' w' a b ha hb. cbn. rewrite ren_up_comp_eq. apply p. exact hb.
-        * exact (cst_ren _ _ _ _ _ _ _ i1 c wr).
-      + split; [|split]; intros; cbn in *.
-        * eapply binderEq_wk; [exact Ha | exact Hb | reflexivity | eassumption].
-        * eapply funTm_wk; [exact Ha | exact Hb | eassumption].
-        * eapply funTmEq_wk; [exact Ha | exact Hb | eassumption].
-    - pose (PF' := fun D' r' (w' : wren D' r' D0) => PF D' _ (wcomp w' wr)).
-      pose (PG' := fun D' r' (w' : wren D' r' D0) a (h : pTm (PF' D' r' w') a) => PG D' _ (wcomp w' wr) a h).
-      assert (Ha : forall D' r' (w' : wren D' r' D0), PackEq (PF' D' r' w') (PF D' _ (wcomp w' wr)))
-        by (intros; apply PackEq_refl).
-      assert (Hb : forall D' r' (w' : wren D' r' D0) a h h0, PackEq (PG' D' r' w' a h) (PG D' _ (wcomp w' wr) a h0))
-        by (intros; eapply LR_irrel; apply l0).
-      exists (mkPack (fun B => binderEq D0 (ren r0 A) k PF' PG' B (texists kA kB))
-                    (exTm D0 (ren r0 A) k PF' PG' kA kB)
-                    (exTmEq D0 (ren r0 A) k PF' PG' kA kB)).
-      split.
-      + apply (LRexists _ _ _ _ _ kA kB (ren r0 F) (ren (upr r0) Gc) PF' PG'); try (binder_wk_fields wr l2 l0 p).
-        * intros D' r' w' a b ha hb. cbn. rewrite ren_up_comp_eq. apply p. exact hb.
-        * exact (cst_ren _ _ _ _ _ _ _ i1 c wr).
-      + split; [|split]; intros; cbn in *.
-        * eapply binderEq_wk; [exact Ha | exact Hb | reflexivity | eassumption].
-        * eapply exTm_wk; [exact Ha | exact Hb | eassumption].
-        * eapply exTmEq_wk; [exact Ha | exact Hb | eassumption].
-    - pose (PF' := fun D' r' (w' : wren D' r' D0) => PF D' _ (wcomp w' wr)).
-      pose (PG' := fun D' r' (w' : wren D' r' D0) a (h : pTm (PF' D' r' w') a) => PG D' _ (wcomp w' wr) a h).
-      assert (Ha : forall D' r' (w' : wren D' r' D0), PackEq (PF' D' r' w') (PF D' _ (wcomp w' wr)))
-        by (intros; apply PackEq_refl).
-      assert (Hb : forall D' r' (w' : wren D' r' D0) a h h0, PackEq (PG' D' r' w' a h) (PG D' _ (wcomp w' wr) a h0))
         by (intros; eapply LR_irrel; apply l1).
       exists (mkPack (fun B => binderEq D0 (ren r0 A) k PF' PG' B (tsig kA kB))
                     (sigTm D0 (ren r0 A) k PF' PG' (ren (upr r0) Gc) kB kA (ren r0 F))
@@ -385,35 +351,6 @@ Section Wk.
         exists (ren r0 x). splits; auto.
           match goal with H : redTy _ ?X _ _ |- redTy _ (ren _ ?X) _ _ =>
             pose proof (redTy_ren _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
-    - destruct (IHLR (elock Mflat :: D0) r0 (wren_lock Mflat _ _ _ wr)) as [PA' [RA (WAe & WAt & WAq)]].
-      exists (flatPack D0 (ren r0 A) k PA' k0 (ren r0 A0)). split.
-      + apply LRflat; try wk_basic wr; auto.
-      + pw; try wk_ty wr.
-        * exists (ren r0 x). splits; auto.
-          match goal with H : redTy _ ?X _ _ |- redTy _ (ren _ ?X) _ _ =>
-            pose proof (redTy_ren _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
-        * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk. destruct (Hrel Hk) as [w0 [Hr Hc]]. exists (ren r0 w0).
-          split; [eapply redTm_ren; eassumption|].
-          destruct Hc as [[a0 [-> Ha0]] | Hn].
-          -- left; exists (ren r0 a0); split; [reflexivity | auto].
-          -- right; apply ren_neutral; assumption.
-        * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk. destruct (Hrel Hk) as [wt [wu [Hr1 [Hr2 Hc]]]]. exists (ren r0 wt), (ren r0 wu).
-          split; [eapply redTm_ren; eassumption|]. split; [eapply redTm_ren; eassumption|].
-          destruct Hc as [[a0 [a1 [-> [-> Ha0]]]] | [Hn1 Hn2]].
-          -- left; exists (ren r0 a0), (ren r0 a1); splits; auto.
-          -- right; split; apply ren_neutral; assumption.
-    - destruct (IHLR D0 r0 wr) as [PA' [RA (WAe & WAt & WAq)]].
-      exists (sharpPack D0 (ren r0 A) k PA' k0 (ren r0 A0)). split.
-      + apply LRsharp; try wk_basic wr; auto.
-      + pw; try wk_ty wr.
-        * exists (ren r0 x). splits; auto.
-          match goal with H : redTy _ ?X _ _ |- redTy _ (ren _ ?X) _ _ =>
-            pose proof (redTy_ren _ _ _ _ _ _ H wr) as H'; cbn [ren] in H'; exact H' end.
-        * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk.
-          destruct (Hrel Hk) as [Hw Hu]. split; [eapply wnf_ren; eassumption | apply (WAt _ Hu)].
-        * match goal with H : rel _ -> _ |- _ => rename H into Hrel end; intros Hk.
-          destruct (Hrel Hk) as [Hw [Hw' Hu]].
-          splits; [eapply wnf_ren; eassumption | eapply wnf_ren; eassumption | apply (WAq _ _ Hu)].
     (* conv *)
     - match goal with IH : forall D r, wren D r _ -> exists P', _ |- _ => destruct (IH D0 r0 wr) as [P' [X' (W1 & W2 & W3)]] end.
       exists P'. split; [exact X'|]. destruct E as (E1 & E2 & E3).
