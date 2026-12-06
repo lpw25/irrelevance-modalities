@@ -402,6 +402,15 @@ Making transport *depend only on shape* gives both properties.
    shared shape, and ● has shape 𝟙. A shape contains no validity.
 2. **Raw codes.** A raw code is A = (σ_A, V_A, ~_A) with V_A ⊆ |σ_A|
    and ~_A an equivalence relation on V_A, i.e. a PER on |σ_A|.
+   (Corrected: codes cannot be arbitrary triples. Item 4 needs heads
+   and components, and if the code relation is read semantically ("the
+   cast is a correspondence") it is not transitive: with shapes Bool,
+   ℕ, Bool, the codes `({tt,err}, total)`, `({err}, total)` and
+   `({ff,err}, total)` are pairwise related along the chain but the
+   outer two are not. Codes must be inductive-recursive trees whose PER
+   is computed from their structure, with a heterogeneous relation
+   ≈_{A,B}. See `shape-transparency.md` §3, which builds M_obs this
+   way and proves coherence along chains.)
 3. **Cast.** `cast_{σ,σ′} : |σ| → |σ′|` is defined by recursion on the
    pair:
    - different heads: `x ↦ err_{σ′}`;
@@ -662,6 +671,12 @@ A ≤ B       iff  there is Γ, x:A ⊢ t : B  with  Γ, x:A, 🔒♯, ¶ ⊢ t 
 ```
 
 That is, a coercion that is the identity on structure.
+(Corrected: without the shape-transparency rules of
+`shape-transparency.md` §1.1, the types ∀(i:I).T, ∃(i:I).T and
+∀(i:𝟎).A do **not** lie in this syntactic fibre over the shape of T
+(or of A). No rule gives `Γ, 🔒♯, ¶ ⊢ ∀(i:I).T ≅ T[a/i]`. The syntactic
+readings of §4.2–§4.5 therefore need those rules. The semantic
+statements do not.)
 
 **Facts.**
 1. **Each fibre is a complete lattice.**
@@ -751,8 +766,14 @@ coe realises (2) with the raw identity. ∃ and coe realise (1).
   x ~ y.
 - (2), syntactically: `w ↦ open w as [e]v in coe_e v`. The body is
   constant in e: under 🔒♯,¶, `coe_e v ≡ v ≡ coe_{e′} v` by coe-Irr.
-  The map is the identity on structure: `open … ≡ v` behind the lock
-  and phase. So it is ≤ in the syntactic fibre.
+  (Corrected: the earlier text said "the map is the identity on
+  structure: `open … ≡ v` behind the lock and phase, so it is ≤ in the
+  syntactic fibre". That is not derivable in SepTT as it stands. The
+  equation `open w as [e]v in coe_e v ≡ w` is not even well typed in
+  `Γ, 🔒♯, ¶`, because no rule makes ∃(e:Id).φ(x) and φ(y) equal types
+  there. With the shape-transparency rules of `shape-transparency.md`
+  §1.1 it holds: in `Γ, 🔒♯, ¶` the map is `≡ coe_ε w ≡ w`, so it is ≤ in
+  the syntactic fibre. Without them the claim is only semantic.)
 - (1). Given `u : ψ(x) → φ(x, x)`, the transpose is
   `λw. open w as [e]v in coe^{k.φ(x,k)}_e (u v) : ∃_δψ → φ`. The family
   `k ↦ φ(x, k)` is shape-constant because φ has shape q*X. Conversely,
