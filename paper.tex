@@ -1594,7 +1594,10 @@ shape-constant, and $\tyfall{i}{I}{T}$ is then the intersection of the
 $T(i)$: the elements of their common carrier that are valid in every
 $T(i)$. Like $\Pi$, it has the sort of $T$, at the larger of the levels
 of $I$ and $T$. For a family of propositions $P$, $\tyfall{i}{I}{P}$ and
-$\typi{i}{I}{P}$ are logically equivalent.
+$\typi{i}{I}{P}$ are isomorphic: both are propositions, and
+propositions are definitionally proof-irrelevant
+(\textsc{Prop-Irr} with Proposition~\ref{prop:eq-contracted}), so the
+round trips hold judgementally.
 
 All instances of an intersection are structurally equal
 (\textsc{$\tyfallname$-Irr}). The rule lives in the locked, contracted
@@ -1635,10 +1638,16 @@ $\exopen{s}{n}{v}{\fst{v}}$ and $l \mapsto
 $\tylist{A}$ only drop or add the proof, and are mutually inverse, on
 $\tylist{A}$ judgementally and on the union up to its $\eta$-rule.
 
-A union of propositions is a proposition, and it is logically
-equivalent to $\closedm{\contract}{(\tysig{i}{I}{P})}$; in particular
-$\closedm{\contract}{A}$ is logically equivalent to
-$\tyex{a}{A}{\tyunit}$. We keep $\closedm{\contract}$ primitive, as its
+A union of propositions is a proposition, and it is isomorphic to
+$\closedm{\contract}{(\tysig{i}{I}{P})}$; in particular
+$\closedm{\contract}{A}$ is isomorphic to $\tyex{a}{A}{\tyunit}$. The
+maps are $\letboxc{z}{\tyex{i}{I}{P}}{\contract}{w}{s}{\expack{\fst{w}}{\snd{w}}}$ and
+$\exopen{s}{i}{x}{\boxc{\contract}{\pair{i}{x}}}$, whose constancy
+premise holds by \textsc{Prop-Irr}. Both sides are propositions, which
+are definitionally proof-irrelevant (\textsc{Prop-Irr} with
+Proposition~\ref{prop:eq-contracted}), so the round trips hold
+judgementally; the missing judgemental $\eta$-rule for unions
+(below) only matters for relevant $T$. We keep $\closedm{\contract}$ primitive, as its
 erased counterpart $\closedm{\erase}$ must be
 (Section~\ref{sec:erased-id}).
 
@@ -2478,7 +2487,7 @@ primitive. $\closedm{\erase}{A}$ is the ghost form of $A$ from
 data and eliminates only into ghost types and propositions. A union
 ignores the structure of its index, so no union is $\closedm{\erase}{A}$;
 and we keep its contracted counterpart $\closedm{\contract}{A}$
-primitive too, although it is logically equivalent to
+primitive too, although it is isomorphic to
 $\tyex{a}{A}{\tyunit}$ (Section~\ref{sec:forall}). \textsc{H-$\erase$} is the
 counterpart of \textsc{H}; it holds under $\PP{\contract}$, where the
 contracted data of $\openm{\erase}{A}$ and of identities is trivial.
