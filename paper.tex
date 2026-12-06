@@ -130,6 +130,13 @@
 \newcommand{\tyfall}[3]{\tyfallname (#1 \types #2).\,#3}
 \newcommand{\fall}[2]{\Lambda #1.\, #2}
 \newcommand{\inst}[2]{#1 \mathbin{\bullet} #2}
+\newcommand{\tyexname}{\exists}
+\newcommand{\tyex}[3]{\tyexname (#1 \types #2).\,#3}
+\newcommand{\expack}[2]{[#1]\,#2}
+\newcommand{\opename}{\mathrm{open}}
+\newcommand{\exopen}[4]{\opename\;#1\;\mathrm{as}\;[#2]\,#3\;\inname\;#4}
+\newcommand{\coename}{\mathrm{coe}}
+\newcommand{\coek}[4]{\coename^{#1.\,#2}_{#3}\,#4}
 
 \newcommand{\univ}[2]{U^{#1}_{#2}}
 \newcommand{\tyvalname}{\mathsf{tyval}}
@@ -253,8 +260,6 @@
 \newcommand{\lockf}[1]{\ccons{#1}{\lockglyph_{\flat}}}
 \newcommand{\locks}[1]{\ccons{#1}{\lockglyph_{\sharp}}}
 \newcommand{\lockm}[2]{\ccons{#1}{\lockglyph_{#2}}}
-\newcommand{\lockc}[2]{\ccons{#1}{\lockglyph_{\closedm{#2}}}}
-\newcommand{\tyeqty}[2]{\mathcal{R}(#1, #2)}
 \newcommand{\coe}[2]{\mathrm{coe}_{#1}\,#2}
 \newcommand{\cbindc}[3]{\ccons{#1}{#2 \mathrel{::} #3}}
 \newcommand{\acc}[3]{#1 \ni #2 \types #3}
@@ -272,21 +277,26 @@ We present Separated Type Theory (SepTT), a dependent type theory for
 irrelevance and erasure built from open and closed modalities. Its
 central device is a \emph{contracted phase} $\PP{\contract}$ that
 forgets validity but keeps structure: under $\PP{\contract}$ all
-propositions are equal, every type is inhabited, and yet terms are
-still told apart by their structure. The modalities $\flat$ and
+propositions are equal as types, every type is inhabited, and yet terms
+are still told apart by their structure. The modalities $\flat$ and
 $\sharp$ of spatial type theory separate this structural equality from
 equality proper, so that SepTT can decide equations by passing to the
 contracted phase while remaining designed to be consistent with
-function extensionality. Two type formers cut a type down by a boundary
-condition under $\PP{\contract}$: extension types, whose boundary is an
-external point that may use ordinary variables only under the closed
-modality, and intersection types $\tyfall{i}{I}{T}$ over an index of
-any sort, whose boundary is the diagonal of the index. Both are
-pullbacks of the unit $A \to \openm{\contract}{A}$. An extension with
-ghost types and an erased phase recovers irrelevant ghost arguments. We
+function extensionality. Three formers share structure across an index
+of any sort: intersections $\tyfall{i}{I}{T}$, unions
+$\tyex{i}{I}{T}$ and coercion along an identity. Each applies to a
+family whose types have one shape and differ only in which elements
+are valid, and together they are the quantifiers and the equality of a
+hyperdoctrine of validity over structure. With them, transport in
+families such as vectors built from lists computes away in the
+contracted phase, without ghost types. We explain why extension types,
+an apparently similar former, are not part of the system: their
+boundaries are chosen where fibrancy is vacuous. An extension with
+ghost types and an erased phase internalises shape-irrelevance. We
 give a syntactic model in Martin-L\"of type theory with strict
-propositions, and a Coq mechanisation of the model, of normalisation and
-of decidability of conversion.
+propositions, a Coq mechanisation of the model, of normalisation and
+of decidability of conversion, and a sketch of an observational model
+in which transport depends only on shape.
 \end{abstract}
 
 \maketitle
@@ -326,8 +336,7 @@ phase, $\openm{\contract}$ and $\closedm{\contract}$ for its open and
 closed modalities. The erased phase of the ghost extension
 (Section~\ref{sec:ghosts}) and its modalities carry a subscript:
 $\PP{\erase}$, $\openm{\erase}$ and $\closedm{\erase}$. Locks are
-written $\lockf{\Gamma}$ and $\locks{\Gamma}$, and the closed lock of
-extension types $\lockc{\Gamma}{\pred}$.
+written $\lockf{\Gamma}$ and $\locks{\Gamma}$.
 
 \subsection{Model}
 
@@ -362,12 +371,12 @@ structure. So the model refutes function extensionality. The language
 does not: it refutes only a structural form of function extensionality
 (Section~\ref{sec:funext}), and it is designed to be consistent with
 function extensionality itself. A model that shows this is future work;
-we sketch its shape in Section~\ref{sec:obs-model}.
+we sketch it in Section~\ref{sec:obs-model}.
 
 \subsection{Language}
 
 The language looks like other languages built from gluing with open and
-closed modalities (e.g. Calf\cite{niu2022cost}). The core has one
+closed modalities (e.g. Calf~\cite{niu2022cost}). The core has one
 semantic predicate, the contracted phase $\PP{\contract}$, which
 indicates that the contraction transformation has been applied.
 
@@ -422,9 +431,8 @@ $u \mathrel{::} A$ and locks $\lockf{\Gamma}$ and $\locks{\Gamma}$.
 The ghost extension (Section~\ref{sec:ghosts}) adds a third family of
 sorts, ghost types ($\ghost$), with $\ghostl{i} \types \typel{(i+1)}$, in
 which $\prop$ now lives, $\prop \types \ghostl{0}$. It adds a second
-predicate $\PP{\erase}$, which implies $\PP{\contract}$ and indicates
-that erasure has been applied: ghost data, and in particular the codes
-of propositions, are erased.
+predicate $\PP{\erase}$, which implies $\PP{\contract}$ and under which
+ghost data, and in particular the codes of propositions, are forgotten.
 \begin{gather*}
 \PP{\erase} \turn \tyunit \termeq \tyempty : \prop \qquad
 \PP{\erase} \turn \vect{A}{4} \termeq \vect{A}{7} : \type
@@ -435,10 +443,14 @@ types but not as codes:
 \PP{\contract} \turn \vect{A}{4} \tyeq \vect{A}{7} \qquad
 \PP{\contract} \nturn \vect{A}{4} \termeq \vect{A}{7} : \type
 \end{gather*}
-The erased phase has its own modalities: $\openm{\erase} A$ is
-semantically $\PP{\erase} \rightarrow A$, and $\closedm{\erase} A$ is the
-ghost form of $A$ from \cite{winterhalter2024dependent}, which can only be
-destructed into $\prop$ or other ghost data.
+Ghost types internalise \emph{shape-irrelevance}: their values may
+affect which elements of a type are valid, but never the shape of a
+type, its structure with validity forgotten. $\prop$ is the
+quintessential ghost type. The erased phase has its own modalities:
+$\openm{\erase} A$ is semantically $\PP{\erase} \rightarrow A$, and
+$\closedm{\erase} A$ is the ghost form of $A$ from
+\cite{winterhalter2024dependent}, which can only be destructed into
+$\prop$ or other ghost data.
 
 \subsection{Equality and Irrelevance}
 
@@ -471,21 +483,37 @@ own, though. Semantically $\PP{\contract}$ is a false proposition
 so in a model whose judgemental equality is the full, observational
 equality, every equation holds under $\PP{\contract}$. Splitting the
 rule in two makes each step sound in such models, and this is what
-allows SepTT to be consistent with function extensionality.
+allows SepTT to be consistent with function extensionality
+(Section~\ref{sec:two-worlds}).
 
-\paragraph{Intersections.} The same structural reading of
-$\PP{\contract}$ gives SepTT its intersection types. An element of
-$\tyfall{i}{I}{T}$ is a term $u$ that has type $T$ at every $i \types I$
-and whose structure does not depend on $i$:
+\paragraph{Structure-sharing formers.} The same structural reading of
+$\PP{\contract}$ gives SepTT three formers that share structure across
+an index. Each applies to a family $T$ over $i \types I$ whose
+\emph{shape}, its structure with validity forgotten, does not depend on
+$i$:
 \begin{gather*}
-\crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\contract} \turn u \termeq \subst{u}{i}{j} \types T
+\crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\contract} \turn T \tyeq \subst{T}{i}{j}
 \end{gather*}
-The index may still be used to establish validity, which
-$\PP{\contract}$ forgets, for instance inside proofs. The family $T$ must
-be constant in the same sense, so that all the types $T(i)$ share one
-structural carrier and differ only in which of its elements are valid.
-$\tyfall{i}{I}{T}$ is then the intersection of the $T(i)$. The index may
-have any sort (Section~\ref{sec:forall}).
+All the types $T(i)$ then share one structural carrier and differ only
+in which of its elements are valid.
+\begin{itemize}
+\item The \emph{intersection} $\tyfall{i}{I}{T}$ contains the elements
+  valid in every $T(i)$. Its elements are terms $u \types T$ whose
+  structure does not depend on $i$, $u \termeq \subst{u}{i}{j}$ in the
+  same context.
+\item The \emph{union} $\tyex{i}{I}{T}$ contains the elements valid in
+  some $T(i)$. It is eliminated by functions whose structure does not
+  depend on the index.
+\item \emph{Coercion} $\coe{e}{v}$ moves $v \types P(a)$ to $P(b)$ along
+  $e \types \tyid{I}{a}{b}$, for a family $P$ of one shape, and is the
+  identity on structure.
+\end{itemize}
+The index may have any sort, and may still be used to establish
+validity, which $\PP{\contract}$ forgets, for instance inside proofs
+(Section~\ref{sec:forall}). Validity structures on a fixed shape form a
+hyperdoctrine in which these three formers are exactly the right and
+left adjoints to weakening and Lawvere's equality
+(Section~\ref{sec:hyperdoctrine}).
 
 \paragraph{A guiding example.} Vectors can be built from lists, with
 the length constraint a proposition:
@@ -493,29 +521,24 @@ $\vect{A}{n} \defn
 \tysig{l}{\tylist{A}}{\truncated{\tyid{\tynat}{\len\,l}{n}}}$, where
 $\truncated{-}$ is the truncation into $\prop$. Under $\PP{\contract}$
 all propositions are equal as types, and type equality is a congruence,
-so all the types $\vect{A}{n}$ are equal there. Cons is then an
+so all the types $\vect{A}{n}$ have one shape. Cons is then an
 intersection
 $\tyfall{k}{\tynat}{A \to \vect{A}{k} \to \vect{A}{(\suc\,k)}}$ over a
-relevant index, the length, which it uses only to establish validity;
-no ghost types are involved. Given such a cons $c$ and a path
-$e \types \tyid{\tynat}{n}{m}$, consing and then transporting along $e$
-should be judgementally equal to transporting and then consing, because
-the length argument of $c$ is irrelevant. SepTT reduces this equation to
-one in a locked, contracted context, where the two length arguments are
-equal (Section~\ref{sec:vec-example}). What remains is that transport
-along $e$ acts as the identity there. $\JJname$ on $e$ itself is
-stuck, but in the ghost extension $e$ yields an equality between the
-types $\vect{A}{n}$ and $\vect{A}{m}$ that lives in an extension type
-with boundary $\refl{}$, and coercion along it computes away in the
-locked, contracted context. So the equation holds judgementally.
+relevant index, the length, which it uses only to establish validity,
+and transport along a path $e \types \tyid{\tynat}{n}{m}$ is coercion in
+the family $k \mapsto \vect{A}{k}$. Consing and then transporting is
+judgementally equal to transporting and then consing: in a locked,
+contracted context the two length arguments are equal and both
+coercions are the identity (Section~\ref{sec:vec-example}). No ghost
+types are involved.
 
-\paragraph{Irrelevant parameters.} With ghost types every family over a
-ghost index is constant in this sense, so the formation condition of
-$\tyfallname$ is automatic there, and $\tyfallname$ represents functions
-with irrelevant parameters. The relevant observation concerns types:
-terms in the universes that are equal under the erasure transformation
-are equal as types under the contraction transformation. So when
-treating terms in the universes as types we can always upgrade
+\paragraph{Shape-irrelevant parameters.} With ghost types every family
+over a ghost index has constant shape, so the formation condition of
+the three formers is automatic there, and $\tyfallname$ represents
+functions with irrelevant parameters. The relevant observation concerns
+types: terms in the universes that are equal under the erasure
+transformation are equal as types under the contraction transformation.
+So when treating terms in the universes as types we can always upgrade
 $\PP{\contract}$ in the context to $\PP{\erase}$.
 
 This allows us to always work with term equality under
@@ -550,7 +573,7 @@ and, via the observation above, we get:
 The same argument, made under the lock $\sharp$, derives the formation
 condition of $\tyfall{x}{A}{B}$ (Section~\ref{sec:ghost-forall}).
 
-\subsection{Extension types}
+\subsection{Identity and structural identity}
 
 We include identity types, with the usual introduction and elimination
 forms, and $\JJname$ into every motive. Note that we do not use the K
@@ -564,34 +587,18 @@ structural identity between $a$ and $b$. The ghost extension adds its
 counterpart $\HH{\erase}{}$, which does the same for $\openm{\erase}$
 under $\PP{\contract}$.
 
-We also add extension types $\ext{A}{\contract}{a}$, and in the ghost
-extension $\ext{A}{\erase}{a}$. These types
-represent values of type $A$ that are definitionally equal to $a$ under
-the associated predicate. The type $A$ is arbitrary, but the boundary
-$a$ is checked behind a \emph{closed lock}: ordinary variables may
-occur in it only under the closed modality, where the phase makes them
-contractible, or in annotations. An extension type observes the
-structure of its boundary, and $\JJname$ transports along paths that
-need not be structural, so the boundary must be \emph{natural}: carried
-to itself by transport along any path in its parameters. A boundary
-whose structure varies with an ordinary variable would give a family
-that does not respect equality (Section~\ref{sec:funext}). We
-especially use these in combination with identity types like so, for
-$A$, $a$ and $b$ with $a \termeq b$ under the predicate:
-\begin{gather*}
-\ext{\tyid{A}{a}{b}}{\pred}{\refl{a}}
-\end{gather*}
-Its boundary mentions its parameters only in the annotation of
-$\refl{}$. At $\PP{\erase}$ this type is equivalent to the equality
-type in \cite{winterhalter2024dependent}. Eliminating such an equality
-computes away under $\PP{\contract}$, meaning that these casts are
-essentially irrelevant when checking equality: this is how transport
-in the guiding example disappears (Section~\ref{sec:vec-example}).
-
-Extension types and intersections are two instances of one construction:
-both are pullbacks of the unit $A \to \openm{\contract}{A}$, an
-extension type along a point and an intersection along a diagonal
-(Section~\ref{sec:pullbacks}).
+Earlier versions of SepTT also had \emph{extension types}
+$\ext{A}{\contract}{a}$, the elements of $A$ equal to a boundary $a$
+under $\PP{\contract}$. They are not part of SepTT. An extension type
+cuts a type down to a single structure chosen under $\PP{\contract}$,
+where validity, and with it fibrancy, is switched off; the result is a
+fibrant type only under a side condition that no syntactic restriction
+we know captures well (Section~\ref{sec:no-ext}). The structure-sharing
+formers only take meets, joins and transports of validity that is
+already there, and need no such condition. They also cover what
+extension types were used for: coercion is the identity on structure,
+so it disappears from equations decided in the contracted phase, and
+\textsc{H} is a rule rather than a construction.
 
 \subsection{Function extensionality}
 
@@ -609,24 +616,26 @@ cannot be observed should not count.
 The parts of that theory which lead to contradictions are exactly those
 which contain subterms considered only up to structural equality and
 which can be fed to $\JJname$ along a non-structural path: extension
-types with arbitrary boundaries, and $\HH{\contract}{}$ at every type.
-SepTT restricts both. $\HH{\contract}{}$ is stated only at
+types, and $\HH{\contract}{}$ at every type. SepTT drops the first and
+restricts the second. $\HH{\contract}{}$ is stated only at
 $\flat$-types, whose paths are structural, using $\flat$; it is the
 internal form of \textsc{Eq-Contracted$\sharp$}, and $\flat$ and
-$\sharp$ are what make both safe. Extension types are restricted by the
-closed lock, which makes their boundaries natural. SepTT then refutes
-only structural function extensionality, at
-$\flatty{(\tyempty \to \prop)}$, by $\HH{\contract}{}$
-(Theorem~\ref{thm:funext}). Intersections rely on structural equality
-but do not expose it, and need neither restriction; but they are not
-definable from extension types, since the obvious encoding refutes
-function extensionality (Section~\ref{sec:forall}).
+$\sharp$ are what make both safe. SepTT then refutes only structural
+function extensionality, at $\flatty{(\tyempty \to \prop)}$, by
+$\HH{\contract}{}$ (Theorem~\ref{thm:funext}). The structure-sharing
+formers rely on structural equality but do not expose it: the raw part
+of each is that of its family, which does not depend on the index, so
+no family can observe structure through them. In an observational model
+in which transport depends only on shape they are fibrant without
+further conditions (Section~\ref{sec:obs-model}).
 
-\paragraph{Outline.} Section~\ref{sec:septt} presents the core of SepTT
-and Section~\ref{sec:ghosts} its extension with ghosts and erasure.
-Section~\ref{sec:model} gives a model in MLTT with strict propositions
-and describes its mechanisation, and Section~\ref{sec:metatheory}
-collects the metatheory.
+\paragraph{Outline.} Section~\ref{sec:septt} presents the core of SepTT,
+its structure-sharing formers and the hyperdoctrine they form, and
+explains why it has no extension types. Section~\ref{sec:ghosts}
+presents its extension with ghosts and erasure.
+Section~\ref{sec:model} gives a model in MLTT with strict propositions,
+describes its mechanisation and sketches an observational model, and
+Section~\ref{sec:metatheory} collects the metatheory.
 
 \section{Separated Type Theory}
 \label{sec:septt}
@@ -634,15 +643,17 @@ collects the metatheory.
 We present the core of SepTT in stages: the base theory
 (Section~\ref{sec:base}), the contracted phase
 (Section~\ref{sec:contracted}), the structural modalities $\flat$ and
-$\sharp$ (Section~\ref{sec:cohesion}), extension types and structural
-identity (Section~\ref{sec:ext}) and intersections
+$\sharp$ (Section~\ref{sec:cohesion}), structural identity
+(Section~\ref{sec:structural-id}) and the structure-sharing formers
 (Section~\ref{sec:forall}), with the guiding example of vectors in
-Section~\ref{sec:vec-example}. Section~\ref{sec:pullbacks} compares
-extension types and intersections, and Section~\ref{sec:funext} explains the restrictions on
-$\HH{\contract}{}$ and on extension types and what SepTT says about
-function extensionality. Ghost
-types and the erased phase are an extension of this core
-(Section~\ref{sec:ghosts}).
+Section~\ref{sec:vec-example}. Section~\ref{sec:two-worlds} explains
+the reading of the judgements that the rules are designed for, and
+Section~\ref{sec:hyperdoctrine} shows that the structure-sharing formers
+are the quantifiers and equality of a hyperdoctrine of validity.
+Section~\ref{sec:no-ext} explains why SepTT has no extension types, the
+restrictions on $\HH{\contract}{}$ and $\sharp$, and what SepTT says
+about function extensionality. Ghost types and the erased phase are an
+extension of this core (Section~\ref{sec:ghosts}).
 
 \subsection{The base theory}
 \label{sec:base}
@@ -687,15 +698,17 @@ former, are in Fig.~\ref{fig:tycong} (Section~\ref{sec:contracted}).
 sorts of the types they involve: $\typik{\kind,\kindb}{x}{A}{B}$,
 $\lamk{\kindb}{x}{A}{b}$, $\appk{\kindb}{f}{a}$, $\tyidname^{\kind}$,
 $\reflname^{\kind}$, $\exfalsoname^{\kind}$, $\openm{\pred}^{\kind}$,
-$\closedm{\pred}^{\kind}$, $\flat^{\kind}$, $\sharp^{\kind}$, extension
-types, $\tyfallname^{\kind,\kindb}$, $\Lambda^{\kindb}$ and
-instantiation, $\tysigname^{\kind,\kindb}$ with its pairs and
+$\closedm{\pred}^{\kind}$, $\flat^{\kind}$, $\sharp^{\kind}$,
+$\tyfallname^{\kind,\kindb}$, $\Lambda^{\kindb}$ and
+instantiation, $\tyexname^{\kind,\kindb}$ with its packing and
+elimination, $\coename^{\kind,\kindb}$, $\tysigname^{\kind,\kindb}$ with its pairs and
 projections, sums and $\casename^{\kind,\kindb}$, where $\kind$ is the
 sort of a domain or index (or of the type of an identity or a sum) and
 $\kindb$ that of a codomain or motive.  $\JJname^{\kind,\kindb}$ also
-carries the type $A$ of its endpoints, and $\outext{\pred}{a}$ carries
-the boundary of the extension type.  $\tyfallname$ records the sort and
-level of its index, and $\HH{\pred}{e}$ records the left endpoint $a$ of
+carries the type $A$ of its endpoints, and so does $\coename$, with its
+family.  $\tyfallname$ and $\tyexname$ record the sort and level of
+their index, the elimination of $\tyexname$ carries its family and its
+motive, and $\HH{\pred}{e}$ records the left endpoint $a$ of
 its type: then $\HH{\pred}{\refl{x}}$ reduces to $\refl{\flatin{a}}$ at
 every phase, whereas $\refl{x'}$ for $x = \flatin{(\boxo{\pred}{x'})}$
 is in general well typed only under $\PP{\pred}$.  The annotations are
@@ -713,7 +726,7 @@ restricts what can be done with a term.
 \[
 \begin{array}{l@{\,}rcl@{\quad}l}
 \text{Predicates} & \pred & ::= & \contract \mid \erase^{\dagger} & (\PP{\contract} \text{ and } \PP{\erase}) \\[1em]
-\text{Locks} & \mu & ::= & \flat \mid \sharp \mid \closedm{\pred} \\[1em]
+\text{Locks} & \mu & ::= & \flat \mid \sharp \\[1em]
 \text{Universe levels} & i, j, k & \in & \mathbb{N} \\[1em]
 \text{Kinds} & \kind, \kindb & ::= & \typel{i} \mid \prop \mid \ghostl{i}^{\dagger} \\[1em]
 \text{Terms} & A, B, a, b & ::= & x & \text{(variable)} \\
@@ -729,9 +742,11 @@ restricts what can be done with a term.
   & & \mid & \closedm{\pred} A \mid \boxc{\pred}{a} \mid \letboxc{y}{A}{\pred}{x}{a}{b} & \text{(closed modalities)} \\
   & & \mid & \flatty{A} \mid \flatin{a} \mid \flet{u}{a}{b} & \text{(flat)} \\
   & & \mid & \sharpty{A} \mid \sharpin{a} \mid \sel{a} & \text{(sharp)} \\
-  & & \mid & \ext{A}{\pred}{a} \mid \inext{\pred}{a} \mid \outext{\pred}{a} & \text{(extension types)} \\
   & & \mid & \tyfall{i}{I}{T} \mid \fall{i}{u} \mid
              \inst{g}{a} & \text{(intersections)} \\
+  & & \mid & \tyex{i}{I}{T} \mid \expack{a}{t} \mid
+             \exopen{s}{i}{x}{c} & \text{(unions)} \\
+  & & \mid & \coek{k}{P}{e}{v} & \text{(coercion)} \\
   & & \mid & \dummy{B} & \text{(erased value)}^{\dagger} \\[1em]
 \text{Contexts} & \Gamma, \Delta & ::= & \cempty \mid \cbind{\Gamma}{x}{A}
   \mid \cbindc{\Gamma}{u}{A} \mid \crestrict{\Gamma}{\pred} \mid \lockm{\Gamma}{\mu}
@@ -1158,21 +1173,23 @@ $\Gamma$, and then $\pair{\mathrm{true}}{\unit} \types
   {\Gamma \turn A \tyeq A'}
   {\Gamma \turn \sharpty{A} \tyeq \sharpty{A'}}
 \and
-\inferrule*[right=Ext-Cong]
-  {\Gamma \turn A \tyeq A' \\
-   \crestrict{\lockc{\Gamma}{\pred}}{\pred} \turn a \termeq a' \types A}
-  {\Gamma \turn \ext{A}{\pred}{a} \tyeq \ext{A'}{\pred}{a'}}
-\and
 \inferrule*[right=$\tyfallname$-Cong]
   {\Gamma \turn I \tyeq I' \\
    \cbind{\Gamma}{i}{I} \turn T \tyeq T' \\
    \crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\contract} \turn T \tyeq \subst{T}{i}{j}}
   {\Gamma \turn \tyfall{i}{I}{T} \tyeq \tyfall{i}{I'}{T'}}
+\and
+\inferrule*[right=$\tyexname$-Cong]
+  {\Gamma \turn I \tyeq I' \\
+   \cbind{\Gamma}{i}{I} \turn T \tyeq T' \\
+   \crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\contract} \turn T \tyeq \subst{T}{i}{j}}
+  {\Gamma \turn \tyex{i}{I}{T} \tyeq \tyex{i}{I'}{T'}}
 \end{mathpar}
 \caption{Type-level congruences. Both sides of each conclusion are
   assumed well formed, with the formation premises of their rules, all
-  at the same sort. In \textsc{$\tyfallname$-Cong} the constancy premise
-  for $T'$ follows from that for $T$ and $T \tyeq T'$. There is no
+  at the same sort. In \textsc{$\tyfallname$-Cong} and
+  \textsc{$\tyexname$-Cong} the constancy premise for $T'$ follows from
+  that for $T$ and $T \tyeq T'$. There is no
   type-level counterpart of \textsc{Eq-Structural} or
   \textsc{Eq-Contracted$\sharp$}.}
 \label{fig:tycong}
@@ -1449,182 +1466,54 @@ a crisp variable or a restriction.
 \label{fig:structural}
 \end{figure}
 
-\subsection{Extension types and structural identity}
-\label{sec:ext}
+\subsection{Structural identity}
+\label{sec:structural-id}
 
-\paragraph{Extension types.} An element of the extension type
-$\ext{A}{\contract}{a}$ (Fig.~\ref{fig:extension}) is an element of $A$
-that is equal to the boundary $a$ under $\PP{\contract}$. The type $A$
-is formed in $\Gamma$ and may depend freely on ordinary variables. The
-boundary is checked in $\crestrict{\lockc{\Gamma}{\contract}}{\contract}$,
-behind the \emph{closed lock} and then the phase. The closed lock
-$\lockc{\Gamma}{\pred}$ hides the variables of $\Gamma$, ordinary and
-crisp alike, with two exceptions.
-\begin{itemize}
-\item A variable $x \types X$ of $\Gamma$ is available as the element
-  $\boxc{\pred}{x}$ of $\closedm{\pred}{X}$ (\textsc{Var-Closed}).
-  Under $\PP{\pred}$ the type $\closedm{\pred}{X}$ is contractible, and
-  $\closedm{\pred}$ eliminates only into the sort
-  $\predkind{\pred}$ of the phase, whose elements carry no structure
-  there; so nothing built from such variables depends on them
-  structurally.
-\item Variables may occur in \emph{annotation positions}: type
-  information that is erased in every layer, such as the annotation of
-  $\refl{}$. In particular the type $A$ of the boundary is formed in
-  $\Gamma$.
-\end{itemize}
-The precise formulation of annotation positions is the open point of
-the rule; the annotation of $\refl{}$ is the case used below. The lock
-is weakenable: $\lockc{\Gamma}{\pred} \turn \mathcal{J}$ implies
-$\Gamma \turn \mathcal{J}$, reading \textsc{Var-Closed} as
-\textsc{$\closedname$-Intro}, so the boundary is in particular typed in
-$\crestrict{\Gamma}{\pred}$. The equation in the introduction rule is
-structural, so it is checked under the lock $\sharp$ and then the
-phase. An extension type is a proposition: its elements have the
-structure of the boundary, and differ from it only in being valid.
-
-The closed lock makes the boundary \emph{natural}
-(Section~\ref{sec:funext}): its structure does not depend on the
-ordinary variables, so transport along a path in them, which changes
-only validity, carries the boundary to itself. Three instances show
-what the rule admits.
-\begin{itemize}
-\item For $\Gamma \turn A$, $a$, $b$ with $\crestrict{\Gamma}{\pred}
-  \turn a \termeq b \types A$, the type
-  $\ext{\tyid{A}{a}{b}}{\pred}{\refl{a}}$ is formable: its boundary uses
-  $A$, $a$ and $b$ only in the annotation of $\refl{}$.
-\item For an ordinary $h \types \tyempty \to \prop$, the type
-  $T(h) \defn \ext{\prop}{\contract}{\app{h}{\unit}}$ is rejected:
-  behind the closed lock $h$ is available only as
-  $\boxc{\contract}{h} \types \closedm{\contract}{(\tyempty \to \prop)}$,
-  which eliminates only into propositions, and $\prop$ is not one. This
-  family refutes function extensionality (Section~\ref{sec:funext}).
-\item At $\PP{\erase}$ the analogous type
-  $\ext{\prop}{\erase}{\letboxc{y}{\prop}{\erase}{k}{\boxc{\erase}{h}}{\app{k}{\unit}}}$
-  is formable, since $\closedm{\erase}$ eliminates into ghost data and
-  $\prop$ is a ghost type (Section~\ref{sec:ghosts}). It is harmless:
-  under $\PP{\erase}$ all codes of propositions are equal
-  (\textsc{Ghost-Irr}), so the boundary carries no information, and
-  there is no counterpart of \textsc{Eq-Contracted} for $\PP{\erase}$
-  that could take an equation out of the phase.
-\end{itemize}
-
-\paragraph{Structural identity.} Structural equality of crisp terms is
-the identity type at a $\flat$-type,
-$\tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}$. Applying the counit to a path
-shows that structural identity implies identity. The rule
-\textsc{H} turns a structural identity between
-$\boxo{\contract}{a}$ and $\boxo{\contract}{b}$ into one between $a$ and
-$b$: it internalises \textsc{Eq-Contracted$\sharp$}, and says that
-structural identity types are $\openm{\contract}$-modal. It is stated at
-$\flat$-types because the identity type of $\openm{\contract}{A}$ is
-observationally trivial (Section~\ref{sec:contracted}), so at $A$ itself
-it would identify all elements of $A$ (Section~\ref{sec:funext}). This
-is the role of $\flat$ and $\sharp$ in SepTT: they make
-\textsc{Eq-Contracted$\sharp$}, and its propositional counterpart
-\textsc{H}, safe. A principle that held for judgemental equality but
-failed propositionally would be suspicious; with $\flat$ it holds for
-both, for structural equality. \textsc{H} is a primitive rule.
+Structural equality of crisp terms is the identity type at a
+$\flat$-type, $\tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}$. Applying the
+counit to a path shows that structural identity implies identity. The
+rule \textsc{H} (Fig.~\ref{fig:hrule}) turns a structural identity
+between $\boxo{\contract}{a}$ and $\boxo{\contract}{b}$ into one between
+$a$ and $b$: it internalises \textsc{Eq-Contracted$\sharp$}, and says
+that structural identity types are $\openm{\contract}$-modal. It is
+stated at $\flat$-types because the identity type of
+$\openm{\contract}{A}$ is observationally trivial
+(Section~\ref{sec:contracted}), so at $A$ itself it would identify all
+elements of $A$ (Section~\ref{sec:funext}). This is the role of $\flat$
+and $\sharp$ in SepTT: they make \textsc{Eq-Contracted$\sharp$}, and its
+propositional counterpart \textsc{H}, safe. A principle that held for
+judgemental equality but failed propositionally would be suspicious;
+with $\flat$ it holds for both, for structural equality. \textsc{H} is
+a primitive rule, with a computation rule \textsc{H-$\beta$}.
 
 \begin{remark}\label{rem:h-derivable}
-In a system with \emph{crisp} extension types, whose type and boundary
-are formed in $\lockf{\Gamma}$ and then the phase (the rule of an earlier
-version of SepTT), \textsc{H} is derivable from extension types, $\flat$,
-$\JJname$ and \textsc{Eq-Contracted}. Let $\lockf{\Gamma} \turn a, b
-\types A$ and $\Gamma \turn e \types
-\tyid{\flatty{\openm{\contract}{A}}}{\flatin{(\boxo{\contract}{a})}}{\flatin{(\boxo{\contract}{b})}}$.
-For a crisp $u \types \openm{\contract}{A}$ let $T(u) \defn
-\ext{A}{\contract}{\unboxo{\contract}{u}}$, a crisp extension type.
-Transport along $e$ in the family
-\[
-D(z) \defn \flet{u}{z}{\typi{t}{\flatty{T(u)}}{\flet{s}{t}{\tyid{\flatty{A}}{\flatin{a}}{\flatin{(\outext{\contract}{s})}}}}}
-\]
-At $z = \flatin{(\boxo{\contract}{a})}$, for crisp $s \types T(\boxo{\contract}{a})$,
-\textsc{Ext-Irr} and $\openname$-$\beta$ give $\outext{\contract}{s}
-\termeq a$ under $\PP{\contract}$, and \textsc{Eq-Contracted} in the
-locked context gives $\outext{\contract}{s} \termeq a$; so
-$\lam{t}{}{\flet{s}{t}{\refl{\flatin{a}}}}$ inhabits $D$ there. Apply the
-transported function to $\flatin{(\inext{\contract}{b})} \types
-\flatty{T(\boxo{\contract}{b})}$. On $\refl{}$ the construction computes
-to $\refl{\flatin{a}}$, which is \textsc{H-$\beta$}. The same
-construction with non-crisp $u$ derives the unrestricted
-$\HH{\contract}{}$ from unrestricted extension types. The derivation is
-mechanised for the crisp rules, for variables $a$, $b$ and $e$
-(\texttt{HDerivation}, \texttt{ty\_Hterm}). In SepTT the family $T(u)$
-is not formable: the closed lock hides the crisp $u$ like an ordinary
-variable, and $\unboxo{\contract}{u}$ uses it relevantly.
+In an earlier version of SepTT with \emph{crisp} extension types, whose
+type and boundary were formed in $\lockf{\Gamma}$ and then the phase,
+\textsc{H} was derivable. For a crisp $u \types \openm{\contract}{A}$,
+transport along $e \types
+\tyid{\flatty{\openm{\contract}{A}}}{\flatin{(\boxo{\contract}{a})}}{\flatin{(\boxo{\contract}{b})}}$
+in the family
+$z \mapsto \flet{u}{z}{\typi{t}{\flatty{T(u)}}{\flet{s}{t}{\tyid{\flatty{A}}{\flatin{a}}{\flatin{(\outext{\contract}{s})}}}}}$,
+with $T(u) \defn \ext{A}{\contract}{\unboxo{\contract}{u}}$, takes
+$\lambda t.\,\flet{s}{t}{\refl{\flatin{a}}}$ to a function that, applied
+to the element $\flatin{(\inext{\contract}{b})}$ of
+$\flatty{T(\boxo{\contract}{b})}$, gives the required path; on
+$\refl{}$ it computes to $\refl{\flatin{a}}$, which is
+\textsc{H-$\beta$}. This derivation was mechanised for that rule set
+(\texttt{HDerivation}, \texttt{ty\_Hterm}). SepTT has no extension
+types (Section~\ref{sec:no-ext}), so \textsc{H} is a rule. The same
+construction with a non-crisp $u$ would derive an unrestricted
+$\HH{\contract}{}$, which refutes function extensionality
+(Section~\ref{sec:funext}).
 \end{remark}
+
 The counterpart of \textsc{H} for the erased phase, \textsc{H-$\erase$}
 (Section~\ref{sec:erased-id}), is not derivable even in this way, since
 there is no structural counterpart of \textsc{Eq-Contracted} for
 $\PP{\erase}$.
 
-\paragraph{Crisp boundaries.} The closed lock makes no exception for
-crisp variables, and crisp boundaries do not fall out of it. A crisp
-$u$ used relevantly, as in $\unboxo{\contract}{u}$, cannot be put under
-$\closedm{\contract}$: the only comparison map, $\flatty{A} \to
-\closedm{\contract}{\flatty{A}}$, wraps rather than unwraps. Nor does
-forming the extension type in $\lockf{\Gamma}$ help: there the crisp
-variables become ordinary, and the closed lock hides them again. Crisp
-boundaries are not needed either. They would serve to derive
-\textsc{H}, which SepTT takes as a rule, and to refute structural
-function extensionality, which follows from \textsc{H} directly
-(Theorem~\ref{thm:funext}).
-
-We give the counterexamples that force these restrictions in
-Section~\ref{sec:funext}.
-
 \begin{figure}[t]
 \centering
-
-\ruleheader{Type Formation}
-\begin{mathpar}
-\inferrule*[right=Ext-Form]
-  {\Gamma \turn A \types \kindl{i} \\
-   \crestrict{\lockc{\Gamma}{\pred}}{\pred} \turn a \types A}
-  {\Gamma \turn \ext{A}{\pred}{a} \types \predkindl{\pred}{i}}
-\end{mathpar}
-
-\ruleheader{Closed lock}
-\begin{mathpar}
-\inferrule*[right=Var-Closed]
-  {\ccons{\lockc{\Gamma}{\pred}}{\Delta} \isctx \\
-   \acc{\Gamma}{x}{X}}
-  {\ccons{\lockc{\Gamma}{\pred}}{\Delta} \turn \boxc{\pred}{x} \types \closedm{\pred}{X}}
-\end{mathpar}
-
-\ruleheader{Introduction and Elimination}
-\begin{mathpar}
-\inferrule*[right=Ext-Intro]
-  {\Gamma \turn a \types A \\
-   \crestrict{\locks{\Gamma}}{\pred} \turn a \termeq b \types A}
-  {\Gamma \turn \inext{\pred}{a} \types \ext{A}{\pred}{b}}
-\and
-\inferrule*[right=Ext-Elim]
-  {\Gamma \turn a \types \ext{A}{\pred}{b}}
-  {\Gamma \turn \outext{\pred}{a} \types A}
-\end{mathpar}
-
-\ruleheader{Equality}
-\begin{mathpar}
-\inferrule*[right=Ext-$\beta$]
-  {\Gamma \turn a \types A \\
-   \crestrict{\locks{\Gamma}}{\pred} \turn a \termeq b \types A}
-  {\Gamma \turn \outext{\pred}{\inext{\pred}{a}} \termeq a \types A}
-\and
-\inferrule*[right=Ext-$\eta$]
-  {\Gamma \turn a \types \ext{A}{\pred}{c} \\
-   \Gamma \turn b \types \ext{A}{\pred}{c} \\
-   \Gamma \turn \outext{\pred}{a} \termeq \outext{\pred}{b} \types A}
-  {\Gamma \turn a \termeq b \types \ext{A}{\pred}{c}}
-\and
-\inferrule*[right=Ext-Irr]
-  {\Gamma \turn \PP{\pred} \\
-   \Gamma \turn a \types \ext{A}{\pred}{b}}
-  {\Gamma \turn \outext{\pred}{a} \termeq b \types A}
-\end{mathpar}
-
-\ruleheader{Structural identity}
 \begin{mathpar}
 \inferrule*[right=H]
   {\lockf{\Gamma} \turn a \types A \\
@@ -1638,53 +1527,74 @@ Section~\ref{sec:funext}.
    \Gamma \turn \refl{\flatin{a}} \types \tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}}
   {\Gamma \turn \HH{\pred}{\refl{x}} \termeq \refl{\flatin{a}} \types \tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}}
 \end{mathpar}
-
-\caption{Extension types and structural identity. The boundary is
-  checked behind the closed lock, where the variables of $\Gamma$ are
-  not usable except through \textsc{Var-Closed} ($\Delta$ extends the
-  context by variables and restrictions) and in annotation positions;
-  the equation in \textsc{Ext-Intro} is structural.}
-\label{fig:extension}
+\caption{Structural identity. \textsc{H-$\beta$} is stated for both
+  phases; \textsc{H-$\erase$} is in Fig.~\ref{fig:erased}.}
+\label{fig:hrule}
 \end{figure}
 
-\subsection{Intersections}
+\subsection{Structure-sharing formers}
 \label{sec:forall}
 
-An element $\fall{i}{u} \types \tyfall{i}{I}{T}$ is a single term $u$
-that has type $T$ at every index $i \types I$
-(Fig.~\ref{fig:forall}). The index may have any sort. Its structure may
-not depend on $i$: the premise of \textsc{$\tyfallname$-Intro} says that
-$u$ is equal to its renaming $\subst{u}{i}{j}$ in the context
-$\crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\contract}$. The
-phase $\PP{\contract}$ forgets validity, so $u$ may still use $i$ to
-establish validity, for instance in proofs; the lock $\sharp$ makes the
-equation structural (Section~\ref{sec:cohesion}). Since every rule
-survives the lock, the premise follows from the same equation under
-$\PP{\contract}$ alone; the locked form is the one that is sound in a
-model whose unlocked equality is observational.
+SepTT has three formers that share structure across an index: the
+intersection $\tyfall{i}{I}{T}$ (Fig.~\ref{fig:forall}), the union
+$\tyex{i}{I}{T}$ and coercion $\coek{k}{P}{e}{v}$
+(Fig.~\ref{fig:exists}). All three apply to a family whose types have
+one shape and differ only in validity, and none of them changes the
+structure of the elements it handles: an element of an intersection or
+a union is an element of the family, and a coercion returns its
+argument. In the hyperdoctrine of Section~\ref{sec:hyperdoctrine} they
+are the universal and existential quantifiers along an index and the
+equality of an index type. The index may have any sort.
 
-The family $T$ must be constant in the same sense:
-\textsc{$\tyfallname$-Form} asks that $T \tyeq \subst{T}{i}{j}$ under the
-lock $\sharp$ and $\PP{\contract}$. So all the types $T(i)$ have one
-structural carrier, and differ only in which of its elements are valid;
-$\tyfall{i}{I}{T}$ is the intersection of the $T(i)$. Like $\Pi$, it has
-the sort of $T$, at the larger of the levels of $I$ and $T$. In the core,
-the premise holds when $T$ does not mention $i$, and, by
-\textsc{Prop-Collapse} and the type-level congruences
+\paragraph{Shape.} The \emph{shape} of a type is its structure with
+validity forgotten: its raw carrier, together with the way that carrier
+is built. Two types $A$ and $B$ have the same shape in $\Gamma$ when
+\[
+\crestrict{\locks{\Gamma}}{\contract} \turn A \tyeq B.
+\]
+Behind the lock $\sharp$ judgements compare structure
+(Section~\ref{sec:cohesion}), and $\PP{\contract}$ forgets validity; so
+this judgement says that $A$ and $B$ have the same raw carrier at every
+raw point of $\Gamma$, invalid ones included
+(Section~\ref{sec:two-worlds}). A family $\cbind{\Gamma}{i}{I} \turn T$
+is \emph{shape-constant} in $i$ when
+\[
+\crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\contract} \turn T \tyeq \subst{T}{i}{j},
+\]
+and a term $u$ is \emph{structure-constant} in $i$ when $u \termeq
+\subst{u}{i}{j}$ in the same context: it may use $i$ to establish
+validity, for instance in proofs, but its structure does not depend on
+$i$. In the core a family is shape-constant when $T$ does not mention
+$i$, and, by \textsc{Prop-Collapse} and the type-level congruences
 (Fig.~\ref{fig:tycong}), whenever $i$ occurs in $T$ only inside
-propositions. This covers families of propositions $P$, for which
-$\tyfall{i}{I}{P}$ and $\typi{i}{I}{P}$ are logically equivalent, but
-also relevant families such as vectors built from lists, whose index
-occurs only in a truncated length equation
-(Section~\ref{sec:vec-example}). It fails when $i$ occurs in relevant
-data, as in $\tyid{\tynat}{i}{0}$. In the ghost extension the premise
-holds for every family over a ghost index
-(Section~\ref{sec:ghost-forall}). The premise must be a type equality,
-as for \textsc{Prop-Collapse}: a code equality $T \termeq
-\subst{T}{i}{j}$ in the locked context would escape the lock by
+propositions. This covers families of propositions, and also relevant
+families such as vectors built from lists, whose index occurs only in a
+truncated length equation (Section~\ref{sec:vec-example}). It fails when
+$i$ occurs in relevant data, as in $\tyid{\tynat}{i}{0}$. In the ghost
+extension type equality under $\PP{\contract}$ is code equality under
+$\PP{\erase}$ (\textsc{Decode-Eq-Erased}), so shape is the code with
+ghost data erased, and every family over a ghost index is
+shape-constant (Section~\ref{sec:ghost-forall}).
+
+The constancy premise must be a type equality, as for
+\textsc{Prop-Collapse}: a code equality $T \termeq \subst{T}{i}{j}$ in
+the locked, contracted context would escape the lock by
 \textsc{Eq-Contracted$\sharp$} and \textsc{Eq-Structural}, and force
 the family to be literally constant, $\cbind{\cbind{\Gamma}{i}{I}}{j}{I}
-\turn T \termeq \subst{T}{i}{j}$.
+\turn T \termeq \subst{T}{i}{j}$. Since every rule survives the lock,
+a premise about terms, such as structure-constancy, follows from the
+same equation under $\PP{\contract}$ alone; the locked form is the one
+that is sound in a model whose unlocked equality is observational
+(Section~\ref{sec:two-worlds}).
+
+\paragraph{Intersections.} An element $\fall{i}{u} \types
+\tyfall{i}{I}{T}$ is a single term $u$, structure-constant in $i$, that
+has type $T$ at every index (Fig.~\ref{fig:forall}). The family must be
+shape-constant, and $\tyfall{i}{I}{T}$ is then the intersection of the
+$T(i)$: the elements of their common carrier that are valid in every
+$T(i)$. Like $\Pi$, it has the sort of $T$, at the larger of the levels
+of $I$ and $T$. For a family of propositions $P$, $\tyfall{i}{I}{P}$ and
+$\typi{i}{I}{P}$ are logically equivalent.
 
 All instances of an intersection are structurally equal
 (\textsc{$\tyfallname$-Irr}). The rule lives in the locked, contracted
@@ -1697,99 +1607,90 @@ $\inst{g}{a}$ and $\inst{g}{b}$ are typed at the same type outside the
 lock, \textsc{Eq-Contracted$\sharp$} and \textsc{Eq-Structural} then give
 the unlocked equation $\Gamma \turn \inst{g}{a} \termeq \inst{g}{b}$.
 
-\paragraph{Why $\tyfallname$ is sound.} Soundness of intersections is
-a coherence property. Membership in $\tyfall{i}{I}{T}$ is attached to a
-genuine element: $\fall{i}{u}$ has a single structure, that of $u$,
-which is the same at every index, and the elimination
-$\inst{g}{a}$ only asserts that this one element is valid at $a$. The
-formation premise says that the family is constant under $\PP{\contract}$
-behind $\sharp$, so all the $T(i)$ share one structural carrier, and the
-intersection is a subobject of that carrier: the elements that are
-valid in every $T(i)$. In the model of Section~\ref{sec:model} the
-carrier is the erased and contracted layers of $T$ at any one index,
-and validity is a $\Pi$-type over the index. In an observational model
-the same reading applies, because both premises are structural: since
-the carrier does not depend on $i$, transport in the family
-$i \mapsto T(i)$ along a path between indices changes only validity,
-never structure, so pointwise equality of intersections and the
-equality that relates related indices coincide. Intersections rely on
-structural equality but never expose it, so, unlike extension types,
-they need no closed lock: neither $I$, nor $T$, nor the index is
-restricted.
-
-\paragraph{Why the family must be constant.} Semantically,
-$\tyfallname$ glues: it takes a raw part, the common structure of the
-$T(i)$ that is visible under $\PP{\contract}$, and cuts it down by a
-validity predicate, membership in every $T(i)$. A former that glued an
-arbitrary raw part $X$ to an arbitrary family $r.P$ of validity
-predicates over it, $\mathrm{Glue}(X; r.P)$, with no constancy
-condition, would be a fracture-style former in the style of synthetic
-Tait computability, and it is unsound here. Unrestricted, every type
-would be the glue of its open part and the fibres of the unit $\eta :
-A \to \openm{\contract}{A}$ over it. For $A \defn \prop$ the fibre over
-an ordinary $r \types \openm{\contract}{\prop}$ is the extension type
-$\ext{\prop}{\contract}{\unboxo{\contract}{r}}$, whose boundary uses $r$
-relevantly, so that there is a family $P$ with
-$P(\boxo{\contract}{\app{h}{\unit}}) = T(h)$ for the family
-$T(h) \defn \ext{\prop}{\contract}{\app{h}{\unit}}$ that refutes
-function extensionality (Section~\ref{sec:funext}). The same freedom
-would make $\tyfallname$ a derived form,
+\paragraph{Unions.} The union $\tyex{i}{I}{T}$ has the same formation
+premise and sort as the intersection. Its elements are the elements of
+the common carrier that are valid in some $T(i)$: an element
+$\expack{a}{t}$ is an element $t \types \subst{T}{i}{a}$ together with
+the index $a$ as an annotation, recorded for validity but not part of
+the structure. So all the packings of one element are structurally
+equal (\textsc{$\tyexname$-Irr}). A union is eliminated by
+$\exopen{s}{i}{x}{c}$ into any motive $C$ over $z \types
+\tyex{i}{I}{T}$, provided the body $c$ is structure-constant in the
+index, which it cannot inspect:
 \[
-\tyfall{i}{I}{T} \defn
-  \tysig{r}{\openm{\contract}{T_0}}{\typi{i}{I}{\ext{T}{\contract}{\unboxo{\contract}{r}}}}
+\crestrict{\locks{\cbind{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}{x}{T}}}{\contract}
+  \turn c \termeq \subst{c}{i}{j} \types \subst{C}{z}{\expack{i}{x}}.
 \]
-for the common carrier $T_0$, with an ordinary variable $r$ in the
-boundary. The closed lock rejects this boundary, and it must: the
-encoding itself refutes function extensionality, so no restriction of
-extension types that admits it is consistent with function
-extensionality.
+The equation is well typed: in that context $T \tyeq \subst{T}{i}{j}$,
+so $\subst{c}{i}{j}$ is typed with $x \types T$ by conversion, and
+$\expack{i}{x} \termeq \expack{j}{x}$ by \textsc{$\tyexname$-Irr}. The
+$\beta$-rule substitutes the annotation and the element. We do not
+take a judgemental $\eta$-rule; it holds propositionally, by the
+dependent eliminator with an identity type as motive and $\refl{}$ as
+body, which is structure-constant by \textsc{$\tyexname$-Irr}. For
+example $\tyex{n}{\tynat}{\vect{A}{n}}$, with the vectors of
+Section~\ref{sec:vec-example}, is a list that has some length: the maps
+$\exopen{s}{n}{v}{\fst{v}}$ and $l \mapsto
+\expack{\len\,l}{\pair{l}{\boxc{\contract}{\refl{}}}}$ between it and
+$\tylist{A}$ only drop or add the proof, and are mutually inverse, on
+$\tylist{A}$ judgementally and on the union up to its $\eta$-rule.
 
-\begin{proposition}\label{prop:forall-encoding}
-If extension types admitted the boundary $\unboxo{\contract}{r}$ for an
-ordinary $r \types \openm{\contract}{\mathrm{Bool}}$, then function
-extensionality for functions out of $\tyempty$ would give
-$\tyid{\mathrm{Bool}}{\mathrm{true}}{\mathrm{false}}$.
+A union of propositions is a proposition, and it is logically
+equivalent to $\closedm{\contract}{(\tysig{i}{I}{P})}$; in particular
+$\closedm{\contract}{A}$ is logically equivalent to
+$\tyex{a}{A}{\tyunit}$. We keep $\closedm{\contract}$ primitive, as its
+erased counterpart $\closedm{\erase}$ must be
+(Section~\ref{sec:erased-id}).
+
+\paragraph{Coercion.} For a path $e \types \tyid{T}{a}{b}$ and a family
+$\cbind{\Gamma}{k}{T} \turn P$ that is shape-constant in $k$,
+\textsc{Coe} takes $v \types \subst{P}{k}{a}$ to $\coek{k}{P}{e}{v}
+\types \subst{P}{k}{b}$. A coercion does not change structure
+(\textsc{Coe-Irr}): in $\crestrict{\locks{\Gamma}}{\contract}$, where
+$\subst{P}{k}{a} \tyeq \subst{P}{k}{b}$, it is equal to its argument.
+Its computation rule is derivable.
+
+\begin{proposition}\label{prop:coe-beta}
+If $\Gamma \turn \coek{k}{P}{\refl{a}}{v} \types \subst{P}{k}{a}$ then
+$\Gamma \turn \coek{k}{P}{\refl{a}}{v} \termeq v \types \subst{P}{k}{a}$.
 \end{proposition}
 \begin{proof}
-Take $I \defn \tyunit$ and $T \defn T_0 \defn \mathrm{Bool}$, and the
-element $w \defn \pair{\boxo{\contract}{\mathrm{true}}}{\lam{x}{\tyunit}{\inext{\contract}{\mathrm{true}}}}$
-of the encoding; $\inext{\contract}{\mathrm{true}}$ is well typed since
-$\unboxo{\contract}{\boxo{\contract}{\mathrm{true}}} \termeq
-\mathrm{true}$ under $\PP{\contract}$. Let $\Phi \types (\tyempty \to
-\openm{\contract}{\mathrm{Bool}}) \to \openm{\contract}{\mathrm{Bool}}$,
-$\Phi\,k \defn \boxo{\contract}{\unboxo{\contract}{\app{k}{\unit}}}$,
-well typed since $\unit \types \tyempty$ under $\PP{\contract}$. The
-functions $\lam{x}{\tyempty}{\boxo{\contract}{\mathrm{true}}}$ and
-$\lam{x}{\tyempty}{\boxo{\contract}{\mathrm{false}}}$ are pointwise
-equal by $\exfalsoname$, so function extensionality identifies them,
-and applying $\Phi$, which sends them to $\boxo{\contract}{\mathrm{true}}$
-and $\boxo{\contract}{\mathrm{false}}$ by $\beta$, gives
-\[
-\alpha \types
-\tyid{\openm{\contract}{\mathrm{Bool}}}{\boxo{\contract}{\mathrm{true}}}{\boxo{\contract}{\mathrm{false}}}.
-\]
-Transporting $\snd{w}$ along $\alpha$ in the family $r \mapsto
-\typi{x}{\tyunit}{\ext{\mathrm{Bool}}{\contract}{\unboxo{\contract}{r}}}$
-gives $c$. In $\crestrict{\locks{\Gamma}}{\contract}$,
-\textsc{Ext-Irr} gives $\outext{\contract}{\app{c}{\unit}} \termeq
-\unboxo{\contract}{\boxo{\contract}{\mathrm{false}}} \termeq
-\mathrm{false}$, so \textsc{Eq-Contracted$\sharp$} and
-\textsc{Eq-Structural} give $\outext{\contract}{\app{c}{\unit}}
-\termeq \mathrm{false}$ in $\Gamma$. But $\outextname$ commutes
-with transport, by $\JJname$ on $\alpha$, so propositionally
-$\outext{\contract}{\app{c}{\unit}} =
-\outext{\contract}{\inext{\contract}{\mathrm{true}}}$, which is
-$\mathrm{true}$ by \textsc{Ext-$\beta$}. Hence
-$\tyid{\mathrm{Bool}}{\mathrm{true}}{\mathrm{false}}$.
+Both sides are typed in $\Gamma$, hence in $\locks{\Gamma}$, at
+$\subst{P}{k}{a}$. \textsc{Coe-Irr} gives the equation in
+$\crestrict{\locks{\Gamma}}{\contract}$, \textsc{Eq-Contracted$\sharp$}
+removes the phase and \textsc{Eq-Structural} the lock.
 \end{proof}
 
-So $\tyfallname$ stays primitive. Its boundary is internal, the
-diagonal of its own index, while that of an extension type is a point
-given from outside (Section~\ref{sec:pullbacks}). $\tyfallname$ is the
-restriction of the glue in which the raw part is determined by the
-family itself and is constant under $\PP{\contract}$ behind $\sharp$:
-validity varies with $i$, but structure does not, so no family can
-observe structure through it.
+$\JJname$ and $\mathrm{coe}$ transport in different senses. $\JJname$
+transports along any family, and may change structure. Coercion
+transports only within a shape, and is the identity on structure: in
+the hyperdoctrine it is the substitution property of equality, an
+inequality between validity structures on one carrier, and not merely a
+map (Section~\ref{sec:hyperdoctrine}). A regularity rule for $\JJname$
+itself, $\JJ{B}{d}{a}{b}{e} \termeq \subst{d}{z}{a}$ in
+$\crestrict{\locks{\Gamma}}{\contract}$ for a shape-constant motive, is
+not validated by the model of Section~\ref{sec:model}, where $\JJname$
+along a variable path is stuck in the contracted layer.
+\textsc{Coe-Irr} is the part of it that both that model and the
+observational model of Section~\ref{sec:obs-model} validate, since a
+coercion never reads its path in its raw layers.
+
+\paragraph{Why these formers are sound.} Soundness is a coherence
+property. Membership is attached to a genuine element: $\fall{i}{u}$
+has a single structure, that of $u$, and $\inst{g}{a}$ only asserts
+that this element is valid at $a$; $\expack{a}{t}$ has the structure of
+$t$; $\coek{k}{P}{e}{v}$ has that of $v$. The formation premises say
+that the family has one structural carrier, so each former only cuts
+validity on that carrier: by an intersection, a union, or a transport
+along the path. In the model of Section~\ref{sec:model} the carrier is
+the erased and contracted layers of the family at any one index, and
+validity is a $\Pi$-type, an existential or a transport over the index.
+In an observational model the same reading applies provided transport
+in a shape-constant family is the same map at every index; this holds
+when transport is defined by recursion on shape
+(Section~\ref{sec:obs-model}). None of the three formers introduces
+structure chosen under $\PP{\contract}$, which is what distinguishes
+them from extension types (Section~\ref{sec:no-ext}).
 
 \begin{figure}[t]
 \centering
@@ -1844,6 +1745,66 @@ observe structure through it.
 \label{fig:forall}
 \end{figure}
 
+\begin{figure}[t]
+\centering
+
+\ruleheader{Unions}
+\begin{mathpar}
+\inferrule*[right=$\tyexname$-Form]
+  {\Gamma \turn I \types \kindl{m} \\
+   \cbind{\Gamma}{i}{I} \turn T \types \kindbl{n} \\
+   \crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\contract} \turn T \tyeq \subst{T}{i}{j}}
+  {\Gamma \turn \tyex{i}{I}{T} \types \kindbl{\max(m,n)}}
+\and
+\inferrule*[right=$\tyexname$-Intro]
+  {\Gamma \turn a \types I \\
+   \Gamma \turn t \types \subst{T}{i}{a}}
+  {\Gamma \turn \expack{a}{t} \types \tyex{i}{I}{T}}
+\and
+\inferrule*[right=$\tyexname$-Elim]
+  {\Gamma \turn s \types \tyex{i}{I}{T} \\
+   \cbind{\Gamma}{z}{\tyex{i}{I}{T}} \turn C \isty{\kindb} \\\\
+   \cbind{\cbind{\Gamma}{i}{I}}{x}{T} \turn c \types \subst{C}{z}{\expack{i}{x}} \\
+   \crestrict{\locks{\cbind{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}{x}{T}}}{\contract}
+     \turn c \termeq \subst{c}{i}{j} \types \subst{C}{z}{\expack{i}{x}}}
+  {\Gamma \turn \exopen{s}{i}{x}{c} \types \subst{C}{z}{s}}
+\and
+\inferrule*[right=$\tyexname$-$\beta$]
+  {\Gamma \turn a \types I \\
+   \Gamma \turn t \types \subst{T}{i}{a} \\
+   (\text{premises on } C \text{ and } c \text{ as in } \tyexname\text{-Elim})}
+  {\Gamma \turn \exopen{\expack{a}{t}}{i}{x}{c} \termeq \subst{\subst{c}{i}{a}}{x}{t}
+    \types \subst{C}{z}{\expack{a}{t}}}
+\and
+\inferrule*[right=$\tyexname$-Irr]
+  {\crestrict{\locks{\Gamma}}{\contract} \turn a \types I \\
+   \crestrict{\locks{\Gamma}}{\contract} \turn b \types I \\
+   \crestrict{\locks{\Gamma}}{\contract} \turn t \types \subst{T}{i}{a}}
+  {\crestrict{\locks{\Gamma}}{\contract} \turn \expack{a}{t} \termeq \expack{b}{t} \types \tyex{i}{I}{T}}
+\end{mathpar}
+
+\ruleheader{Coercion}
+\begin{mathpar}
+\inferrule*[right=Coe]
+  {\Gamma \turn e \types \tyid{T}{a}{b} \\
+   \cbind{\Gamma}{k}{T} \turn P \isty{\kind} \\
+   \crestrict{\locks{\cbind{\cbind{\Gamma}{k}{T}}{k'}{T}}}{\contract} \turn P \tyeq \subst{P}{k}{k'} \\
+   \Gamma \turn v \types \subst{P}{k}{a}}
+  {\Gamma \turn \coek{k}{P}{e}{v} \types \subst{P}{k}{b}}
+\and
+\inferrule*[right=Coe-Irr]
+  {\crestrict{\locks{\Gamma}}{\contract} \turn \coek{k}{P}{e}{v} \types \subst{P}{k}{b}}
+  {\crestrict{\locks{\Gamma}}{\contract} \turn \coek{k}{P}{e}{v} \termeq v \types \subst{P}{k}{a}}
+\end{mathpar}
+
+\caption{Unions and coercion. The rules presuppose that
+  $\tyex{i}{I}{T}$ is well formed. In \textsc{Coe-Irr} the two sides
+  have the same type because $\subst{P}{k}{a} \tyeq \subst{P}{k}{b}$ in
+  $\crestrict{\locks{\Gamma}}{\contract}$, by the constancy premise of
+  \textsc{Coe}.}
+\label{fig:exists}
+\end{figure}
+
 \subsection{Example: cons and transport}
 \label{sec:vec-example}
 
@@ -1862,10 +1823,14 @@ a relevant family over a relevant index. Let
   & c \types \tyfall{k}{\tynat}{A \to \vect{A}{k} \to \vect{A}{(\suc\,k)}}.
 \end{align*}
 The cons function is an intersection over the length, and we abstract
-over it. For a path $p \types \tyid{\tynat}{a}{b}$ we write
-$\tr{p}{} \types \vect{A}{a} \to \vect{A}{b}$ for transport along $p$,
-defined in (iv), and $\aps{e} \types \tyid{\tynat}{\suc\,n}{\suc\,m}$
-is the usual congruence. The two expressions
+over it. Transport along a path $p \types \tyid{\tynat}{a}{b}$ is
+coercion in the family of vectors,
+\[
+\tr{p}{w} \defn \coek{k}{\vect{A}{k}}{p}{w} \types \vect{A}{b}
+\qquad (w \types \vect{A}{a}),
+\]
+and $\aps{e} \types \tyid{\tynat}{\suc\,n}{\suc\,m}$ is the usual
+congruence. The two expressions
 \[
 L \defn \tr{\aps{e}}{(\app{\app{(\inst{c}{n})}{x}}{v})}
 \qquad\qquad
@@ -1873,23 +1838,24 @@ R \defn \app{\app{(\inst{c}{m})}{x}}{(\tr{e}{v})}
 \]
 cons and then transport, and transport and then cons. Both have type
 $\vect{A}{(\suc\,m)}$, and we would like $\Gamma \turn L \termeq R$,
-because the $\tynat$ parameter of $c$ is irrelevant. Steps (i)--(iii)
-hold for any transport; step (iv) chooses it, and uses the ghost
-extension.
+because the $\tynat$ parameter of $c$ is irrelevant.
 
-\paragraph{(i) The type of $c$.} Let $\Gamma_0 \defn A \types
-\typel{0}$. The premise of \textsc{$\tyfallname$-Form} asks that
+\paragraph{(i) Shapes.} Let $\Gamma_0 \defn A \types \typel{0}$. In
+$\crestrict{\locks{\cbind{\cbind{\Gamma_0}{k}{\tynat}}{k'}{\tynat}}}{\contract}$,
+extended by $l \types \tylist{A}$, the propositions
+$\truncated{\tyid{\tynat}{\len\,l}{k}}$ and
+$\truncated{\tyid{\tynat}{\len\,l}{k'}}$ are equal as types by
+\textsc{Prop-Collapse}, so $\vect{A}{k} \tyeq \vect{A}{k'}$ by
+\textsc{$\tysigname$-Cong}: the family of vectors is shape-constant,
+which is the premise of \textsc{Coe} for $\tr{p}{}$. Likewise at
+$\suc\,k$ and $\suc\,k'$, and \textsc{$\typiname$-Cong} gives the
+premise of \textsc{$\tyfallname$-Form} for the type of $c$,
 \[
 \crestrict{\locks{\cbind{\cbind{\Gamma_0}{k}{\tynat}}{k'}{\tynat}}}{\contract}
 \turn (A \to \vect{A}{k} \to \vect{A}{(\suc\,k)}) \tyeq
       (A \to \vect{A}{k'} \to \vect{A}{(\suc\,k')}).
 \]
-In the context extended by $l \types \tylist{A}$, the propositions
-$\truncated{\tyid{\tynat}{\len\,l}{k}}$ and
-$\truncated{\tyid{\tynat}{\len\,l}{k'}}$ are equal as types by
-\textsc{Prop-Collapse}, so $\vect{A}{k} \tyeq \vect{A}{k'}$ by
-\textsc{$\tysigname$-Cong}, likewise at $\suc\,k$ and $\suc\,k'$, and
-\textsc{$\typiname$-Cong} gives the premise. An actual cons is an element:
+An actual cons is an element:
 \[
 \vcons \defn \fall{k}{\lam{x}{A}{\lam{v}{\vect{A}{k}}{\pair{\lcons{x}{\fst{v}}}{p_k}}}}
 \]
@@ -1910,126 +1876,458 @@ typed in $\Gamma$, hence in $\locks{\Gamma}$. By \textsc{Eq-Structural}
 and then \textsc{Eq-Contracted$\sharp$} it suffices to prove
 $\Delta \turn L \termeq R$ in $\Delta \defn
 \crestrict{\locks{\Gamma}}{\contract}$. In $\Delta$ the types
-$\vect{A}{n}$ and $\vect{A}{m}$ are equal, as in (i).
+$\vect{A}{n}$ and $\vect{A}{m}$ are equal, as in (i), and so are
+$\vect{A}{(\suc\,n)}$ and $\vect{A}{(\suc\,m)}$.
 
-\paragraph{(iii) The length is irrelevant.} In $\Delta$,
-\textsc{$\tyfallname$-Irr} gives $\inst{c}{m} \termeq \inst{c}{n}$, so
-$R \termeq \app{\app{(\inst{c}{n})}{x}}{(\tr{e}{v})}$; the right-hand
-side is well typed in $\Delta$ by conversion.
-
-\paragraph{(iv) Transport that computes away.} It remains to show
+\paragraph{(iii) Coercions and the length disappear.} In $\Delta$,
+\textsc{Coe-Irr} gives $\tr{\aps{e}}{(\app{\app{(\inst{c}{n})}{x}}{v})}
+\termeq \app{\app{(\inst{c}{n})}{x}}{v}$ and $\tr{e}{v} \termeq v$, and
+\textsc{$\tyfallname$-Irr} gives $\inst{c}{m} \termeq \inst{c}{n}$.
+So
 \[
-\Delta \turn \tr{\aps{e}}{(\app{\app{(\inst{c}{n})}{x}}{v})} \termeq
-  \app{\app{(\inst{c}{n})}{x}}{(\tr{e}{v})}.
+\Delta \turn L \termeq \app{\app{(\inst{c}{n})}{x}}{v} \termeq R,
 \]
-Since $c$ is a variable, this needs transport to act as the identity
-in $\Delta$. The naive transport, $\JJname$ on $p$ in the family
-$y \mapsto \vect{A}{y}$,
-\[
-\tr{p}{w} \defn
-\app{\JJ{\vect{A}{y} \to \vect{A}{y'}}{\lam{w}{\vect{A}{z}}{w}}{a}{b}{p}}{w},
-\]
-does not: the types agree in $\Delta$, $\vect{A}{n} \tyeq \vect{A}{m}$,
-but $\JJname$ along the variable $e$ is stuck, and \textsc{Prop-Irr}
-does not apply since identity types are relevant.
+where each term is well typed in $\Delta$ by conversion. Hence
+$\Gamma \turn L \termeq R$.
 
-Instead we transport by coercion along an equality between the two
-types, built from $p$, in the ghost extension (Section~\ref{sec:ghosts}).
-Its type is the \emph{type of type equalities}
-\[
-\tyeqty{X}{Y} \defn \ext{\tyid{\typel{0}}{X}{Y}}{\erase}{\refl{X}},
-\]
-formable for ordinary $X, Y \types \typel{0}$ whenever
-$\crestrict{\Gamma}{\erase} \turn X \termeq Y \types \typel{0}$, so that
-$\refl{X}$ is well typed under $\PP{\erase}$; the boundary uses $X$ and
-$Y$ only in the annotation of $\refl{}$. Under $\PP{\erase}$ the codes of
-propositions are equal ($\prop$ is a ghost type), so $\vect{A}{a}
-\termeq \vect{A}{b} \types \typel{0}$ there for all $a$ and $b$, and
-$\tyeqty{\vect{A}{a}}{\vect{A}{b}}$ is formable. The phase must be
-$\PP{\erase}$: the same extension type at $\PP{\contract}$ would need
-$\vect{A}{a} \termeq \vect{A}{b} \types \typel{0}$ under
-$\PP{\contract}$, which is inconsistent (Section~\ref{sec:contracted});
-only the type equality $\vect{A}{a} \tyeq \vect{A}{b}$ holds there.
-Define
-\begin{align*}
-r_p &\defn \JJ{\tyeqty{\vect{A}{y}}{\vect{A}{y'}}}{\inext{\erase}{\refl{\vect{A}{z}}}}{a}{b}{p}
-  \types \tyeqty{\vect{A}{a}}{\vect{A}{b}}, \\
-\tr{p}{w} &\defn \coe{\outext{\erase}{r_p}}{w},
-\end{align*}
-where $\coe{q}{w} \defn \app{\JJ{Y \to Y'}{\lam{w}{Z}{w}}{X_0}{X_1}{q}}{w}$
-is coercion along a path $q \types \tyid{\typel{0}}{X_0}{X_1}$, with
-motive over $Y$, $Y'$ and the path. The motive of $r_p$ is a family of
-extension types over the ordinary variables $y$ and $y'$; transporting
-in it is legitimate because its boundary is natural
-(Section~\ref{sec:funext}). So transport is not $\JJname$ on $p$ in the
-family $y \mapsto \vect{A}{y}$, but coercion along a type equality
-built from $p$.
+\medskip
+The argument uses only the core: no ghost types and no erased phase.
+The naive transport, $\JJname$ on $p$ in the family $y \mapsto
+\vect{A}{y}$, would not do: the types agree in $\Delta$, but $\JJname$
+along the variable $e$ is stuck there, and \textsc{Prop-Irr} does not
+apply since identity types are relevant. Coercion is the transport
+that a shape-constant family admits, and it is the identity on
+structure.
 
-In $\Delta$ we have $\PP{\contract}$, so \textsc{Ext-Irr-Id}
-(Section~\ref{sec:erased-id}) gives $\outext{\erase}{r_p} \termeq
-\refl{\vect{A}{a}} \types \tyid{\typel{0}}{\vect{A}{a}}{\vect{A}{b}}$;
-the right-hand side is well typed there because types are compared under
-$\PP{\erase}$ (\textsc{Decode-Eq-Erased}). Then
-\textsc{$\tyidname$-$\beta$-Erased}, whose premise
-$\crestrict{\Delta}{\erase} \turn \vect{A}{a} \termeq \vect{A}{b}$
-holds, computes the coercion to $\lam{w}{\vect{A}{a}}{w}$, so
-$\tr{p}{w} \termeq w$ in $\Delta$. Both sides of the remaining equation
-are therefore $\app{\app{(\inst{c}{n})}{x}}{v}$, and $\Gamma \turn L
-\termeq R$.
+\subsection{Two worlds: structure and validity}
+\label{sec:two-worlds}
 
-\subsection{Two pullbacks of the unit}
-\label{sec:pullbacks}
+The rules of SepTT are designed for a reading in which validity and
+observational equality are separate from raw structure. We make this
+reading explicit; Section~\ref{sec:obs-model} sketches a model built on
+it.
 
-Extension types and intersections both cut a type down by a boundary
-condition under $\PP{\contract}$, and both are pullbacks of the unit
-$\eta : A \to \openm{\contract}{A}$, $\eta(a) \defn \boxo{\contract}{a}$.
-Writing $T_0$ for the common carrier of the $T(i)$, which is defined
-because the family is constant under $\PP{\contract}$ behind $\sharp$,
-and using $\openm{\contract}{(\typi{i}{I}{T})} \cong
-\typi{i}{I}{\openm{\contract}{T}}$:
-\[
-\ext{A}{\contract}{a} \;\cong\; \tyunit \times_{\openm{\contract}{A}} A
-\qquad\qquad
-\tyfall{i}{I}{T} \;\cong\; \openm{\contract}{T_0} \times_{\typi{i}{I}{\openm{\contract}{T}}} \typi{i}{I}{T}
-\]
-The first pulls $\eta$ back along the point $\boxo{\contract}{a} :
-\tyunit \to \openm{\contract}{A}$; the second pulls
-$\typi{i}{I}{\eta}$ back along the diagonal $\delta :
-\openm{\contract}{T_0} \to \typi{i}{I}{\openm{\contract}{T}}$, $\delta(t)
-\defn \lam{i}{I}{t}$. An element of the second is a family that is
-constant under $\PP{\contract}$, which is what $\fall{i}{u}$ is.
+\paragraph{Objects.} A type $A$ is read as a triple $(|A|, V_A,
+{\sim_A})$: a set $|A|$ of raw structures, a subset $V_A \subseteq |A|$
+of valid elements, and an equivalence relation $\sim_A$ on $V_A$, the
+observational equality. Every type has raw structures that are not
+valid; for instance $|\tyempty| = \{\mathsf{err}\}$ and $V_{\tyempty} =
+\emptyset$, the error points of Section~\ref{sec:contracted}. Contexts
+are read as such triples too. A type over $\Gamma$ gives a raw set
+$|A(\gamma)|$ at every raw point $\gamma \in |\Gamma|$, and validity and
+$\sim$ only at valid points $\gamma \in V_\Gamma$. A term $t \types A$
+is a raw function $\gamma \mapsto t(\gamma) \in |A(\gamma)|$, defined at
+every raw point, which at valid points preserves validity and respects
+$\sim$.
+
+\paragraph{Fibrancy is a property of validity.} A type $A$ over
+$\Gamma$ is \emph{fibrant} if, for valid $\gamma \sim_\Gamma \gamma'$,
+there is a correspondence between $V_{A(\gamma)}$ and $V_{A(\gamma')}$,
+total and functional up to $\sim$, coherently. $\tyidname$ and
+$\JJname$ need it: $\tyid{A}{a}{b}$ is valid at $\gamma$ when $a(\gamma)
+\sim b(\gamma)$, and $\JJname$ transports along the correspondences.
+Fibrancy mentions only valid points, valid elements and $\sim$; raw but
+invalid points impose nothing.
+
+\paragraph{Two worlds.} Judgemental equality has two readings.
 \begin{center}
-\small
-\begin{tabular}{l|l|l}
- & extension type $\ext{A}{\contract}{a}$ & intersection $\tyfall{i}{I}{T}$ \\ \hline
-boundary & a point: external & the diagonal: internal \\
-pullback of $\eta$ along & $\boxo{\contract}{a} : \tyunit \to \openm{\contract}{A}$ &
-  $\delta : \openm{\contract}{T_0} \to \typi{i}{I}{\openm{\contract}{T}}$ \\
-sort & $\predkind{\contract} = \prop$ & the sort of $T$ \\
-restriction & the boundary is natural (closed lock) & $T$ is constant under $\lockglyph_{\sharp}$, $\PP{\contract}$ \\
-introduction premise &
-  $\crestrict{\locks{\Gamma}}{\contract} \turn a \termeq b \types A$ &
-  $\crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\contract} \turn u \termeq \subst{u}{i}{j} \types T$
+\begin{tabular}{l|l}
+world & $\Delta \turn a \termeq b \types A$ means \\ \hline
+$\mathbb{E}$ (unlocked) & $a(\delta) \sim b(\delta)$ for every $\delta \in V_\Delta$ \\
+$\mathbb{S}$ (behind $\lockglyph_{\sharp}$) & $a(\delta) = b(\delta)$ for every $\delta \in |\Delta|$: raw equality at every raw point
 \end{tabular}
 \end{center}
-The introduction premises have the same shape: each says that the
-element agrees structurally with its boundary under $\PP{\contract}$.
-The sorts differ because $\eta$ is mono (separation): its pullback along
-a point is subterminal, so an extension type is a proposition, while its
-pullback along the diagonal is a subobject of $\openm{\contract}{T_0}$
-and carries the data of $T$. The restrictions differ because of where
-the boundary comes from. An extension type's boundary is a point given
-from outside, and a family of extension types indexed by the parameters
-of that point observes its structure, so the point must be natural:
-its structure must not vary with ordinary variables, which the closed
-lock ensures. An intersection's boundary is the diagonal of its own
-index, so the only family involved is $i \mapsto T(i)$, and it suffices
-that this family is constant. The encoding of an intersection by an
-extension type over an ordinary point of $\openm{\contract}{T_0}$ is
-not natural, and refutes function extensionality
-(Proposition~\ref{prop:forall-encoding}).
+The lock is a functor $L : \mathbb{E} \to \mathbb{S}$: it keeps raw
+structure and validity, and replaces $\sim$ by raw equality as
+judgemental equality; $\locks{\Gamma}$ is read as $L(\Gamma)$. Types
+behind the lock are still the fibrant types, seen through $L$. This is
+why $\tyidname$ keeps its meaning there, its validity still recording
+$\sim$, and why $\JJname$ still transports. The restriction
+$\PP{\contract}$ is the subterminal $(1, \emptyset)$, with one raw point
+and no valid point, so $\crestrict{\Gamma}{\contract}$ has the raw
+points of $\Gamma$ and no valid points. Two uses of $\PP{\contract}$
+must be told apart.
+\begin{itemize}
+\item \emph{Proving under $\PP{\contract}$},
+  $\crestrict{\Gamma}{\contract} \turn \mathcal{J}$. In $\mathbb{E}$ this
+  is not free: it removes every valid point, so every equation becomes
+  vacuous. In $\mathbb{S}$ it is free: judgements range over raw points,
+  and $\PP{\contract}$ removes none. It only makes more terms typable,
+  such as $\unit \types \tyempty$ and the error points; equations about
+  them are as strong as without the phase.
+\item \emph{Asking the context to prove $\PP{\contract}$}, a premise
+  $\Gamma \turn \PP{\contract}$, as in \textsc{Prop-Irr} or the
+  irrelevance rules of the structure-sharing formers. The rule then
+  applies only in contexts with no valid points. In $\mathbb{E}$ an
+  equation concluded there is vacuous; in $\mathbb{S}$, for instance in
+  $\crestrict{\locks{\Gamma_0}}{\contract}$, it has content.
+\end{itemize}
 
-\subsection{Why the restrictions, and function extensionality}
+\paragraph{The structural rules.} Weakening under the lock, $\Gamma
+\turn t \types A$ implies $\locks{\Gamma} \turn t \types A$, is $L$
+applied to terms. \textsc{Eq-Structural} holds because raw equality at
+every raw point implies $\sim$ at every valid point.
+\textsc{Eq-Contracted$\sharp$} holds because $\PP{\contract}$ is free in
+$\mathbb{S}$: both contexts have the same raw points. Equalities do not
+in general move under the lock, since $a \sim b$ does not give $a = b$
+raw; that every equation of SepTT does
+(Proposition~\ref{prop:eq-contracted}) is a property of its rules. And
+fibrancy under $\PP{\contract}$ is vacuous: $\crestrict{\Gamma}{\contract}$
+has no valid points, so every raw family is a fibrant type over it and
+every raw function is a term. Finally, $\crestrict{\locks{\Gamma}}{\contract}
+\turn A \tyeq B$ is read in $\mathbb{S}$, at every raw point: it says
+that $A$ and $B$ have the same shape everywhere, invalid points included.
+This is the sense of shape in Section~\ref{sec:forall}. The model of
+Section~\ref{sec:obs-model} validates the $\mathbb{E}$-reading through a
+stronger invariant: every derivable equation, locked or not, holds raw
+at every raw point.
+
+\subsection{A hyperdoctrine of validity over structure}
+\label{sec:hyperdoctrine}
+
+The structure-sharing formers are the quantifiers and equality of a
+first-order hyperdoctrine whose predicates are validity structures on a
+fixed shape. We state the result for the observational model of
+Section~\ref{sec:obs-model}, which is a sketch, and indicate the
+syntactic counterpart of each part.
+
+\paragraph{Fibres.} For a context $\Gamma$ and a shape $X$ over it, let
+$\mathcal{V}(\Gamma, X)$ be the set of \emph{fibrant validity
+structures} on $X$: pairs $(V, {\sim})$ with $V(\gamma) \subseteq
+|X(\gamma)|$ and $\sim(\gamma)$ an equivalence relation on $V(\gamma)$,
+for valid $\gamma$, such that transport along $\gamma \sim \gamma'$,
+which depends only on the shape, maps $V$ into $V$ and $\sim$ into
+$\sim$, with coherent round trips. Order them by
+\[
+(V, {\sim}) \le (V', {\sim'}) \iff V \subseteq V' \text{ and } {\sim} \subseteq {\sim'},
+\]
+that is, when the raw identity is a map. A type is a shape together with
+a fibrant validity structure on it. Syntactically, the fibre over the
+shape of $X_0$ is the set of types $A$ with
+$\crestrict{\locks{\Gamma}}{\contract} \turn A \tyeq X_0$, and $A \le
+B$ when there is $\cbind{\Gamma}{x}{A} \turn t \types B$ with
+$\crestrict{\locks{\cbind{\Gamma}{x}{A}}}{\contract} \turn t \termeq x$:
+a coercion that is the identity on structure. Each fibre is a complete
+lattice. Meets are intersections of $V$ and of $\sim$; joins are unions
+of $V$ and the equivalence closure of the union of the relations; both
+preserve fibrancy, because transport is a function. The top element is
+$(|X|, |X| \times |X|)$, the validity structure of
+$\openm{\contract}$; the bottom is $(\emptyset, \emptyset)$. Reindexing along a substitution is
+precomposition and preserves all meets and joins.
+
+\paragraph{Quantifiers.} Let $p : \Gamma.I \to \Gamma$ be a projection
+and $X$ a shape over $\Gamma$. The validity structures over $\Gamma.I$
+on the shape $p^*X$, constant in the index, are exactly the
+shape-constant families with shape $X$, the families that
+\textsc{$\tyfallname$-Form} and \textsc{$\tyexname$-Form} accept. Define
+\[
+\forall_I \psi(\gamma) \defn \textstyle\big(\bigcap_{i \in V_I(\gamma)} V_{\psi(\gamma,i)},\; \bigcap_i {\sim_{\psi(\gamma,i)}}\big)
+\qquad
+\exists_I \psi(\gamma) \defn \big(\bigcup_{i \in V_I(\gamma)} V_{\psi(\gamma,i)},\; (\bigcup_i {\sim_{\psi(\gamma,i)}})^{*}\big)
+\]
+where ${}^{*}$ is the equivalence closure.
+
+\begin{theorem}[Validity hyperdoctrine]\label{thm:hyperdoctrine}
+In the model of Section~\ref{sec:obs-model}, $\mathcal{V}$ is an indexed
+complete lattice over contexts with shapes, and:
+\begin{enumerate}
+\item along every projection, restricted to shapes pulled back from the
+  base, $\exists_I \dashv p^* \dashv \forall_I$, and both quantifiers
+  satisfy the Beck--Chevalley condition on the nose;
+\item along every diagonal $\delta : \Gamma.I \to \Gamma.I.I$, restricted
+  to shapes pulled back from $\Gamma$, $\exists_\delta \psi \defn
+  \tyex{e}{\tyid{I}{x}{y}}{\psi(x)}$ is left adjoint to $\delta^*$, and
+  equality has the substitution property $\tyex{e}{\tyid{I}{x}{y}}{\varphi(x)}
+  \le \varphi(y)$;
+\item $\tyfall{i}{I}{T}$, $\tyex{i}{I}{T}$ and $\mathrm{coe}$ interpret
+  $\forall_I$, $\exists_I$ and the substitution property.
+\end{enumerate}
+\end{theorem}
+\begin{proof}[Proof sketch]
+Fibrancy of $\forall_I \psi$: for $g$ in the meet at $\gamma$ and a
+valid index $i'$ at $\gamma' \sim \gamma$, transport $i'$ back to a
+related $i$; the transport of $\psi$ along $(\gamma, i) \sim (\gamma',
+i')$ is that of the shape $X$, which does not depend on $i$, so the
+transported $g$ is valid at every $i'$. This is the one place where it
+matters that transport depends only on shape. Fibrancy of $\exists_I
+\psi$ is similar, using that transport maps chains to chains. The
+adjunctions are immediate from the definitions: $p^*\varphi \le \psi$
+iff $\varphi \le \forall_I \psi$, and $\exists_I \psi \le \varphi$ iff
+each $\psi(i) \le p^* \varphi$, since $\sim_\varphi$ is an equivalence
+relation. Beck--Chevalley holds on the nose because both sides quantify
+over the same valid indices. For equality, the substitution property
+holds because related indices give equal validity structures on a
+shape-constant family (Lemma~\ref{lem:shape-transport}), and the
+adjunction $\exists_\delta \dashv \delta^*$ is given by coercion along
+$e$ in one direction and by $v \mapsto \expack{\refl{x}}{v}$ in the
+other. The identification with the formers is the per-former check of
+Section~\ref{sec:obs-model}.
+\end{proof}
+
+\paragraph{The rules are the adjunction data.} Write
+$\mathrm{Hom}(A, B)$ for terms $\cbind{\Gamma}{x}{A} \turn t \types B$,
+and $\mathrm{Hom}_{\mathrm{c}}$ over $\Gamma.I$ for those that are
+structure-constant in $i$. The transposition bijections are
+\[
+\mathrm{Hom}_\Gamma(A, \tyfall{i}{I}{T}) \cong
+\mathrm{Hom}_{\mathrm{c},\Gamma.I}(A, T)
+\qquad
+\mathrm{Hom}_\Gamma(\tyex{i}{I}{T}, C) \cong
+\mathrm{Hom}_{\mathrm{c},\Gamma.I}(T, C),
+\]
+given by $t \mapsto \inst{(\app{t}{x})}{i}$ and $u \mapsto
+\lambda x.\,\fall{i}{u}$, and by $c \mapsto c(\expack{i}{x})$ and $d
+\mapsto \lambda s.\,\exopen{s}{i}{x}{d}$.
+\begin{center}
+\small
+\begin{tabular}{l|l}
+rule & adjunction content \\ \hline
+formation premise & the family lies over the pulled-back shape: quantification within a fixed shape \\
+$\tyfallname$-Intro, $\tyexname$-Elim premises & the transpose is a morphism of $\mathrm{Hom}_{\mathrm{c}}$: its structure is pulled back \\
+$\beta$, $\eta$ & the round trips of the bijections ($\eta$ for $\tyexname$ propositionally) \\
+$\tyfallname$-Irr, $\tyexname$-Irr & the counit $g \mapsto \inst{g}{i}$ and the unit $t \mapsto \expack{i}{t}$ are raw identities \\
+\textsc{Coe}, \textsc{Coe-Irr} & the substitution property of equality, as a raw identity \\
+substitution & Beck--Chevalley
+\end{tabular}
+\end{center}
+The irrelevance rules are what make this a hyperdoctrine and not just a
+comprehension category with adjoints. $\typi{i}{I}{T}$ restricted to
+structure-constant functions is also right adjoint to weakening on
+$\mathrm{Hom}_{\mathrm{c}}$, but its counit is application, which
+changes structure. The irrelevance rules pin the adjunction to the
+poset of validity structures on one carrier.
+
+\paragraph{Derived structure.} On a fixed shape:
+\begin{itemize}
+\item the top of the fibre over the shape of $A$ is
+  $\tyfall{i}{\tyempty}{A}$, a meet over no valid index: the carrier of
+  $A$, all of it valid, all of it related. Semantically this is
+  $\openm{\contract}{A}$. SepTT does not identify the two: their
+  introduction forms, $\boxo{\contract}{a}$ and $\fall{i}{u}$, are typed
+  differently, and only $g \mapsto \boxo{\contract}{\inst{g}{\unit}}$ is
+  definable. The bottom is $\tyex{i}{\tyempty}{A}$, the $A$-shaped empty
+  type;
+\item for a proposition $P$, $\tyfall{e}{P}{\psi}$ is the implication
+  $P \Rightarrow \psi$ and $\tyex{e}{P}{\psi}$ the conjunction $P
+  \wedge \psi$, both on the shape of $\psi$;
+\item on the shape of propositions the fibres are the usual predicate
+  hyperdoctrine, with $\tyfallname = \typiname$, $\tyexname =
+  \closedm{\contract}\tysigname$ and $\mathrm{coe}$ the transport of
+  proofs; and $\closedm{\contract}{A}$ is $\tyex{a}{A}{\tyunit}$;
+\item binary meets and joins on a shape are intersections and unions
+  over $\mathrm{Bool}$, but only for families whose shape-constancy is
+  derivable: $\mathrm{if}\;b\;\mathrm{then}\;A\;\mathrm{else}\;B$ is
+  not shape-constant (at the error point of $\mathrm{Bool}$ it has a
+  third shape), while $\tysig{x}{A_0}{\mathrm{if}\;b\;\mathrm{then}\;P\,x\;\mathrm{else}\;Q\,x}$,
+  with the case split in a proposition, is.
+\end{itemize}
+
+\paragraph{What ``complete'' means.} The hyperdoctrine has all meets
+and joins in each fibre, quantifiers along every projection, and
+equality along every diagonal, for shapes pulled back from the base.
+It is not a first-order logic in the Heyting sense. Its fibres are
+lattices of partial equivalence relations, which are not distributive,
+so Frobenius reciprocity fails for the intrinsic meet. On the shape
+$\mathrm{Bool}$, with raw points $\{t, f, \mathsf{err}\}$, take a family
+$\psi$ indexed by $b \types \mathrm{Bool}$ with $\psi_{\mathrm{false}} =
+(\{t, f\}, \mathrm{total})$ and $\psi_{\mathrm{true}} = (\{f, \mathsf{err}\},
+\mathrm{total})$, and $\varphi = (\{t, \mathsf{err}\}, \mathrm{total})$. Then $\exists(\psi \wedge p^*\varphi)
+= (\{t, \mathsf{err}\}, {=})$ but $\exists\psi \wedge \varphi = (\{t,
+\mathsf{err}\}, \mathrm{total})$. We do not know whether types definable
+in SepTT exhibit this failure, and SepTT does not depend on the answer:
+it needs Frobenius only for the cartesian conjunction given by context
+extension, $A \times -$, where it holds. For the same reason there is no
+implication within a shape, except implication from a proposition.
+
+\paragraph{What is not covered.} Three things fall outside, by design.
+\begin{enumerate}
+\item \emph{Strict fibres.} Cutting validity by a raw condition, such
+  as $\{b(\gamma)\} \cap V_A$ for a raw section $b$, gives an element of
+  the fibre only under a fibrancy condition, and is not an adjoint to
+  any reindexing. Extension types are such fibres
+  (Section~\ref{sec:no-ext}). The structure-sharing formers produce only
+  meets, joins and transports of existing validity structures.
+\item \emph{New equivalence relations.} Quotients coarsen $\sim$ in ways
+  not generated as joins of existing types.
+\item \emph{Shape-varying families and other maps.} Along a family whose
+  shape varies with the index, or along a map that is not a projection
+  or a diagonal with pulled-back shape, there is no syntactic adjoint:
+  semantically the join exists, but it needs transport between
+  different shapes, which the syntax has only through $\JJname$ and
+  $\typiname$, $\tysigname$, which change shape. In particular
+  $\tyfall{X}{\typel{0}}{X \to X}$ is rejected: there is no impredicative
+  polymorphism by intersection.
+\end{enumerate}
+The shape-changing formers $\typiname$, $\tysigname$, $+$,
+$\tyidname$, $\openm{\contract}$, $\flat$, $\sharp$ form the
+comprehension-category structure, not part of the hyperdoctrine.
+
+\subsection{Why not extension types}
+\label{sec:no-ext}
+
+Extension types cut a type down by a boundary condition under
+$\PP{\contract}$, and look at first like the intersections' sibling.
+Earlier versions of SepTT had them, with the rules
+\begin{mathpar}
+\inferrule*[right=Ext-Form]
+  {\Gamma \turn A \types \kindl{i} \\
+   \crestrict{\Gamma}{\contract} \turn b \types A}
+  {\Gamma \turn \ext{A}{\contract}{b} \types \prop}
+\and
+\inferrule*[right=Ext-Intro]
+  {\Gamma \turn a \types A \\
+   \crestrict{\locks{\Gamma}}{\contract} \turn a \termeq b \types A}
+  {\Gamma \turn \inext{\contract}{a} \types \ext{A}{\contract}{b}}
+\and
+\inferrule*[right=Ext-Irr]
+  {\Gamma \turn \PP{\contract} \\
+   \Gamma \turn s \types \ext{A}{\contract}{b}}
+  {\Gamma \turn \outext{\contract}{s} \termeq b \types A}
+\end{mathpar}
+together with $\outextname$, $\beta$ and $\eta$, under various
+restrictions on the boundary $b$. SepTT has none. This section explains
+why, in the terms of Section~\ref{sec:two-worlds}.
+
+\paragraph{The boundary is a raw section.} The boundary $b$ is a term
+over $\crestrict{\Gamma}{\contract}$, a context with no valid points.
+So $b$ is an \emph{arbitrary} raw function $\gamma \mapsto b(\gamma) \in
+|A(\gamma)|$: typing it under $\PP{\contract}$ imposes neither validity
+nor fibrancy. This is the precise sense of ``boundary'': a raw section of
+$A$ chosen in the world where validity and fibrancy are switched off.
+The extension type is the strict fibre over it: $|\ext{A}{\contract}{b}(\gamma)|
+= \{b(\gamma)\}$, with validity $\{b(\gamma)\} \cap V_{A(\gamma)}$, the
+pullback of the unit $A \to \openm{\contract}{A}$ along the point
+$\boxo{\contract}{b}$. \textsc{Ext-Irr} has content only in
+$\mathbb{S}$, where it says that $\outext{\contract}{s} = b$ raw at every
+raw point. \textsc{Ext-Intro} needs its lock: $\inext{\contract}{a}$
+must be a raw function into $\{b(\gamma)\}$ at every raw point, and only
+the $\mathbb{S}$-judgement $\crestrict{\locks{\Gamma}}{\contract}
+\turn a \termeq b$ says so; without the lock the premise would be an
+$\mathbb{E}$-judgement over a context with no valid points, and vacuous.
+
+\paragraph{The fibrancy condition.} \textsc{Ext-Form} takes $b$, chosen
+where fibrancy is vacuous, and builds a type over $\Gamma$, which has
+valid points. That type must be fibrant, and for a strict fibre this is
+a real condition:
+\begin{description}
+\item[(F)] for valid $\gamma \sim_\Gamma \gamma'$, $b(\gamma)$ is valid
+  iff $b(\gamma')$ is, and when both are valid they correspond under
+  the transport of $A$.
+\end{description}
+Typing $b$ under $\PP{\contract}$ guarantees nothing of the kind. Two
+examples fail it.
+
+\emph{A boundary that reads a function at its error point.} Over
+$\Gamma = (h \types \tyempty \to \prop)$, take
+$T(h) \defn \ext{\prop}{\contract}{\app{h}{\unit}}$, well formed since
+$\unit \types \tyempty$ under $\PP{\contract}$. Raw functions out of
+$\tyempty$ include their value at $\mathsf{err}$, all of them are valid,
+and $\sim$ on them is total (function extensionality). The boundary is
+$b(h) = h(\mathsf{err})$. With $f \defn \lam{x}{\tyempty}{\tyunit}$ and
+$g \defn \lam{x}{\tyempty}{\tyempty}$ we have $f \sim g$, but $b(f) =
+\tyunit$ and $b(g) = \tyempty$ are valid and not related: (F) fails.
+Syntactically: $\inext{\contract}{\tyunit} \types T(f)$; transporting
+along a path $p$ from $f$ to $g$, which function extensionality
+provides, gives $c \types T(g)$; \textsc{Ext-Irr},
+\textsc{Eq-Contracted$\sharp$} and \textsc{Eq-Structural} give
+$\outext{\contract}{c} \termeq \tyempty$; but $\outextname$ commutes with
+transport, by $\JJname$ on $p$, so $\outext{\contract}{c} = \tyunit$, which
+gives $\tyid{\prop}{\tyunit}{\tyempty}$ and hence $\tyempty$. The family
+$T$ observes the structure of $h$ through its boundary, and so does not
+respect the observational equality of $\tyempty \to \prop$.
+
+\emph{Intersections encoded by extension types.} With boundaries that
+use ordinary variables, $\tyfallname$ would be a derived form,
+\[
+\tyfall{i}{I}{T} \defn
+  \tysig{r}{\openm{\contract}{T_0}}{\typi{i}{I}{\ext{T}{\contract}{\unboxo{\contract}{r}}}}
+\]
+for the common carrier $T_0$. The boundary $\unboxo{\contract}{r}$ reads
+the raw structure of an ordinary $r$, which (F) does not allow, and the
+encoding refutes function extensionality.
+
+\begin{proposition}\label{prop:forall-encoding}
+If extension types admitted the boundary $\unboxo{\contract}{r}$ for an
+ordinary $r \types \openm{\contract}{\mathrm{Bool}}$, then function
+extensionality for functions out of $\tyempty$ would give
+$\tyid{\mathrm{Bool}}{\mathrm{true}}{\mathrm{false}}$.
+\end{proposition}
+\begin{proof}
+Take $I \defn \tyunit$ and $T \defn T_0 \defn \mathrm{Bool}$, and the
+element $w \defn \pair{\boxo{\contract}{\mathrm{true}}}{\lam{x}{\tyunit}{\inext{\contract}{\mathrm{true}}}}$
+of the encoding; $\inext{\contract}{\mathrm{true}}$ is well typed since
+$\unboxo{\contract}{\boxo{\contract}{\mathrm{true}}} \termeq
+\mathrm{true}$ under $\PP{\contract}$. Let $\Phi \types (\tyempty \to
+\openm{\contract}{\mathrm{Bool}}) \to \openm{\contract}{\mathrm{Bool}}$,
+$\Phi\,k \defn \boxo{\contract}{\unboxo{\contract}{\app{k}{\unit}}}$,
+well typed since $\unit \types \tyempty$ under $\PP{\contract}$. The
+functions $\lam{x}{\tyempty}{\boxo{\contract}{\mathrm{true}}}$ and
+$\lam{x}{\tyempty}{\boxo{\contract}{\mathrm{false}}}$ are pointwise
+equal by $\exfalsoname$, so function extensionality identifies them,
+and applying $\Phi$, which sends them to $\boxo{\contract}{\mathrm{true}}$
+and $\boxo{\contract}{\mathrm{false}}$ by $\beta$, gives
+\[
+\alpha \types
+\tyid{\openm{\contract}{\mathrm{Bool}}}{\boxo{\contract}{\mathrm{true}}}{\boxo{\contract}{\mathrm{false}}}.
+\]
+Transporting $\snd{w}$ along $\alpha$ in the family $r \mapsto
+\typi{x}{\tyunit}{\ext{\mathrm{Bool}}{\contract}{\unboxo{\contract}{r}}}$
+gives $c$. In $\crestrict{\locks{\Gamma}}{\contract}$,
+\textsc{Ext-Irr} gives $\outext{\contract}{\app{c}{\unit}} \termeq
+\unboxo{\contract}{\boxo{\contract}{\mathrm{false}}} \termeq
+\mathrm{false}$, so \textsc{Eq-Contracted$\sharp$} and
+\textsc{Eq-Structural} give $\outext{\contract}{\app{c}{\unit}}
+\termeq \mathrm{false}$ in $\Gamma$. But $\outextname$ commutes
+with transport, by $\JJname$ on $\alpha$, so propositionally
+$\outext{\contract}{\app{c}{\unit}} =
+\outext{\contract}{\inext{\contract}{\mathrm{true}}}$, which is
+$\mathrm{true}$ by $\beta$. Hence
+$\tyid{\mathrm{Bool}}{\mathrm{true}}{\mathrm{false}}$.
+\end{proof}
+
+So no restriction of extension types that admits this encoding is
+consistent with function extensionality, and $\tyfallname$ is primitive.
+
+\paragraph{Why no syntactic restriction.} (F) is a fibrancy judgement on
+a raw section. Sufficient syntactic conditions exist, and each misses
+something. Over crisp variables, whose observational equality is raw
+equality, (F) is trivial; but crisp boundaries are needed only to derive
+\textsc{H} (Remark~\ref{rem:h-derivable}), which SepTT takes as a rule.
+A \emph{closed lock}, behind which ordinary variables are available only
+under $\closedm{\contract}$ and in annotations, makes the boundary
+constant along $\sim$ and so implies (F); with discrete variables
+($\flat$-types, propositions) passed through as well, it admits the
+boundaries used in practice, but rejects singletons
+$\ext{A}{\contract}{a}$ for an ordinary term $a$, which satisfy (F) by
+$\sim$-invariance rather than raw invariance, and it needs a precise
+notion of annotation position that we never found. Stating (F) exactly
+would need a judgement distinguishing fibrant from non-fibrant types,
+as in two-level type theory, and good syntactic fibrancy conditions
+are subtle. We prefer to drop extension types. Their uses are covered:
+casts that compute away under $\PP{\contract}$ by coercion
+(Section~\ref{sec:vec-example}), \textsc{H} by a rule, and the
+refutation of structural function extensionality by \textsc{H}
+(Theorem~\ref{thm:funext}).
+
+\paragraph{Why the structure-sharing formers need no condition.} None
+of $\tyfallname$, $\tyexname$ and $\mathrm{coe}$ introduces raw data
+chosen under $\PP{\contract}$. The raw part of $\tyfall{i}{I}{T}$ and of
+$\tyex{i}{I}{T}$ is that of $T$, made independent of $i$ by the
+formation premise; their validity is the intersection or union of the
+validity of the $T(i)$, which quantifies over valid indices only; and a
+coercion is the raw identity, with validity carried along a valid path.
+So fibrancy follows from that of $T$, provided transport in a
+shape-constant family is the same map at every index
+(Lemma~\ref{lem:shape-transport}). The index of $\inst{g}{a}$, of
+$\expack{a}{t}$ and the path of a coercion never flow into a raw
+result. An unrestricted glue former $\mathrm{Glue}(X; r.P)$, cutting an
+arbitrary raw part $X$ by an arbitrary family of validity predicates,
+would not have this property: every type would be the glue of its open
+part and the fibres of the unit $A \to \openm{\contract}{A}$, and for
+$A \defn \prop$ those fibres are the extension types
+$\ext{\prop}{\contract}{\unboxo{\contract}{r}}$ of the counterexamples.
+
+\subsubsection{Function extensionality}
 \label{sec:funext}
 
 Function extensionality for $\tyempty \to A$ is a natural test, because
@@ -2038,45 +2336,9 @@ every model we know (Section~\ref{sec:contracted}). Let $f \defn
 \lam{x}{\tyempty}{\tyunit}$ and $g \defn \lam{x}{\tyempty}{\tyempty}$,
 of type $\tyempty \to \prop$. Their pointwise identity is inhabited by
 $\exfalsoname$, so function extensionality would give a path $p \types
-\tyid{\tyempty \to \prop}{f}{g}$.
-
-\paragraph{Naturality of the boundary.} \textsc{Ext-Irr} makes the
-boundary a judgemental fact about every element: for $s \types
-\ext{A}{\contract}{a}$ we have $\outext{\contract}{s} \termeq a$ under
-$\PP{\contract}$, and \textsc{Eq-Contracted$\sharp$} and
-\textsc{Eq-Structural} take this equation out of the phase whenever both
-sides are typed outside it. On the other hand $\JJname$ makes
-$\outextname$ commute with transport. So in a family of
-extension types $x \mapsto \ext{A(x)}{\contract}{a(x)}$, transport in
-$A$ along any path from $x$ to $x'$ in the parameters must carry $a(x)$
-to $a(x')$: the boundary must be natural. Transport changes only
-validity, so it suffices that the structure of the boundary is constant
-under $\PP{\contract}$ in the ordinary variables. The closed lock
-ensures this: $\closedm{\contract}{X}$ is contractible under
-$\PP{\contract}$, so anything built from variables wrapped in
-$\closedm{\contract}$ is constant, and annotations carry no structure.
-Crisp boundaries would meet the criterion vacuously, since $\JJname$
-never transports over a crisp variable. This argument is a design criterion, not a
-theorem: the model of Section~\ref{sec:model} does not need it, and a
-model that validates function extensionality, in which it would be a
-soundness condition, is future work (Section~\ref{sec:obs-model}).
-
-\paragraph{Boundaries that use ordinary variables.} If extension types
-allowed an ordinary variable to be used relevantly in the boundary,
-$T(h) \defn \ext{\prop}{\contract}{\app{h}{\unit}}$ would be a
-proposition for every $h \types \tyempty \to \prop$, with
-$\inext{\contract}{\tyunit} \types T(f)$. Transporting along $p$ gives
-$c \types T(g)$, and \textsc{Ext-Irr} and \textsc{Eq-Contracted} give
-$\outext{\contract}{c} \termeq \tyempty$; but $\outextname$
-commutes with transport, so $\outext{\contract}{c} = \tyunit$, which
-gives $\tyid{\prop}{\tyunit}{\tyempty}$ and hence $\tyempty$. The family
-$T$ observes the structure of $h$ through its boundary, and so does not
-respect the observational equality of $\tyempty \to \prop$: its
-boundary is not natural. The closed lock rejects it, since behind it $h$
-is available only as an element of $\closedm{\contract}{(\tyempty \to
-\prop)}$, which eliminates only into propositions
-(Section~\ref{sec:ext}). The encoding of intersections fails in the same
-way (Proposition~\ref{prop:forall-encoding}).
+\tyid{\tyempty \to \prop}{f}{g}$. Besides extension types, two
+principles of the cohesive setting would turn such a path into a
+contradiction, and SepTT restricts both.
 
 \paragraph{Unrestricted $\HH{\contract}{}$.} With $a, b \types
 \mathrm{Bool}$ and $f' \defn \lam{x}{\tyempty}{a}$, $g' \defn
@@ -2149,19 +2411,27 @@ so SepTT is consistent with its negation. SepTT is designed to be
 consistent with function extensionality as well, with funext available
 only as an ordinary assumption: a crisp path from funext, together with
 crisp identity induction, would give structural function
-extensionality. A model that proves this consistency is future work
-(Section~\ref{sec:obs-model}).
+extensionality. Section~\ref{sec:obs-model} sketches a model that would
+prove this consistency.
 
 \section{Extension: ghosts and erasure}
 \label{sec:ghosts}
 
 The core forgets validity under $\PP{\contract}$ but keeps all data. The
-extension adds data that can be erased: \emph{ghost} types, whose
-elements exist for specification and reasoning, and which a second
-phase, the erased phase $\PP{\erase}$, removes. Its rules are in
-Fig.~\ref{fig:erased}, together with the generic rules of
-Figs.~\ref{fig:contracted}--\ref{fig:closed} and~\ref{fig:extension}
-instantiated at $\PP{\erase}$.
+extension adds data that a second phase, the erased phase $\PP{\erase}$,
+forgets as well: \emph{ghost} types. Their role is to internalise
+\emph{shape-irrelevance}. A ghost value may affect which elements of a
+type are valid, but it never affects the shape of any type, so
+structural equality of types never depends on it; $\prop$ is the
+quintessential ghost type, and the core's \textsc{Prop-Collapse} is the
+special case of this principle for propositions. The point is not
+runtime erasure, although ghost data can also be erased at run time: it
+is that families whose index is used only in ghost positions are
+shape-constant, so that more instances of $\tyfallname$, $\tyexname$
+and $\mathrm{coe}$ are formable (Section~\ref{sec:ghost-forall}). The
+rules are in Fig.~\ref{fig:erased}, together with the generic rules of
+Figs.~\ref{fig:contracted}--\ref{fig:closed} instantiated at
+$\PP{\erase}$.
 
 \subsection{Ghost types and the erased phase}
 \label{sec:erased}
@@ -2170,7 +2440,7 @@ instantiated at $\PP{\erase}$.
 hierarchy of ghost sorts, $\ghostl{i} \types \typel{(i+1)}$
 (\textsc{Ghost-Form}, \textsc{Ghost-Cumul}), and makes $\prop$ a ghost
 type, $\prop \types \ghostl{0}$ (\textsc{Prop-Form-Ghost}); this is what
-lets the codes of propositions be erased. The core's relevant $\prop
+lets the codes of propositions be forgotten. The core's relevant $\prop
 \types \typel{0}$ is then the embedded form
 $\tysig{x}{\tyunitT}{\prop}$, which is relevant since one of its
 components is: a core code $P$ is read as $\pair{\unitT}{P}$, and the
@@ -2182,63 +2452,36 @@ only into ghost types and propositions.
 
 \paragraph{The erased phase.} $\PP{\erase}$ implies $\PP{\contract}$
 (\textsc{Pred-Erase}), and its sort is $\predkindl{\erase}{i} \defn
-\ghostl{i}$. Under $\PP{\erase}$ ghost data is erased: ghost terms are
+\ghostl{i}$. Under $\PP{\erase}$ ghost data is forgotten: ghost terms are
 equal (\textsc{Ghost-Irr}), and every ghost type has an element
 (\textsc{Dummy}). Types are compared, and may be formed, from their codes
 under $\PP{\erase}$ (\textsc{Decode-Erased}, \textsc{Decode-Eq-Erased}):
-a type's structure never depends on ghost data. In particular $\prop$ is
+a type's shape never depends on ghost data. In particular $\prop$ is
 a ghost type, so $\crestrict{\Gamma}{\erase} \turn P \termeq Q \types
 \prop$ for any two propositions, and \textsc{Decode-Eq-Erased} gives
 $\crestrict{\Gamma}{\contract} \turn P \tyeq Q$: \textsc{Prop-Collapse}
 is derivable in the extension. That is where the error points of
-Section~\ref{sec:contracted} come from in the full system. There is no
-counterpart of \textsc{Eq-Contracted} for $\PP{\erase}$: under
-$\PP{\contract}$ ghost data is still relevant.
+Section~\ref{sec:contracted} come from in the full system. In the full
+system, then, the shape premises of Section~\ref{sec:forall} are about
+codes: two types have the same shape when their codes agree under
+$\PP{\erase}$. There is no counterpart of \textsc{Eq-Contracted} for
+$\PP{\erase}$: under $\PP{\contract}$ ghost data is still relevant, and
+the structure-sharing formers are needed to ignore it.
 
 \subsection{Erased modalities and identity}
 \label{sec:erased-id}
 
 The open and closed modalities (Figs.~\ref{fig:open}
-and~\ref{fig:closed}) and extension types (Fig.~\ref{fig:extension})
-exist for $\PP{\erase}$ too. $\closedm{\erase}{A}$ is the ghost form of
-$A$ from \cite{winterhalter2024dependent}, and $\ext{A}{\erase}{a}$ is a
-ghost type. \textsc{H-$\erase$} is the counterpart of \textsc{H}; it
-holds under $\PP{\contract}$, where the contracted data of
-$\openm{\erase}{A}$ and of identities is trivial.
-
-\paragraph{Type equalities.} For the same reason, an element of an
-extension type of an identity type with boundary $\refl{}$ at
-$\PP{\erase}$ is reflexivity under $\PP{\contract}$, not only under
-$\PP{\erase}$ (\textsc{Ext-Irr-Id}, Fig.~\ref{fig:erased}): for
-$\Gamma \turn \PP{\contract}$ and $r \types
-\ext{\tyid{A}{a}{b}}{\erase}{\refl{a}}$, $\outext{\erase}{r} \termeq
-\refl{a} \types \tyid{A}{a}{b}$. The conclusion is well typed: the
-formation of the extension type types $\refl{a}$ at $\tyid{A}{a}{b}$
-under $\PP{\erase}$, which by conversion means that $\tyid{A}{a}{a}$ and
-$\tyid{A}{a}{b}$ agree there as codes, and under $\PP{\contract}$ types
-are compared through their codes under $\PP{\erase}$
-(\textsc{Decode-Eq-Erased}), so $\refl{a} \types \tyid{A}{a}{b}$. The rule is justified as
-\textsc{H-$\erase$} is. In phase $\PP{\contract}$ only the erased and
-contracted layers are visible; $\outext{\erase}{r}$ carries its boundary,
-so its erased layer is that of $\refl{a}$, and identity types have no
-contracted data (Section~\ref{sec:model}). The main instance is the
-\emph{type of type equalities}
-\[
-\tyeqty{X}{Y} \defn \ext{\tyid{\typel{i}}{X}{Y}}{\erase}{\refl{X}},
-\]
-formable for ordinary $X, Y \types \typel{i}$ with
-$\crestrict{\Gamma}{\erase} \turn X \termeq Y \types \typel{i}$; its
-boundary mentions $X$ and $Y$ only in the annotation of $\refl{}$, so
-the closed lock admits it. By \textsc{Ext-Irr-Id} and
-\textsc{$\tyidname$-$\beta$-Erased}, coercion along
-$\outext{\erase}{r}$ for $r \types \tyeqty{X}{Y}$ is the identity under
-$\PP{\contract}$, so it disappears from any equation that is reduced
-to the locked, contracted context by \textsc{Eq-Structural} and
-\textsc{Eq-Contracted$\sharp$}. It needs the ghost extension: under $\PP{\contract}$
-alone codes of propositions are not equal, so $\vect{A}{n} \termeq
-\vect{A}{m} \types \typel{0}$ fails there, while under $\PP{\erase}$ it
-holds. This is what completes the example of
-Section~\ref{sec:vec-example}.
+and~\ref{fig:closed}) exist for $\PP{\erase}$ too, and both are
+primitive. $\closedm{\erase}{A}$ is the ghost form of $A$ from
+\cite{winterhalter2024dependent}: it keeps the value of $A$ as ghost
+data and eliminates only into ghost types and propositions. A union
+ignores the structure of its index, so no union is $\closedm{\erase}{A}$;
+and we keep its contracted counterpart $\closedm{\contract}{A}$
+primitive too, although it is logically equivalent to
+$\tyex{a}{A}{\tyunit}$ (Section~\ref{sec:forall}). \textsc{H-$\erase$} is the
+counterpart of \textsc{H}; it holds under $\PP{\contract}$, where the
+contracted data of $\openm{\erase}{A}$ and of identities is trivial.
 
 \paragraph{Computation on reflexivity.} Types are compared under
 $\PP{\erase}$ (\textsc{Decode-Eq-Erased}), so $\refl{c} \types
@@ -2253,20 +2496,23 @@ weak-head normalisation in the contracted phase would fail.  The
 interpretation of $\refl{c}$ ignores $c$ in every layer, so both rules are
 sound (Section~\ref{sec:model}).
 
-\subsection{Irrelevant ghost arguments}
+\subsection{Shape-irrelevant indices}
 \label{sec:ghost-forall}
 
-An intersection over a ghost index needs no formation premise: it is
-derivable. For $\Gamma \turn I \types \ghostl{m}$ and $\cbind{\Gamma}{i}{I}
-\turn T \types \kindbl{n}$, in the context $\Delta \defn
-\crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\contract}$ we
-have $\crestrict{\Delta}{\erase} \turn i \termeq j \types I$ by
+\paragraph{Ghost indices.} A family over a ghost index is
+shape-constant. For $\Gamma \turn I \types \ghostl{m}$ and
+$\cbind{\Gamma}{i}{I} \turn T \types \kindbl{n}$, in the context $\Delta
+\defn \crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\contract}$
+we have $\crestrict{\Delta}{\erase} \turn i \termeq j \types I$ by
 \textsc{Ghost-Irr}, so $\crestrict{\Delta}{\erase} \turn T \termeq
 \subst{T}{i}{j} \types \kindbl{n}$ by congruence, and
 \textsc{Decode-Eq-Erased} gives $\Delta \turn T \tyeq \subst{T}{i}{j}$.
-In the same way $\subst{T}{i}{a} \tyeq \subst{T}{i}{b}$ holds under
-$\PP{\contract}$ without the lock, so \textsc{$\tyfallname$-Irr} and
-\textsc{Eq-Contracted} make any two instances judgementally equal. So over a ghost index the rules of
+So the formation premise of $\tyfallname$ and $\tyexname$, and the
+constancy premise of a coercion along a path in a ghost type, are
+derivable. In the same way $\subst{T}{i}{a} \tyeq \subst{T}{i}{b}$
+holds under $\PP{\contract}$ without the lock, so
+\textsc{$\tyfallname$-Irr} and \textsc{Eq-Contracted} make any two
+instances judgementally equal. Over a ghost index the rules of
 Fig.~\ref{fig:forall} are those of the irrelevant function type of
 earlier versions of SepTT: formation needs only $I \types \ghostl{m}$ and
 $T \types \kindbl{n}$, and the introduction rule keeps its structural
@@ -2274,12 +2520,90 @@ premise. These are the functions with irrelevant parameters of the
 introduction. A function $\typi{x}{A}{B}$ with a ghost domain differs
 from $\tyfall{x}{A}{B}$ only in its contracted layer, which takes the
 argument; this is the difference between erasure and irrelevance
-(Section~\ref{sec:model}).
+(Section~\ref{sec:model}). The intersection over a ghost index is a
+special case of $\tyfallname$, not a separate former.
 
-An intersection over a relevant index $I$ may be reducible, in the ghost
-extension, to one over the ghost index $\closedm{\erase}{I}$, using the
-elimination of $\closedm{\erase}$; we leave this question to future
-work.
+\paragraph{No erased-layer formers.} One could add variants of the three
+formers whose premises and irrelevance rules are stated at
+$\PP{\erase}$ rather than $\PP{\contract}$. None is needed. The type
+premises at the two phases are the same condition: a type equality
+under $\PP{\erase}$ is a code equality there, and
+\textsc{Decode-Eq-Erased} turns it into one under $\PP{\contract}$. So a
+coercion at $\PP{\erase}$ would be $\mathrm{coe}$ with a weaker
+irrelevance rule, which \textsc{Coe-Irr} implies. Intersections and
+unions at $\PP{\erase}$, whose elements may keep the index as ghost
+data, would be $\Pi$- and $\Sigma$-types over $\closedm{\erase}{I}$,
+for families over $\closedm{\erase}{I}$.
+
+\paragraph{Families over $\closedm{\erase}{I}$.} This raises the
+question whether every shape-constant family over a relevant index
+$I$ can be rewritten as a family over the ghost type
+$\closedm{\erase}{I}$: given $\cbind{\Gamma}{i}{I} \turn T$,
+shape-constant in $i$, is there $\cbind{\Gamma}{z}{\closedm{\erase}{I}}
+\turn T'$ with $\subst{T'}{z}{\boxc{\erase}{i}} \termeq T$?
+\begin{itemize}
+\item \emph{Not derivable as SepTT stands.} The only way to use $z$ is
+  the elimination of $\closedm{\erase}$, whose motive must be ghost, and
+  codes in $\typel{n}$ and in $\ghostl{n}$ are relevant. A concrete
+  instance is $T(i) \defn \el{\inst{g}{i}}$ in the context $I \types
+  \typel{0},\, g \types \tyfall{i}{I}{\typel{0}}$: it is shape-constant
+  by \textsc{$\tyfallname$-Irr}, but, assuming normalisation, a normal
+  $T'$ could mention $g$ only as $\inst{g}{a}$ with $a \types I$, and in
+  $\cbind{\Gamma}{z}{\closedm{\erase}{I}}$ there is no neutral of type
+  $I$.
+\item \emph{Derivable when the index occurs only in ghost-value
+  positions}, that is, when every occurrence of $i$ lies in a subterm
+  whose type is ghost or a proposition: push the elimination of
+  $\closedm{\erase}$ into each such subterm. This covers the vectors of
+  Section~\ref{sec:vec-example}, with
+  $T' \defn \tysig{l}{\tylist{A}}{(\letboxc{y}{\prop}{\erase}{n}{z}{\truncated{\tyid{\tynat}{\len\,l}{n}}})}$,
+  and every family that the core proves shape-constant by
+  \textsc{Prop-Collapse} and congruence.
+\item \emph{Semantically valid.} In the model of Section~\ref{sec:model}
+  the erased code of $T$ does not depend on the erased component of
+  $i$, so $T'$ can take the erased code of $T$ at the default element of
+  $I$ and its validity at the contracted value carried by $z$; the same
+  works in the observational model.
+\item \emph{Derivable with one more rule}, which eliminates
+  $\closedm{\erase}$ into any motive provided the body is
+  structure-constant under $\PP{\erase}$:
+  \begin{mathpar}
+  \inferrule*[right=$\closedname_{\erase}$-Elim-Shape]
+    {\Gamma \turn s \types \closedm{\erase}{I} \\
+     \cbind{\Gamma}{y}{\closedm{\erase}{I}} \turn C \isty{\kindb} \\\\
+     \cbind{\Gamma}{i}{I} \turn u \types \subst{C}{y}{\boxc{\erase}{i}} \\
+     \crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\erase} \turn u \termeq \subst{u}{i}{j} \types \subst{C}{y}{\boxc{\erase}{i}}}
+    {\Gamma \turn \letboxc{y}{C}{\erase}{i}{s}{u} \types \subst{C}{y}{s}}
+  \end{mathpar}
+  with $\beta$-rule $\letboxc{y}{C}{\erase}{i}{\boxc{\erase}{a}}{u}
+  \termeq \subst{u}{i}{a}$. The premise is well typed, since
+  $\boxc{\erase}{i} \termeq \boxc{\erase}{j}$ under $\PP{\erase}$ by
+  \textsc{Ghost-Irr}. The rule subsumes the elimination of
+  $\closedm{\erase}$, since for a ghost motive the premise holds by
+  \textsc{Ghost-Irr}. It is sound in the model of
+  Section~\ref{sec:model}, where its erased layer is that of $u$ at the
+  default element of $I$, constant by the premise, and its other layers
+  are those of the existing eliminator; and in the observational model,
+  raw layer by raw layer. With it, $T' \defn
+  \el{\letboxc{y}{\typel{n}}{\erase}{i}{z}{T}}$. Its premise is the
+  code equation $T \termeq \subst{T}{i}{j} \types \typel{n}$ under
+  $\lockglyph_{\sharp}$ and $\PP{\erase}$, which follows from the shape
+  premise by the converse of \textsc{Decode-Eq-Erased}; that converse
+  holds in the model, and we expect it to be admissible by induction on
+  type-equality derivations, but have only sketched the induction (a
+  variant of the rule with a type-level conclusion avoids it). Then
+  intersections and unions at $\PP{\erase}$ over $I$ are $\Pi$- and
+  $\Sigma$-types over $\closedm{\erase}{I}$.
+\end{itemize}
+We do not adopt \textsc{$\closedname_{\erase}$-Elim-Shape} here. Its
+premise is a conversion problem of the same kind as the premises of
+\textsc{$\tyfallname$-Intro} and \textsc{$\tyexname$-Elim}, but we have
+not checked decidability of conversion with it, and nothing in this
+paper needs it: families over $\closedm{\erase}{I}$ can be written
+directly where they are wanted. The core needs $\tyfallname$ and
+$\tyexname$ over relevant indices as primitives in any case: there
+$\closedm{\contract}{I}$ is a proposition, so a family over it is
+literally constant.
 
 \begin{figure}[t]
 \centering
@@ -2344,12 +2668,6 @@ work.
    \Gamma \turn e \types \tyid{\flatty{\openm{\erase}{A}}}{\flatin{(\boxo{\erase}{a})}}{\flatin{(\boxo{\erase}{b})}}}
   {\Gamma \turn \HH{\erase}{e} \types \tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}}
 \and
-\inferrule*[right=Ext-Irr-Id]
-  {\Gamma \turn \PP{\contract} \\
-   \crestrict{\Gamma}{\erase} \turn a \termeq b \types A \\
-   \Gamma \turn r \types \ext{\tyid{A}{a}{b}}{\erase}{\refl{a}}}
-  {\Gamma \turn \outext{\erase}{r} \termeq \refl{a} \types \tyid{A}{a}{b}}
-\and
 \inferrule*[right=$\tyidname$-$\beta$-Erased]
   {\Gamma \turn A \isty{\kind} \\
    \Gamma, x \types A, y \types A, p \types \tyid{A}{x}{y} \turn B \isty{\kindb} \\
@@ -2384,8 +2702,8 @@ embedded form $\tysig{x}{\tyunitT}{\prop}$ (Section~\ref{sec:erased}).
 In this model every equality is structural, so $\flat$ and $\sharp$
 are both read as the identity: crisp variables are ordinary variables,
 locks add nothing, and the elimination of $\flat$ is substitution. The
-model therefore validates the restrictions of Section~\ref{sec:cohesion},
-and the closed lock of extension types, trivially, and refutes function extensionality
+model therefore validates the restrictions of Section~\ref{sec:cohesion}
+trivially, and refutes function extensionality
 (Proposition~\ref{prop:funext-model}). A model in which $\flat$ and
 $\sharp$ are not trivial is discussed in Section~\ref{sec:obs-model}.
 
@@ -2545,9 +2863,7 @@ Each layer also contains the variables of the layers below it. A
 restriction $\PP{\pred}$ adds nothing. It only lowers the phase, so
 the layers above it are not used. A crisp variable $u \mathrel{::} A$
 is interpreted as an ordinary variable $u : A$, and a lock
-$\lockm{\Gamma}{\mu}$, the closed lock included, as $\Gamma$; a variable
-used through \textsc{Var-Closed} is interpreted as
-$\boxc{\pred}{x}$. Erased codes live
+$\lockm{\Gamma}{\mu}$ as $\Gamma$. Erased codes live
 over $\Gamma_{\mathsf{e}}$ and validity predicates over
 $\Gamma_{\mathsf{c}}$.
 
@@ -2725,19 +3041,28 @@ variables.
 \llbracket \boxc{\erase}{a} \rrbracket &\defn& ((a_{\mathsf{e}}, a_{\mathsf{c}}),\; a_{\mathsf{v}}) \\
 \llbracket \letboxc{y}{B}{\erase}{x}{t}{b} \rrbracket &\defn&
   (b_{\mathsf{c}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2],\; b_{\mathsf{v}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2, t_{\mathsf{v}}]) \\[0.8em]
-\multicolumn{3}{l}{\textbf{Extension types} \quad (A \types \typel{i}\text{; for the other sorts the components } A \text{ lacks are } \unit)} \\
-\dc{\ext{A}{\contract}{a}} &\defn& A_{\mathsf{c}}\,a_{\mathsf{e}}\,a_{\mathsf{c}} \qquad
-\llbracket \inext{\contract}{t} \rrbracket \defn t_{\mathsf{v}} \qquad
-\llbracket \outext{\contract}{s} \rrbracket \defn (a_{\mathsf{e}}, a_{\mathsf{c}}, s_{\mathsf{v}}) \\
-\de{\ext{A}{\erase}{a}} &\defn& \rec{A_{\mathsf{e}}.\mathsf{C}\,a_{\mathsf{e}},\; A_{\mathsf{e}}.\mathsf{c}_0\,a_{\mathsf{e}}} \qquad
-\dc{\ext{A}{\erase}{a}} \defn \lambda c.\; A_{\mathsf{c}}\,a_{\mathsf{e}}\,c \\
-\llbracket \inext{\erase}{t} \rrbracket &\defn& (t_{\mathsf{c}}, t_{\mathsf{v}}) \qquad
-\llbracket \outext{\erase}{s} \rrbracket \defn (a_{\mathsf{e}}, s_{\mathsf{c}}, s_{\mathsf{v}}) \\[0.8em]
+\multicolumn{3}{l}{\textbf{Unions} \quad \text{layers } \mathsf{e}, \mathsf{c} \text{ at the default element of } I\text{, validity an existential over } \Theta_I
+  \text{ (}T \types \typel{j}\text{)}} \\
+\de{\tyex{i}{I}{T}} &\defn& T_{\mathsf{e}}[\epsilon_{\mathsf{e}}] \qquad
+\dc{\tyex{i}{I}{T}} \defn \lambda f\,g.\; \exists \Theta^{\mathsf{e}}_I\,\Theta^{\mathsf{c}}_I\,\Theta^{\mathsf{v}}_I.\;
+  T_{\mathsf{c}}[a,c]\,f\,g \\
+\llbracket \expack{a}{t} \rrbracket &\defn& (t_{\mathsf{e}},\; t_{\mathsf{c}},\;
+  \squash{(a_{\mathsf{e}}, a_{\mathsf{c}}, a_{\mathsf{v}}, t_{\mathsf{v}})}) \\
+\llbracket \exopen{s}{i}{x}{c} \rrbracket &\defn& (c_{\mathsf{e}}[\epsilon_{\mathsf{e}}, s_{\mathsf{e}}],\;
+  c_{\mathsf{c}}[\epsilon, s_{\mathsf{e}}, s_{\mathsf{c}}],\;
+  \letsquash{}{(a,c,v,w)}{s_{\mathsf{v}}}{c_{\mathsf{v}}[a,c,v,s_{\mathsf{e}},s_{\mathsf{c}},w]}) \\
+\multicolumn{3}{l}{\quad \text{(}\epsilon \text{ the default element of } I\text{, as for intersections)}} \\[0.8em]
+\multicolumn{3}{l}{\textbf{Coercion} \quad (e \types \tyid{T}{a}{b},\; P \types \typel{j}\text{; validity transported along } e\text{)}} \\
+\llbracket \coek{k}{P}{e}{v} \rrbracket &\defn& (v_{\mathsf{e}},\; v_{\mathsf{c}},\;
+  \textbf{case } e_{\mathsf{e}} \textbf{ of }
+  \eidvalname\,q \mapsto w_q
+  \mid \eiderrname \mapsto \exfalsoname_{\bot}(e_{\mathsf{v}})) \\
+\multicolumn{3}{l}{\quad w_q\text{: } \JJname \text{ on } q\text{, then on the contracted path in } e_{\mathsf{v}}\text{, applied to } v_{\mathsf{v}}} \\[0.8em]
 \multicolumn{3}{l}{\textbf{Erased value}} \\
 \llbracket \dummy{B} \rrbracket &\defn& (\unit, \ldots) \quad \text{(a ghost term in phase } \mathsf{e}\text{: only its erased component } \unit \text{ is used)}
 \end{array}
 \]
-\caption{The model: identity types, modalities, extension types and erased values.
+\caption{The model: identity types, modalities, unions, coercion and erased values.
   Components a term's sort lacks are $\unit$ and not listed.}
 \label{fig:model-modal}
 \end{figure}
@@ -2865,6 +3190,31 @@ for each sort of domain.
   between erasure and irrelevance.
 \end{itemize}
 
+\paragraph{Unions and coercion.}
+\begin{itemize}
+\item A union has the same erased code as the intersection of the same
+  family, that of $T$ at the default element $\epsilon$ of $I$. Its
+  validity is the $\SProp$-truncated $\Sigma$-type over the three
+  components of the index, $\exists \Theta_I.\,T_{\mathsf{c}}[a,c]$.
+\item $\expack{a}{t}$ has the erased and contracted components of $t$,
+  which are of the right type because $T_{\mathsf{e}}[a_{\mathsf{e}}]
+  \termeq T_{\mathsf{e}}[\epsilon_{\mathsf{e}}]$; the index appears only
+  in the validity witness.
+\item The eliminator runs the body at the default index. The premise of
+  \textsc{$\tyexname$-Elim}, interpreted in phase $\mathsf{c}$ with both
+  indices in scope, says that $c_{\mathsf{e}}$ and $c_{\mathsf{c}}$ do
+  not depend on the index, so this agrees with running it at the index
+  hidden in the validity of $s$. That index is used only in layer
+  $\mathsf{v}$, where the goal is an $\SProp$ and the truncation can be
+  eliminated.
+\item A coercion has the erased and contracted components of its
+  argument: the erased code of $P$ does not depend on $k$, by the
+  constancy premise, so they are already of the right type. Its validity
+  is that of $v$, transported along the erased path in $e$ and then
+  along the contracted path in $e_{\mathsf{v}}$, as in the validity
+  component of $\JJname$.
+\end{itemize}
+
 \paragraph{Identity types.}
 \begin{itemize}
 \item The identity type compares erased parts. Its erased carrier is
@@ -2882,7 +3232,7 @@ for each sort of domain.
   transport outside layer $\mathsf{v}$.
 \end{itemize}
 
-\paragraph{Modalities and extension types.}
+\paragraph{Modalities.}
 \begin{itemize}
 \item $\openm{\contract} A$ keeps the erased code of $A$ and forgets
   its validity. $\openm{\erase} A$ also forgets the contracted data.
@@ -2895,22 +3245,6 @@ for each sort of domain.
   typed because the ghost motive has no erased layer that could
   depend on it. This is the semantic content of ``ghost data may only
   be used in ghost positions''.
-\item An extension type is a proposition (for $\PP{\contract}$) or a
-  ghost type (for $\PP{\erase}$). Its content is the validity, and for
-  $\PP{\erase}$ also the contracted data, of an element whose erased and
-  contracted parts are fixed to those of the boundary. So
-  $\outext{\pred}{s}$ carries its boundary: its erased layer, and for
-  $\PP{\contract}$ its contracted layer, are those of the boundary
-  recorded in its annotation.
-\item The boundary is interpreted in the layers of the phase
-  $\PP{\pred}$ over $\Gamma$: the closed lock is erased like the other
-  locks. A closed-lock boundary is thus interpreted exactly as a crisp
-  boundary was, and the translation never used crispness for the
-  soundness of extension types. The restriction to natural boundaries is
-  not needed in this model, which refutes function extensionality
-  anyway; it is there for consistency with function extensionality,
-  justified by the naturality argument of Section~\ref{sec:funext},
-  pending an observational model (Section~\ref{sec:obs-model}).
 \end{itemize}
 
 \paragraph{Unit-$\eta$.} The model needs $\tyunit$ to have
@@ -2967,12 +3301,12 @@ rules.
 \item[Type-level congruences] In phase $\mathsf{c}$ type equality is
   equality of erased codes, and the erased code of a type former is
   built from the erased codes of its type arguments and the erased
-  components of its term arguments (for $\tyfallname$, at the default
-  element of the index). In phase $\mathsf{v}$ type equality is code
+  components of its term arguments (for $\tyfallname$ and $\tyexname$,
+  at the default element of the index). In phase $\mathsf{v}$ type equality is code
   equality, and each premise equates the layers of its argument that
   the code of the former reads: all of them for an argument in the same
   phase, the erased and contracted ones for an argument under
-  $\PP{\pred}$ (in $\openname$-Cong and Ext-Cong). Each rule of Fig.~\ref{fig:tycong} then holds by congruence
+  $\PP{\pred}$ (in $\openname$-Cong). Each rule of Fig.~\ref{fig:tycong} then holds by congruence
   in the target.
 \item[$\tyfallname$] The structural premises of
   \textsc{$\tyfallname$-Form}, \textsc{$\tyfallname$-Intro} and
@@ -2986,6 +3320,27 @@ rules.
   $\fall{x}{b}$ well typed and gives $\beta$ in layers $\mathsf{e}$ and
   $\mathsf{c}$. \textsc{$\tyfallname$-Irr} holds trivially: in phase
   $\mathsf{c}$ the components of $\inst{f}{a}$ do not mention $a$.
+\item[$\tyexname$] The formation premise is used as for $\tyfallname$.
+  The premise of \textsc{$\tyexname$-Elim} gives $c_{\mathsf{e}}[x_{\mathsf{e}}]
+  \termeq c_{\mathsf{e}}[y_{\mathsf{e}}]$ and the same for
+  $c_{\mathsf{c}}$, with the element's components free. So the
+  components of $\exopen{s}{i}{x}{c}$ at the default index are well
+  typed; the validity component unpacks the truncated witness of $s$,
+  which is allowed because its goal, the validity of $C$, is an
+  $\SProp$; and its type is that validity at the default index, which
+  is convertible to it at the witness's index by the premise.
+  \textsc{$\tyexname$-$\beta$} holds in layers $\mathsf{e}$ and
+  $\mathsf{c}$ by the premise instantiated at $a$ and the default
+  element. \textsc{$\tyexname$-Irr} holds trivially: in phase
+  $\mathsf{c}$ the components of $\expack{a}{t}$ do not mention $a$.
+\item[\textsc{Coe}, \textsc{Coe-Irr}] The constancy premise makes the
+  erased code of $P$ independent of $k$, so $v_{\mathsf{e}}$ and
+  $v_{\mathsf{c}}$ have the types required of the result. Its validity
+  is built in $\SProp$ by cases on $e_{\mathsf{e}}$ (the error case is
+  refuted by $e_{\mathsf{v}}$), path induction on the erased path, and
+  path induction on the untruncated contracted path, as for $\JJname$
+  below. \textsc{Coe-Irr} holds trivially: in phase $\mathsf{c}$ the
+  components of a coercion are those of its argument.
 \item[\textsc{H}, \textsc{H-$\erase$}, \textsc{H-$\beta$}]
   These hold because $\flat$ is read as the identity, and the
   identity types of $\openm{\pred} A$ at $\boxo{\pred}{a}$,
@@ -2995,22 +3350,9 @@ rules.
   mention $c$. For $\PP{\contract}$, validity of an identity does not
   mention the validity of $A$. For $\PP{\erase}$ we are in phase
   $\mathsf{c}$, where the contracted data of identities is trivial.
-\item[$\openname$, $\closedname$, Ext] The $\beta$, $\eta$ and
-  \textsc{Ext-Irr} rules hold componentwise; \textsc{$\openname$-$\eta$}
-  at $\PP{\erase}$ uses unit-$\eta$. In \textsc{Ext-Intro} the premise
-  $\crestrict{\locks{\Gamma}}{\pred} \turn t \termeq a$ is what makes
-  $t_{\mathsf{v}}$ (and for $\PP{\erase}$, $t_{\mathsf{c}}$) have the
-  required type. The closed lock is erased, and \textsc{Var-Closed}
-  becomes \textsc{$\closedname$-Intro} on a variable, so
-  \textsc{Ext-Form} and \textsc{Ext-Cong} are instances of the
-  corresponding rules with the boundary in $\crestrict{\Gamma}{\pred}$.
-\item[\textsc{Ext-Irr-Id}] In phase $\mathsf{e}$ it is an instance of
-  \textsc{Ext-Irr}. In phase $\mathsf{c}$, the erased component of
-  $\outext{\erase}{r}$ is that of its boundary $\refl{a}$, which is
-  $\eidvalname\,\refl{}$ whatever the annotation. Its contracted
-  component $r_{\mathsf{c}}$ inhabits the contracted data of the
-  identity type, the unit type, so it equals the contracted component
-  $\unit$ of $\refl{a}$ by unit-$\eta$.
+\item[$\openname$, $\closedname$] The $\beta$ and $\eta$ rules hold
+  componentwise; \textsc{$\openname$-$\eta$} at $\PP{\erase}$ uses
+  unit-$\eta$.
 \item[$\tyidname$] The $\mathsf{v}$ component of $\JJname$ is
   constructed in $\SProp$:
   \begin{enumerate}
@@ -3081,19 +3423,14 @@ cumulativity, $\flat$, $\sharp$, crisp variables and locks,
 intersections over an index of any sort (with the constancy premise as
 a type equality under $\sharp$ and $\PP{\contract}$, and
 $\forall$-\textsc{Irr} stated in a context with the $\sharp$-lock and
-$\PP{\contract}$), and a congruence rule for each term former. It
-differs from the presentation in its extension types, which are not yet
-mechanised in their present form. The deep embedding has crisp
-extension types, whose type and boundary are formed in
-$\lockf{\Gamma}$ \todo{Coq: closed-lock ext types}, and it lacks
-\textsc{Ext-Irr-Id} \todo{Coq: Ext-Irr for Id under $\PP{\contract}$}.
-Since the translation erases every lock, the closed-lock rules are
-interpreted exactly as the crisp ones, and the soundness argument for
-\textsc{Ext-Irr-Id} is the unit-$\eta$ step of
-Theorem~\ref{thm:soundness}. The
+$\PP{\contract}$), unions and coercion
+\todo{Coq: $\tyexname$ and $\mathrm{coe}$ in the deep embedding,
+translation and soundness}, and a congruence rule for each term former.
+Extension types, which earlier versions of the deep embedding had, are
+removed \todo{Coq: removal of extension types}. The
 type-level congruences of Fig.~\ref{fig:tycong} are admissible in the
 full system (\texttt{TyCong.v}: \texttt{tyeq\_pi}, \texttt{tyeq\_sig},
-\texttt{tyeq\_fall}, \ldots). The proof uses that type equality is code
+\texttt{tyeq\_fall}, \ldots; \todo{Coq: $\tyexname$-Cong}). The proof uses that type equality is code
 equality in a context without $\PP{\contract}$, and code equality under
 $\PP{\erase}$ in a context with it. One rule is mechanised only in part:
 the congruence for $\openm{\contract}$ is admissible in contexts that
@@ -3114,19 +3451,20 @@ The core with $\prop : \typel{0}$ is covered through the embedding of
 Section~\ref{sec:ghosts}; we have not mechanised it separately. Intersections are translated as in
 Fig.~\ref{fig:model-core}: their erased and contracted layers are those
 of the body at the index's default element, and their validity is a
-$\Pi$-type over the index. Over a ghost index this is the translation of
+$\Pi$-type over the index. Unions and coercion are translated as in
+Fig.~\ref{fig:model-modal}. Over a ghost index this is the translation of
 the irrelevant functions of earlier versions, whose formation premise is
 derivable (Section~\ref{sec:ghost-forall}).
 \textsc{Eq-Contracted} is replaced by \textsc{Eq-Structural} and
 \textsc{Eq-Contracted$\sharp$} (constructors \texttt{eq\_structural}
 and \texttt{eq\_contracted\_sharp}). The old rule is the admissible lemma
 \texttt{eq\_contracted\_adm}, and the old forms of the moved premises are
-admissible too (\texttt{ty\_Lam\_adm}, \texttt{ty\_inS\_adm}, \ldots). It deviates from the
+admissible too (\texttt{ty\_Lam\_adm}, \ldots). It deviates from the
 presentation in a few places:
 \begin{itemize}
 \item every typing judgement records the sort of its type, and terms
   carry the sort annotations described in Section~\ref{sec:base};
-\item $\tyfallname$ records the sort and level of its index;
+\item $\tyfallname$ and $\tyexname$ record the sort and level of their index;
 \item the elimination of $\flat$ carries its motive and the type of
   its scrutinee;
 \item weakening (by a variable, a restriction or a lock), substitution
@@ -3171,9 +3509,9 @@ index).
   statement of \textsc{$\tyfallname$-Irr} only because $B[a/x]$ and
   $B[b/x]$ are convertible in phase $\mathsf{c}$.
 \item Rules with judgemental-equality premises, such as
-  \textsc{Eq-Contracted}, \textsc{Ext-Intro} and
-  \textsc{$\tyfallname$-Intro}, take their premises as Coq
-  equations.
+  \textsc{Eq-Contracted}, \textsc{$\tyfallname$-Intro} and the
+  introduction rule of the extension types of that version, take their
+  premises as Coq equations.
 \item Proposition~\ref{prop:funext-model} is proved there.
 \end{itemize}
 No axioms are used. Coq has no type in $\mathsf{Type}$ with definitional
@@ -3184,14 +3522,12 @@ pointwise. The translation does not have this limitation, because the
 target has unit-$\eta$.
 
 Separately, structural function extensionality is refuted by an
-explicit SepTT typing derivation in the deep embedding
-(\texttt{FunextDerivation}, \texttt{flat\_funext\_refuted}), at
-$\flatty{(\tyempty \to \prop)}$. That derivation goes through the crisp
-extension types of the deep embedding, as in the earlier proof; the
-proof of Theorem~\ref{thm:funext} via \textsc{H} is not yet mechanised
-\todo{Coq: funext refutation via H}. Likewise the derivation of
-\textsc{H} in Remark~\ref{rem:h-derivable} (\texttt{HDerivation},
-\texttt{ty\_Hterm}) is for the crisp rules.
+explicit SepTT typing derivation in the deep embedding, at
+$\flatty{(\tyempty \to \prop)}$, following the proof of
+Theorem~\ref{thm:funext} via \textsc{H} \todo{Coq: funext refutation
+via H}. An earlier derivation went through the crisp extension types of
+an earlier rule set, and so did the derivation of \textsc{H} in
+Remark~\ref{rem:h-derivable}; both were mechanised for that rule set.
 
 \paragraph{Remaining checks.}
 \begin{itemize}
@@ -3296,17 +3632,215 @@ with $p : X_{\mathsf{c}} \to X_{\mathsf{e}}$ and $V \hookrightarrow
 X_{\mathsf{c}}$, only the last being mono, and $\mathcal{E}$ is built
 on these in the same way.
 
-\paragraph{What is missing.} The construction gives a cohesive
-setting with the right phases. A model of SepTT needs in addition:
-chosen error points, to interpret $\exfalsoname$ in every type;
-fibrancy, since $\JJname$ must transport along $R$, so that types are
-families that respect the relation; and a universe of fibrant pointed
-families. It must also interpret extension types with closed-lock
-boundaries, checking that transport carries a natural boundary to
-itself (Section~\ref{sec:funext}), and \textsc{Ext-Irr-Id}.
-Observational type theory~\cite{pujet2022observational}
-suggests how fibrancy and the universe might be obtained. Full details of the
-construction and of these open problems are in the accompanying notes.
+\paragraph{Casts by shape.} The construction gives a cohesive setting
+with the right phases. A model of SepTT needs in addition chosen error
+points, to interpret $\exfalsoname$ in every type; fibrancy, since
+$\JJname$ must transport along $R$; and a universe of fibrant pointed
+families. The structure-sharing formers add one requirement: transport
+in a shape-constant family must be the same map at every index, and the
+raw identity along the index. Otherwise $\tyfall{i}{I}{T}$ is not
+fibrant, since no single raw element is transported into every fibre;
+$\expack{a}{t}$ and $\expack{b}{t}$ cannot be raw-equal and still respect
+$\sim$; and \textsc{Coe-Irr} fails. We sketch a model, $M_{\mathrm{obs}}$,
+in which transport is defined by recursion on shape, as in observational
+type theory~\cite{pujet2022observational} and the setoid model of
+\citet{altenkirch1999extensional}, so that the requirement is a theorem.
+\begin{enumerate}
+\item \emph{Shapes.} A set $\mathfrak{S}$ of shapes is generated
+  inductively, each shape $\sigma$ with a pointed raw carrier $|\sigma|$
+  and point $\mathsf{err}_\sigma$: $\mathbb{1}$, with $|\mathbb{1}| =
+  \{\star\}$, the shape of every proposition; $\tynat$, $\mathrm{Bool}$,
+  $\mathrm{List}\,\sigma$, with their raw values and $\mathsf{err}$;
+  $\mathbb{I}$, with $|\mathbb{I}| = \{\mathsf{refl}, \mathsf{err}\}$, the
+  shape of every identity type; $\Pi(\sigma, \tau)$ for $\tau : |\sigma|
+  \to \mathfrak{S}$, whose carrier is the raw functions $\prod_{x \in
+  |\sigma|} |\tau\,x|$, defined at $\mathsf{err}$ too; $\Sigma(\sigma,
+  \tau)$ and $\sigma + \sigma'$; the universes $\mathcal{U}_n$ and
+  $\prop$, whose carriers are raw codes; and $\openname\sigma$,
+  $\flat\sigma$, $\sharp\sigma$, with carrier $|\sigma|$. There are no
+  shapes for $\tyfallname$, $\tyexname$ and $\closedm{\contract}$:
+  intersections and unions take the shared shape, and
+  $\closedm{\contract}{A}$ has shape $\mathbb{1}$.
+\item \emph{Raw codes.} A raw code is $A = (\sigma_A, V_A, {\sim_A})$
+  with $V_A \subseteq |\sigma_A|$ and $\sim_A$ an equivalence relation on
+  $V_A$.
+\item \emph{Cast.} $\mathrm{cast}_{\sigma,\sigma'} : |\sigma| \to
+  |\sigma'|$ is defined by recursion on the pair: different heads give
+  the constant $\mathsf{err}_{\sigma'}$; $\mathbb{1}$, $\mathbb{I}$,
+  $\tynat$, $\mathrm{Bool}$, $\mathcal{U}_n$, $\prop$ give the identity;
+  lists are mapped; $\Pi(\sigma,\tau) \to \Pi(\sigma',\tau')$ sends $f$
+  to $\lambda x'.\,\mathrm{cast}_{\tau\,x, \tau'\,x'}(f\,x)$ with $x \defn
+  \mathrm{cast}_{\sigma',\sigma}\,x'$, as in observational type theory;
+  $\Sigma$ and $+$ act componentwise; $\openname$, $\flat$, $\sharp$
+  cast the underlying shape. \emph{Strict regularity}:
+  $\mathrm{cast}_{\sigma,\sigma} = \mathrm{id}$, by induction on $\sigma$.
+\item \emph{Code relation and fibrancy.} $\sim_{\mathcal{U}}$ relates
+  codes with matching heads and related components, as in the setoid
+  model, with two additions: $\openm{\contract}{A} \sim
+  \openm{\contract}{B}$ for all $A$, $B$, and propositions are related
+  when they are logically equivalent. For related $A \sim_{\mathcal{U}}
+  B$, $\mathrm{Fib}(A, B)$ states that the cast maps $V_A$ into $V_B$
+  and $\sim_A$ into $\sim_B$ and conversely, that the round trips are
+  $\sim$-identities, and that casts compose up to $\sim$ along chains.
+  It is proved by induction on the derivation of $A \sim_{\mathcal{U}}
+  B$. If moreover $\sigma_A = \sigma_B$, the cast is the identity, so
+  $V_A = V_B$ and ${\sim_A} = {\sim_B}$.
+\item \emph{Types and terms.} A type over $\Gamma$ maps raw points to
+  raw codes, related points to related codes, and its transport along
+  $\gamma \sim \gamma'$ is \emph{by definition}
+  $\mathrm{cast}_{\sigma_{A(\gamma)}, \sigma_{A(\gamma')}}$. Terms are
+  raw sections, defined at every raw point, that preserve validity and
+  respect $\sim$ heterogeneously, through the cast.
+\item \emph{Judgements.} Behind the lock, judgemental equality is raw
+  equality at every raw point. Type equality is equality of shapes at
+  every raw point and of validity structures at valid points; in a
+  context that proves $\PP{\contract}$ it is equality of shapes alone.
+\end{enumerate}
+
+\begin{lemma}\label{lem:shape-transport}
+Let $T$ be a type over $\Gamma.I$ whose shape is $X(\gamma)$ at every raw
+$(\gamma, i)$. Then transport in $T$ along $(\gamma, i) \sim (\gamma',
+i')$ is $\mathrm{cast}_{X(\gamma), X(\gamma')}$, independent of $i$ and
+$i'$; and for $i \sim i'$ at the same valid $\gamma$, $T(\gamma, i)$ and
+$T(\gamma, i')$ have the same validity and the same $\sim$.
+\end{lemma}
+\begin{proof}
+The first part is the definition of transport. The second follows from
+strict regularity, since $T(\gamma,i) \sim_{\mathcal{U}} T(\gamma, i')$
+have equal shapes.
+\end{proof}
+
+So transport in a shape-constant family acts only on validity. The
+syntactic premise implies the hypothesis of the lemma: read behind the
+lock, it says that the shapes are equal at every raw point, and every
+rule of type equality usable there preserves shape (every proposition
+has shape $\mathbb{1}$, shape is compositional, and in the ghost
+extension shape is a function of the code with ghost data erased).
+
+\paragraph{The formers.} Each former has a shape, a validity structure
+and a cast, and $\mathrm{Fib}$ holds by the induction hypothesis for its
+components:
+\begin{center}
+\small
+\begin{tabular}{l|l|l}
+former & shape & validity and $\sim$ \\ \hline
+$\typi{x}{A}{B}$ & $\Pi(\sigma_A, x \mapsto \sigma_{B(x)})$ & valid to valid, respecting $\sim$; $\sim$ pointwise \\
+$\tysig{x}{A}{B}$, $A + B$ & componentwise & componentwise \\
+$\tyid{A}{a}{b}$ & $\mathbb{I}$ & $\mathsf{refl}$ valid iff $a \sim b$; $\sim$ total \\
+$\openm{\contract}{A}$ & $\openname\sigma_A$ & everything; $\sim$ total \\
+$\closedm{\contract}{A}$ & $\mathbb{1}$ & $\star$ valid iff $V_A \neq \emptyset$ \\
+$\flatty{A}$, $A$ crisp & $\flat\sigma_A$ & $V_A$; $\sim$ is raw equality \\
+$\sharpty{A}$ & $\sharp\sigma_A$ & $V_A$; $\sim$ total \\
+$\tyfall{i}{I}{T}$ & $X$, the shared shape & $\bigcap_{i \text{ valid}} V_{T(i)}$; $\bigcap_i {\sim_{T(i)}}$ \\
+$\tyex{i}{I}{T}$ & $X$ & $\bigcup_{i \text{ valid}} V_{T(i)}$; $(\bigcup_i {\sim_{T(i)}})^{*}$
+\end{tabular}
+\end{center}
+For $\flatty{A}$, related points of a crisp context are raw-equal, so
+$A(\gamma) = A(\gamma')$ and the cast is the identity, which preserves
+raw equality. For $\tyfallname$, the shape $X(\gamma)$ is well defined
+because every index type has the point $\mathsf{err}$; $\fall{i}{u}$ is
+interpreted as $u(\gamma, \mathsf{err})$, which equals $u(\gamma, i)$ at
+every raw $i$ by the premise, and $\inst{g}{a}$ as $g$. Fibrancy: for $g$
+valid at every index over $\gamma$ and a valid index $i'$ over $\gamma'
+\sim \gamma$, put $i \defn \mathrm{cast}\,i'$; then $\mathrm{Fib}(T(\gamma, i),
+T(\gamma', i'))$ makes $\mathrm{cast}_{X,X'}\,g$ valid at $i'$, and this is the
+\emph{same} raw element for every $i'$. For $\tyexname$, $\expack{a}{t}$
+is $t$ and $\exopen{s}{i}{x}{c}$ is $c(\gamma, \mathsf{err}, s)$; the
+body respects $\sim$ in $(i, x)$, so it respects each generating link of
+the closure, and Lemma~\ref{lem:shape-transport} handles links across
+indices. A coercion $\coek{k}{P}{e}{v}$ is $v$: it is well typed raw
+because the shapes of $P(a)$ and $P(b)$ agree at every raw point, and if
+$e$ is valid then $a \sim b$, so by the lemma $P(a)$ and $P(b)$ have the
+same validity and the same $\sim$. Strict regularity is necessary here:
+with regularity only up to $\sim$, a coercion would have to be
+$\mathrm{cast}_{X,X}$, and \textsc{Coe-Irr} would fail at raw points.
+$\JJname$ is $\mathrm{cast}_{\sigma_{B(a,\mathsf{refl})},\sigma_{B(b,e)}}(d(a))$,
+and \textsc{$\tyidname$-$\beta$} holds raw by regularity. The irrelevance
+rules and the $\beta$- and $\eta$-rules of the three formers hold raw.
+
+\paragraph{Function extensionality.} The raw carrier of
+$\typi{z}{\tyempty}{B}$ is the raw functions on the single raw point
+$\mathsf{err}$ of $\tyempty$. All of them are valid, vacuously, and
+$\sim$ is total, so function extensionality holds:
+$\tyid{\tyempty \to B}{f}{g}$ is valid for all $f$ and $g$. The cast
+between $\typi{z}{\tyempty}{B(\gamma)}$ and
+$\typi{z}{\tyempty}{B(\gamma')}$ is $\lambda \mathsf{err}.\,
+\mathrm{cast}(f\,\mathsf{err})$, a total raw map, and $\mathrm{Fib}$ holds
+trivially. A family over $h \types \tyempty \to A$ may validate only what
+its validity clauses compute from valid data. The only former that fed
+raw data chosen under $\PP{\contract}$, such as $h(\mathsf{err})$, into
+validity was the extension type, and condition (F) of
+Section~\ref{sec:no-ext} fails for it. The validity of every former
+above quantifies over valid data only, $\openm{\contract}$ forgets
+validity, and $\closedm{\contract}$ asks only for a valid element.
+
+The type $\typi{z}{\tyempty}{\el{F\,z}}$, for $F \types \tyempty \to
+\typel{0}$, is not a counterexample. Its shape is $\Pi(\mathbb{1},
+\star \mapsto \sigma_{F(\mathsf{err})})$, which depends on the raw value
+$F(\mathsf{err})$, and it is not shape-constant in $F$, syntactically or
+semantically: the premise would need $F\,z \termeq F'\,z$ under
+$\PP{\erase}$ for distinct variables $F$ and $F'$. So it is never the
+family of an intersection, a union or a coercion in $F$; for instance
+$\tyex{F}{\tyempty \to \typel{0}}{\typi{z}{\tyempty}{\el{F\,z}}}$ is
+rejected, correctly, since there is no shared carrier. As an ordinary
+family over $F$ it is fine: $F \sim F'$ for all $F$ and $F'$, the fibres
+are related, and transport is a genuine cast that changes raw data at
+$\mathsf{err}$, harmlessly, because nothing is valid there. By contrast
+$\typi{z}{\tyempty}{\el{h\,z}}$ for $h \types \tyempty \to \prop$ is
+shape-constant, by \textsc{$\typiname$-Cong} and \textsc{Prop-Collapse},
+with shape $\Pi(\mathbb{1}, \_ \mapsto \mathbb{1})$.
+
+\paragraph{Ghosts.} With the ghost extension objects have two raw
+layers, $X_{\mathsf{e}}$ and $X_{\mathsf{c}} \to X_{\mathsf{e}}$, and
+shapes are \emph{erased} shapes, which determine both raw layers and
+depend only on erased raw points; \textsc{Decode-Eq-Erased} forces
+this. Casts act on both raw layers by recursion on the erased shape, so
+ghost values in a type, such as a ghost length, can affect validity but
+never the cast. $\closedm{\erase}{A}$ has the trivial erased shape and
+carries the contracted value of $A$ with its validity and $\sim$. We
+have only described this layer.
+
+\paragraph{The equality invariant.} Unlocked judgemental equality is
+meant as $\sim$ at valid points (Section~\ref{sec:two-worlds}), but that
+reading is not an inductive invariant of soundness. The type-level
+congruences with term premises, such as $\tyidname$-Cong or the
+congruence for decoding, turn term equalities into type equalities, and
+conversion needs equal shapes at every raw point; $\sim$ at valid points
+does not give that, since $F \sim F'$ for all $F, F' \types \tyempty \to
+\typel{0}$ while $\typi{z}{\tyempty}{\el{F\,z}}$ and
+$\typi{z}{\tyempty}{\el{F'\,z}}$ have different raw carriers. The fix
+costs nothing: every rule of SepTT is preserved by the lock (the proof
+of Proposition~\ref{prop:eq-contracted}), so every derivable equation,
+locked or not, holds raw at every raw point, and the soundness proof
+uses that as its invariant, with $\sim$ needed only for $\tyidname$. It
+does mean that the model leaves no room for future unlocked rules that
+equate terms of different structure, such as a judgemental function
+extensionality, unless the type-level congruences take locked term
+premises.
+
+\paragraph{$\JJname$-regularity.} $M_{\mathrm{obs}}$ validates the
+regularity rule of Section~\ref{sec:forall}, $\JJ{B}{d}{a}{b}{e}
+\termeq \subst{d}{z}{a}$ in $\crestrict{\locks{\Gamma}}{\contract}$ for a
+shape-constant motive, since $\JJname$ is then a cast between equal
+shapes. The model of Section~\ref{sec:model} does not, since there
+$\JJname$ along a variable path is stuck in the contracted layer.
+\textsc{Coe-Irr} is the fragment that both models validate, which is why
+coercion is primitive and $\JJname$-regularity is not a rule.
+
+\paragraph{What is not proved.} $M_{\mathrm{obs}}$ is sketched, not built.
+The inductive-recursive universe with $\sim_{\mathcal{U}}$, the coherence
+of casts along chains of $\sim_{\mathcal{U}}$, and the size issues are
+asserted to go through as in the setoid models of
+\citet{altenkirch1999extensional} and \citet{pujet2022observational}. The
+new ingredients are the error points, validity as a partial equivalence
+relation, the clauses for $\openm{\contract}$ (all codes related),
+$\flat$, $\sharp$, $\tyfallname$ and $\tyexname$, and strict regularity.
+We have checked each former's $\mathrm{Fib}$ clause given the induction
+hypothesis, but not coherence along chains in full; the point that needs
+care is mismatched heads under vacuous quantifiers, as in
+$\typi{z}{\tyempty}{\tynat} \sim \typi{z}{\tyempty}{\mathrm{Bool}}$, where
+coherence holds because $\sim$ is total. The ghost layer is only
+described. Full details are in the accompanying notes.
 
 \section{Metatheory}
 \label{sec:metatheory}
@@ -3391,8 +3925,11 @@ equal if and only if their normal forms coincide.
 \end{theorem}
 
 The deep embedding is the mechanised rule set of
-Section~\ref{sec:model-coq}: its extension types are crisp, and it does
-not have \textsc{Ext-Irr-Id}.
+Section~\ref{sec:model-coq} \todo{Coq: normalisation and decidability
+with $\tyexname$ and $\mathrm{coe}$, without extension types}. The
+premises of \textsc{$\tyexname$-Elim} and \textsc{Coe} are conversion
+problems in a locked, contracted context of the same kind as those of
+\textsc{$\tyfallname$-Intro} and \textsc{$\tyfallname$-Form}.
 
 The proof uses no axioms. A context either proves $\PP{\erase}$ or it
 does not.
@@ -3407,8 +3944,10 @@ does not.
   (Proposition~\ref{prop:eq-contracted}),
   $\Gamma \turn a \termeq b \types A$ holds if and only if
   $\crestrict{\Gamma}{\contract} \turn a \termeq b \types A$.
-  There propositions are irrelevant, ghosts are relevant, and the
-  arguments of $\tyfallname$ are ignored by \textsc{$\tyfallname$-Irr}.
+  There propositions are irrelevant, ghosts are relevant, the
+  arguments of $\tyfallname$ and the annotations of $\tyexname$ are
+  ignored by the irrelevance rules, and coercions are ignored by
+  \textsc{Coe-Irr}.
   Types are compared as codes under $\PP{\erase}$
   (\textsc{Decode-Eq-Erased}), so the first case decides them.
 \end{itemize}

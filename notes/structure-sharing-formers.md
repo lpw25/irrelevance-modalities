@@ -2,8 +2,9 @@
 
 Status: research note (6 Dec 2026). It settles the three open points
 about the structure-sharing formers that replace extension types (the
-author has decided to drop extension types). Nothing here is in the
-paper or the Coq development yet. Background:
+author has decided to drop extension types). The paper now follows it
+(`separated-type-theory.md` §13); the Coq development is being updated
+separately. Background:
 `extension-types-fibrancy.md` §1 (the two-world model: objects
 (|A|, V_A, ~_A), worlds 𝔼 and 𝕊, the lock as the functor L, ¶ = (1, ∅)),
 `separated-type-theory.md` §5 and §9, and `glued-cohesive-model.md`.
@@ -817,9 +818,13 @@ complete lattice. It satisfies the following:
 ∀, ∃ and coe (with Id) **realise all of these adjoints**, and their
 rules (β, η, Irr, constancy premises) are exactly the adjunction data
 (§4.5). Derived structure:
-- **⊤ and ⊥ of a fibre.** `○A ≅ ∀(i:𝟎).A` (⋂ over no valid index; this
-  holds semantically, and syntactically for A typed in Γ). The bottom
-  is `∃(i:𝟎).A`, the "A-shaped empty type".
+- **⊤ and ⊥ of a fibre.** `○A ≅ ∀(i:𝟎).A` (⋂ over no valid index).
+  This holds semantically only. (Corrected: an earlier version said it
+  also held syntactically for A typed in Γ. It does not: only
+  `g ↦ box(g • ⋆)` is definable, since building `Λi. _` from `b : ○A`
+  needs `unbox b`, and `i : 𝟎` does not provide ¶. The introduction
+  forms box and Λ are typed differently.) The bottom is `∃(i:𝟎).A`,
+  the "A-shaped empty type".
 - **Propositional connectives on a shape.**
   - `∀(e:P).ψ` is P ⇒ ψ: the shape is unchanged, and the validity is
     everything if P is false and ψ if P is true.

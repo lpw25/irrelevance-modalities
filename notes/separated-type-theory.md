@@ -1,17 +1,17 @@
-# Separated Type Theory (SepTT): name, layering, Prop-Collapse, general ∀, type-level congruences, closed-lock extension types
+# Separated Type Theory (SepTT): name, layering, Prop-Collapse, general ∀, type-level congruences, structure-sharing formers
 
-Status: design decisions taken by the author; the paper (`paper.tex`)
-is written to them. Later additions: type-level congruences (§9, paper
-§2.2, Fig. "Type-level congruences"; Coq names pending, marked
-`\todo{Coq: type-level congruences}`) and the guiding vector example
-(§10, paper §2.6), with a rejected alternative (§11); closed-lock
-extension types, H primitive, the H-based funext refutation, the
-∀-encoding counterexample, Ext-Irr-Id and the completed vector example
-(§12, paper §2.4–2.8, §3.2; Coq pending, marked `\todo{Coq: …}`). The Coq development is being updated in parallel
-for the two new items (Prop-Collapse, ∀ over any index sort); the paper
-marks the corresponding mechanisation claims with
-`\todo{update once Coq lands}`. Everything else below is already in the
-paper's rule set and mechanised.
+Status (6 Dec 2026): **extension types are dropped**; the core has
+three structure-sharing formers ∀, ∃ and coe, presented as the
+quantifiers and equality of a hyperdoctrine of validity over structure.
+The decisions are recorded in §13, which supersedes §6, §10(iv)–§12 where
+they conflict. The paper (`paper.tex`) is written to §13; Coq is being
+updated in parallel, and the paper marks the pending mechanisation
+claims with `\todo{Coq: …}` (∃ and coe; removal of extension types;
+∃-Cong; the funext refutation via H; normalisation/decidability with ∃
+and coe). Earlier status, kept for the record: design decisions taken by
+the author; type-level congruences (§9), the guiding vector example
+(§10) with a rejected alternative (§11), and closed-lock extension
+types with H primitive (§12), all since revised by §13.
 
 Supersedes: the ∀ of `flat-sharp.md` (ghost index only) and the naming
 paragraphs of the older notes.
@@ -385,7 +385,12 @@ target MLTT has no regularity (transport along a path in a constant
 family is not judgementally the identity). Not to be presented in the
 paper.
 
-## 12. Extension types: closed lock, naturality; H primitive (decided)
+## 12. Extension types: closed lock, naturality; H primitive (superseded by §13)
+
+> **Superseded.** Extension types are no longer part of SepTT (§13).
+> H primitive at ♭-types, the H-based funext refutation (§12.3) and
+> the ∀-encoding counterexample (§12.4) are kept; the rest of this
+> section is history.
 
 > See `extension-types-fibrancy.md` for the precise model-level account
 > (worlds, the lock as a functor, ¶ free in 𝕊 but not in 𝔼, fibrancy
@@ -558,3 +563,101 @@ Proof of `Γ ⊢ L ≡ R`: Eq-Structural + Eq-Contracted♯ reduce to
 `Δ, ¶_e ⊢ Vec A a ≡ Vec A b`, so Id-β-Erased gives `tr_p w ≡ w`;
 ∀-Irr gives `c • m ≡ c • n`; so `L ≡ c • n x v ≡ R`. Uses the ghost
 extension (¶_e).
+
+## 13. Extension types dropped; ∀, ∃, coe; shape-irrelevance (decided, 6 Dec 2026)
+
+Rationale and details: `extension-types-fibrancy.md` (two-world model,
+fibrancy, condition (F)) and `structure-sharing-formers.md` (●ₑ claim,
+observational model with casts by shape, hyperdoctrine).
+
+### 13.1 Decisions
+
+- **Extension types are dropped completely**: Ext-Form/Intro/Elim/β/η/Irr,
+  the closed lock and Var-Closed, R(X, Y) (type of type equalities),
+  Ext-Irr-Id, Ext-Cong, the "two pullbacks of the unit" comparison (§6),
+  and crisp boundaries as a feature. The paper keeps a section "Why not
+  extension types": the boundary is a raw section chosen under ¶, where
+  fibrancy is vacuous; the strict fibre is fibrant only under (F); T(h)
+  and the Σ(r : ○T₀) encoding of ∀ fail (F) and refute funext; no
+  syntactic condition we know captures (F) well, and a fibrancy
+  judgement would need 2LTT.
+- **Three structure-sharing formers in the core**, each with premises
+  behind 🔒♯;¶ that duplicate only their own bound variable:
+  - ∀(i:I).T as before (indexed meet).
+  - ∃(i:I).T (indexed join). Form: same constancy premise as ∀, sort of
+    T at the max level. Intro `[a]t` (a is an annotation). Elim
+    `open s as [i]x in c` with motive C over z : ∃ and body constancy
+    `Γ,i,j,x:T,🔒♯,¶ ⊢ c ≡ c[j/i]`. β. ∃-Irr in Γ;🔒♯;¶:
+    `[a]t ≡ [b]t`. No judgemental η (propositional via the dependent
+    eliminator). ∃-Cong added to the type-level congruences.
+    Example: ∃(n:ℕ).Vec A n is List A up to adding/dropping the proof.
+  - coe: `e : Id_T(a,b)`, family k.P with
+    `Γ,k,k′,🔒♯,¶ ⊢ P ≅ P[k′/k]`, `v : P[a]` ⟹ `coe^{k.P}_e v : P[b]`.
+    coe-Irr in Γ;🔒♯;¶: `coe_e v ≡ v`. coe-β (`coe_refl v ≡ v`) is
+    derivable (Eq-Contracted♯ + Eq-Structural).
+- **Shape.** Type-level premises are about shape: `Γ;🔒♯;¶ ⊢ A ≅ B`.
+  In the full system type equality under ¶ is code equality under ¶ₑ.
+- **○ and ● stay primitive.** ○A is the top of a fibre and
+  ∀(i:𝟎).A is also the top, but only semantically (box vs Λ differ).
+  ●A is logically equivalent to ∃(a:A).𝟏, and ∃ over propositions to
+  ●Σ; ● stays primitive because ●ₑ is (●ₑ keeps A's value as ghost data,
+  which no union does).
+- **Kept**: base, ¶, Prop-Irr, Prop-Collapse (type-level only), the
+  type-level congruences, ○/●, ♭/♯ with Eq-Structural and
+  Eq-Contracted♯, H primitive at ♭-types with H-β. The structural
+  funext refutation is proved from H. The derivation of H from crisp
+  extension types is now a historical remark (mechanised for the earlier
+  rule set: `HDerivation`, `ty_Hterm`).
+- **Vector example in the core.** `tr_p w := coe^{k.Vec A k}_p w`. Steps:
+  shapes by Prop-Collapse + Σ-Cong (+ Π-Cong for c's type); reduce to
+  Δ = Γ;🔒♯;¶; in Δ coe-Irr removes both coercions and ∀-Irr equates
+  `c • m` and `c • n`; so L ≡ R. No ghosts, no ¶ₑ, no 𝓡/r_e.
+- **Ghosts reframed.** Ghost types and ●ₑ internalise
+  *shape-irrelevance* (values that cannot affect the shape of any type;
+  ℙ is the quintessential ghost type), not runtime erasure. Their role
+  is to make more families shape-constant, so more ∀/∃/coe instances
+  are formable. Rules unchanged otherwise (¶ₑ, Ghost-Irr, Dummy,
+  Decode-(Eq-)Erased, ○ₑ/●ₑ primitive, H_e, Id-β-Erased).
+- **No erased-layer formers** (∀ₑ, ∃ₑ, coeₑ): coeₑ coincides with coe
+  (type premises at ¶ and ¶ₑ are the same condition, and coe-Irr implies
+  the weaker Irr); ∀ₑ/∃ₑ would be Π/Σ over ●ₑI.
+- **The open claim of §7 is settled**
+  (`structure-sharing-formers.md` §2): rewriting a shape-constant family
+  over a relevant index as a family over ●ₑI is
+  - not derivable as SepTT stands (counterexample `El(g • i)`, argument
+    via normal forms, assuming normalisation);
+  - derivable when the index occurs only in ghost-value positions
+    (covers Vec);
+  - semantically valid (structural and observational models);
+  - derivable with the additional rule ●ₑ-Elim-Shape (with β), sound in
+    both models. The paper states it as an optional strengthening that
+    is **not adopted** (decidability unchecked). The ghost-index ∀
+    remains a special case of ∀.
+- **Hyperdoctrine** (paper §2.8): fibres are complete lattices of fibrant
+  validity structures on a shape; ∃ ⊣ weakening ⊣ ∀ along projections for
+  shape-constant families with Beck–Chevalley; coe is Lawvere equality
+  (substitution property; ∃_δ ⊣ δ*). Rules = adjunction data (Irr makes
+  units/counits raw identities). Not Heyting: fibres are PER lattices,
+  not distributive; Frobenius fails for the intrinsic meet (holds for
+  context extension). Not covered: strict fibres (extension types),
+  quotients, shape-varying families.
+- **Observational model** (paper §4.6, sketch): casts by recursion on
+  shape, strict regularity; key lemma: transport in a shape-constant
+  family acts only on validity; per-former Fib check, funext at 𝟎;
+  Π(z:𝟎).El(F z) is not shape-constant, so not a counterexample.
+  Side findings recorded in the paper: the soundness invariant for
+  unlocked equality must be raw equality (fine, since every rule is
+  lock-stable); M_obs validates J-Structural (§11) but the structural
+  model blocks it, and coe-Irr is the common fragment.
+
+### 13.2 Rejected options
+
+- **Closed lock (and the relaxed closed lock with discrete passage,
+  `extension-types-fibrancy.md` §7)**: sufficient for (F) but misses
+  singletons and needs a precise notion of annotation position.
+- **A naturality/fibrancy judgement** on boundaries: would need a
+  fibrant/non-fibrant distinction.
+- **2LTT** (fibrant and non-fibrant types): avoided by the author.
+- **Erased-layer primitives ∀ₑ, ∃ₑ, coeₑ**: not needed (13.1).
+- **J-Structural** (§11): still rejected; coe-Irr replaces it.
+

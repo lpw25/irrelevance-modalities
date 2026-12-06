@@ -1,8 +1,12 @@
 # Extension types, the ♯-lock, ¶ and fibrancy: a precise account
 
-Status: explanation agreed with the author (6 Dec 2026), plus a proposed
-relaxed formation rule (§7) that is not yet in the paper or the Coq
-development. Supersedes the informal "naturality" discussion in
+Status: **extension types have been dropped from SepTT** (author's
+decision, 6 Dec 2026; `separated-type-theory.md` §13). This note is the
+rationale, and the paper's section "Why not extension types" is written
+from it. The relaxed formation rule of §7 was a proposal and is not
+adopted. Originally: explanation agreed with the author (6 Dec 2026),
+plus a proposed relaxed formation rule (§7) that was never in the paper
+or the Coq development. Supersedes the informal "naturality" discussion in
 `separated-type-theory.md` §12, which it makes precise.
 
 ## 1. The model
