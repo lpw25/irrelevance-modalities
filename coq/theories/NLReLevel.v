@@ -122,6 +122,33 @@ Section Transfer.
         * eapply funTmEq_resp; [exact HF | exact HG | assumption].
         * eapply (funTmEq_resp _ _ _ _ _ _ _ (fun D r w => PackEq_sym _ _ (HF D r w))
                    (fun D r w a h h' => PackEq_sym _ _ (HG D r w a h' h))); assumption.
+    (* exists *)
+    - destruct (rank_pi _ _ _ n k0) as [HrA HrB].
+      pose (PF' := fun D r (w : wren D r G) => canon l' rec' D (ren r F) kA).
+      assert (HF : forall D r w, PackEq (PF D r w) (PF' D r w)).
+      { intros D' r' w'. destruct (H0 D' r' w' ltac:(lia)) as [Q [Y E]].
+        eapply PackEq_trans; [exact E | apply canon_eq; exact Y]. }
+      pose (PG' := fun D r (w : wren D r G) a (h : pTm (PF' D r w) a) =>
+                     canon l' rec' D (inst1 (ren (upr r) Gc) a) kB).
+      assert (HG : forall D r w a h h', PackEq (PG D r w a h) (PG' D r w a h')).
+      { intros D' r' w' a' h1 h1'. destruct (H D' r' w' a' h1 ltac:(lia)) as [Q [Y E]].
+        eapply PackEq_trans; [exact E | apply canon_eq; exact Y]. }
+      exists (mkPack (fun B => binderEq G A k PF' PG' B (texists kA kB))
+                (exTm G A k PF' PG' kA kB) (exTmEq G A k PF' PG' kA kB)).
+      split.
+      + apply (LRexists _ _ _ _ _ kA kB F Gc PF' PG'); try assumption.
+        * intros D' r' w' a' h'. assert (h1 : pTm (PF D' r' w') a') by (apply (HF D' r' w'); exact h').
+          destruct (H D' r' w' a' h1 ltac:(lia)) as [Q [Y _]]. exact (LR_canon _ _ _ _ _ _ Y).
+        * intros D' r' w' a' b' ha hb. assert (h1 : pTm (PF D' r' w') a') by (apply (HF D' r' w'); exact ha).
+          apply (HG D' r' w' a' h1 ha). apply p. apply (HF D' r' w'); exact hb.
+        * intros D' r' w'. destruct (H0 D' r' w' ltac:(lia)) as [Q [Y _]]. exact (LR_canon _ _ _ _ _ _ Y).
+      + apply binder_PackEq; [exact HF | exact HG | | | |]; intros.
+        * eapply exTm_resp; [exact HF | exact HG | assumption].
+        * eapply (exTm_resp _ _ _ _ _ _ _ (fun D r w => PackEq_sym _ _ (HF D r w))
+                   (fun D r w a h h' => PackEq_sym _ _ (HG D r w a h' h))); assumption.
+        * eapply exTmEq_resp; [exact HF | exact HG | assumption].
+        * eapply (exTmEq_resp _ _ _ _ _ _ _ (fun D r w => PackEq_sym _ _ (HF D r w))
+                   (fun D r w a h h' => PackEq_sym _ _ (HG D r w a h' h))); assumption.
     (* sig *)
     - destruct (rank_sig _ _ _ n k0) as [HrA HrB].
       pose (PF' := fun D r (w : wren D r G) => canon l' rec' D (ren r F) kA).
@@ -173,11 +200,6 @@ Section Transfer.
       destruct (IHLR ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
       exists (closedPack G A k Q k0 P A0). split; [apply LRclosed; assumption|].
       split; [|split]; cbn; intros; [setoid_rewrite Ea | reflexivity | reflexivity]; reflexivity.
-    (* ext *)
-    - pose proof (rank_pred _ _ _ n k1) as Hk0.
-      destruct (IHLR ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
-      exists (extPack G A k Q k0 P A0 b). split; [apply LRext; try assumption; apply Eb; assumption|].
-      split; [|split]; cbn; intros; [setoid_rewrite Ea; setoid_rewrite Ec | reflexivity | reflexivity]; reflexivity.
     (* flat *)
     - pose proof (rank_kle _ _ k1) as Hk0.
       destruct (IHLR ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].

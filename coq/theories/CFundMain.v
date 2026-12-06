@@ -7,7 +7,7 @@ From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing Sound NSubst NRen NRenC NRed NDecl NLRe NLReProps
   CTy CNf CLR CLRProps CLRWk CLRRefl CLRConv CLRReflect CLRPack CLRAnti CInv CValid CFund0
-  CFundSort CFundPi CFundFall CFundSig CFundSum CFundId CFundMod CFundFlat.
+  CFundSort CFundPi CFundFall CFundSig CFundSum CFundId CFundMod CFundFlat CFundCoe CFundEx.
 
 (** Premises under [Γ/♯, ¶P]: under a phase the [♯]-lock is invisible. *)
 Ltac cvC := first [ eassumption
@@ -68,9 +68,6 @@ Proof.
   - (* ty_closedform *) eapply f_closedformC; eassumption.
   - (* ty_cbox *) eapply f_cboxC; eassumption.
   - (* ty_letbox *) eapply f_letboxC; eassumption.
-  - (* ty_extform *) eapply f_extformC; eassumption.
-  - (* ty_inS *) eapply f_inSC; cvC.
-  - (* ty_outS *) eapply f_outSC; eassumption.
   - (* ty_dummy *) eapply f_dummyC; eassumption.
   - (* ty_fallform *) eapply f_fallformC; cvC.
   - (* ty_Lam *) eapply f_LamC; cvC.
@@ -91,6 +88,10 @@ Proof.
   - (* ty_sharpform *) eapply f_sharpformC; eassumption.
   - (* ty_sint *) eapply f_sintC; eassumption.
   - (* ty_sel *) eapply f_selC; eassumption.
+  - (* ty_coe *) eapply f_coeC; eassumption.
+  - (* ty_existsform *) eapply f_existsformC; eassumption.
+  - (* ty_pack *) eapply f_packC; eassumption.
+  - (* ty_unpack *) eapply f_unpackC; eassumption.
   - (* ty_subst *) eapply f_ty_substC; eassumption.
   - (* ty_csubst *) eapply f_ty_csubstC; eassumption.
   - (* tyeq_decode *) exact I.
@@ -129,16 +130,12 @@ Proof.
   - (* open_beta *) eapply f_open_betaC; eassumption.
   - (* open_eta *) eapply f_open_etaC; eassumption.
   - (* closed_beta *) eapply f_closed_betaC; eassumption.
-  - (* ext_beta *) eapply f_ext_betaC; cvC.
-  - (* ext_eta *) eapply f_ext_etaC; eassumption.
-  - (* ext_irr *) eapply f_ext_irrC; eassumption.
   - (* fall_beta *) eapply f_fall_betaC; cvC.
   - (* fall_eta *) eapply f_fall_etaC; cvC.
   - (* fall_irr *) eapply f_fall_irrC; [apply hp_here | cvC ..].
   - (* cong_pi *) eapply f_cong_piC; eassumption.
   - (* cong_app *) eapply f_cong_appC; eassumption.
   - (* cong_id *) eapply f_cong_idC; eassumption.
-  - (* cong_outS *) eapply f_cong_outSC; eassumption.
   - (* cong_lam *) eapply f_cong_lamC; eassumption.
   - (* cong_exfalso *) eapply f_cong_exfalsoC; eassumption.
   - (* cong_refl *) eapply f_cong_reflC; eassumption.
@@ -151,8 +148,6 @@ Proof.
   - (* cong_closed *) eapply f_cong_closedC; eassumption.
   - (* cong_cbox *) eapply f_cong_cboxC; eassumption.
   - (* cong_letbox *) eapply f_cong_letboxC; eassumption.
-  - (* cong_ext *) eapply f_cong_extC; eassumption.
-  - (* cong_inS *) eapply f_cong_inSC; cvC.
   - (* cong_dummy *) eapply f_cong_dummyC; eassumption.
   - (* cong_fall *) eapply f_cong_fallC; cvC.
   - (* cong_Lam *) eapply f_cong_LamC; cvC.
@@ -180,6 +175,13 @@ Proof.
   - (* cong_sharp *) eapply f_cong_sharpC; eassumption.
   - (* cong_sint *) eapply f_cong_sintC; eassumption.
   - (* cong_sel *) eapply f_cong_selC; eassumption.
+  - (* coe_irr *) eapply f_coe_irrC; eassumption.
+  - (* cong_coe *) eapply f_cong_coeC; eassumption.
+  - (* exists_beta *) eapply f_exists_betaC; eassumption.
+  - (* exists_irr *) eapply f_exists_irrC; eassumption.
+  - (* cong_exists *) eapply f_cong_existsC; eassumption.
+  - (* cong_pack *) eapply f_cong_packC; eassumption.
+  - (* cong_unpack *) eapply f_cong_unpackC; eassumption.
   - (* eq_subst *) eapply f_eq_substC; eassumption.
   - (* eq_csubst *) eapply f_eq_csubstC; eassumption.
 Qed.

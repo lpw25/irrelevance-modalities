@@ -6,14 +6,15 @@ From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing Sound NSubst NRen NRed NDecl NCode NLift NLRe MLRe NNfE NNfEAux MNf MLReProps MLReWk
   MLReRefl MLReConv MLReReflect MLReAnti MLReLevel MLReCumul MValid MFund0 MFund1 MFund2 MFund3 MFund4 MFund5
-  MFund6 MFund7 MFund8 MFund9 MFundSig MFundSum MFund10 MFundId.
+  MFund6 MFund7 MFund8 MFund9 MFundSig MFundSum MFund10 MFundId MFundCoe MFundEx.
 
 (** Premises under [Γ/♯, ¶P]: under a phase the [♯]-lock is invisible. *)
 Ltac cvM := first [ eassumption
   | match goal with H : _ |- _ => exact (VTmEq_unlock_restr2 _ _ _ _ _ _ _ H) end
   | match goal with H : _ |- _ => exact (tmeq_phase_unsharp _ _ _ _ _ _ H) end
   | unfold VIrr2; match goal with H : _ |- _ => exact (VTmEq_unlock_restr2 _ _ _ _ _ _ _ H) end
-  | unfold VCst2; match goal with H : _ |- _ => exact (VTyEq_unlock_restr2 _ _ _ _ _ _ H) end ].
+  | unfold VCst2; match goal with H : _ |- _ => exact (VTyEq_unlock_restr2 _ _ _ _ _ _ H) end
+  | unfold VBody2; match goal with H : _ |- _ => exact (VTmEq_unlock_restr2 _ _ _ _ _ _ _ H) end ].
 
 
 Theorem fundamental2 :
@@ -68,9 +69,6 @@ Proof.
   - (* ty_closedform *) solve [eapply f_closedform2; eauto | eapply f_closedform2; unfold VIrr2; eauto].
   - (* ty_cbox *) solve [eapply f_cbox2; eauto | eapply f_cbox2; unfold VIrr2; eauto].
   - (* ty_letbox *) solve [eapply f_letbox2; eauto | eapply f_letbox2; unfold VIrr2; eauto].
-  - (* ty_extform *) eapply f_extform2; [eapply VTm_unlock2 | eapply VTm_unlock_restr2]; eassumption.
-  - (* ty_inS *) eapply f_inS2; cvM.
-  - (* ty_outS *) solve [eapply f_outS2; eauto | eapply f_outS2; unfold VIrr2; eauto].
   - (* ty_dummy *) solve [eapply f_dummy2; eauto | eapply f_dummy2; unfold VIrr2; eauto].
   - (* ty_fallform *) eapply f_fallform2; cvM.
   - (* ty_Lam *) eapply f_Lam2; cvM.
@@ -91,6 +89,10 @@ Proof.
   - (* ty_sharpform *) solve [eapply f_sharpform2; eauto | eapply f_sharpform2; unfold VIrr2; eauto].
   - (* ty_sint *) solve [eapply f_sint2; eauto | eapply f_sint2; unfold VIrr2; eauto].
   - (* ty_sel *) solve [eapply f_sel2; eauto | eapply f_sel2; unfold VIrr2; eauto].
+  - (* ty_coe *) eapply f_coe2; cvM.
+  - (* ty_existsform *) eapply f_existsform2; cvM.
+  - (* ty_pack *) eapply f_pack2; cvM.
+  - (* ty_unpack *) eapply f_unpack2; cvM.
   - (* ty_subst *) solve [eapply f_ty_subst2; eauto | eapply f_ty_subst2; unfold VIrr2; eauto].
   - (* ty_csubst *) solve [eapply f_ty_csubst2; eauto | eapply f_ty_csubst2; unfold VIrr2; eauto].
   - (* tyeq_decode *) solve [eapply f_tyeq_decode2; eauto | eapply f_tyeq_decode2; unfold VIrr2; eauto].
@@ -129,16 +131,12 @@ Proof.
   - (* open_beta *) solve [eapply f_open_beta2; eauto | eapply f_open_beta2; unfold VIrr2; eauto].
   - (* open_eta *) solve [eapply f_open_eta2; eauto | eapply f_open_eta2; unfold VIrr2; eauto].
   - (* closed_beta *) solve [eapply f_closed_beta2; eauto | eapply f_closed_beta2; unfold VIrr2; eauto].
-  - (* ext_beta *) eapply f_ext_beta2; cvM.
-  - (* ext_eta *) solve [eapply f_ext_eta2; eauto | eapply f_ext_eta2; unfold VIrr2; eauto].
-  - (* ext_irr *) solve [eapply f_ext_irr2; eauto | eapply f_ext_irr2; unfold VIrr2; eauto].
   - (* fall_beta *) eapply f_fall_beta2; cvM.
   - (* fall_eta *) eapply f_fall_eta2; cvM.
   - (* fall_irr *) eapply f_fall_irr2; [apply hp_here | cvM ..].
   - (* cong_pi *) solve [eapply f_cong_pi2; eauto | eapply f_cong_pi2; unfold VIrr2; eauto].
   - (* cong_app *) solve [eapply f_cong_app2; eauto | eapply f_cong_app2; unfold VIrr2; eauto].
   - (* cong_id *) solve [eapply f_cong_id2; eauto | eapply f_cong_id2; unfold VIrr2; eauto].
-  - (* cong_outS *) solve [eapply f_cong_outS2; eauto | eapply f_cong_outS2; unfold VIrr2; eauto].
   - (* cong_lam *) solve [eapply f_cong_lam2; eauto | eapply f_cong_lam2; unfold VIrr2; eauto].
   - (* cong_exfalso *) solve [eapply f_cong_exfalso2; eauto | eapply f_cong_exfalso2; unfold VIrr2; eauto].
   - (* cong_refl *) solve [eapply f_cong_refl2; eauto | eapply f_cong_refl2; unfold VIrr2; eauto].
@@ -151,8 +149,6 @@ Proof.
   - (* cong_closed *) solve [eapply f_cong_closed2; eauto | eapply f_cong_closed2; unfold VIrr2; eauto].
   - (* cong_cbox *) solve [eapply f_cong_cbox2; eauto | eapply f_cong_cbox2; unfold VIrr2; eauto].
   - (* cong_letbox *) solve [eapply f_cong_letbox2; eauto | eapply f_cong_letbox2; unfold VIrr2; eauto].
-  - (* cong_ext *) eapply f_cong_ext2; [eapply VTmEq_unlock2 | eapply VTmEq_unlock_restr2]; eassumption.
-  - (* cong_inS *) eapply f_cong_inS2; cvM.
   - (* cong_dummy *) solve [eapply f_cong_dummy2; eauto | eapply f_cong_dummy2; unfold VIrr2; eauto].
   - (* cong_fall *) eapply f_cong_fall2; cvM.
   - (* cong_Lam *) eapply f_cong_Lam2; cvM.
@@ -180,6 +176,13 @@ Proof.
   - (* cong_sharp *) solve [eapply f_cong_sharp2; eauto | eapply f_cong_sharp2; unfold VIrr2; eauto].
   - (* cong_sint *) solve [eapply f_cong_sint2; eauto | eapply f_cong_sint2; unfold VIrr2; eauto].
   - (* cong_sel *) solve [eapply f_cong_sel2; eauto | eapply f_cong_sel2; unfold VIrr2; eauto].
+  - (* coe_irr *) eapply f_coe_irr2; cvM.
+  - (* cong_coe *) eapply f_cong_coe2; cvM.
+  - (* exists_beta *) eapply f_exists_beta2; cvM.
+  - (* exists_irr *) eapply f_exists_irr2; cvM.
+  - (* cong_exists *) eapply f_cong_exists2; cvM.
+  - (* cong_pack *) eapply f_cong_pack2; cvM.
+  - (* cong_unpack *) eapply f_cong_unpack2; cvM.
   - (* eq_subst *) solve [eapply f_eq_subst2; eauto | eapply f_eq_subst2; unfold VIrr2; eauto].
   - (* eq_csubst *) solve [eapply f_eq_csubst2; eauto | eapply f_eq_csubst2; unfold VIrr2; eauto].
 Qed.
@@ -296,13 +299,15 @@ Proof. intros [w [(R & _) Hw]]. exists w. split; assumption. Qed.
 
 Lemma LR_hasnf_tm2 l rec G A k P : LR2 l rec G A k P -> rel k -> forall t, pTm P t -> hasnf t.
 Proof.
-  induction 1; intros Hr t Ht; cbn in Ht; unfold funTm, sigTm, irrTm in Ht;
+  induction 1; intros Hr t Ht; cbn in Ht; unfold funTm, sigTm, irrTm, exTm2 in Ht;
     try (exfalso; eapply kle_pred_nonrel2; eassumption); try (cbn in Hr; contradiction).
   - exact (proj1 (proj2 Ht Hr)).
   - destruct (proj2 Ht Hr) as [w0 [(R & _) Nw]]. exists w0. split; [exact R | exact (proj1 (proj1 Nw))].
   - exact (wnf_hasnf2 _ _ _ _ (proj2 Ht Hr)).
   - exact (wnf_hasnf2 _ _ _ _ (proj1 (proj2 Ht Hr))).
   - exact (wnf_hasnf2 _ _ _ _ (proj1 (proj2 Ht Hr))).
+  - destruct (proj2 Ht Hr) as [w0 [(R & _) Hc]]. exists w0. split; [exact R|].
+    destruct Hc as [[a [t0 [-> _]]] | Nw]; [exact I | exact (proj1 (proj1 Nw))].
   - exact (wnf_hasnf2 _ _ _ _ (proj1 (proj2 Ht Hr))).
   - destruct (proj2 Ht Hr) as [w0 [(R & _) Hc]]. exists w0. split; [exact R|].
     destruct Hc as [[a [-> _]] | [[b [-> _]] | Nw]]; [exact I | exact I | exact (proj1 (proj1 Nw))].

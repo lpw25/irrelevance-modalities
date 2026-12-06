@@ -42,6 +42,16 @@ Section Inv.
                        (funTmEqC G A k PF PG (tinst kB) B kB True)).
   Proof. inv_fin 2. Qed.
 
+  Lemma inv_existsC kA kB F B : notP k -> redTy G A (texists kA kB F B) k ->
+    exists PF PG,
+      (forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w)) /\
+      (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRC D (inst1 (ren (upr r) B) a) kB (PG D r w a h)) /\
+      (forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+         pEq (PG D r w a ha) (inst1 (ren (upr r) B) b)) /\
+      PackEq P (mkPack (fun C => binderEqC G A k PF PG C (texists kA kB))
+                       (exTmC G A k PF PG kA kB) (exTmEqC G A k PF PG kA kB)).
+  Proof. inv_fin 2. Qed.
+
   Lemma inv_sigC kA kB F B : notP k -> redTy G A (tsig kA kB F B) k ->
     exists PF PG,
       (forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w)) /\
@@ -69,11 +79,6 @@ Section Inv.
 
   Lemma inv_closedC k0 A0 : notP k -> redTy G A (tclosed Pe k0 A0) k ->
     exists PA, LRC G A0 k0 PA /\ PackEq P (closedPackC G A k PA k0 A0).
-  Proof. inv_fin 1. Qed.
-
-  Lemma inv_extC k0 A0 b : notP k -> redTy G A (text Pe k0 A0 b) k ->
-    exists PF, (forall D r (w : wren D r G), LRC D (ren r A0) k0 (PF D r w)) /\
-      PackEq P (extPackC G A k PF k0 A0 b).
   Proof. inv_fin 1. Qed.
 
   Lemma inv_flatC k0 A0 : notP k -> redTy G A (tflat k0 A0) k ->

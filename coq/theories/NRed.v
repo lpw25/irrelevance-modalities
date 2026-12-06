@@ -101,6 +101,28 @@ Proof. destruct k, ph; cbn; intros H; try discriminate; injection H as <-; refle
 Lemma fletirr_subst_none ph k A s : fletirr ph k A = None -> fletirr ph k (subst s A) = None.
 Proof. destruct k, ph; cbn; intros H; try discriminate; reflexivity. Qed.
 
+(** ** Irrelevant scrutinees of [unpack]
+
+    [unpack] on an [∃] of sort [k] does not inspect its scrutinee when [k]
+    is ghost at phase e, or [ℙ] at phases c and e: every element is then
+    equal to [pack] of error points, which exist under [¶] ([𝟎] and [𝟏] are
+    equal types there, so [exfalso ⋆] has any type). *)
+Definition exirr (ph : phase) (k : kind) : bool :=
+  match k, ph with
+  | kG _, phe => true
+  | kP, phe | kP, phc => true
+  | _, _ => false
+  end.
+
+Definition errt (k : kind) (A : tm) : tm := texfalso k A tstar.
+
+Definition unpackirr (kA k : kind) (A B c : tm) : tm :=
+  inst2 c (errt kA A) (errt k (inst1 B (errt kA A))).
+
+Lemma ren_unpackirr r kA k A B c :
+  ren r (unpackirr kA k A B c) = unpackirr kA k (ren r A) (ren (upr r) B) (ren (upr (upr r)) c).
+Proof. unfold unpackirr, errt. rewrite ren_inst2. cbn [ren]. rewrite ren_inst1. reflexivity. Qed.
+
 (** ** Weak-head normal forms *)
 
 (** Whether [t] is a weak-head normal form at phase [ph]: a canonical form,
@@ -111,7 +133,7 @@ Fixpoint whnf (ph : phase) (t : tm) : Prop :=
   match t with
   | tvar _ => True
   | tsort _ | tpi _ _ _ _ | tlam _ _ _ | tunit | tstar | tempty | tid _ _ _ _ | trefl _ _
-  | topen _ _ _ | tbox _ _ | tclosed _ _ _ | tcbox _ _ | text _ _ _ _ | tinS _ _ | tdummy _
+  | topen _ _ _ | tbox _ _ | tclosed _ _ _ | tcbox _ _ | tdummy _
   | tfall _ _ _ _ | tLam _ _ _ _ | tunitT | tstarT | tsig _ _ _ _ | tpair _ _ _ _
   | tsum _ _ _ | tinl _ _ | tinr _ _
   | tflat _ _ | tfint _ | tsharp _ _ | tsint _ => True
@@ -122,21 +144,23 @@ Fixpoint whnf (ph : phase) (t : tm) : Prop :=
   | tH _ _ _ e => whnf ph e /\ match e with trefl _ _ => False | _ => True end
   | tunbox P a => whnf ph a /\ match a with tbox Q _ => P <> Q | _ => True end
   | tletbox P _ a _ => whnf ph a /\ match a with tcbox Q _ => P <> Q | _ => True end
-  | toutS P _ x => holds ph P = false /\ whnf ph x /\ match x with tinS Q _ => P <> Q | _ => True end
   | tfst _ _ p | tsnd _ _ p => whnf ph p /\ match p with tpair _ _ _ _ => False | _ => True end
   | tcase _ _ _ _ _ _ _ s => whnf ph s /\ match s with tinl _ _ | tinr _ _ => False | _ => True end
   | tflet _ k A _ M _ => fletirr ph k A = None /\ whnf ph M /\ match M with tfint _ => False | _ => True end
   | tsel M => whnf ph M /\ match M with tsint _ => False | _ => True end
+  | tcoe _ _ _ _ _ _ _ _ => holds ph Pc = false
+  | texists _ _ _ _ | tpack _ _ _ _ => True
+  | tunpack _ k _ _ _ _ _ s => exirr ph k = false /\ whnf ph s /\ match s with tpack _ _ _ _ => False | _ => True end
   end.
 
 (** Neutral: a whnf that is not canonical. *)
 Definition canonical (t : tm) : Prop :=
   match t with
   | tsort _ | tpi _ _ _ _ | tlam _ _ _ | tunit | tstar | tempty | tid _ _ _ _ | trefl _ _
-  | topen _ _ _ | tbox _ _ | tclosed _ _ _ | tcbox _ _ | text _ _ _ _ | tinS _ _ | tdummy _
+  | topen _ _ _ | tbox _ _ | tclosed _ _ _ | tcbox _ _ | tdummy _
   | tfall _ _ _ _ | tLam _ _ _ _ | tunitT | tstarT | tsig _ _ _ _ | tpair _ _ _ _
   | tsum _ _ _ | tinl _ _ | tinr _ _
-  | tflat _ _ | tfint _ | tsharp _ _ | tsint _ => True
+  | tflat _ _ | tfint _ | tsharp _ _ | tsint _ | texists _ _ _ _ | tpack _ _ _ _ => True
   | _ => False
   end.
 
@@ -157,9 +181,6 @@ Inductive red (ph : phase) : tm -> tm -> Prop :=
 | r_unbox P a a' : red ph a a' -> red ph (tunbox P a) (tunbox P a')
 | r_letboxbeta P B a b : red ph (tletbox P B (tcbox P a) b) (inst1 b a)
 | r_letbox P B a a' b : red ph a a' -> red ph (tletbox P B a b) (tletbox P B a' b)
-| r_outSbeta P b a : holds ph P = false -> red ph (toutS P b (tinS P a)) a
-| r_outS P b x x' : holds ph P = false -> red ph x x' -> red ph (toutS P b x) (toutS P b x')
-| r_outSirr P b x : holds ph P = true -> red ph (toutS P b x) b
 | r_fstbeta kA kB kA' kB' a b : red ph (tfst kA kB (tpair kA' kB' a b)) a
 | r_fst kA kB p p' : red ph p p' -> red ph (tfst kA kB p) (tfst kA kB p')
 | r_sndbeta kA kB kA' kB' a b : red ph (tsnd kA kB (tpair kA' kB' a b)) b
@@ -171,7 +192,14 @@ Inductive red (ph : phase) : tm -> tm -> Prop :=
 | r_fletbeta kC k A C a N : fletirr ph k A = None -> red ph (tflet kC k A C (tfint a) N) (inst1 N a)
 | r_flet kC k A C M M' N : fletirr ph k A = None -> red ph M M' -> red ph (tflet kC k A C M N) (tflet kC k A C M' N)
 | r_selbeta a : red ph (tsel (tsint a)) a
-| r_sel M M' : red ph M M' -> red ph (tsel M) (tsel M').
+| r_sel M M' : red ph M M' -> red ph (tsel M) (tsel M')
+| r_coe kA k A P x y e w : holds ph Pc = true -> red ph (tcoe kA k A P x y e w) w
+| r_unpackirr kA k kC A B C c s : exirr ph k = true ->
+    red ph (tunpack kA k kC A B C c s) (unpackirr kA k A B c)
+| r_unpackbeta kA k kC A B C c kA' k' a t : exirr ph k = false ->
+    red ph (tunpack kA k kC A B C c (tpack kA' k' a t)) (inst2 c a t)
+| r_unpack kA k kC A B C c s s' : exirr ph k = false -> red ph s s' ->
+    red ph (tunpack kA k kC A B C c s) (tunpack kA k kC A B C c s').
 
 Inductive reds (ph : phase) : tm -> tm -> Prop :=
 | reds_refl t : reds ph t t
@@ -202,21 +230,18 @@ Proof.
     try match goal with H : red _ (trefl _ _) _ |- _ => inversion H end;
     try match goal with H : red _ (tbox _ _) _ |- _ => inversion H end;
     try match goal with H : red _ (tcbox _ _) _ |- _ => inversion H end;
-    try match goal with H : red _ (tinS _ _) _ |- _ => inversion H end;
     try match goal with H : red _ (tpair _ _ _ _) _ |- _ => inversion H end;
     try match goal with H : red _ (tinl _ _) _ |- _ => inversion H end;
     try match goal with H : red _ (tinr _ _) _ |- _ => inversion H end;
     try match goal with H : red _ (tfint _) _ |- _ => inversion H end;
     try match goal with H : red _ (tsint _) _ |- _ => inversion H end;
+    try match goal with H : red _ (tpack _ _ _ _) _ |- _ => inversion H end;
     try congruence;
     try (repeat f_equal; auto; fail);
     exfalso; match goal with H : forall a, _ <> _ |- _ => eapply H; reflexivity end.
 Qed.
 
 (** ** Stability under renaming *)
-
-Lemma ren_not_inS r P x : (forall a, x <> tinS P a) -> forall a, ren r x <> tinS P a.
-Proof. intros H a E. destruct x; cbn in E; try discriminate. injection E as -> _. eapply H; reflexivity. Qed.
 
 Lemma ren_not_box r P x : (forall a, x <> tbox P a) -> forall a, ren r x <> tbox P a.
 Proof. intros H a E. destruct x; cbn in E; try discriminate. injection E as -> _. eapply H; reflexivity. Qed.
@@ -225,11 +250,11 @@ Proof. intros H a E. destruct x; cbn in E; try discriminate. injection E as -> _
 
 Lemma ren_red ph r t u : red ph t u -> red ph (ren r t) (ren r u).
 Proof.
-  induction 1; cbn [ren]; try rewrite ren_inst1;
+  induction 1; cbn [ren]; try rewrite ren_inst1; try rewrite ren_inst2; try rewrite ren_unpackirr;
     try (apply r_fletirr; apply fletirr_ren_some; assumption);
     try (apply r_fletbeta; apply fletirr_ren_none; assumption);
     try (apply r_flet; [apply fletirr_ren_none; assumption | assumption]);
-    econstructor; eauto using ren_not_inS, ren_not_box, fletirr_ren_some, fletirr_ren_none.
+    econstructor; eauto using ren_not_box, fletirr_ren_some, fletirr_ren_none.
 Qed.
 
 Lemma ren_reds ph r t u : reds ph t u -> reds ph (ren r t) (ren r u).

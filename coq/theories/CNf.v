@@ -9,12 +9,7 @@
     - the argument of a [∀]-application is erased (∀-Irr);
     - [○] is η-expanded through [unbox_c], [○ₑ] through [unbox_e]
       normalised at phase e under [¶ₑ];
-    - [{A | e ↪ b}] is η-expanded through [outS_e]. The boundary of
-      [outS_e] is an annotation that conversion of the type changes, so
-      the premise is asked at every boundary convertible to [b] (at the
-      same context): this makes normal forms invariant under conversion
-      of the type and of the context. [●ₑ] is data;
-      [●] and [{A | c ↪ b}] are propositions;
+    - [●ₑ] is data; [●] is a proposition;
     - types occurring in terms (motives) are compared as codes at phase e
       under [¶ₑ] ([nfE]), since type equality is code equality under [¶ₑ];
       codes as terms of a universe are compared at phase c ([nfcC]), their
@@ -65,14 +60,13 @@ Inductive nfC : ctx -> tm -> tm -> kind -> tm -> Prop :=
     nfC G (tunbox Pc t) A0 k0 vu -> nfC G t A k (tbox Pc vu)
 | nfC_opene G t A k k0 A0 vu : notP k -> typ G t A k -> redTy G A (topen Pe k0 A0) k ->
     nfE (erestr Pe :: G) (tunbox Pe t) A0 k0 vu -> nfC G t A k (tbox Pe vu)
-| nfC_ext G t A k k0 A0 b vo : notP k -> haspred G Pc -> typ G t A k -> redTy G A (text Pe k0 A0 b) k ->
-    isty G A0 k0 -> typ (erestr Pe :: G) b A0 k0 ->
-    (forall b', tmeq (erestr Pe :: G) b b' A0 k0 -> nfC G (toutS Pe b' t) A0 k0 vo) ->
-    nfC G t A k (tinS Pe vo)
 | nfC_fint G t A k k0 A0 a va : notP k -> redTy G A (tflat k0 A0) k -> redTmC G t (tfint a) A k ->
     nfC (elock Mflat :: G) a A0 k0 va -> nfC G t A k (tfint va)
 | nfC_sharp G t A k k0 A0 vs : notP k -> typ G t A k -> redTy G A (tsharp k0 A0) k ->
     nfC G (tsel t) A0 k0 vs -> nfC G t A k (tsint vs)
+| nfC_pack G t A k kA k0 F B a u vu : notP k -> redTy G A (texists kA k0 F B) k ->
+    redTmC G t (tpack kA k0 a u) A k -> typ G a F kA ->
+    nfC G u (inst1 B a) k0 vu -> nfC G t A k (tpack kA k0 tstar vu)
 | nfC_ne G t A k X n v T kn : notP k -> redTy G A X k -> neDataC X -> redTmC G t n A k -> neutral phc n ->
     nfneC G n v T kn -> samecls kn k -> tyeqk G T A kn -> nfC G t A k v
 
@@ -85,6 +79,8 @@ with nfcC : ctx -> tm -> kind -> tm -> Prop :=
     nfC (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcC G (tpi kA kB F B) k' (tpi kA kB vF vB)
 | nfcC_fall G kA kB F B k' vF vB : kle (kpi kA kB) k' -> nfC G F (tsort kA) (usort kA) vF ->
     nfC (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcC G (tfall kA kB F B) k' (tfall kA kB vF vB)
+| nfcC_exists G kA kB F B k' vF vB : kle (kpi kA kB) k' -> nfC G F (tsort kA) (usort kA) vF ->
+    nfC (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcC G (texists kA kB F B) k' (texists kA kB vF vB)
 | nfcC_sig G kA kB F B k' vF vB : kle (ksig kA kB) k' -> nfC G F (tsort kA) (usort kA) vF ->
     nfC (evar F kA :: G) B (tsort kB) (usort kB) vB -> nfcC G (tsig kA kB F B) k' (tsig kA kB vF vB)
 | nfcC_sum G k0 A1 A2 k' v1 v2 : sumsort k0 -> kle k0 k' -> nfC G A1 (tsort k0) (usort k0) v1 -> nfC G A2 (tsort k0) (usort k0) v2 ->
@@ -96,10 +92,6 @@ with nfcC : ctx -> tm -> kind -> tm -> Prop :=
 | nfcC_opene G k0 A0 k' vA : kle k0 k' -> nfE (erestr Pe :: G) A0 (tsort k0) (usort k0) vA ->
     nfcC G (topen Pe k0 A0) k' (topen Pe k0 vA)
 | nfcC_closed G P k0 A0 k' vA : kle (kpred P (lvl k0)) k' -> nfC G A0 (tsort k0) (usort k0) vA -> nfcC G (tclosed P k0 A0) k' (tclosed P k0 vA)
-| nfcC_extc G k0 A0 b k' vA vb : kle (kpred Pc (lvl k0)) k' -> nfC G A0 (tsort k0) (usort k0) vA -> nfC (erestr Pc :: G) b A0 k0 vb ->
-    nfcC G (text Pc k0 A0 b) k' (text Pc k0 vA vb)
-| nfcC_exte G k0 A0 b k' vA vb : kle (kpred Pe (lvl k0)) k' -> nfC G A0 (tsort k0) (usort k0) vA -> nfE (erestr Pe :: G) b A0 k0 vb ->
-    nfcC G (text Pe k0 A0 b) k' (text Pe k0 vA vb)
 | nfcC_flat G k0 A0 k' vA : kle k0 k' -> nfC (elock Mflat :: G) A0 (tsort k0) (usort k0) vA ->
     nfcC G (tflat k0 A0) k' (tflat k0 vA)
 | nfcC_sharp G k0 A0 k' vA : kle k0 k' -> nfC G A0 (tsort k0) (usort k0) vA ->
@@ -158,6 +150,15 @@ with nfneC : ctx -> tm -> tm -> tm -> kind -> Prop :=
     nfE (erestr Pe :: evar (tflat k A) k :: G) C (tsort kC) (usort kC) vC ->
     nfC (ecrisp A k :: G) N (flatinst C) kC vN ->
     nfneC G (tflet kC k A C M N) (tflet kC k tstar vC vM vN) (inst1 C M) kC
+| nfneC_unpack G kA k kC A B C c e ve T kn vC vc : nfneC G e ve T kn -> notP kn -> exirr phc k = false ->
+    tyeqk G T (texists kA k A B) kn -> typ G e (texists kA k A B) (kpi kA k) ->
+    isty G A kA -> isty (evar A kA :: G) B k ->
+    tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+    tmeq (erestr Pc :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G)
+      (ren (upr S) c) (ren (upr (upr S)) c) (ren (upr S) (subst (packI kA k) C)) kC ->
+    nfE (erestr Pe :: evar (texists kA k A B) (kpi kA k) :: G) C (tsort kC) (usort kC) vC ->
+    nfC (evar B k :: evar A kA :: G) c (subst (packI kA k) C) kC vc ->
+    nfneC G (tunpack kA k kC A B C c e) (tunpack kA k kC tstar tstar vC vc ve) (inst1 C e) kC
 | nfneC_exfalso G k B a vB : typ G a tempty kP -> nfE (erestr Pe :: G) B (tsort k) (usort k) vB ->
     nfneC G (texfalso k B a) (texfalso k vB tstar) B k
 | nfneC_letbox G B n b vn T kn k0 A0 i vB vb : nfneC G n vn T kn -> notP kn ->
@@ -165,9 +166,7 @@ with nfneC : ctx -> tm -> tm -> tm -> kind -> Prop :=
     nfE (erestr Pe :: evar (tclosed Pe k0 A0) (kG (lvl k0)) :: G) B (tsort (kG i)) (usort (kG i)) vB ->
     nfC (evar A0 k0 :: G) b (boxinst Pe B) (kG i) vb ->
     nfneC G (tletbox Pe B n b) (tletbox Pe vB vn vb) (inst1 B n) (kG i)
-| nfneC_outS G b n vn T kn k0 A0 b0 : nfneC G n vn T kn -> notP kn -> redTy G T (text Pe k0 A0 b0) kn ->
-    typ G n (text Pe k0 A0 b) (kG (lvl k0)) -> typ (erestr Pe :: G) b A0 k0 -> tmeq (erestr Pe :: G) b0 b A0 k0 ->
-    nfneC G (toutS Pe b n) (toutS Pe tstar vn) A0 k0
+
 
 (** Data types: their elements are compared through weak-head normal
     forms. *)
@@ -176,7 +175,8 @@ with neDataC : tm -> Prop :=
 | neDataC_sum k0 A1 A2 : neDataC (tsum k0 A1 A2)
 | neDataC_id kA A0 a b : neDataC (tid kA A0 a b)
 | neDataC_closed k0 A0 : neDataC (tclosed Pe k0 A0)
-| neDataC_flat k0 A0 : neDataC (tflat k0 A0).
+| neDataC_flat k0 A0 : neDataC (tflat k0 A0)
+| neDataC_exists kA k0 F B : neDataC (texists kA k0 F B).
 
 Scheme nfC_mut := Induction for nfC Sort Prop
   with nfcC_mut := Induction for nfcC Sort Prop

@@ -131,6 +131,17 @@ Section CFormers.
              (tyeq_bind_e [erestr Pc; evar (wk F) kA; evar F kA] G _ _ _ HC)).
   Qed.
 
+  Lemma isty_exists_c kA kB F B : isty G F kA -> isty (evar F kA :: G) B kB ->
+    tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB ->
+    isty G (texists kA kB F B) (kpi kA kB).
+  Proof.
+    intros HF HB HC. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HF) |].
+    apply decode, ty_existsform;
+      [exact (isty_code_e _ _ _ (hp_here _ _) (e_isty _ _ _ HF))
+      | exact (isty_code_e _ _ _ (hp_var _ _ _ _ (hp_here _ _)) (isty_bind_e [evar F kA] G _ _ HB))
+      | exact (tyeq_phase_sharp _ _ _ _ _ (tyeq_bind_e [erestr Pc; evar (wk F) kA; evar F kA] G _ _ _ HC))].
+  Qed.
+
   Lemma isty_sig_c kA kB F B : isty G F kA -> isty (evar F kA :: G) B kB -> isty G (tsig kA kB F B) (ksig kA kB).
   Proof.
     intros HF HB. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HF) |].
@@ -144,15 +155,6 @@ Section CFormers.
   Proof.
     intros HA. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HA) |].
     apply decode, ty_closedform. exact (c_code _ _ _ HA).
-  Qed.
-
-  Lemma isty_ext_c P k A b : isty G A k -> typ (erestr Pe :: G) b A k -> isty G (text P k A b) (kpred P (lvl k)).
-  Proof.
-    intros HA Hb. apply c_isty; [exact Hp | exact (isty_wf _ _ _ HA) |].
-    assert (Hpe : haspred (erestr Pe :: G) Pc) by (apply hp_erase, hp_here).
-    apply decode, ty_extform; [exact (typ_flat_c _ Hpe _ _ _ (c_code _ _ _ HA)) |].
-    pose proof (typ_flat_c _ Hpe _ _ _ Hb) as Hb1.
-    pose proof (ren_typ _ _ _ _ _ _ Hb1 (wren_wkr _ P (typ_wf _ _ _ _ Hb1))) as Hb'. rewrite !ren_id in Hb'. exact Hb'.
   Qed.
 
   Lemma isty_sum_c k A B : sumsort k -> isty G A k -> isty G B k -> isty G (tsum k A B) k.

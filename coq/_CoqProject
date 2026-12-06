@@ -15,7 +15,6 @@ theories/Syntax.v
 theories/SyntaxLemmas.v
 theories/Typing.v
 theories/FunextDerivation.v
-theories/HDerivation.v
 theories/Extension.v
 theories/TSyntax.v
 theories/TTyping.v
@@ -45,13 +44,14 @@ theories/SoundUnit.v
 theories/SoundSig.v
 theories/SoundSum.v
 theories/SoundSumCase.v
+theories/SoundCoe.v
+theories/SoundExists.v
 theories/SoundMain.v
 theories/NTyping.v
 theories/NSubst.v
 theories/NRen.v
 theories/NRenC.v
 theories/NRed.v
-theories/NConfusion.v
 theories/NDecl.v
 theories/NCode.v
 theories/NLift.v
@@ -81,6 +81,8 @@ theories/NFundSig.v
 theories/NFundSum.v
 theories/NFund10.v
 theories/NFundId.v
+theories/NFundCoe.v
+theories/NFundEx.v
 theories/NFundMain.v
 theories/NEInv.v
 theories/NNfEAux.v
@@ -111,7 +113,7 @@ theories/MFund9.v
 theories/MFund10.v
 theories/MFundSig.v
 theories/MFundSum.v
-theories/MFundId.v
+theories/MFundId.v theories/MFundCoe.v theories/MFundEx.v
 theories/MFundMain.v
 theories/MComplete.v
 theories/MDecide.v
@@ -143,6 +145,8 @@ theories/CFundSum.v
 theories/CFundId.v
 theories/CFundMod.v
 theories/CFundFlat.v
+theories/CFundCoe.v
+theories/CFundEx.v
 theories/CFundMain.v
 theories/CComplete.v
 theories/Decide.v

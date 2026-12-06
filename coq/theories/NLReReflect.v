@@ -186,6 +186,10 @@ Section Reflect.
     (* fall *)
     - ne_tm. apply funTm_ne; [intros; apply ne_inst; assumption | assumption | exact Hn | exact Nn].
     - ne_eq. apply funTmEq_ne; [intros; apply ne_inst; assumption | assumption ..].
+    (* exists *)
+    - ne_tm. unfold exTm. split; [exact Hn|]. intros Hk. exists nt. split; [apply redTm_refl; exact Hn | right; exact Nn].
+    - ne_eq. unfold exTmEq. splits; try assumption. intros Hk. exists nt, mt.
+      splits; try (apply redTm_refl; assumption). right; split; assumption.
     (* sig *)
     - ne_tm. split; [exact Hn|]. intros Hk. split; [apply wnf_ne; assumption|].
       intros D0 r0 w0 (H1 & H2 & H3 & H4).
@@ -244,9 +248,7 @@ Section Reflect.
       + apply ty_unbox; [eapply typ_lower; [exact Hq | exact HO | eapply ty_conv; [exact Hn | apply r]] | apply haspred_any; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf _ _ _ _ _ _ X))) end].
       + apply ty_unbox; [eapply typ_lower; [exact Hq | exact HO | eapply ty_conv; [exact Hm | apply r]] | apply haspred_any; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf _ _ _ _ _ _ X))) end].
       + apply cong_unbox; [eapply tmeq_lower; [exact Hq | exact HO | eapply eq_conv; [exact Hnm | apply r]] | apply haspred_any; exact h | match goal with X : LR _ _ _ A0 _ _ |- _ => exact (proj2 (proj2 (LR_wf _ _ _ _ _ _ X))) end].
-    (* closed, ext *)
-    - auto.
-    - auto.
+    (* closed *)
     - auto.
     - auto.
     (* flat *)

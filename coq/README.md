@@ -61,20 +61,22 @@ just phase lowering. Each case of the induction is a separate lemma:
 | `Sound.v` | Statement; contexts, decoding, structural rules (variables, conversion, weakening, restriction, discharge), equality rules, `Eq-Contracted`, `Prop-Irr`, `Ghost-Irr`, universes, `𝟏`, `𝟎`, `exfalso` (`Prop-Collapse` is admissible, so needs no case) |
 | `SoundPi.v` | Π: formation, λ, application, β, η, application congruence |
 | `SoundFall.v` | `∀` over a domain of any sort: formation with the constancy premise, `Λ`, instantiation, β, η, `∀-Irr` |
-| `SoundMod.v` | Open modalities, closed-modality formation and `cbox`, extension types (`Ext-β/η/Irr`, `outS` congruence), `dummy` |
+| `SoundMod.v` | Open modalities, closed-modality formation and `cbox`, `dummy` |
 | `SoundId.v` | Identity types, `refl`, `H_c`, `H_e`, `H-β` |
 | `SoundLet.v` | `letbox` and its β-rule |
 | `SoundCong.v`, `SoundCongPi.v` | Congruence for `Id` and Π codes |
 | `SoundJ.v` | `J` and `J-β` for every type sort and motive sort |
 | `SoundCumul.v` | Cumulativity of codes and of judgements |
 | `SoundSubst.v` | Single substitution |
-| `SoundCongMisc.v` | Weakening and discharge for types; congruences for `exfalso`, `refl`, `H`, the modalities, `letbox`, extension types and `dummy` |
+| `SoundCongMisc.v` | Weakening and discharge for types; congruences for `exfalso`, `refl`, `H`, the modalities, `letbox` and `dummy` |
 | `SoundCongFun.v` | Congruences for λ, Λ and ∀-instantiation |
 | `SoundCongFall.v` | Congruence for ∀-codes (with the constancy premise for both sides) |
 | `SoundCongJ.v` | Congruence for `J` |
 | `SoundUnit.v` | The relevant unit with η |
 | `SoundSig.v` | Σ-types over components of any sorts: formation, pairs, projections, β, η, congruences |
 | `SoundSum.v`, `SoundSumCase.v` | Sums of relevant or ghost types: formation, injections, case analysis, β, congruences |
+| `SoundCoe.v` | `coe`: typing, `coe-Irr`, congruence |
+| `SoundExists.v` | `∃`: formation, `pack`, `unpack`, β, `∃-Irr`, congruences |
 | `SoundMain.v` | Assembly by mutual induction; relative consistency |
 
 **∀ is an intersection.** `∀(x : A). B` takes a domain of any sort `kA`
@@ -102,6 +104,29 @@ constancy premise is derivable (`fall_cst_ghost`, via `Ghost-Irr` and
 `J` is translated through closed generic terms (`JEgen`, `JCgen`,
 `JVgen`), typed once in a generic context and instantiated by
 substitution.
+
+**∃ is a join, coe moves only validity.** Both follow the default-element
+idea of ∀:
+- `∃(i : A). B` (`texists kA k A B`, of sort `kpi kA k`) has the erased
+  code of `B[err_A/i]`, like ∀. Its predicate (`existsC`) is the
+  truncation of: a valid point `a` of `A` (all three layers) at which the
+  element satisfies `B`'s predicate. `pack a t` is `t` in the erased and
+  contracted layers; its validity is the truncated witness
+  `⟨a_e, a_c, a_v, t_v⟩`. `unpack C c s` (`c` binds `i` and `x`) is
+  `c[err_A/i, s/x]` in the erased and contracted layers; its validity
+  eliminates the truncated witness of `s` (`tSqE`) and uses `c`'s validity
+  at the witness point, retyped at the error point by the **body premise**
+  `Γ, i, x : B, j, 🔒♯, ¶ ⊢ c ≡ c[j/i]` (`bcst_E`, `bcst_C`).
+- `coe_{A,P}(x, y, e, v) : P[y]` (`tcoe`, with the constancy premise on
+  `P`) is `v` in the erased and contracted layers (`P[x]` and `P[y]` have
+  equal erased codes there). In the validity layer `v`'s validity is
+  transported along the validity of `e`: by cases on the erased path, then
+  `J` on it and on the truncated contracted path (`coeV`, through the
+  closed generic term `COEgen`, typed in `SoundCoe.v`).
+- `coe-Irr` (`coe e v ≡ v`) and `∃-Irr` (`pack a t ≡ pack b t`) are
+  stated in `Γ, 🔒♯, ¶`; `NDecl.v` proves them in any context proving `¶`
+  (`coe_irr_adm`, `exists_irr_adm`). coe-β (`coe refl v ≡ v`) is
+  admissible: `Eq-Contracted♯` and `Eq-Structural` from `coe-Irr`.
 
 Build time is about four minutes from clean (`make -j4` on four cores).
 
@@ -159,24 +184,20 @@ irrelevance, the truncation `‖A‖` as `●A`) on SepTT's syntax and shows tha
 derivable in SepTT. Proof irrelevance comes from `Prop-Irr` and
 `Eq-Contracted`. `FunextDerivation.v` checks the funext refutation as an
 explicit typing derivation. Since the deep embedding includes ♭ and ♯
-(below), the refutation is at `♭(𝟎→ℙ)`: `¬Id(♭(𝟎→ℙ), f♭, g♭)`.
-`HDerivation.v` derives `H_c` at ♭-types from `J` (`ty_Hterm`): for
-crisp `A`, `a`, `b` and `e : Id(♭(○A), (box a)♭, (box b)♭)`, it
-transports `λt. let s♭ ≔ t in refl(a♭)` along `e` in the motive
-`D(x) := let u♭ ≔ x in Π(t : ♭T(u)). let s♭ ≔ t in Id(♭A, a♭, (outS s)♭)`,
-where `T(u) := {A | ¶ ↪ unbox u}`, and applies the result to
-`(inS b)♭`. The base case uses `Ext-Irr` and `Eq-Contracted` under the
-♭-lock. The term does not use `H`. Its type is the one `ty_Hc` gives
-`H_c(a, e)` (`ty_Hc_same`).
+(below), the refutation is at `♭(𝟎→ℙ)`: `¬Id(♭(𝟎→ℙ), f♭, g♭)`. It uses
+`H` directly: from funext, `J` gives a path between the ♭-boxed open
+values of `f` and `g`, `H` turns it into `Id(♭ℙ, 𝟏♭, 𝟎♭)`, and transport
+along it in `λu. let s♭ ≔ u in s` maps `⋆ : 𝟏` to an element of `𝟎`.
+Extension types have been removed from the deep embedding, and with them
+`HDerivation.v` (which derived `H_c` at ♭-types from `J` and `Ext-Irr`);
+`H` is primitive.
 
 ## ♭ and ♯
 
 The theory called "IGTT♭" in earlier notes is now simply SepTT: the deep
 embedding includes the cohesive modalities ♭ and ♯, with locks and crisp
 variables. The rules and their justification from the PER model are in
-`../notes/flat-sharp.md`. Two formers are restricted accordingly:
-- extension types are crisp, i.e. formed under a ♭-lock;
-- `H` is stated at ♭-types.
+`../notes/flat-sharp.md`. `H` is stated at ♭-types.
 
 **Eq-Contracted in two steps.** Judgemental equality under a ♯-lock is
 structural, so the old rule is split (`Typing.v`):
@@ -190,16 +211,22 @@ then phase):
   `ty_Lam`, `ty_inst`, `fall_beta`, `fall_eta`, `cong_fall` (both sides),
   `cong_Lam` and `cong_inst`;
 - the irrelevance premise `b ≡ b[y/x]` of `ty_Lam`, `fall_beta` and `cong_Lam`;
-- the boundary premise of `ty_inS`, `cong_inS` and `ext_beta`.
+- the constancy premise of `ty_coe`, `cong_coe` (both sides),
+  `ty_existsform`, `ty_pack`, `ty_unpack`, `cong_exists`, `cong_pack` and
+  `cong_unpack` (both sides);
+- the body premise `c ≡ c[j/i]` of `ty_unpack` and `cong_unpack` (for both
+  bodies).
 
-`fall_irr` (∀-Irr) has its premises and conclusion in `Γ, 🔒♯, ¶`.
+`fall_irr` (∀-Irr), `coe_irr` and `exists_irr` have their premises and
+conclusion in `Γ, 🔒♯, ¶`.
 
 None of this changes what is derivable. `NDecl.v` proves the old forms
 admissible: `eq_contracted_adm` (the one-step rule, via `tmeq_sharp_in`,
 `tmeq_phase_sharp`, `eq_contracted_sharp` and `eq_structural`) and
-`ty_fallform_adm`, `ty_Lam_adm`, `ty_inst_adm`, `fall_beta_adm`, `cong_Lam_adm`,
-`ty_inS_adm`, `cong_inS_adm`, `ext_beta_adm` (premises under `Γ, ¶P`), and
-`fall_irr_adm` (∀-Irr with premises and conclusion in any `Γ` proving `¶`). Under a phase the ♯-lock is
+`ty_fallform_adm`, `ty_Lam_adm`, `ty_inst_adm`, `fall_beta_adm`, `cong_Lam_adm`
+(premises under `Γ, ¶P`), and `fall_irr_adm`, `coe_irr_adm`,
+`exists_irr_adm` (the Irr rules with premises and conclusion in any `Γ`
+proving `¶`). Under a phase the ♯-lock is
 invisible in both directions (`tmeq_phase_sharp`, `tmeq_phase_unsharp`).
 
 ## Admissible rules
@@ -231,12 +258,11 @@ equalities for term arguments:
 | Lemma | Conclusion | Premises |
 |---|---|---|
 | `tyeq_pi`, `tyeq_sig` | `Π(x:A).B ≅ Π(x:A').B'`, same for Σ | `A ≅ A'`, `x : A ⊢ B ≅ B'` |
-| `tyeq_fall` | `∀(x:A).B ≅ ∀(x:A').B'` | as Π, and the constancy premise for both sides |
+| `tyeq_fall`, `tyeq_exists` | `∀(x:A).B ≅ ∀(x:A').B'`, same for ∃ | as Π, and the constancy premise for both sides |
 | `tyeq_id` | `Id(A, a, b) ≅ Id(A', a', b')` | `A ≅ A'`, `a ≡ a' : A`, `b ≡ b' : A` |
 | `tyeq_sum` | `A + B ≅ A' + B'` | `A ≅ A'`, `B ≅ B'` |
 | `tyeq_open` (`tyeq_openE`, `tyeq_open_phase`) | `○_P A ≅ ○_P A'` | `Γ, ¶P ⊢ A ≅ A'`, and `P = ¶ₑ` or `Γ` proves `¶` |
 | `tyeq_closed` | `●_P A ≅ ●_P A'` | `A ≅ A'` |
-| `tyeq_ext` | `{A ∣ ¶P ↪ a} ≅ {A' ∣ ¶P ↪ a'}` | `Γ/♭ ⊢ A ≅ A'`, `Γ/♭, ¶P ⊢ a ≡ a' : A` |
 | `tyeq_flat`, `tyeq_sharp` | `♭A ≅ ♭A'`, `♯A ≅ ♯A'` | `Γ/♭ ⊢ A ≅ A'`, resp. `A ≅ A'` |
 
 Nullary formers (universes, `𝟏`, `𝟎`, the relevant unit) need only
@@ -272,6 +298,22 @@ codomains at any two reducible arguments equal (`Cst_fam`). At phase c the
 codomain of a ∀ of propositions is handled by Prop-Collapse
 (`c_fall_cst_code`). `NTyping.v` is generated from `Typing.v` by
 `gen_ntyping.py`; rerun it after changing the rules.
+
+∃ is a binder like ∀ (constant family, same reducibility data). Its
+elements are positive: they reduce to `pack a t` or to a neutral. Two
+packs are related when their second components are, at each witness, with
+no relation between the witnesses (`exWit`/`exWitEq`), since `∃-Irr` holds
+in every context that proves `¶`. The normal form of a pack erases the
+witness (`pack ⋆ v`). `unpack` on a pack β-reduces when the family is
+relevant; on a family in `ℙ` (and, at phase e, of ghost sort) it does not
+inspect the scrutinee and reduces to its body at error points (`exirr`,
+`unpackirr`; the points are `exfalso ⋆`, which exists under `¶`). In
+either case the body premise of `unpack` (the body is constant in the
+witness under `¶♯`) moves the body between witnesses (`MFundEx`,
+`CFundEx`). `coe` reduces to its argument at phases e and c (`r_coe`), so
+its fundamental lemma is anti-reduction plus constancy of the family
+(`MFundCoe`, `CFundCoe`). Neutral `unpack`s have normal forms
+`unpack ⋆ ⋆ vC vc vn` recording the motive and the body.
 
 The design is in `../notes/normalisation.md`. An earlier phase-c relation
 over `¶ₑ`-contexts, superseded by this one, is kept in `attic/` and is not

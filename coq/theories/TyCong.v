@@ -96,6 +96,20 @@ Proof.
     apply cong_fall; [exact (nopc_code0 _ _ _ _ Hn HA) | exact (nopc_code1 _ _ _ _ _ _ Hn HB) | exact C1 | exact C2].
 Qed.
 
+(** [∃], likewise, as in [cong_exists]. *)
+Lemma tyeq_exists G A A' B B' kA k : tyeq G A A' kA -> tyeq (evar A kA :: G) B B' k ->
+  tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+  tyeq (erestr Pc :: elock Msharp :: evar (wk A') kA :: evar A' kA :: G) (wk B') (ren (upr S) B') k ->
+  tyeq G (texists kA k A B) (texists kA k A' B') (kpi kA k).
+Proof.
+  intros HA HB C1 C2. destruct (haspred_dec G Pc) as [Hp|Hn].
+  - apply tyeq_decode_erased; [exact Hp|].
+    apply cong_exists; [exact (ins_tyeq_code [] _ _ _ _ HA) | exact (ins_tyeq_code [_] _ _ _ _ HB)
+                       | exact (ins_tyeq [_; _; _; _] _ _ _ _ C1) | exact (ins_tyeq [_; _; _; _] _ _ _ _ C2)].
+  - apply tyeq_decode.
+    apply cong_exists; [exact (nopc_code0 _ _ _ _ Hn HA) | exact (nopc_code1 _ _ _ _ _ _ Hn HB) | exact C1 | exact C2].
+Qed.
+
 Lemma tyeq_id G A A' a a' b b' k : tyeq G A A' k -> tmeq G a a' A k -> tmeq G b b' A k ->
   tyeq G (tid k A a b) (tid k A' a' b') (kT (lvl k)).
 Proof.
@@ -139,15 +153,6 @@ Proof.
   - apply tyeq_decode, cong_closed. exact (nopc_code0 _ _ _ _ Hn HA).
 Qed.
 
-(** Extension types are crisp: the type is formed under the [♭]-lock. *)
-Lemma tyeq_ext G P A A' a a' k : tyeq (elock Mflat :: G) A A' k -> tmeq (erestr P :: elock Mflat :: G) a a' A k ->
-  tyeq G (text P k A a) (text P k A' a') (kpred P (lvl k)).
-Proof.
-  intros HA Ha. destruct (haspred_dec G Pc) as [Hp|Hn].
-  - apply tyeq_decode_erased; [exact Hp|].
-    apply cong_ext; [exact (ins_tyeq_code [_] _ _ _ _ HA) | exact (ins_tmeq [_; _] _ _ _ _ _ Ha)].
-  - apply tyeq_decode. apply cong_ext; [exact (nopc_codeL _ _ _ _ _ Hn HA) | exact Ha].
-Qed.
 
 Lemma tyeq_flat G A A' k : tyeq (elock Mflat :: G) A A' k -> tyeq G (tflat k A) (tflat k A') k.
 Proof.

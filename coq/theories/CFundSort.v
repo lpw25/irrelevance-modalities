@@ -77,12 +77,12 @@ Proof.
                       | eapply redTy_kleq; eassumption | eassumption].
   - eapply nfC_opene; [eapply kleq_notP; eassumption | eapply typ_kleq; eassumption
                       | eapply redTy_kleq; eassumption | eassumption].
-  - eapply nfC_ext; [eapply kleq_notP; eassumption | eassumption | eapply typ_kleq; eassumption
-                    | eapply redTy_kleq; eassumption | eassumption | eassumption | eassumption].
   - eapply nfC_fint; [eapply kleq_notP; eassumption | eapply redTy_kleq; eassumption
                      | eapply redTmC_kleq; eassumption | eassumption].
   - eapply nfC_sharp; [eapply kleq_notP; eassumption | eapply typ_kleq; eassumption
                       | eapply redTy_kleq; eassumption | eassumption].
+  - eapply nfC_pack; [eapply kleq_notP; eassumption | eapply redTy_kleq; eassumption
+                     | eapply redTmC_kleq; eassumption | eassumption | eassumption].
   - eapply nfC_ne; [eapply kleq_notP; eassumption | eapply redTy_kleq; eassumption | eassumption
                    | eapply redTmC_kleq; eassumption | eassumption | eassumption
                    | eapply samecls_trans; [eassumption | apply kleq_samecls; exact L] | eassumption].
@@ -108,10 +108,10 @@ Proof.
   - eapply nfC_openc; [exact Hk1 | eassumption | eapply typ_lower; eassumption
                       | lowW; whnf_ofC (topen Pc k0 A0) | eassumption].
   - eapply nfC_opene; [exact Hk1 | eapply typ_lower; eassumption | lowW; whnf_ofC (topen Pe k0 A0) | eassumption].
-  - eapply nfC_ext; [exact Hk1 | eassumption | eapply typ_lower; eassumption
-                    | lowW; whnf_ofC (text Pe k0 A0 b) | eassumption | eassumption | eassumption].
   - eapply nfC_fint; [exact Hk1 | lowW; whnf_ofC (tflat k0 A0) | eapply redTmC_lowerk; eassumption | eassumption].
   - eapply nfC_sharp; [exact Hk1 | eapply typ_lower; eassumption | lowW; whnf_ofC (tsharp k0 A0) | eassumption].
+  - eapply nfC_pack; [exact Hk1 | lowW; whnf_ofC (texists kA k0 F B) | eapply redTmC_lowerk; eassumption | eassumption
+                     | eassumption].
   - eapply nfC_ne; [exact Hk1 | lowW; apply neDataC_whnf; assumption | eassumption
                    | eapply redTmC_lowerk; eassumption | eassumption | eassumption
                    | eapply samecls_trans; [eassumption | apply samecls_sym, kleq_samecls; exact L] | eassumption].
@@ -124,14 +124,13 @@ Proof.
   - apply nfcC_sort.
   - eapply nfcC_pi; [eapply kle_trans'; eassumption | eassumption | eassumption].
   - eapply nfcC_fall; [eapply kle_trans'; eassumption | eassumption | eassumption].
+  - eapply nfcC_exists; [eapply kle_trans'; eassumption | eassumption | eassumption].
   - eapply nfcC_sig; [eapply kle_trans'; eassumption | eassumption | eassumption].
   - eapply nfcC_sum; [eassumption | eapply kle_trans'; eassumption | eassumption | eassumption].
   - eapply nfcC_id; [eapply kle_trans'; eassumption | eassumption | eassumption | eassumption].
   - eapply nfcC_openc; [eapply kle_trans'; eassumption | eassumption].
   - eapply nfcC_opene; [eapply kle_trans'; eassumption | eassumption].
   - eapply nfcC_closed; [eapply kle_trans'; eassumption | eassumption].
-  - eapply nfcC_extc; [eapply kle_trans'; eassumption | eassumption | eassumption].
-  - eapply nfcC_exte; [eapply kle_trans'; eassumption | eassumption | eassumption].
   - eapply nfcC_flat; [eapply kle_trans'; eassumption | eassumption].
   - eapply nfcC_sharp; [eapply kle_trans'; eassumption | eassumption].
   - apply nfcC_unit.
@@ -288,6 +287,16 @@ Section KCProps.
       (split; [exact H1|]); (split; [exact H2|]); (split; [exact H3|]);
       intros D r w Ho; apply H4; apply (KC_projOkC D r w); exact Ho.
   Qed.
+
+  Lemma KC_exTmC ka kb p : exTmC G A k PF PG ka kb p <-> exTmC G A k' PF PG ka kb p.
+  Proof.
+    unfold exTmC. rewrite KC_typ. setoid_rewrite KC_redTmC. setoid_rewrite KC_neNfC. reflexivity.
+  Qed.
+
+  Lemma KC_exTmEqC ka kb p q : exTmEqC G A k PF PG ka kb p q <-> exTmEqC G A k' PF PG ka kb p q.
+  Proof.
+    unfold exTmEqC. rewrite !KC_typ, KC_tmeq. setoid_rewrite KC_redTmC. setoid_rewrite KC_neNfC2. reflexivity.
+  Qed.
 End KCProps.
 
 (** ** Packs at two sorts of a class have the same elements *)
@@ -336,6 +345,19 @@ Section PIffBinder.
     - rewrite (KC_funTmEqC _ _ _ _ K). split; intros H.
       + exact (funTmEqC_resp _ _ _ PF PF' PG PG' HF HG _ _ _ _ _ _ H).
       + exact (funTmEqC_resp _ _ _ PF' PF PG' PG HF' HG' _ _ _ _ _ _ H).
+  Qed.
+
+  Lemma PIff_ex ka kb :
+    PIff (mkPack B1 (exTmC G A k PF PG ka kb) (exTmEqC G A k PF PG ka kb))
+         (mkPack B2 (exTmC G A k' PF' PG' ka kb) (exTmEqC G A k' PF' PG' ka kb)).
+  Proof.
+    split; cbn; intros.
+    - rewrite (KC_exTmC _ _ _ _ K). split; intros H.
+      + exact (exTmC_resp _ _ _ PF PF' PG PG' HF HG _ _ _ H).
+      + exact (exTmC_resp _ _ _ PF' PF PG' PG HF' HG' _ _ _ H).
+    - rewrite (KC_exTmEqC _ _ _ _ K). split; intros H.
+      + exact (exTmEqC_resp _ _ _ PF PF' PG PG' HF HG _ _ _ _ H).
+      + exact (exTmEqC_resp _ _ _ PF' PF PG' PG HF' HG' _ _ _ _ H).
   Qed.
 
   Variables (kA : kind) (Dom : tm).
@@ -395,6 +417,8 @@ Proof.
     eapply PIff_fun; [exact K | intros; eapply LRC_irrel; eauto | intros; eapply LRC_irrel; eauto].
   - (* fall *) destruct (inv_fallC _ _ _ _ Y _ _ _ _ Hk' R') as (PF' & PG' & l0' & l1' & _ & EQ). mid_with EQ.
     eapply PIff_fun; [exact K | intros; eapply LRC_irrel; eauto | intros; eapply LRC_irrel; eauto].
+  - (* exists *) destruct (inv_existsC _ _ _ _ Y _ _ _ _ Hk' R') as (PF' & PG' & l0' & l1' & _ & EQ). mid_with EQ.
+    eapply PIff_ex; [exact K | intros; eapply LRC_irrel; eauto | intros; eapply LRC_irrel; eauto].
   - (* sig *) destruct (inv_sigC _ _ _ _ Y _ _ _ _ Hk' R') as (PF' & PG' & l0' & l1' & _ & EQ). mid_with EQ.
     eapply PIff_sig; [exact K | intros; eapply LRC_irrel; eauto | intros; eapply LRC_irrel; eauto].
   - (* sum *) destruct (inv_sumC _ _ _ _ Y _ _ _ Hk' R') as (P1' & P2' & X1' & X2' & EQ). mid_with EQ.
@@ -403,10 +427,6 @@ Proof.
   - (* openc *) destruct (inv_opencC _ _ _ _ Y _ _ Hk' R') as (PA' & XA' & EQ). mid_with EQ. irr_all. comp_k K.
   - (* opene *) mid_with (inv_openeC _ _ _ _ Y _ _ Hk' R'). comp_k K.
   - (* closed *) destruct (inv_closedC _ _ _ _ Y _ _ Hk' R') as (PA' & XA' & EQ). mid_with EQ. irr_all. comp_k K.
-  - (* ext *) destruct (inv_extC _ _ _ _ Y _ _ _ Hk' R') as (PF' & XF' & EQ). mid_with EQ.
-    eapply PIff_trans; cycle 1.
-    + apply PIff_PE. apply extPackC_PackEq. intros; eapply LRC_irrel; eauto.
-    + comp_k K.
   - (* flat *) destruct (inv_flatC _ _ _ _ Y _ _ Hk' R') as (PA' & XA' & EQ). mid_with EQ. irr_all. comp_k K.
   - (* sharp *) destruct (inv_sharpC _ _ _ _ Y _ _ Hk' R') as (PA' & XA' & EQ). mid_with EQ. irr_all. comp_k K.
 Qed.

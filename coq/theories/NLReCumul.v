@@ -76,6 +76,20 @@ Section BinderLift.
     exists F', G'. split; [eapply redTy_kle; eassumption | exact H3].
   Qed.
 
+  Lemma exTm_kle ka kb p : exTm G A k PF PG ka kb p -> exTm G A k' PF PG ka kb p.
+  Proof.
+    unfold exTm. intros [Ht Hr]. split; [eapply typ_kleq; eassumption|]. intros Hk.
+    destruct (Hr (kle_rel _ _ Hkk Hk)) as [v [Hv Hc]]. exists v. split; [eapply redTm_kle; eassumption | exact Hc].
+  Qed.
+
+  Lemma exTmEq_kle ka kb p q : exTmEq G A k PF PG ka kb p q -> exTmEq G A k' PF PG ka kb p q.
+  Proof.
+    unfold exTmEq. intros (Hp & Hq' & He & Hr). split; [eapply typ_kleq; eassumption|].
+    split; [eapply typ_kleq; eassumption|]. split; [eapply tmeq_kleq; eassumption|]. intros Hk.
+    destruct (Hr (kle_rel _ _ Hkk Hk)) as (vp & vq & Hvp & Hvq & Hc). exists vp, vq.
+    split; [eapply redTm_kle; eassumption|]. split; [eapply redTm_kle; eassumption | exact Hc].
+  Qed.
+
   Variables (elim : tm -> tm -> tm) (Cod : tm) (kC : kind).
 
   Lemma funTm_kle irr f : funTm G A k PF PG elim Cod kC irr f -> funTm G A k' PF PG elim Cod kC irr f.
@@ -162,6 +176,10 @@ Section Cumul.
     - eexists. split.
       + eapply LRfall; try eassumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
       + split; [|split]; cbn; intros; [eapply binderEq_kle | eapply funTm_kle | eapply funTmEq_kle]; eassumption.
+    (* exists *)
+    - eexists. split.
+      + eapply LRexists; try eassumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
+      + split; [|split]; cbn; intros; [eapply binderEq_kle | eapply exTm_kle | eapply exTmEq_kle]; eassumption.
     (* sig *)
     - eexists. split.
       + eapply LRsig; try eassumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
@@ -196,11 +214,6 @@ Section Cumul.
       + apply LRclosed; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
       + split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr; splits; try lift.
         eexists; splits; [lift | assumption].
-    (* ext *)
-    - exists (extPack G A kt PA k0 P A0 b). split.
-      + apply LRext; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
-      + split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr; splits; try lift.
-        do 2 eexists; splits; [lift | assumption | assumption].
     (* flat *)
     - exists (flatPack G A kt PA k0 A0). split.
       + apply LRflat; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
@@ -269,6 +282,22 @@ Section Low.
   Hypothesis HA : isty G A k.
   Variable PF : forall D r, wren D r G -> Pack.
   Variable PG : forall D r (w : wren D r G) a, pTm (PF D r w) a -> Pack.
+  Lemma exTm_low ka kb p : typ G p A k -> exTm G A k' PF PG ka kb p -> exTm G A k PF PG ka kb p.
+  Proof.
+    unfold exTm. intros Ht [_ Hr]. split; [exact Ht|]. intros Hk.
+    destruct (Hr (kle_rel_up _ _ Hkk Hk)) as [v [Hv Hc]].
+    exists v. split; [eapply redTm_low; eassumption | exact Hc].
+  Qed.
+
+  Lemma exTmEq_low ka kb p q : typ G p A k -> typ G q A k ->
+    exTmEq G A k' PF PG ka kb p q -> exTmEq G A k PF PG ka kb p q.
+  Proof.
+    unfold exTmEq. intros Hp Hq' (_ & _ & He & Hr). split; [exact Hp|]. split; [exact Hq'|].
+    split; [eapply tmeq_lower; eassumption|]. intros Hk.
+    destruct (Hr (kle_rel_up _ _ Hkk Hk)) as (vp & vq & Hvp & Hvq & Hc). exists vp, vq.
+    split; [eapply redTm_low; eassumption|]. split; [eapply redTm_low; eassumption | exact Hc].
+  Qed.
+
   Variables (elim : tm -> tm -> tm) (Cod : tm) (kC : kind).
 
   Lemma funTm_low irr f : typ G f A k -> funTm G A k' PF PG elim Cod kC irr f -> funTm G A k PF PG elim Cod kC irr f.
@@ -374,6 +403,12 @@ Section CumulRev.
       + get_isty. split.
         * split; [|split]; cbn; intros; [eapply binderEq_kle | eapply funTm_kle | eapply funTmEq_kle]; eassumption.
         * split; cbn; intros; [eapply funTm_low | eapply funTmEq_low]; eassumption.
+    (* exists *)
+    - eexists. split.
+      + eapply LRexists; try eassumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
+      + get_isty. split.
+        * split; [|split]; cbn; intros; [eapply binderEq_kle | eapply exTm_kle | eapply exTmEq_kle]; eassumption.
+        * split; cbn; intros; [eapply exTm_low | eapply exTmEq_low]; eassumption.
     (* sig *)
     - eexists. split.
       + eapply LRsig; try eassumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
@@ -419,13 +454,6 @@ Section CumulRev.
       + split.
         * split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr; splits; try lift.
           eexists; splits; [lift | assumption].
-        * split; cbn; unfold irrTm, irrTmEq; intros; destr; splits; try assumption; low.
-    (* ext *)
-    - exists (extPack G A kt PA k0 P A0 b). get_isty. split.
-      + apply LRext; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
-      + split.
-        * split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr; splits; try lift.
-          do 2 eexists; splits; [lift | assumption | assumption].
         * split; cbn; unfold irrTm, irrTmEq; intros; destr; splits; try assumption; low.
     (* flat *)
     - exists (flatPack G A kt PA k0 A0). get_isty. split.

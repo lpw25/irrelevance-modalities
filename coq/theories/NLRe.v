@@ -203,13 +203,6 @@ Section Packs2.
       (fun B => tyeq G A B k /\ exists A0', redTy G B (tclosed P kA A0') k /\ pEq PA A0')
       irrTm irrTmEq.
 
-  (** [{A₀ | P ↪ b}]: also of ghost or prop sort. *)
-  Definition extPack (P : pred) (A0 b : tm) : Pack :=
-    mkPack
-      (fun B => tyeq G A B k /\ exists A0' b', redTy G B (text P kA A0' b') k /\ pEq PA A0' /\
-         pTmEq PA b b')
-      irrTm irrTmEq.
-
   (** [♭A₀]: positive, compared through weak-head normal forms [a♭] (with
       [a] reducible at the world under a [♭]-lock) or neutrals. *)
   Definition flatPack (A0 : tm) : Pack :=
@@ -246,6 +239,38 @@ Section Packs2.
           (exists b b', wt = tinr kA b /\ wu = tinr kA b' /\ pTmEq PB b b') \/
           (neutral phe wt /\ neutral phe wu)))).
 End Packs2.
+
+(** [∃]: the type is a binder like [∀] (a constant family over a
+    reducible domain); its elements are positive: weak-head normal forms
+    [pack a t], with [a] reducible in the domain and [t] in the family at
+    [a] at every world, or neutrals. The witnesses of equal packs need not
+    be equal. *)
+Section PacksEx.
+  Variable G : ctx.
+  Variable A : tm.
+  Variable k : kind.
+  Variable PF : forall D r, wren D r G -> Pack.
+  Variable PG : forall D r (w : wren D r G) a, pTm (PF D r w) a -> Pack.
+  Variables (kA kB : kind).
+
+  Definition exWit (a t : tm) : Prop :=
+    forall D r (w : wren D r G), exists h : pTm (PF D r w) (ren r a), pTm (PG D r w _ h) (ren r t).
+
+  Definition exWitEq (a t b u : tm) : Prop :=
+    forall D r (w : wren D r G), exists (h : pTm (PF D r w) (ren r a)) (h' : pTm (PF D r w) (ren r b)),
+      pTm (PG D r w _ h) (ren r t) /\ pTm (PG D r w _ h') (ren r u) /\
+      pTmEq (PG D r w _ h) (ren r t) (ren r u).
+
+  Definition exTm (p : tm) : Prop :=
+    typ G p A k /\ (rel k -> exists v, redTm G p v A k /\
+      ((exists a t, v = tpack kA kB a t /\ exWit a t) \/ neutral phe v)).
+
+  Definition exTmEq (p q : tm) : Prop :=
+    typ G p A k /\ typ G q A k /\ tmeq G p q A k /\ (rel k ->
+      exists vp vq, redTm G p vp A k /\ redTm G q vq A k /\
+      ((exists a t b u, vp = tpack kA kB a t /\ vq = tpack kA kB b u /\ exWitEq a t b u) \/
+       (neutral phe vp /\ neutral phe vq))).
+End PacksEx.
 
 (** [∀]: the domain is reducible at every world, like that of [Π], but
     the family of codomains is constant on it (any two reducible
@@ -288,6 +313,18 @@ Inductive LR (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm -> 
       (mkPack (fun B => binderEq G A k PF PG B (tfall kA kB))
               (funTm G A k PF PG (tinst kB) Gc kB True)
               (funTmEq G A k PF PG (tinst kB) Gc kB True))
+| LRexists G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (texists kA kB F Gc) k)
+    (k0 : kle (kpi kA kB) k) (i1 : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
+    (l0 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
+       LR l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
+    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+       pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b))
+    (l2 : forall D r (w : wren D r G), LR l rec D (ren r F) kA (PF D r w))
+    (c : tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk Gc) (ren (upr S) Gc) kB) :
+    LR l rec G A k
+      (mkPack (fun B => binderEq G A k PF PG B (texists kA kB))
+              (exTm G A k PF PG kA kB)
+              (exTmEq G A k PF PG kA kB))
 | LRsig G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tsig kA kB F Gc) k)
     (k0 : kle (ksig kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
     (l0 : forall D r (w : wren D r G), LR l rec D (ren r F) kA (PF D r w))
@@ -311,9 +348,6 @@ Inductive LR (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm -> 
 | LRclosed G A k P k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tclosed P k0 A0) k)
     (k1 : kle (kpred P (lvl k0)) k) (X : LR l rec G A0 k0 PA) :
     LR l rec G A k (closedPack G A k PA k0 P A0)
-| LRext G A k P k0 A0 b PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (text P k0 A0 b) k)
-    (k1 : kle (kpred P (lvl k0)) k) (X : LR l rec G A0 k0 PA) (p : pTm PA b) :
-    LR l rec G A k (extPack G A k PA k0 P A0 b)
 | LRflat G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tflat k0 A0) k)
     (k1 : kle k0 k) (X : LR l rec (elock Mflat :: G) A0 k0 PA) :
     LR l rec G A k (flatPack G A k PA k0 A0)
@@ -361,6 +395,18 @@ Inductive LR0 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm ->
       (mkPack (fun B => binderEq G A k PF PG B (tfall kA kB))
               (funTm G A k PF PG (tinst kB) Gc kB True)
               (funTmEq G A k PF PG (tinst kB) Gc kB True))
+| LR0exists G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (texists kA kB F Gc) k)
+    (k0 : kle (kpi kA kB) k) (i1 : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
+    (l0 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
+       LR l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
+    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+       pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b))
+    (l2 : forall D r (w : wren D r G), LR l rec D (ren r F) kA (PF D r w))
+    (c : tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk Gc) (ren (upr S) Gc) kB) :
+    LR0 l rec G A k
+      (mkPack (fun B => binderEq G A k PF PG B (texists kA kB))
+              (exTm G A k PF PG kA kB)
+              (exTmEq G A k PF PG kA kB))
 | LR0sig G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tsig kA kB F Gc) k)
     (k0 : kle (ksig kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
     (l0 : forall D r (w : wren D r G), LR l rec D (ren r F) kA (PF D r w))
@@ -384,9 +430,6 @@ Inductive LR0 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm ->
 | LR0closed G A k P k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tclosed P k0 A0) k)
     (k1 : kle (kpred P (lvl k0)) k) (X : LR l rec G A0 k0 PA) :
     LR0 l rec G A k (closedPack G A k PA k0 P A0)
-| LR0ext G A k P k0 A0 b PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (text P k0 A0 b) k)
-    (k1 : kle (kpred P (lvl k0)) k) (X : LR l rec G A0 k0 PA) (p : pTm PA b) :
-    LR0 l rec G A k (extPack G A k PA k0 P A0 b)
 | LR0flat G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tflat k0 A0) k)
     (k1 : kle k0 k) (X : LR l rec (elock Mflat :: G) A0 k0 PA) :
     LR0 l rec G A k (flatPack G A k PA k0 A0)

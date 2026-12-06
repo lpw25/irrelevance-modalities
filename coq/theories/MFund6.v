@@ -210,54 +210,6 @@ Lemma f_closedform2 G P A k : VTm2 G A (tsort k) (usort k) ->
   VTm2 G (tclosed P k A) (tsort (kpred P (lvl k))) (usort (kpred P (lvl k))).
 Proof. apply f_cong_closed2. Qed.
 
-(** ** Extension types *)
-
-Lemma LRl_ext2 l G A k P k0 A0 b PA : wf G -> haspred G Pe -> notP k -> redTy G A (text P k0 A0 b) k ->
-  kle (kpred P (lvl k0)) k -> LRl2 l G A0 k0 PA -> pTm PA b -> LRl2 l G A k (extPack G A k PA k0 P A0 b).
-Proof. intros. destruct l; cbn in *; apply LRext2; assumption. Qed.
-
-Lemma ext_at2 D P k A A' a a' : wf D -> haspred D Pe -> CodeAt2 D A A' k ->
-  (forall L PA, rank k <= L -> LRl2 L D A k PA -> pTmEq PA a a') ->
-  CodeAt2 D (text P k A a) (text P k A' a') (kpred P (lvl k)).
-Proof.
-  intros Hw Hp (HA & HA' & HAA & PA & XA & EA) Ha.
-  pose proof (Ha _ _ (le_n _) XA) as Haa.
-  destruct (elem_at2 _ _ _ _ _ _ _ XA Haa) as (ta & ta' & taa & _ & _).
-  pose proof (tyeq_decode _ _ _ _ HAA) as EAA.
-  pose proof (ty_extform _ P _ _ _ (typ_flat_in_e _ _ _ _ Hp HA) (ty_wkr _ P _ _ _ (typ_flat_in_e _ _ _ _ Hp ta))) as TX.
-  pose proof (ty_extform _ P _ _ _ (typ_flat_in_e _ _ _ _ Hp HA')
-                (ty_wkr _ P _ _ _ (typ_flat_in_e _ _ _ _ Hp (ty_conv _ _ _ _ _ ta' EAA)))) as TY.
-  pose proof (cong_ext _ P _ _ _ _ _ (tmeq_flat_in_e _ _ _ _ _ Hp HAA)
-                (eq_wkr _ P _ _ _ _ (tmeq_flat_in_e _ _ _ _ _ Hp taa))) as TXY.
-  splits2; [exact TX | exact TY | exact TXY |].
-  destruct P.
-  - apply prop_LR2; try assumption; [apply decode; exact TX | apply decode; exact TY | apply tyeq_decode; exact TXY].
-  - destruct (LRl_mono2 _ _ _ _ _ _ (rank_pred_le2 Pe k eq_refl) XA) as [QA (YA & EQ)].
-    pose proof (Ha _ _ (rank_pred_le2 Pe k eq_refl) YA) as Haa'.
-    destruct (elem_at2 _ _ _ _ _ _ _ YA Haa') as (_ & _ & _ & ha & _).
-    exists (extPack D (text Pe k A a) (kpred Pe (lvl k)) QA k Pe A a). split.
-    + apply LRl_ext2; try assumption; [exact I | apply redTy_refl2, decode, TX | apply kle_refl2].
-    + cbn. split; [apply tyeq_decode; exact TXY|]. exists A', a'.
-      splits2; [apply redTy_refl2, decode, TY | exact (PE_eq12 _ _ _ EQ EA) | exact Haa'].
-Qed.
-
-Lemma f_cong_ext2 G P A A' a a' k : VTmEq2 G A A' (tsort k) (usort k) -> VTmEq2 (erestr P :: G) a a' A k ->
-  VTmEq2 G (text P k A a) (text P k A' a') (tsort (kpred P (lvl k))) (usort (kpred P (lvl k))).
-Proof.
-  intros VA Va.
-  assert (VAr : VTmEq2 (erestr P :: G) A A' (tsort k) (usort k)) by exact (f_eq_wkr2 _ _ _ _ _ _ VA).
-  pose proof (VTm_conv_r2 _ _ _ _ _ _ Va VAr) as Va'.
-  apply code_intro2; intros D s s' Hw Hp V; cbn [subst]; apply ext_at2; try assumption.
-  - exact (VCode_at2 _ _ _ _ VA D s s' Hw Hp V).
-  - intros L PA HL X. exact (VTm_in2 _ _ _ _ _ _ _ _ _ _ Va Hw Hp (conj V (haspred_any2 _ P Hp)) HL X).
-  - exact (VCode_at2 _ A' A' k (VTmEq_refl_r2 _ _ _ _ _ VA) D s s' Hw Hp V).
-  - intros L PA HL X. exact (VTm_in2 _ _ _ _ _ _ _ _ _ _ Va' Hw Hp (conj V (haspred_any2 _ P Hp)) HL X).
-Qed.
-
-Lemma f_extform2 G P A a k : VTm2 G A (tsort k) (usort k) -> VTm2 (erestr P :: G) a A k ->
-  VTm2 G (text P k A a) (tsort (kpred P (lvl k))) (usort (kpred P (lvl k))).
-Proof. apply f_cong_ext2. Qed.
-
 (** ** Erased values *)
 
 Lemma f_cong_dummy2 G B B' i : haspred G Pe -> VTyEq2 G B B' (kG i) -> VTmEq2 G (tdummy B) (tdummy B') B (kG i).

@@ -58,6 +58,45 @@ Section BinderWkC.
       apply (Hb D' r' w' a h h0). rewrite ren_up_comp_eq2. apply H2.
   Qed.
 
+  Lemma exWitC_wk a u : exWit G PF PG a u -> exWit D PF' PG' (ren r a) (ren r u).
+  Proof.
+    intros H D' r' w'. destruct (H D' _ (wcompc w' wr)) as [h0 Hs]. rewrite !ren_comp_eq2.
+    assert (h : pTm (PF' D' r' w') (ren (fun n => r' (r n)) a)) by (apply (Ha D' r' w'); exact h0).
+    exists h. apply (Hb D' r' w' _ h h0). exact Hs.
+  Qed.
+
+  Lemma exWitEqC_wk a u b v : exWitEq G PF PG a u b v -> exWitEq D PF' PG' (ren r a) (ren r u) (ren r b) (ren r v).
+  Proof.
+    intros H D' r' w'. destruct (H D' _ (wcompc w' wr)) as [h0 [h0' (Ht & Hu & Hs)]]. rewrite !ren_comp_eq2.
+    assert (h : pTm (PF' D' r' w') (ren (fun n => r' (r n)) a)) by (apply (Ha D' r' w'); exact h0).
+    assert (h' : pTm (PF' D' r' w') (ren (fun n => r' (r n)) b)) by (apply (Ha D' r' w'); exact h0').
+    exists h, h'. split; [apply (Hb D' r' w' _ h h0); exact Ht|].
+    split; [apply (Hb D' r' w' _ h' h0'); exact Hu | apply (Hb D' r' w' _ h h0); exact Hs].
+  Qed.
+
+  Lemma exTmC_wk (hp : haspred G Pc) kA kB p : exTmC G A k PF PG kA kB p -> exTmC D (ren r A) k PF' PG' kA kB (ren r p).
+  Proof.
+    unfold exTmC. intros [Ht (v & Hv & Hc)]. split; [eapply ren_typ; eassumption|].
+    exists (ren r v). split; [eapply redTmC_ren; eassumption|].
+    destruct Hc as [(a & u & -> & W)|[Hn Hnf]].
+    - left. exists (ren r a), (ren r u). split; [reflexivity | apply exWitC_wk; exact W].
+    - right. split; [apply ren_neutral; assumption | exact (neNfC_ren _ _ _ _ _ _ hp wr Hnf)].
+  Qed.
+
+  Lemma exTmEqC_wk (hp : haspred G Pc) kA kB p q : exTmEqC G A k PF PG kA kB p q ->
+    exTmEqC D (ren r A) k PF' PG' kA kB (ren r p) (ren r q).
+  Proof.
+    unfold exTmEqC. intros (Hp & Hq & He & vp & vq & Hvp & Hvq & Hc).
+    split; [eapply ren_typ; eassumption|]. split; [eapply ren_typ; eassumption|].
+    split; [eapply ren_tmeq; eassumption|]. exists (ren r vp), (ren r vq).
+    split; [eapply redTmC_ren; eassumption|]. split; [eapply redTmC_ren; eassumption|].
+    destruct Hc as [(a & u & b & v & -> & -> & W)|(Hn1 & Hn2 & Hnf)].
+    - left. exists (ren r a), (ren r u), (ren r b), (ren r v).
+      split; [reflexivity|]. split; [reflexivity|]. apply exWitEqC_wk; exact W.
+    - right. split; [apply ren_neutral; assumption|]. split; [apply ren_neutral; assumption|].
+      exact (neNfC2_ren _ _ _ _ _ _ _ hp wr Hnf).
+  Qed.
+
   Variables (elim : tm -> tm -> tm) (Cod : tm) (kC : kind).
 
   Lemma funTmC_wk irr f : funTmC G A k PF PG elim Cod kC irr f ->
@@ -218,6 +257,22 @@ Section Wk.
         * eapply binderEqC_wk; [exact Ha | exact Hb | reflexivity | eassumption].
         * eapply funTmC_wk; [exact Ha | exact Hb | eassumption].
         * eapply funTmEqC_wk; [exact Ha | exact Hb | eassumption].
+    (* exists *)
+    - pose (PF' := fun D' r' (w' : wren D' r' D0) => PF D' _ (wcompc w' wr)).
+      pose (PG' := fun D' r' (w' : wren D' r' D0) a (h : pTm (PF' D' r' w') a) => PG D' _ (wcompc w' wr) a h).
+      assert (Ha : forall D' r' (w' : wren D' r' D0), PackEq (PF' D' r' w') (PF D' _ (wcompc w' wr)))
+        by (intros; apply PackEq_refl2).
+      assert (Hb : forall D' r' (w' : wren D' r' D0) a h h0, PackEq (PG' D' r' w' a h) (PG D' _ (wcompc w' wr) a h0))
+        by (intros; eapply LRC_irrel; apply l1).
+      exists (mkPack (fun B => binderEqC D0 (ren r0 A) k PF' PG' B (texists kA kB))
+                    (exTmC D0 (ren r0 A) k PF' PG' kA kB)
+                    (exTmEqC D0 (ren r0 A) k PF' PG' kA kB)).
+      split.
+      + apply (LRCexists _ _ _ kA kB (ren r0 F) (ren (upr r0) Gc) PF' PG'); binder_wk_fieldsC wr l0 l1 p.
+      + split; [|split]; intros; cbn in *.
+        * eapply binderEqC_wk; [exact Ha | exact Hb | reflexivity | eassumption].
+        * eapply exTmC_wk; [exact Ha | exact Hb | exact h | eassumption].
+        * eapply exTmEqC_wk; [exact Ha | exact Hb | exact h | eassumption].
     (* sig *)
     - pose (PF' := fun D' r' (w' : wren D' r' D0) => PF D' _ (wcompc w' wr)).
       pose (PG' := fun D' r' (w' : wren D' r' D0) a (h : pTm (PF' D' r' w') a) => PG D' _ (wcompc w' wr) a h).
@@ -304,19 +359,6 @@ Section Wk.
           -- left; exists (ren r0 a0), (ren r0 a1); splits2; auto.
           -- right; split; [apply ren_neutral; assumption|]. split; [apply ren_neutral; assumption|].
              exact (neNfC2_ren _ _ _ _ _ _ _ h wr Hnf).
-    (* ext *)
-    - pose (PF' := fun D' r' (w' : wren D' r' D0) => PF D' _ (wcompc w' wr)).
-      exists (extPackC D0 (ren r0 A) k PF' k0 (ren r0 A0) (ren r0 b)). split.
-      + apply LRCext; try wk_basicC wr; try wk_tyC wr.
-        intros D' r' w'. rewrite ren_comp_eq2. exact (X D' _ (wcompc w' wr)).
-      + unfold PackWk2; split; [|split]; intros; cbn in *; destr2.
-        * split; [wk_tyC wr|]. exists (ren r0 x), (ren r0 x0). split; [redTy_wkC wr|]. split; [|wk_tyC wr].
-          intros D' r' w'. subst PF'. cbn. rewrite ren_comp_eq2. auto.
-        * split; [wk_tyC wr|]. intros D' r' w' b1 b2 E1 E2. subst PF'. cbn.
-          rewrite ren_comp_eq2. rewrite !ren_comp_eq2 in E1, E2. apply H1; assumption.
-        * split; [wk_tyC wr|]. split; [wk_tyC wr|]. split; [wk_tyC wr|].
-          intros D' r' w' b1 b2 E1 E2. subst PF'. cbn.
-          rewrite !ren_comp_eq2. rewrite !ren_comp_eq2 in E1, E2. apply H3; assumption.
     (* flat *)
     - destruct (IHLRC (elock Mflat :: D0) r0 (wren_lock Mflat _ _ _ wr)) as [PA' [RA (WAe & WAt & WAq)]].
       exists (flatPackC D0 (ren r0 A) k PA' k0 (ren r0 A0)). split.

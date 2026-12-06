@@ -33,9 +33,6 @@ Proof. intros [Hw Hc]. split; [cbn; split; [exact Hw | destruct p; cbn in *; tau
 Lemma neC_unbox P a : neutral phc a -> neutral phc (tunbox P a).
 Proof. intros [Hw Hc]. split; [cbn; split; [exact Hw | destruct a; cbn in *; tauto] | cbn; tauto]. Qed.
 
-Lemma neC_outS b x : neutral phc x -> neutral phc (toutS Pe b x).
-Proof. intros [Hw Hc]. split; [cbn; repeat split; [exact Hw | destruct x; cbn in *; tauto] | cbn; tauto]. Qed.
-
 Lemma neC_sel a : neutral phc a -> neutral phc (tsel a).
 Proof. intros [Hw Hc]. split; [cbn; split; [exact Hw | destruct a; cbn in *; tauto] | cbn; tauto]. Qed.
 
@@ -90,15 +87,6 @@ Section Inf.
     intros Hs Hkn HT E R. destruct (inf_whnf _ _ _ _ _ Hs Hkn HT E R I) as (W & m & RW & HW & EW & HX).
     destruct (c_inv_open _ _ _ _ Hp Hw (notP_kcls _ _ Hkn) EW _ _ _ (redTy_refl _ _ _ HX)) as (A0' & R' & E0).
     apply redTy_whnf_eq in R'; [| exact HW]. subst W. exists A0'. split; [exact RW | exact E0].
-  Qed.
-
-  Lemma inf_ext T kn A k P k0 A0 b : samecls kn k -> notP kn -> isty D T kn -> tyeqk D T A kn ->
-    redTy D A (text P k0 A0 b) k ->
-    exists A0' b', redTy D T (text P k0 A0' b') kn /\ tyeq D A0 A0' k0 /\ tmeq (erestr Pe :: D) b b' A0 k0.
-  Proof.
-    intros Hs Hkn HT E R. destruct (inf_whnf _ _ _ _ _ Hs Hkn HT E R I) as (W & m & RW & HW & EW & HX).
-    destruct (c_inv_ext _ _ _ _ Hp Hw (notP_kcls _ _ Hkn) EW _ _ _ _ (redTy_refl _ _ _ HX)) as (A0' & b' & R' & E0 & Eb).
-    apply redTy_whnf_eq in R'; [| exact HW]. subst W. exists A0', b'. split; [exact RW | split; assumption].
   Qed.
 
   Lemma inf_sharp T kn A k k0 A0 : samecls kn k -> notP kn -> isty D T kn -> tyeqk D T A kn ->
@@ -209,25 +197,6 @@ Section NeOut.
     exists A0', k0. split; [|split; [apply samecls_refl|]].
     - eapply nfneC_unbox; [exact Hn | exact Hkn | exact Hp | exact RT | exact (tm_down _ _ _ _ _ _ RT Hkle HO Tn)].
     - apply (tyeqk_of _ _ _ _ _ (samecls_refl _)). apply tyeq_sym. exact (c_tyeq _ _ _ _ Hp Hw E0).
-  Qed.
-
-  Lemma out_outS n vn A k k0 A0 b0 b : notP k -> neOut D n vn A k -> redTy D A (text Pe k0 A0 b0) k ->
-    tmeq (erestr Pe :: D) b0 b A0 k0 -> neOut D (toutS Pe b n) (toutS Pe tstar vn) A0 k0.
-  Proof.
-    intros Hk H R Eb. open_out H. pose proof (samecls_notP _ _ (samecls_sym _ _ Hs) Hk) as Hkn.
-    pose proof (nfneC_typ _ _ _ _ _ Hn Hp) as Tn. pose proof (c_typ_isty _ _ _ _ Hp Tn) as HT.
-    destruct (inf_ext _ Hp Hw _ _ _ _ _ _ _ _ Hs Hkn HT E R) as (A0' & b0' & RT & E0 & Eb0).
-    destruct (inv_ext_c _ _ _ Hp Hw Hkn _ _ _ _ RT) as (Hkle & HA0 & Tb0).
-    assert (Eb' : tmeq (erestr Pe :: D) b0' b A0' k0).
-    { eapply eq_conv; [| exact (e_tyeq _ _ _ _ E0)].
-      eapply Typing.eq_trans; [apply Typing.eq_sym; exact Eb0 | exact Eb]. }
-    pose proof (proj2 (e_tmeq_typ _ _ _ _ _ (hp_here _ _) Eb')) as Tb.
-    pose proof (isty_ext_c _ Hp Pe _ _ _ HA0 Tb) as HX. cbn [kpred] in HX.
-    exists A0', k0. split; [|split; [apply samecls_refl|]].
-    - eapply nfneC_outS; [exact Hn | exact Hkn | exact RT | | exact Tb | exact Eb'].
-      eapply ty_conv; [exact (tm_down _ _ _ _ _ _ RT Hkle (isty_ext_c _ Hp Pe _ _ _ HA0 Tb0) Tn)|].
-      apply tyeq_sym. apply (tyeq_ext_cong_c _ Hp Hw); [apply tyeq_refl; exact HA0 | apply Typing.eq_sym; exact Eb'].
-    - apply (tyeqk_of _ _ _ _ _ (samecls_refl _)). apply tyeq_sym. exact E0.
   Qed.
 
   Lemma out_sel n vn A k k0 A0 : notP k -> neOut D n vn A k -> redTy D A (tsharp k0 A0) k ->
@@ -431,18 +400,6 @@ Section NeK.
     cbn [ren]. exact (neOut_20 _ _ _ _ _ _ (out_unbox _ HpE HwE _ _ _ _ _ _ Hk Ho RE) (out_unbox _ HpE HwE _ _ _ _ _ _ Hk Ho' RE)).
   Qed.
 
-  Lemma neK2_outS k0 A0 b D r (w : wren D r G) n m b1 b2 : redTy G A (text Pe k0 A0 b) k -> neNfC2 G n m A k ->
-    tmeq (erestr Pe :: D) (ren r b) b1 (ren r A0) k0 -> tmeq (erestr Pe :: D) (ren r b) b2 (ren r A0) k0 ->
-    neNfC2 D (toutS Pe b1 (ren r n)) (toutS Pe b2 (ren r m)) (ren r A0) k0.
-  Proof.
-    intros R Hn E1 E2. at_world w. destruct (neNfC20_out _ _ _ _ _ (Hn E _ w2)) as (vn & Ho & Ho').
-    pose proof (redTy_ren _ _ _ _ _ _ R w2) as RE. cbn [ren] in RE.
-    pose proof (ren_tmeq _ _ _ _ _ _ _ E1 (wren_restr Pe _ _ _ ws)) as E1E.
-    pose proof (ren_tmeq _ _ _ _ _ _ _ E2 (wren_restr Pe _ _ _ ws)) as E2E. rewrite !ren_comp_eq2 in E1E, E2E.
-    cbn [ren]. rewrite !ren_comp_eq2.
-    exact (neOut_20 _ _ _ _ _ _ (out_outS _ HpE HwE _ _ _ _ _ _ _ _ Hk Ho RE E1E) (out_outS _ HpE HwE _ _ _ _ _ _ _ _ Hk Ho' RE E2E)).
-  Qed.
-
   Lemma neK_sel k0 A0 n : redTy G A (tsharp k0 A0) k -> neNfC G n A k -> neNfC G (tsel n) A0 k0.
   Proof.
     intros R Hn. pose proof (isty_wf _ _ _ (redTy_isty_l2 _ _ _ _ R)) as Hw.
@@ -500,30 +457,6 @@ Section ModTyp.
     pose proof (restr_c_isty _ _ HA0) as HA0'.
     pose proof (isty_open_c _ Hp Pc _ _ Hw (e_isty _ _ _ HA0')) as HO.
     exact (cong_unbox _ _ _ _ _ _ (tmeq_down _ _ _ _ _ _ _ R Hkle HO Ht) Hp HA0').
-  Qed.
-
-  Lemma tmeq_outS_c t u A k k0 A0 b b1 b2 : notP k -> tmeq G t u A k -> redTy G A (text Pe k0 A0 b) k ->
-    tmeq (erestr Pe :: G) b b1 A0 k0 -> tmeq (erestr Pe :: G) b b2 A0 k0 ->
-    tmeq G (toutS Pe b1 t) (toutS Pe b2 u) A0 k0.
-  Proof.
-    intros Hk Ht R E1 E2. destruct (inv_ext_c _ _ _ Hp Hw Hk _ _ _ _ R) as (Hkle & HA0 & Tb).
-    pose proof (isty_ext_c _ Hp Pe _ _ _ HA0 Tb) as HX.
-    pose proof (tmeq_down _ _ _ _ _ _ _ R Hkle HX Ht) as Ht'.
-    assert (EX : tyeq G (text Pe k0 A0 b) (text Pe k0 A0 b1) (kpred Pe (lvl k0)))
-      by (apply (tyeq_ext_cong_c _ Hp Hw); [apply tyeq_refl; exact HA0 | exact E1]).
-    apply cong_outS; [exact (eq_conv _ _ _ _ _ _ Ht' EX) | | exact HA0].
-    eapply Typing.eq_trans; [apply Typing.eq_sym; exact E1 | exact E2].
-  Qed.
-
-  Lemma typ_outS_c t A k k0 A0 b b1 : notP k -> typ G t A k -> redTy G A (text Pe k0 A0 b) k ->
-    tmeq (erestr Pe :: G) b b1 A0 k0 -> typ G (toutS Pe b1 t) A0 k0.
-  Proof.
-    intros Hk Ht R E1. destruct (inv_ext_c _ _ _ Hp Hw Hk _ _ _ _ R) as (Hkle & HA0 & Tb).
-    pose proof (isty_ext_c _ Hp Pe _ _ _ HA0 Tb) as HX.
-    pose proof (tm_down _ _ _ _ _ _ R Hkle HX Ht) as Ht'.
-    assert (EX : tyeq G (text Pe k0 A0 b) (text Pe k0 A0 b1) (kpred Pe (lvl k0)))
-      by (apply (tyeq_ext_cong_c _ Hp Hw); [apply tyeq_refl; exact HA0 | exact E1]).
-    apply ty_outS; [exact (ty_conv _ _ _ _ _ Ht' EX) | exact (proj2 (e_tmeq_typ _ _ _ _ _ (hp_here _ _) E1)) | exact HA0].
   Qed.
 
   (** Codomains at equal arguments. *)
@@ -978,54 +911,42 @@ Section EscCases2.
       exists (tbox Pe vu). split; eapply nfC_opene; eassumption.
   Qed.
 
-  Lemma escC_ext G A k k0 A0 b PF : wf G -> haspred G Pc -> notP k -> redTy G A (text Pe k0 A0 b) k ->
-    isty G A0 k0 -> typ (erestr Pe :: G) b A0 k0 ->
-    (forall D r (w : wren D r G), EscC D (ren r A0) k0 (PF D r w)) ->
-    EscC G A k (extPackC G A k PF k0 A0 b).
+  Lemma escC_exists G A k kA kB F Gc PF PG : wf G -> haspred G Pc -> notP k -> redTy G A (texists kA kB F Gc) k ->
+    (forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), EscC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+       pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) ->
+    EscC G A k (mkPack (fun B => binderEqC G A k PF PG B (texists kA kB))
+                       (exTmC G A k PF PG kA kB) (exTmEqC G A k PF PG kA kB)).
   Proof.
-    intros Hw Hp Hk R HA0 Hb IF. pose proof (wren_id _ Hw) as wid.
-    assert (Hb0 : tmeq (erestr Pe :: G) (ren (fun n => n) b) b (ren (fun n => n) A0) k0) by (rewrite !ren_id; exact (eq_refl' _ _ _ _ Hb)).
+    intros Hw Hp Hk R XF XG IG p. pose proof (wren_id _ Hw) as wid.
     cbn. split; [|split; [|split]].
-    - intros n Hn Nn Hnf. split; [exact Hn|]. intros D r w b1 b2 E1 E2.
-      pose proof (wren_haspred _ _ _ _ w Hp) as HpD. pose proof (wren_wf _ _ _ w) as HwD.
-      pose proof (ren_typ _ _ _ _ _ _ Hn w) as Hn'. pose proof (redTy_ren _ _ _ _ _ _ R w) as RD. cbn [ren] in RD.
-      apply (proj1 (proj2 (IF D r w))); [exact (typ_outS_c _ HpD HwD _ _ _ _ _ _ _ Hk Hn' RD E1)
-                                       | exact (typ_outS_c _ HpD HwD _ _ _ _ _ _ _ Hk Hn' RD E2)
-                                       | apply neC_outS, ren_neutral, Nn | apply neC_outS, ren_neutral, Nn
-                                       | exact (tmeq_outS_c _ HpD HwD _ _ _ _ _ _ _ _ _ Hk (eq_refl' _ _ _ _ Hn') RD E1 E2) |].
-      exact (neK2_outS _ _ _ Hp Hk _ _ _ _ _ w _ _ _ _ R (neNfC_refl _ _ _ _ Hnf) E1 E2).
+    - intros n Hn Nn Hnf. split; [exact Hn|]. exists n. split; [exact (redTmC_refl _ _ _ _ Hn)|]. right. split; assumption.
     - intros n m Hn Hm Nn Nm Hnm Hnf. split; [exact Hn|]. split; [exact Hm|]. split; [exact Hnm|].
-      intros D r w b1 b2 E1 E2.
-      pose proof (wren_haspred _ _ _ _ w Hp) as HpD. pose proof (wren_wf _ _ _ w) as HwD.
-      pose proof (ren_typ _ _ _ _ _ _ Hn w) as Hn'. pose proof (ren_typ _ _ _ _ _ _ Hm w) as Hm'.
-      pose proof (redTy_ren _ _ _ _ _ _ R w) as RD. cbn [ren] in RD.
-      apply (proj1 (proj2 (IF D r w))); [exact (typ_outS_c _ HpD HwD _ _ _ _ _ _ _ Hk Hn' RD E1)
-                                       | exact (typ_outS_c _ HpD HwD _ _ _ _ _ _ _ Hk Hm' RD E2)
-                                       | apply neC_outS, ren_neutral, Nn | apply neC_outS, ren_neutral, Nm
-                                       | exact (tmeq_outS_c _ HpD HwD _ _ _ _ _ _ _ _ _ Hk (ren_tmeq _ _ _ _ _ _ _ Hnm w) RD E1 E2) |].
-      exact (neK2_outS _ _ _ Hp Hk _ _ _ _ _ w _ _ _ _ R Hnf E1 E2).
-    - intros t (Ht & Ho).
-      destruct (proj2 (proj2 (proj2 (IF _ _ wid))) _ _ (Ho G _ wid b b Hb0 Hb0)) as (vo & Hvo & _).
-      rewrite !ren_id in Hvo.
-      exists (tinS Pe vo). eapply nfC_ext; [exact Hk | exact Hp | exact Ht | exact R | exact HA0 | exact Hb |].
-      intros b' Eb'.
-      assert (Eb1 : tmeq (erestr Pe :: G) (ren (fun n => n) b) b' (ren (fun n => n) A0) k0) by (rewrite !ren_id; exact Eb').
-      destruct (proj2 (proj2 (proj2 (IF _ _ wid))) _ _ (Ho G _ wid b' b Eb1 Hb0)) as (v' & Hv1 & Hv2).
-      rewrite !ren_id in Hv1, Hv2.
-      rewrite <- (proj1 nfC_det _ _ _ _ _ Hv2 _ _ Hvo (samecls_refl _)). exact Hv1.
-    - intros t u (Ht & Hu & _ & Ho).
-      destruct (proj2 (proj2 (proj2 (IF _ _ wid))) _ _ (Ho G _ wid b b Hb0 Hb0)) as (vo & Hvt & Hvu).
-      rewrite !ren_id in Hvt, Hvu.
-      exists (tinS Pe vo). split; (eapply nfC_ext; [exact Hk | exact Hp | eassumption | exact R | exact HA0 | exact Hb |]);
-        intros b' Eb';
-        (assert (Eb1 : tmeq (erestr Pe :: G) (ren (fun n => n) b) b' (ren (fun n => n) A0) k0) by (rewrite !ren_id; exact Eb')).
-      + destruct (proj2 (proj2 (proj2 (IF _ _ wid))) _ _ (Ho G _ wid b' b Eb1 Hb0)) as (v' & Hv1 & Hv2).
-        rewrite !ren_id in Hv1, Hv2.
-        rewrite <- (proj1 nfC_det _ _ _ _ _ Hv2 _ _ Hvu (samecls_refl _)). exact Hv1.
-      + destruct (proj2 (proj2 (proj2 (IF _ _ wid))) _ _ (Ho G _ wid b b' Hb0 Eb1)) as (v' & Hv1 & Hv2).
-        rewrite !ren_id in Hv1, Hv2.
-        rewrite <- (proj1 nfC_det _ _ _ _ _ Hv1 _ _ Hvt (samecls_refl _)). exact Hv2.
+      exists n, m. split; [exact (redTmC_refl _ _ _ _ Hn)|]. split; [exact (redTmC_refl _ _ _ _ Hm)|].
+      right. split; [exact Nn|]. split; [exact Nm | exact Hnf].
+    - intros t (Ht & wt & Rw & [(a & u & -> & W) | [Nw Hnf]]).
+      + destruct (W _ _ wid) as [ha hu].
+        destruct (proj1 (proj2 (proj2 (IG _ _ wid _ ha))) _ hu) as [vu Hvu].
+        pose proof (LRC_pTm _ _ _ _ _ (XF _ _ wid) ha) as Ta.
+        rewrite ?ren_id, ?ren_upr_id' in Hvu. rewrite ?ren_id in Ta.
+        exists (tpack kA kB tstar vu). eapply nfC_pack; [exact Hk | exact R | exact Rw | exact Ta | exact Hvu].
+      + destruct (neNfC_id _ _ _ _ Hw Hnf) as (v & T & kn & Hv & Hs & Hc).
+        exists v. eapply nfC_ne; [exact Hk | exact R | apply neDataC_exists | exact Rw | exact Nw | exact Hv | exact Hs | exact Hc].
+    - intros t u (Ht & Hu & _ & wt & wu & Rt & Ru & [(a & x & b & y & -> & -> & W) | (Nt & Nu & Hnf)]).
+      + destruct (W _ _ wid) as [ha [hb (hx & hy & Exy)]].
+        destruct (proj2 (proj2 (proj2 (IG _ _ wid _ ha))) _ _ Exy) as (vu & Hx & Hy).
+        pose proof (LRC_pTm _ _ _ _ _ (XF _ _ wid) ha) as Ta.
+        pose proof (LRC_pTm _ _ _ _ _ (XF _ _ wid) hb) as Tb.
+        pose proof (LRC_pEq _ _ _ _ _ (XG _ _ wid _ ha) (p _ _ wid _ _ ha hb)) as EB.
+        rewrite ?ren_id, ?ren_upr_id' in Hx, Hy, EB. rewrite ?ren_id in Ta, Tb.
+        exists (tpack kA kB tstar vu). split; [eapply nfC_pack; [exact Hk | exact R | exact Rt | exact Ta | exact Hx]|].
+        eapply nfC_pack; [exact Hk | exact R | exact Ru | exact Tb | exact (nfC_conv _ _ _ _ _ _ Hy Hp EB)].
+      + destruct (neNfC2_id _ _ _ _ _ Hw Hnf) as (v & T & kn & T2 & kn2 & Hv & Hs & Hc & Hv2 & Hs2 & Hc2).
+        exists v. split; (eapply nfC_ne; [exact Hk | exact R | apply neDataC_exists | eassumption ..]).
   Qed.
+
 End EscCases2.
 
 (** ** The theorem *)
@@ -1039,13 +960,13 @@ Proof.
   - apply escC_unit; assumption.
   - eapply escC_pi; eassumption.
   - eapply escC_fall; eassumption.
+  - eapply escC_exists; eassumption.
   - eapply escC_sig; eassumption.
   - apply escC_sum; assumption.
   - apply escC_id; assumption.
   - apply escC_openc; assumption.
   - apply escC_opene; assumption.
   - apply escC_closed; assumption.
-  - eapply escC_ext; eassumption.
   - apply escC_flat; assumption.
   - apply escC_sharp; assumption.
   - eapply EscC_conv; eassumption.

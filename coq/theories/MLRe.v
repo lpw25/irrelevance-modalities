@@ -80,6 +80,26 @@ Section Packs2.
           (neutral phe wt /\ neutral phe wu /\ neNf2 G wt wu A)))).
 End Packs2.
 
+(** [∃]: as [exTm]/[exTmEq], with normal forms for neutrals. *)
+Section PacksEx2.
+  Variable G : ctx.
+  Variable A : tm.
+  Variable k : kind.
+  Variable PF : forall D r, wren D r G -> Pack.
+  Variable PG : forall D r (w : wren D r G) a, pTm (PF D r w) a -> Pack.
+  Variables (kA kB : kind).
+
+  Definition exTm2 (p : tm) : Prop :=
+    typ G p A k /\ (rel k -> exists v, redTm G p v A k /\
+      ((exists a t, v = tpack kA kB a t /\ exWit G PF PG a t) \/ (neutral phe v /\ neNf G v A))).
+
+  Definition exTmEq2 (p q : tm) : Prop :=
+    typ G p A k /\ typ G q A k /\ tmeq G p q A k /\ (rel k ->
+      exists vp vq, redTm G p vp A k /\ redTm G q vq A k /\
+      ((exists a t b u, vp = tpack kA kB a t /\ vq = tpack kA kB b u /\ exWitEq G PF PG a t b u) \/
+       (neutral phe vp /\ neutral phe vq /\ neNf2 G vp vq A))).
+End PacksEx2.
+
 (** ** The relation at a level *)
 Inductive LR2 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm -> kind -> Pack -> Prop :=
 | LRprop2 G A (w : wf G) (h : haspred G Pe) (i : isty G A kP) :
@@ -115,6 +135,18 @@ Inductive LR2 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm ->
       (mkPack (fun B => binderEq G A k PF PG B (tfall kA kB))
               (funTm G A k PF PG (tinst kB) Gc kB True)
               (funTmEq G A k PF PG (tinst kB) Gc kB True))
+| LRexists2 G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (texists kA kB F Gc) k)
+    (k0 : kle (kpi kA kB) k) (i1 : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
+    (l0 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
+       LR2 l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
+    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+       pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b))
+    (l2 : forall D r (w : wren D r G), LR2 l rec D (ren r F) kA (PF D r w))
+    (c : tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk Gc) (ren (upr S) Gc) kB) :
+    LR2 l rec G A k
+      (mkPack (fun B => binderEq G A k PF PG B (texists kA kB))
+              (exTm2 G A k PF PG kA kB)
+              (exTmEq2 G A k PF PG kA kB))
 | LRsig2 G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tsig kA kB F Gc) k)
     (k0 : kle (ksig kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
     (l0 : forall D r (w : wren D r G), LR2 l rec D (ren r F) kA (PF D r w))
@@ -138,9 +170,6 @@ Inductive LR2 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm ->
 | LRclosed2 G A k P k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tclosed P k0 A0) k)
     (k1 : kle (kpred P (lvl k0)) k) (X : LR2 l rec G A0 k0 PA) :
     LR2 l rec G A k (closedPack G A k PA k0 P A0)
-| LRext2 G A k P k0 A0 b PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (text P k0 A0 b) k)
-    (k1 : kle (kpred P (lvl k0)) k) (X : LR2 l rec G A0 k0 PA) (p : pTm PA b) :
-    LR2 l rec G A k (extPack G A k PA k0 P A0 b)
 | LRflat2 G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tflat k0 A0) k)
     (k1 : kle k0 k) (X : LR2 l rec (elock Mflat :: G) A0 k0 PA) :
     LR2 l rec G A k (flatPack2 G A k PA k0 A0)
@@ -189,6 +218,18 @@ Inductive LR02 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm -
       (mkPack (fun B => binderEq G A k PF PG B (tfall kA kB))
               (funTm G A k PF PG (tinst kB) Gc kB True)
               (funTmEq G A k PF PG (tinst kB) Gc kB True))
+| LR0exists2 G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (texists kA kB F Gc) k)
+    (k0 : kle (kpi kA kB) k) (i1 : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
+    (l0 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
+       LR2 l rec D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
+    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+       pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b))
+    (l2 : forall D r (w : wren D r G), LR2 l rec D (ren r F) kA (PF D r w))
+    (c : tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: G) (wk Gc) (ren (upr S) Gc) kB) :
+    LR02 l rec G A k
+      (mkPack (fun B => binderEq G A k PF PG B (texists kA kB))
+              (exTm2 G A k PF PG kA kB)
+              (exTmEq2 G A k PF PG kA kB))
 | LR0sig2 G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tsig kA kB F Gc) k)
     (k0 : kle (ksig kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
     (l0 : forall D r (w : wren D r G), LR2 l rec D (ren r F) kA (PF D r w))
@@ -212,9 +253,6 @@ Inductive LR02 (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop) : ctx -> tm -
 | LR0closed2 G A k P k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tclosed P k0 A0) k)
     (k1 : kle (kpred P (lvl k0)) k) (X : LR2 l rec G A0 k0 PA) :
     LR02 l rec G A k (closedPack G A k PA k0 P A0)
-| LR0ext2 G A k P k0 A0 b PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (text P k0 A0 b) k)
-    (k1 : kle (kpred P (lvl k0)) k) (X : LR2 l rec G A0 k0 PA) (p : pTm PA b) :
-    LR02 l rec G A k (extPack G A k PA k0 P A0 b)
 | LR0flat2 G A k k0 A0 PA (w : wf G) (h : haspred G Pe) (n : notP k) (r : redTy G A (tflat k0 A0) k)
     (k1 : kle k0 k) (X : LR2 l rec (elock Mflat :: G) A0 k0 PA) :
     LR02 l rec G A k (flatPack2 G A k PA k0 A0)

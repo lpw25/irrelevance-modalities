@@ -28,7 +28,7 @@ Section Refl.
     induction 1; intros t Ht;
       try (match goal with E : PackEq ?P0 ?Q, IH : forall t, pTm ?P0 t -> pTmEq ?P0 t t |- _ =>
              apply (PE_tmeq12 _ _ _ _ E), IH, (PE_tm22 _ _ _ E), Ht end; fail);
-      cbn in *; unfold irrTm, irrTmEq, funTmEq, sigTmEq in *; destr2;
+      cbn in *; unfold irrTm, irrTmEq, funTmEq, sigTmEq, exTmEq2, exTm2 in *; destr2;
       splits2; try assumption; try (apply eq_refl'; assumption).
     all: try (apply eq_refl'; apply Ht).
     all: try (unfold funTm, sigTm in Ht); destr2; intros Hk;
@@ -47,6 +47,13 @@ Section Refl.
     (* fall *)
     - intros ?D ?r ?w ?a ?h ?Ho. match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH end.
       match goal with Ha : forall D r w a h, elimOk _ _ _ _ _ _ _ _ -> pTm _ _ |- _ => apply Ha; assumption end.
+    (* exists *)
+    - eexists; eexists. splits2; try eassumption.
+      match goal with Hc : _ \/ _ |- _ => destruct Hc as [(a & u & -> & W) | Hn] end.
+      + left. exists a, u, a, u. splits2; [reflexivity | reflexivity |].
+        intros D0 r0 w0. destruct (W D0 r0 w0) as [h0 Hs]. exists h0, h0. split; [exact Hs|]. split; [exact Hs|].
+        match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH; exact Hs end.
+      + right. destruct Hn as [Hn Hnf]. splits2; try assumption. apply neNf_refl; assumption.
     (* sig *)
     - intros D0 r0 w0 Ho.
       match goal with Hc : forall D r w, projOk _ _ _ _ _ _ _ _ _ _ _ -> exists h, _ |- _ => destruct (Hc D0 r0 w0 Ho) as [h0 Hs] end.

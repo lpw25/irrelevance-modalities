@@ -64,34 +64,34 @@ Section Escape.
 
   Lemma LR_pTm G A k P t : LR l rec G A k P -> pTm P t -> typ G t A k.
   Proof.
-    intros H; induction H; cbn; unfold funTm, sigTm, irrTm; intros Ht; try apply Ht.
+    intros H; induction H; cbn; unfold funTm, sigTm, irrTm, exTm; intros Ht; try apply Ht.
     match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
   Qed.
 
   Lemma LR_pTmEq G A k P t u : LR l rec G A k P -> pTmEq P t u -> tmeq G t u A k.
   Proof.
-    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq; intros Ht;
+    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq, exTmEq; intros Ht;
       try (repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption).
     match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
   Qed.
 
   Lemma LR_pTmEq_l G A k P t u : LR l rec G A k P -> pTmEq P t u -> typ G t A k.
   Proof.
-    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq; intros Ht;
+    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq, exTmEq; intros Ht;
       try (repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption).
     match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
   Qed.
 
   Lemma LR_pTmEq_r G A k P t u : LR l rec G A k P -> pTmEq P t u -> typ G u A k.
   Proof.
-    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq; intros Ht;
+    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq, exTmEq; intros Ht;
       try (repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption).
     match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
   Qed.
 
   Lemma LR_pEq G A k P B : LR l rec G A k P -> pEq P B -> tyeq G A B k.
   Proof.
-    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq; intros Ht;
+    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq, exTmEq; intros Ht;
       try (repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption).
     match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
   Qed.
@@ -102,10 +102,10 @@ Section Escape.
     induction 1;
       try (eexists; split; [ first [ eapply LR0prop; eassumption | eapply LR0U; eassumption | eapply LR0ne; eassumption
                                    | eapply LR0unit; eassumption | eapply LR0pi; eassumption
-                                   | eapply LR0fall; eassumption | eapply LR0sig; eassumption
+                                   | eapply LR0fall; eassumption | eapply LR0exists; eassumption | eapply LR0sig; eassumption
                                    | eapply LR0sum; eassumption | eapply LR0id; eassumption
                                    | eapply LR0open; eassumption | eapply LR0closed; eassumption
-                                   | eapply LR0ext; eassumption | eapply LR0flat; eassumption | eapply LR0sharp; eassumption ]
+                                   | eapply LR0flat; eassumption | eapply LR0sharp; eassumption ]
                            | apply PackEq_refl ]).
     match goal with IH : exists P0, _ /\ _ |- _ => destruct IH as [P0 [X0 E0]] end.
     exists P0. split; [exact X0 | eapply PackEq_trans; eassumption].
@@ -113,8 +113,8 @@ Section Escape.
 
   Lemma LR0_LR G A k P : LR0 l rec G A k P -> LR l rec G A k P.
   Proof.
-    destruct 1; [ eapply LRprop | eapply LRU | eapply LRne | eapply LRunit | eapply LRpi | eapply LRfall
-                | eapply LRsig | eapply LRsum | eapply LRid | eapply LRopen | eapply LRclosed | eapply LRext | eapply LRflat | eapply LRsharp ];
+    destruct 1; [ eapply LRprop | eapply LRU | eapply LRne | eapply LRunit | eapply LRpi | eapply LRfall | eapply LRexists
+                | eapply LRsig | eapply LRsum | eapply LRid | eapply LRopen | eapply LRclosed | eapply LRflat | eapply LRsharp ];
       eassumption.
   Qed.
 End Escape.
@@ -140,6 +140,34 @@ Section Resp.
     - intros D r w. apply (HF D r w). apply H1.
     - intros D r w a h'. pose proof (tm_from D r w a h') as h.
       apply (HG D r w a h h'). apply H2.
+  Qed.
+
+
+  Lemma exWit_resp a u : exWit G PF PG a u -> exWit G PF' PG' a u.
+  Proof.
+    intros H D r w. destruct (H D r w) as [h Hs]. exists (tm_to D r w _ h). apply (HG D r w _ h). exact Hs.
+  Qed.
+
+  Lemma exWitEq_resp a u b v : exWitEq G PF PG a u b v -> exWitEq G PF' PG' a u b v.
+  Proof.
+    intros H D r w. destruct (H D r w) as [h [h' (Ht & Hu & Hs)]]. exists (tm_to D r w _ h), (tm_to D r w _ h').
+    split; [apply (HG D r w _ h); exact Ht|]. split; [apply (HG D r w _ h'); exact Hu | apply (HG D r w _ h); exact Hs].
+  Qed.
+
+  Lemma exTm_resp kA kB p : exTm G A k PF PG kA kB p -> exTm G A k PF' PG' kA kB p.
+  Proof.
+    unfold exTm. intros [Ht Hr]. split; [assumption|]. intros Hk. destruct (Hr Hk) as [v [Hv [(a & u & -> & W)|Hn]]].
+    - exists (tpack kA kB a u). split; [assumption|]. left. exists a, u. split; [reflexivity | apply exWit_resp; exact W].
+    - exists v. split; [assumption | right; assumption].
+  Qed.
+
+  Lemma exTmEq_resp kA kB p q : exTmEq G A k PF PG kA kB p q -> exTmEq G A k PF' PG' kA kB p q.
+  Proof.
+    unfold exTmEq. intros (Hp & Hq & He & Hr). splits; try assumption. intros Hk.
+    destruct (Hr Hk) as (vp & vq & Hvp & Hvq & [(a & u & b & v & -> & -> & W)|Hn]).
+    - exists (tpack kA kB a u), (tpack kA kB b v). splits; try assumption. left.
+      exists a, u, b, v. splits; try reflexivity. apply exWitEq_resp; exact W.
+    - exists vp, vq. splits; try assumption. right; assumption.
   Qed.
 
   Variables (elim : tm -> tm -> tm) (Cod : tm) (kC : kind).
@@ -236,6 +264,12 @@ Ltac binder_case :=
                 [intros; apply PackEq_sym; auto | intros; apply PackEq_sym; auto | assumption]
             | eapply funTmEq_resp; [exact HF | exact HG | assumption]
             | eapply (funTmEq_resp _ _ _ PF1 PF PG1 PG);
+                [intros; apply PackEq_sym; auto | intros; apply PackEq_sym; auto | assumption]
+            | eapply exTm_resp; [exact HF | exact HG | assumption]
+            | eapply (exTm_resp _ _ _ PF1 PF PG1 PG);
+                [intros; apply PackEq_sym; auto | intros; apply PackEq_sym; auto | assumption]
+            | eapply exTmEq_resp; [exact HF | exact HG | assumption]
+            | eapply (exTmEq_resp _ _ _ PF1 PF PG1 PG);
                 [intros; apply PackEq_sym; auto | intros; apply PackEq_sym; auto | assumption]
             | eapply sigTm_resp; [exact HF | exact HG | assumption]
             | eapply (sigTm_resp _ _ _ PF1 PF PG1 PG);

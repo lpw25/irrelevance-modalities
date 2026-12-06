@@ -3,7 +3,7 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax Typing NSubst TSyntax TTyping TMeta TFunc TLemmas Translation TransSubst SoundBase SoundCodes
-  Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul SoundSubst SoundCongFall SoundCongJ SoundCongMisc SoundCongFun SoundUnit SoundSig SoundSum SoundSumCase.
+  Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul SoundSubst SoundCongFall SoundCongJ SoundCongMisc SoundCongFun SoundUnit SoundSig SoundSum SoundSumCase SoundCoe SoundExists.
 
 (** ** Soundness of ♭ and ♯
 
@@ -235,26 +235,6 @@ Qed.
 
 (** *** Rules restricted to crisp data: instances of the old ones *)
 
-Lemma s_extform_flat G P A a k : Ptyp (elock Mflat :: G) A (Syntax.tsort k) (usort k) ->
-  Ptyp (erestr P :: elock Mflat :: G) a A k ->
-  Ptyp G (text P k A a) (Syntax.tsort (kpred P (lvl k))) (usort (kpred P (lvl k))).
-Proof. intros H1 H2. exact (s_extform G P A a k H1 H2). Qed.
-
-Lemma s_inS_flat G P A a b k : Ptyp G a A k -> Ptmeq (erestr P :: G) a b A k ->
-  Pisty (elock Mflat :: G) A k -> Ptyp (erestr P :: elock Mflat :: G) b A k ->
-  Ptyp G (tinS P a) (text P k A b) (kpred P (lvl k)).
-Proof. intros H1 H2 _ _. exact (s_inS G P A a b k H1 H2). Qed.
-
-Lemma sr_cong_ext_flat G P A A' a a' k : Ptmeq (elock Mflat :: G) A A' (tsort k) (usort k) ->
-  Ptmeq (erestr P :: elock Mflat :: G) a a' A k ->
-  Ptmeq G (text P k A a) (text P k A' a') (tsort (kpred P (lvl k))) (usort (kpred P (lvl k))).
-Proof. intros H1 H2. exact (sr_cong_ext G P A A' a a' k H1 H2). Qed.
-
-Lemma sr_cong_inS_flat G P A a a' b k : Ptmeq G a a' A k -> Ptmeq (erestr P :: G) a b A k ->
-  Pisty (elock Mflat :: G) A k -> Ptyp (erestr P :: elock Mflat :: G) b A k ->
-  Ptmeq G (tinS P a) (tinS P a') (text P k A b) (kpred P (lvl k)).
-Proof. intros H1 H2 _ _. exact (sr_cong_inS G P A a a' b k H1 H2). Qed.
-
 Lemma s_Hc_flat G A a b e k : Pisty (elock Mflat :: G) A k ->
   Ptyp (elock Mflat :: G) a A k -> Ptyp (elock Mflat :: G) b A k ->
   Ptyp G e (tid k (tflat k (topen Pc k A)) (tfint (tbox Pc a)) (tfint (tbox Pc b))) (kT (lvl k)) ->
@@ -347,9 +327,6 @@ Proof.
   - eapply s_closedform; eassumption.
   - eapply s_cbox; eassumption.
   - eapply s_letbox; eassumption.
-  - eapply s_extform_flat; eassumption.
-  - eapply s_inS_flat; eassumption.
-  - eapply s_outS; eassumption.
   - eapply s_dummy; eassumption.
   - eapply s_fallform; eassumption.
   - eapply s_Lam; eassumption.
@@ -370,6 +347,10 @@ Proof.
   - eapply s_sharpform; eassumption.
   - eapply s_sint; eassumption.
   - eapply s_sel; eassumption.
+  - eapply s_coe; eassumption.
+  - eapply s_existsform; eassumption.
+  - eapply s_pack; eassumption.
+  - eapply s_unpack; eassumption.
   - eapply sr_ty_subst; eassumption.
   - eapply sr_ty_csubst; eassumption.
   (* tyeq *)
@@ -409,16 +390,12 @@ Proof.
   - eapply s_open_beta; eassumption.
   - eapply s_open_eta; eassumption.
   - eapply s_closed_beta; eassumption.
-  - eapply s_ext_beta; eassumption.
-  - eapply s_ext_eta; eassumption.
-  - eapply s_ext_irr; eassumption.
   - eapply s_fall_beta; eassumption.
   - eapply s_fall_eta; eassumption.
   - eapply s_fall_irr; [apply hp_here | eassumption ..].
   - eapply s_cong_pi; eassumption.
   - eapply s_cong_app; eassumption.
   - eapply s_cong_id; eassumption.
-  - eapply s_cong_outS; eassumption.
   - eapply sr_cong_lam; eassumption.
   - eapply sr_cong_exfalso; eassumption.
   - eapply sr_cong_refl; eassumption.
@@ -431,8 +408,6 @@ Proof.
   - eapply sr_cong_closed; eassumption.
   - eapply sr_cong_cbox; eassumption.
   - eapply sr_cong_letbox; eassumption.
-  - eapply sr_cong_ext_flat; eassumption.
-  - eapply sr_cong_inS_flat; eassumption.
   - eapply sr_cong_dummy; eassumption.
   - eapply sr_cong_fall; eassumption.
   - eapply sr_cong_Lam; eassumption.
@@ -460,6 +435,13 @@ Proof.
   - eapply sr_cong_sharp; eassumption.
   - eapply sr_cong_sint; eassumption.
   - eapply sr_cong_sel; eassumption.
+  - eapply s_coe_irr; eassumption.
+  - eapply s_cong_coe; eassumption.
+  - eapply s_exists_beta; eassumption.
+  - eapply s_exists_irr; eassumption.
+  - eapply s_cong_exists; eassumption.
+  - eapply s_cong_pack; eassumption.
+  - eapply s_cong_unpack; eassumption.
   - eapply sr_eq_subst; eassumption.
   - eapply sr_eq_csubst; eassumption.
 Qed.
