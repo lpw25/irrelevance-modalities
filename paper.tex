@@ -2407,8 +2407,17 @@ notable ones are these; each is derivable in $\Gamma$ itself.
   $\openm{\contract}{(\tyfall{i}{I}{T})} \tyeq
   \openm{\contract}{(\subst{T}{i}{a})}$ in $\Gamma$, and, by
   escape, $\boxo{\contract}{a} \termeq a \types \openm{\contract}{B}$ for
-  $\Gamma \turn a \types \openm{\contract}{B}$.
+  $\Gamma \turn a \types \openm{\contract}{B}$. This item rests on the
+  type-level \textsc{$\openname$-Cong} for the contracted modality in a
+  context without $\PP{\contract}$, which is the one congruence the
+  mechanisation lacks (Section~\ref{sec:model-coq}); for the erased
+  modality it is mechanised (\texttt{openE\_shape}, \texttt{openE\_open},
+  \ldots, \texttt{openE\_exists}).
 \end{enumerate}
+Items 1--3 are mechanised (\texttt{STEscape.v}: \texttt{exists\_eta\_full},
+\texttt{flat\_eta}, \texttt{fall\_eta\_one}, \texttt{Lam\_cong\_one},
+\texttt{fall\_beta\_moved}), each by proving it in a context that proves
+$\PP{\contract}$ and escaping with Proposition~\ref{prop:eq-contracted}.
 All of these hold raw, at every raw point, in both models: the
 structural model validates every rule layerwise, and the setoid
 model validates every derivable equation raw (Section~\ref{sec:obs-model}).
@@ -2541,8 +2550,13 @@ term $\fall{i}{u}$ with $r \types \openm{\contract}{A}, i \types
 context. The context of $u$ does not prove $\PP{\contract}$, so
 $\unboxo{\contract}{r}$ is not available there; assuming normal forms,
 the only neutrals of type $A$ are $\exfalso{A}{e}$ with $e$ built from
-$i$, whose erasure $\exfalso{A}{\unit}$ is not $r$. So the two are not
-identified internally. The rule that would identify them,
+$i$, whose erasure $\exfalso{A}{\unit}$ is not $r$, and coercions
+$\coek{k}{P}{e}{v}$, whose erasure is that of $v$. A coercion from
+$v \defn r$ would need a family $P$, constant in $\lockc{\Gamma}$, with
+$\subst{P}{i}{x} \tyeq \openm{\contract}{A}$ and $\subst{P}{i}{y}
+\tyeq A$ in $\Gamma$ (the path $e$ itself is available, as
+$\exfalsoname$ of $i$). We believe there is none, but have not proved
+it. So we conjecture that the two are not identified internally. The rule that would identify them,
 \begin{mathpar}
 \inferrule*[right=$\tyempty$-Phase]
   {\Gamma \turn e \types \tyempty}
@@ -5238,9 +5252,11 @@ We collect what this paper states without a complete proof.
   is a safe alternative to the first.
 \item \emph{Non-derivability.} That $\openm{\contract}{A} \le
   \tyfall{i}{\tyempty}{A}$ is not derivable with shape transparency
-  (Section~\ref{sec:shape-transparency}) is argued from the normal
-  forms of the mechanised decision procedure; the argument is on paper
-  only.
+  (Section~\ref{sec:shape-transparency}) is argued on paper and has a
+  gap: it needs to exclude a shape-constant family relating
+  $\openm{\contract}{A}$ to $A$ by a coercion. The mechanised normal
+  forms are for contexts proving $\PP{\erase}$ or $\PP{\contract}$ only,
+  and do not cover the context of the argument.
 \item \emph{The setoid model} is on paper only. Indexed inductive
   families and inductive types in the ghost layer are not treated, and
   W-types are sketched (Section~\ref{sec:obs-model}).
