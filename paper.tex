@@ -302,7 +302,7 @@ boundaries are chosen where fibrancy is vacuous. An extension with
 ghost types and an erased phase internalises shape-irrelevance. We
 give a syntactic model in Martin-L\"of type theory with strict
 propositions, a Coq mechanisation of the model, of normalisation and
-of decidability of conversion, and an observational model, built
+of decidability of conversion, and a setoid model, built
 from inductive-recursive codes with a heterogeneous relation, in which
 transport depends only on shape.
 \end{abstract}
@@ -379,8 +379,8 @@ structure. So the model refutes function extensionality. The language
 does not: it refutes only a structural form of function extensionality
 (Section~\ref{sec:funext}), and it is designed to be consistent with
 function extensionality itself. Section~\ref{sec:obs-model} constructs
-a model that shows this; its coherence lemma is proved there in the key
-cases.
+a model that shows this, the setoid model; its proofs are on paper and
+not mechanised.
 
 \subsection{Language}
 
@@ -489,9 +489,9 @@ structural, so every equation also holds under the lock
 $\sharp$, and the two principles apply. The rule is not sound on its
 own, though. Semantically $\PP{\contract}$ is a false proposition
 ($\openm{\contract}{\tyempty}$ is inhabited, Section~\ref{sec:contracted}),
-so in a model whose judgemental equality is the full, observational
+so in a reading where judgemental equality is the full, observational
 equality, every equation holds under $\PP{\contract}$. Splitting the
-rule in two makes each step sound in such models, and this is what
+rule in two makes each step sound in that reading, and this is what
 allows SepTT to be consistent with function extensionality
 (Section~\ref{sec:two-worlds}).
 
@@ -640,7 +640,7 @@ function extensionality, at $\flatty{(\tyempty \to \prop)}$, by
 $\HH{\contract}{}$ (Theorem~\ref{thm:funext}). The structure-sharing
 formers rely on structural equality but do not expose it: the raw part
 of each is that of its family, which does not depend on the index, so
-no family can observe structure through them. In an observational model
+no family can observe structure through them. In a setoid model
 in which transport depends only on shape they are fibrant without
 further conditions (Section~\ref{sec:obs-model}).
 
@@ -649,7 +649,7 @@ its structure-sharing formers and the hyperdoctrine they form, and
 explains why it has no extension types. Section~\ref{sec:ghosts}
 presents its extension with ghosts and erasure.
 Section~\ref{sec:model} gives a model in MLTT with strict propositions,
-describes its mechanisation and constructs an observational model, and
+describes its mechanisation and constructs a setoid model, and
 Section~\ref{sec:metatheory} collects the metatheory.
 
 \section{Separated Type Theory}
@@ -1377,10 +1377,10 @@ and \textsc{Eq-Structural} gives $\Gamma \turn a \termeq b$.
 The admissibility depends on every judgemental rule being structural.
 A judgemental rule that equated terms of different structure would not
 survive the lock, and \textsc{Eq-Contracted} would then correctly fail
-to apply to it. In a model where unlocked judgemental equality is the
-full equality, \textsc{Eq-Contracted} is not sound as a rule, while
-\textsc{Eq-Structural} and \textsc{Eq-Contracted$\sharp$} are
-(Section~\ref{sec:obs-model}). \textsc{Eq-Contracted} is the separation
+to apply to it. In the reading of Section~\ref{sec:two-worlds} where
+unlocked judgemental equality is the full equality, \textsc{Eq-Contracted}
+is not sound as a rule, while \textsc{Eq-Structural} and
+\textsc{Eq-Contracted$\sharp$} are. \textsc{Eq-Contracted} is the separation
 condition of the introduction: judgemental equality is
 $\openm{\contract}$-separated.
 
@@ -1711,7 +1711,7 @@ the family to be literally constant, $\cbind{\cbind{\Gamma}{i}{I}}{j}{I}
 \turn T \termeq \subst{T}{i}{j}$. Since every rule survives the lock,
 a premise about terms, such as structure-constancy, follows from the
 same equation under $\PP{\contract}$ alone; the locked form is the one
-that is sound in a model whose unlocked equality is observational
+that is sound in the reading where unlocked equality is observational
 (Section~\ref{sec:two-worlds}).
 
 \paragraph{Intersections.} An element $\fall{i}{u} \types
@@ -1821,7 +1821,7 @@ $\crestrict{\locks{\Gamma}}{\contract}$ for a shape-constant motive, is
 not validated by the model of Section~\ref{sec:model}, where $\JJname$
 along a variable path is stuck in the contracted layer.
 \textsc{Coe-Irr} is the part of it that both that model and the
-observational model of Section~\ref{sec:obs-model} validate, since a
+setoid model of Section~\ref{sec:obs-model} validate, since a
 coercion never reads its path in its raw layers.
 
 \paragraph{Why these formers are sound.} Soundness is a coherence
@@ -1834,9 +1834,9 @@ validity on that carrier: by an intersection, a union, or a transport
 along the path. In the model of Section~\ref{sec:model} the carrier is
 the erased and contracted layers of the family at any one index, and
 validity is a $\Pi$-type, an existential or a transport over the index.
-In an observational model the same reading applies provided transport
-in a shape-constant family is the same map at every index; this holds
-when transport is defined by recursion on shape
+In a setoid model the same reading applies provided transport
+in a shape-constant family is regular, the same map at every index; this
+holds when transport is defined by recursion on shape
 (Section~\ref{sec:obs-model}). None of the three formers introduces
 structure chosen under $\PP{\contract}$, which is what distinguishes
 them from extension types (Section~\ref{sec:no-ext}).
@@ -2251,7 +2251,7 @@ $\inst{-}{a}$, $\flatin{(-)}$ and $\expack{a}{-}$ are raw identities:
 each former changes the partial equivalence relation and nothing else.
 So the rules say, in $\mathbb{S}$, that $L$ sends these maps to
 identities. They are sound in the structural model
-(Section~\ref{sec:soundness}) and in the observational model
+(Section~\ref{sec:soundness}) and in the setoid model
 (Section~\ref{sec:obs-model}). The mechanisation includes them
 (\texttt{ShapeTransparency.v}, \texttt{SoundST.v}): since it covers the
 ghost extension, the type-level rules are derived there from the
@@ -2410,9 +2410,9 @@ notable ones are these; each is derivable in $\Gamma$ itself.
   $\Gamma \turn a \types \openm{\contract}{B}$.
 \end{enumerate}
 All of these hold raw, at every raw point, in both models: the
-structural model validates every rule layerwise, and the observational
+structural model validates every rule layerwise, and the setoid
 model validates every derivable equation raw (Section~\ref{sec:obs-model}).
-The observational model also validates function extensionality. So no
+The setoid model also validates function extensionality. So no
 escaped equation can give structural function extensionality, an
 unrestricted $\HH{\contract}{}$, or anything else that this model
 refutes. The $\flat$-equations never identify $\flatin{a}$ with
@@ -2487,7 +2487,7 @@ $\sel{(\sharpin{t})} \types A$, since closed terms are crisp. Then:
   and $\sel{(\sharpin{p})}$ contradicts Theorem~\ref{thm:funext}.
 \end{itemize}
 For $\sharp$ these routes give no contradiction, but the rule is unsound
-in the observational model, where $\tyid{\sharpty{A}}{x}{y}$ and
+in the setoid model, where $\tyid{\sharpty{A}}{x}{y}$ and
 $\tyid{A}{x}{y}$ have different validity behind the lock. This is the
 precise sense in which identity types keep their meaning under the lock
 (Section~\ref{sec:two-worlds}): behind $\lockglyph_{\sharp}$, without
@@ -2548,7 +2548,7 @@ identified internally. The rule that would identify them,
   {\Gamma \turn e \types \tyempty}
   {\Gamma \turn \PP{\contract}}
 \end{mathpar}
-is sound in the two-world reading and in the observational model, since
+is sound in the two-world reading and in the setoid model, since
 a context maps into the subterminal $(1, \emptyset)$ exactly when it has
 no valid points. It is not sound in the structural model: with
 \textsc{Prop-Collapse} it gives $\cbind{\Gamma}{i}{\tyempty} \turn
@@ -2564,7 +2564,7 @@ $\tyex{i}{\tyempty}{A}$ is the semantic bottom of the fibre.
 
 The structure-sharing formers are the quantifiers and equality of a
 first-order hyperdoctrine whose predicates are validity structures on a
-fixed shape. We state the result for the observational model of
+fixed shape. We state the result for the setoid model of
 Section~\ref{sec:obs-model}, and give its syntactic counterpart, which
 holds with the shape-transparency rules of
 Section~\ref{sec:shape-transparency}.
@@ -2857,9 +2857,8 @@ In general it holds exactly when every chain of
 $\bigcup_i {\sim_{\psi(i)}}$ between points of $V_\varphi$ can be
 replaced by one inside $V_\varphi$; above, the chain $\mathsf{t} \sim
 \mathsf{f} \sim \mathsf{err}$ leaves $V_\varphi$ at $\mathsf{f}$.
-Whether it holds for types built without $\flat$, $\sharp$ and
-$\openm{\contract}$ is open. For the same reason there is no
-implication within a shape, except implication from a proposition.
+Since Frobenius fails, there is no implication within a shape, except
+implication from a proposition.
 
 \paragraph{What is not covered.} Three things fall outside, by design.
 \begin{enumerate}
@@ -3140,8 +3139,8 @@ consistent with function extensionality as well, with funext available
 only as an ordinary assumption: a crisp path from funext, together with
 crisp identity induction, would give structural function
 extensionality. Section~\ref{sec:obs-model} constructs a model in which
-function extensionality holds; it proves this consistency, up to the
-parts listed there as not written out.
+function extensionality holds, the setoid model; it proves this
+consistency on paper.
 
 \section{Extension: ghosts and erasure}
 \label{sec:ghosts}
@@ -3330,7 +3329,7 @@ shape-constant in $i$, is there $\cbind{\Gamma}{z}{\closedm{\erase}{I}}
   the erased code of $T$ does not depend on the erased component of
   $i$, so $T'$ can take the erased code of $T$ at the default element of
   $I$ and its validity at the contracted value carried by $z$; the same
-  works in the observational model.
+  works in the setoid model.
 \item \emph{Derivable with one more rule}, which eliminates
   $\closedm{\erase}$ into any motive provided the body is
   structure-constant under $\PP{\erase}$:
@@ -3350,7 +3349,7 @@ shape-constant in $i$, is there $\cbind{\Gamma}{z}{\closedm{\erase}{I}}
   \textsc{Ghost-Irr}. It is sound in the model of
   Section~\ref{sec:model}, where its erased layer is that of $u$ at the
   default element of $I$, constant by the premise, and its other layers
-  are those of the existing eliminator; and in the observational model,
+  are those of the existing eliminator; and in the setoid model,
   raw layer by raw layer. With it, $T' \defn
   \el{\letboxc{y}{\typel{n}}{\erase}{i}{z}{T}}$. Its premise is the
   code equation $T \termeq \subst{T}{i}{j} \types \typel{n}$ under
@@ -4339,14 +4338,14 @@ Remark~\ref{rem:h-derivable}; both were mechanised for that rule set.
   contracted data, and the length constraint in their validity.
 \end{itemize}
 
-\subsection{An observational model}
+\subsection{The setoid model}
 \label{sec:obs-model}
 
-This subsection constructs a model, $M_{\mathrm{obs}}$, in which
-$\flat$ and $\sharp$ are not trivial and function extensionality holds.
-The definitions are complete, and the coherence lemma that carries the
-construction is proved in its key cases; what is not written out is
-listed at the end.
+This subsection constructs the \emph{setoid model}, $M_{\mathrm{set}}$,
+in which $\flat$ and $\sharp$ are not trivial and function
+extensionality holds. The definitions are complete and the proofs are
+on paper, the longer case analyses in the accompanying notes; nothing
+here is mechanised, and what is not written out is listed at the end.
 
 The model above reads $\flat$ and $\sharp$ as the identity, because its
 judgemental equality is structural throughout. A model in which SepTT
@@ -4366,6 +4365,21 @@ assumption that judgemental equality is structural: judgementally,
 lock weakening for equations (admissible because every rule is stable
 under a $\sharp$-lock, which reflection is not); propositionally, the
 congruence of $\flat$-\textsc{Intro}.
+
+\paragraph{Why a setoid model.} Types are partial setoids, raw carriers
+with a partial equivalence relation, and the identity type is that
+relation: $\tyidname$ is extensional and function extensionality holds.
+Judgemental equality is not extensional; as just shown it stays
+structural, raw equality at every raw point. SepTT asks one more thing
+of the setoids: transport must be \emph{regular}, the identity between
+fibres with the same shape and hence the same raw carrier, because
+$\tyfallname$, $\tyexname$ and $\mathrm{coe}$ share one raw element
+between fibres. We obtain regularity by casting by shape, the technique
+of the setoid model of \citet{altenkirch1999extensional} and of
+observational type theory~\cite{pujet2022observational}. This is a means,
+not a requirement that SepTT be observational: its identity type is the
+inductive one, with $\JJname$, and no rule computes it by the type
+former.
 
 \paragraph{Separated objects.} Fix a topos $\mathcal{T}$ ($\mathbf{Set}$
 for intuition). Let $\mathcal{G} \defn \mathcal{T}^{\to}$: objects are
@@ -4444,9 +4458,9 @@ in a shape-constant family must be the same map at every index, and the
 raw identity along the index. Otherwise $\tyfall{i}{I}{T}$ is not
 fibrant, since no single raw element is transported into every fibre;
 $\expack{a}{t}$ and $\expack{b}{t}$ cannot be raw-equal and still respect
-$\sim$; and \textsc{Coe-Irr} fails. We build a model, $M_{\mathrm{obs}}$,
-in which transport is defined by recursion on shape, as in observational
-type theory~\cite{pujet2022observational} and the setoid model of
+$\sim$; and \textsc{Coe-Irr} fails. In $M_{\mathrm{set}}$ transport is
+defined by recursion on shape, as in observational type
+theory~\cite{pujet2022observational} and the setoid model of
 \citet{altenkirch1999extensional}, so that the requirement is a theorem.
 
 \paragraph{Why codes must be structured.} The first idea is to let a
@@ -4593,11 +4607,32 @@ element of $\mathrm{All}(I,T)$ is valid when it is valid in $T\,i$ for
 every valid $i$; and $\mathrm{Ex}(I,T)$ has the union of the $V_{T i}$
 with the equivalence closure of the union of the relations.
 
+\paragraph{Existence of the hierarchy.} $\mathfrak{S}_n$, and then
+$\mathrm{Code}_n$ with $\sigma$, are single instances of the
+inductive--recursive schema~\cite{dybjer1999finite}, with the
+$\mathrm{Code}_m$ for $m < n$ as parameters, so one inaccessible per
+level suffices. Build each in stages $\alpha < \kappa_n$, a stage adding
+the constructors applied to arguments from earlier stages, with the
+carriers and $\sigma$ defined alongside and the side condition of
+$\mathrm{All}$ and $\mathrm{Ex}$ checked when the code is formed. By
+induction every stage and every carrier has size below $\kappa_n$,
+since $\kappa_n$ is a strong limit and $|\mathrm{Code}_m| \le \kappa_m$
+for $m < n$. The union of the stages is closed under the constructors,
+since $\kappa_n$ is regular: a family $B : |\sigma A| \to
+\mathrm{Code}_n$ has fewer than $\kappa_n$ values, all from stages below
+some $\beta < \kappa_n$. The stages for $n+1$ contain those for $n$, so
+$\mathrm{Code}_n \subseteq \mathrm{Code}_{n+1}$ with the same $\sigma$.
+No code mentions $\sim$ or $\approx$, so these are defined afterwards, by
+well-founded recursion on the \emph{level} of a code, the least $n$ with
+$A \in \mathrm{Code}_n$, and then on its \emph{rank}, the stage at which
+it appears.
+
 \paragraph{The fundamental lemma.} One induction gives the coherence
 that the triples of the first idea lack.
 
 \begin{lemma}[Fundamental lemma]\label{lem:fundamental}
-For all codes, by induction on the level and the larger rank:
+For all codes, by induction on the level and on the largest rank of
+the codes involved:
 \begin{enumerate}
 \item[(L2)] \emph{symmetry}: $A \sim B$ implies $B \sim A$, and $a
   \approx_{A,B} b$ implies $b \approx_{B,A} a$;
@@ -4610,14 +4645,27 @@ For all codes, by induction on the level and the larger rank:
 Consequently (L1): if $A \sim B$ then ${\approx_{A,B}} \subseteq V_A
 \times V_B$, and $\sim_A$ is a partial equivalence relation.
 \end{lemma}
-\begin{proof}[Proof of the key cases]
+\begin{proof}
 (L1) follows: from $a \approx_{A,B} b$, (L2) gives $b \approx_{B,A} a$,
 and (L3) at $A \sim B \sim A$ gives $a \sim_A a$. (L2) is immediate
-from the symmetric form of every clause. The cases $\mathrm{Unit}$,
-$\mathrm{Bool}$, $\mathrm{Nat}$, $\mathrm{Prf}$, $\mathrm{Prop}$ and
-$\mathrm{Sum}$ are routine, and $\mathrm{Sg}$ is $\mathrm{Pi}$ without
-the contravariance.
+from the symmetric form of every clause.
 \begin{itemize}
+\item $\mathrm{Unit}$, $\mathrm{Bool}$, $\mathrm{Nat}$, $\mathrm{Prf}$,
+  $\mathrm{Prop}$. The cast is the identity, and each relation is total,
+  raw equality on error-free points, the condition $P = Q = 1$, or
+  equality of truth values; all are transitive, and (L4) is reflexivity
+  at a valid point. Codes with different heads are never related, even
+  with one shape, such as $\mathrm{Unit}$ and $\mathrm{Prf}\,1$.
+\item $\mathrm{Sum}$. Related elements have the same injection, since
+  $\mathsf{err}$ is related to nothing, and the cast acts componentwise;
+  so (L3) and (L4) are those of $A$ and of $B$.
+\item $\mathrm{Sg}$. For (L3) on elements both components are given, so
+  (L3) at $A$ and at the codomains $B\,x$, $B'\,x'$, $B''\,x''$ suffices;
+  the part for codes is as for $\mathrm{Pi}$ below. For (L4), let $(x,
+  y)$ be valid: (L4) at $A \sim A'$ gives $x \approx \mathrm{cast}\,x$,
+  hence $B\,x \sim B'(\mathrm{cast}\,x)$, and (L4) there gives $y \approx
+  \mathrm{cast}\,y$, the second component of the cast.
+  $\mathrm{Sg}$ is $\mathrm{Pi}$ without the contravariance.
 \item $\mathrm{Pi}$, (L4). Let $f \in V_{\mathrm{Pi}(A,B)}$ and $x
   \approx_{A,A'} x'$, and put $c \defn \mathrm{cast}_{\sigma A', \sigma
   A}$. By (L4) at $A' \sim A$, $x' \approx_{A',A} c\,x'$, so $x \sim_A
@@ -4626,7 +4674,8 @@ the contravariance.
   $B'\,x'$ are related, and (L4) at them gives $f\,(c\,x') \approx
   \mathrm{cast}(f\,(c\,x')) = (\mathrm{cast}\,f)\,x'$. (L3) at the codes
   $B\,x$, $B(c\,x')$, $B'\,x'$ chains the two.
-\item $\mathrm{Pi}$, (L3). Given $x \approx_{A,A''} x''$, choose the
+\item $\mathrm{Pi}$, (L3). Given $x \approx_{A,A''} x''$, $x$ is valid
+  by (L1) at the subcodes; choose the
   midpoint $x' \defn \mathrm{cast}_{\sigma A, \sigma A'}\,x$: then $x
   \approx_{A,A'} x'$ by (L4), and $x' \approx_{A',A''} x''$ through $x'
   \approx_{A',A} x \approx_{A,A''} x''$. Apply (L3) at $B\,x$, $B'\,x'$,
@@ -4866,6 +4915,41 @@ $\typi{z}{\tyempty}{\el{h\,z}}$ for $h \types \tyempty \to \prop$ is
 shape-constant, by \textsc{$\typiname$-Cong} and \textsc{Prop-Collapse},
 with shape $\Pi(\mathbb{1}, \_ \mapsto \mathbb{1})$.
 
+\paragraph{Inductive types.} A W-shape $\mathcal{W}(\sigma, \tau)$, with
+$\tau : |\sigma| \to \mathfrak{S}_n$, has as carrier the least set
+containing $\mathsf{err}$ and the trees $\mathsf{sup}(x, f)$ with $x \in
+|\sigma|$ and $f : |\tau\,x| \to |\mathcal{W}(\sigma, \tau)|$. Its cast
+fixes $\mathsf{err}$ and acts on $\mathsf{sup}(x, f)$ as on
+$\Sigma$-shapes at the label and as on $\Pi$-shapes at the subtrees, by
+recursion on the tree, and Lemma~\ref{lem:strict-regularity} holds. A
+code $\mathrm{W}(A, B)$ has shape $\mathcal{W}(\sigma A, \sigma \circ
+B)$; $\mathrm{W}(A, B) \sim \mathrm{W}(A', B')$ is defined as for
+$\mathrm{Pi}$, and, by recursion on the trees, $\mathsf{sup}(x, f)
+\approx \mathsf{sup}(x', f')$ iff $x \approx_{A,A'} x'$ and $f\,y \approx
+f'\,y'$ for all $y \approx_{B x, B' x'} y'$, with $\mathsf{err}$ related
+to nothing. Lemma~\ref{lem:fundamental} extends by an inner induction on
+the trees, with the $\mathrm{Sg}$ case at the label and the
+$\mathrm{Pi}$ case at the subtrees, and the eliminator is raw recursion
+on the tree, sending $\mathsf{err}$ to the error point of the motive.
+The natural numbers show what this gives. Take $\mathrm{W}(\mathrm{Bool},
+B)$ with $B\,\mathsf{t} \defn \mathrm{Prf}\,1$ for the successor and
+$B\,\mathsf{f} = B\,\mathsf{err} \defn \mathrm{Prf}\,0$ for zero. Every
+arity has the single raw point $\star$, so a raw tree is a finite string
+over $\{\mathsf{t}, \mathsf{f}, \mathsf{err}\}$ ending in $\mathsf{err}$.
+It is valid when it starts with $\mathsf{t}^k\mathsf{f}$, and two valid
+trees are related when they have the same $k$, whatever follows the
+$\mathsf{f}$: below a zero the clause quantifies over related points of
+$\mathrm{Prf}\,0$, of which there are none. So the W-type is isomorphic
+to $\mathrm{Nat}$ through its identity type, but its relation is not raw
+equality, and under $\flat$ it has a different zero for every raw
+subtree, for instance for $\lam{x}{\tyempty}{0}$ and
+$\lam{x}{\tyempty}{\suc\,0}$. This is the model's form of the fact that
+W-types encode $\mathbb{N}$ only up to function extensionality, and it
+is why $\mathbb{N}$ is a primitive shape, whose zero has no argument
+rather than one of type $\tyempty$. Inductive types whose constructors
+have finitely many recursive arguments are best interpreted in the same
+way, with those arguments counted rather than indexed by a shape.
+
 \paragraph{Ghosts.} With the ghost extension an object has an erased
 raw carrier $X_{\mathsf{e}}$, contracted raw carriers
 $X_{\mathsf{c}}(e)$ over each $e \in X_{\mathsf{e}}$, and a partial
@@ -4913,12 +4997,26 @@ where the contracted data of identity types is trivial;
 $B(a,a,\mathsf{refl})$ and $B(a,b,\mathsf{refl})$ have one erased shape,
 so that $\JJname$ is $\mathrm{cast}_{\sigma,\sigma} = \mathrm{id}$ raw;
 and \textsc{ST-Code} since the five transparent formers have the erased
-shape of their argument. We have not checked the ghost $\Pi$, $\Sigma$
-and $+$ in all combinations of sorts, the cumulativity of $\ghost$ against
-$\type$, or the embedding of the core $\prop$ as
-$\tysig{x}{\tyunitT}{\prop}$; we expect them to be copies of the
-clauses of the structural model with partial equivalence relations in
-place of $\SProp$-predicates.
+shape of their argument. The remaining cases are the clauses of the
+structural model with partial equivalence relations in place of
+$\SProp$-predicates, and the notes check them. In $\typi{x}{A}{B}$ the
+sort of $B$ decides whether the shape is relevant or ghost, and the sort
+of $A$ which layers take the argument, as in the telescopes of
+Fig.~\ref{fig:model-core}; the relation is the $\mathrm{Pi}$ clause on
+total points, and casts are fibred over erased casts because the shape
+of $B$ depends only on the erased argument. $\Sigma$ is similar. A ghost
+sum has contracted carrier $C_{\sigma A}(\star) \oplus C_{\sigma B}(\star)$, and a case
+into a relevant motive would need an erased component computed from
+contracted data, which is the restriction of \textsc{$+$-Elim}.
+$\JJname$ over a ghost type casts between equal erased shapes on
+$\mathsf{refl}$, so it is the raw identity there. \textsc{Ghost-Cumul}
+is inclusion of codes, with the same $\sim$, and $\ghostl{m}$ is a
+relevant code whose elements are the ghost codes of level $m$, related
+by $\sim$ as for $\mathrm{U}_m$. The core $\prop$, read as
+$\tysig{x}{\tyunitT}{\prop}$, has raw points $(\star, P)$, related iff
+the truth values agree, which is the core clause for $\mathrm{Prop}$ up
+to renaming. Inductive types in the ghost layer, such as vectors over a
+ghost length, are not written out.
 
 \paragraph{The equality invariant.} Unlocked judgemental equality is
 meant as $\sim$ at valid points (Section~\ref{sec:two-worlds}), but that
@@ -4938,7 +5036,7 @@ equate terms of different structure, such as a judgemental function
 extensionality, unless the type-level congruences take locked term
 premises.
 
-\paragraph{$\JJname$-regularity.} $M_{\mathrm{obs}}$ validates the
+\paragraph{$\JJname$-regularity.} $M_{\mathrm{set}}$ validates the
 regularity rule of Section~\ref{sec:forall}, $\JJ{B}{d}{a}{b}{e}
 \termeq \subst{d}{z}{a}$ in $\crestrict{\locks{\Gamma}}{\contract}$ for a
 shape-constant motive, since $\JJname$ is then a cast between equal
@@ -4947,13 +5045,12 @@ $\JJname$ along a variable path is stuck in the contracted layer.
 \textsc{Coe-Irr} is the fragment that both models validate, which is why
 coercion is primitive and $\JJname$-regularity is not a rule.
 
-\paragraph{What is not proved.} The definitions of $M_{\mathrm{obs}}$
-are complete, and Lemma~\ref{lem:fundamental} is proved above in its key
-cases. Not written out are the routine cases of that lemma, the
-existence of the inductive-recursive universes below the inaccessibles,
-which is standard, general inductive types (only $\mathbb{N}$ and
-$\mathbb{B}$ are treated), and the parts of the ghost layer listed
-above. None of it is mechanised. The new ingredients, compared with the
+\paragraph{What is not proved.} The definitions of $M_{\mathrm{set}}$
+are complete, and the proofs above, with the case analyses in the
+accompanying notes, are on paper only; none of it is mechanised. Not
+written out are indexed inductive families, inductive types in the
+ghost layer, and the W-case of Lemma~\ref{lem:fundamental} beyond the
+sketch above. The new ingredients, compared with the
 setoid models of \citet{altenkirch1999extensional} and
 \citet{pujet2022observational}, are the error points, validity as a
 partial equivalence relation, the clauses for $\openm{\contract}$ (all
@@ -5136,20 +5233,17 @@ We collect what this paper states without a complete proof.
 \begin{itemize}
 \item \emph{Locks under the phase and functionality}
   (Lemmas~\ref{lem:locks-phase} and~\ref{lem:functionality}) are proved
-  by standard inductions on derivations, which we have sketched and not
-  written out. The rule \textsc{TyEq-Unlock$\P$}, sound in both models,
+  by standard inductions on derivations, which we have sketched; their
+  mechanisation is in progress. \todo{Coq: lemmas} The rule \textsc{TyEq-Unlock$\P$}, sound in both models,
   is a safe alternative to the first.
 \item \emph{Non-derivability.} That $\openm{\contract}{A} \le
   \tyfall{i}{\tyempty}{A}$ is not derivable with shape transparency
   (Section~\ref{sec:shape-transparency}) is argued from the normal
   forms of the mechanised decision procedure; the argument is on paper
   only.
-\item \emph{The observational model}: the routine cases of
-  Lemma~\ref{lem:fundamental}, the existence of the inductive-recursive
-  universes, general inductive types, and the parts of the ghost layer
-  listed in Section~\ref{sec:obs-model}.
-\item \emph{Frobenius} for types built without $\flat$, $\sharp$ and
-  $\openm{\contract}$ (Section~\ref{sec:hyperdoctrine}).
+\item \emph{The setoid model} is on paper only. Indexed inductive
+  families and inductive types in the ghost layer are not treated, and
+  W-types are sketched (Section~\ref{sec:obs-model}).
 \item \emph{The positive $\flat$-$\eta$} derived in
   Section~\ref{sec:st-escape} holds in both of our models. We have not
   checked it against the sheaf models intended for spatial type theory.

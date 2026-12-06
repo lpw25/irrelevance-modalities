@@ -1,9 +1,12 @@
 # A glued cohesive setting for SepTT: separated objects with equivalence relations
 
 Status: design sketch. Nothing is mechanised and the model is not
-complete; §8 lists what is missing. The paper summarises this in its
-future-work subsection "Towards an observational model"
-(`sec:obs-model`).
+complete; §8 lists what is missing. Paper §4.6, "The setoid model"
+(`sec:obs-model`), summarises the categorical part and builds the model,
+M_set, with casts by shape (details in `shape-transparency.md` §3).
+There, as in every model of SepTT, unlocked judgemental equality stays
+structural and only Id is extensional (`equality-reflection.md`), so the
+first requirement of §0 below (observational unlocked ≡) is dropped.
 
 Companion notes: `flat-sharp.md` (rules, and the two-level reading of
 §2(f)), `observational-equality.md` ("Cohesion": the PER model this

@@ -9,13 +9,13 @@ separately. Background:
 (|A|, V_A, ~_A), worlds 𝔼 and 𝕊, the lock as the functor L, ¶ = (1, ∅)),
 `separated-type-theory.md` §5 and §9, and `glued-cohesive-model.md`.
 
-Order: §2 is point (a). §3 defines the observational model and settles
+Order: §2 is point (a). §3 defines the setoid model and settles
 point (c). §4 is point (b), which is stated over the model of §3.
 
 ## 0. Verdicts
 
 **No major design change is needed.** ∀, ∃ and coe are sound in a
-funext-compatible observational model. That model must be built so that
+funext-compatible setoid model. That model must be built so that
 transport (cast) between two types depends only on their *shapes*, by
 recursion on shape as in observational type theory, and so that casting
 between equal shapes is the identity (strict regularity). §3 gives the
@@ -77,7 +77,7 @@ Side findings (§5):
    every raw point. The fix costs nothing: every rule of SepTT is
    lock-stable, so every derivable unlocked equation holds raw
    everywhere, and ~ is needed only for Id.
-2. The observational model validates the J-regularity rule
+2. The setoid model validates the J-regularity rule
    "J-Structural" that `separated-type-theory.md` §11 rejected. That
    rule is still blocked by the structural model. coe-Irr is exactly
    the part of J-Structural that both models validate. With coe, the
@@ -235,7 +235,7 @@ gives `u_e[i_e] ≡ u_e[j_e]`. So `u′_c` is well typed:
 So families over ●ₑI are the same thing as shape-constant families
 over I, and terms over ●ₑI are the same thing as shape-irrelevant terms.
 
-**Three-layer observational model** (§3.6). Shapes are erased shapes
+**Three-layer setoid model** (§3.6). Shapes are erased shapes
 and depend only on erased raw points, which Decode-Eq-Erased forces. So
 the same definition works:
 
@@ -278,7 +278,7 @@ The premise is well typed: under ¶ₑ, `boxₑ i ≡ boxₑ j` (Ghost-Irr), so
   at a_e and ε_e, and in the other layers by substitution. This is the
   existing clause for letboxₑ with the erased layer filled in. That
   layer used to be ⋆ because the motive was ghost.
-- **Soundness, observational model.** The interpretation is the same,
+- **Soundness, setoid model.** The interpretation is the same,
   raw layer by raw layer. The result respects ~ because u respects ~ in
   i, and ●ₑI carries I's ~.
 - **Erasure.** The rule is also sound for runtime erasure. Extraction
@@ -368,7 +368,7 @@ derivable for the usual families (§2.3). Recommendation:
 - ●ₑ stays primitive, as decided. ●ₑ-Elim-Shape only widens its
   elimination.
 
-## 3. (c) The observational model with casts by shape
+## 3. (c) The setoid model with casts by shape
 
 ### 3.1 Where the assumption is used
 
@@ -385,7 +385,7 @@ Otherwise:
 
 Making transport *depend only on shape* gives both properties.
 
-### 3.2 The model M_obs (core; ghosts in §3.6)
+### 3.2 The model M_set (core; ghosts in §3.6)
 
 1. **Shapes.** 𝔖 is generated inductively by the following, each with
    a pointed raw carrier |σ| (chosen point err_σ):
@@ -409,7 +409,7 @@ Making transport *depend only on shape* gives both properties.
    `({ff,err}, total)` are pairwise related along the chain but the
    outer two are not. Codes must be inductive-recursive trees whose PER
    is computed from their structure, with a heterogeneous relation
-   ≈_{A,B}. See `shape-transparency.md` §3, which builds M_obs this
+   ≈_{A,B}. See `shape-transparency.md` §3, which builds M_set this
    way and proves coherence along chains.)
 3. **Cast.** `cast_{σ,σ′} : |σ| → |σ′|` is defined by recursion on the
    pair:
@@ -476,7 +476,7 @@ T(γ,i) ~_𝒰 T(γ,i′).
 
 So **the correspondences agree for different i on the shared carrier,
 and are compatible with the raw identity in the I-direction.** This is
-the assumption of paper §4 ("Towards an observational model") and of
+the assumption of paper §4.6 ("The setoid model") and of
 `glued-cohesive-model.md` §6, now a theorem of the construction. The
 syntactic premise implies the semantic hypothesis. The premise, read in
 𝕊, says that the shapes are equal at all raw (γ, i, j). That reading is
@@ -590,7 +590,7 @@ c layers. The analogous clauses for ∃ are:
   `Γ, F, F′, 🔒♯, ¶ ⊢ Π(z:𝟎).El(F z) ≅ Π(z:𝟎).El(F′ z)` would need
   `z:𝟎 ⊢ F z ≡ F′ z` under ¶ₑ for distinct ordinary variables. That is
   not derivable, and it is false in the structural model (different
-  erased codes) and in M_obs (different shapes at F(err) = ℕ versus
+  erased codes) and in M_set (different shapes at F(err) = ℕ versus
   Bool).
 - So it is never the family of a ∀, an ∃ or a coe in the index F.
   For example `∃(F : 𝟎 → 𝒰). Π(z:𝟎).El(F z)` is rejected, correctly,
@@ -635,13 +635,13 @@ assumption trivially true. But 𝕊 needs raw equality to validate the
 η-laws at every raw point: Π-η and Σ-η on realisers that are not
 λ-abstractions or pairs. It also needs Prop-Irr behind the lock, i.e.
 one raw proof per proposition. Typed raw carriers (shapes) are
-therefore needed, and with them casts. M_obs is the typed-carrier
+therefore needed, and with them casts. M_set is the typed-carrier
 version of the same idea: the PER is the validity structure, and the
 cast is fixed by the carrier.
 
 ## 4. (b) The hyperdoctrine of validity over structure
 
-Work in M_obs (§3). Let 𝒞 be its category of contexts and
+Work in M_set (§3). Let 𝒞 be its category of contexts and
 `Sh : 𝒞^op → Set` the presheaf of shape families: Sh(Γ) = maps |Γ| → 𝔖,
 with reindexing by precomposition.
 
@@ -931,7 +931,7 @@ take *locked* term premises.
 
 ### 5.2 J-Structural and coe
 
-M_obs validates `separated-type-theory.md` §11's rejected
+M_set validates `separated-type-theory.md` §11's rejected
 `Γ, 🔒♯, ¶ ⊢ J(B; d; e) ≡ d` whenever the motive's shape is constant:
 raw J is a cast between equal shapes, which is the identity by
 regularity. The structural model does not validate it, because J
@@ -951,7 +951,10 @@ It needs no ghosts, no Ext-Irr-Id and no 𝓡(X, Y).
 
 ## 6. Doubts and what is not proved
 
-- **M_obs is sketched, not built.** The inductive-recursive universe
+- *(Superseded: M_set is built in `shape-transparency.md` §3, with the
+  coherence along chains, the universe construction and the ghost layer
+  written out there.)*
+- **M_set is sketched, not built.** The inductive-recursive universe
   with ~_𝒰, the coherence of cast composition along ~_𝒰-chains, and
   the size issues are asserted to go through as in the setoid models
   of Altenkirch (1999) and Pujet–Tabareau (2022, TT^obs). The new
@@ -965,7 +968,7 @@ It needs no ghosts, no Ext-Irr-Id and no 𝓡(X, Y).
   not checked coherence along chains in full. The point needing care
   is mismatched heads deep inside vacuous quantifiers, as in
   Π(z:𝟎).ℕ ~ Π(z:𝟎).Bool, where coherence holds because ~ is total.
-- **The ghost layer of M_obs** (§3.6) is only described.
+- **The ghost layer of M_set** (§3.6) is only described.
 - **The converse of Decode-Eq-Erased**, used to feed type premises into
   ●ₑ-Elim-Shape, is sketched by induction on type-equality
   derivations. The TyEq-Trans middle type is the case to check. The
@@ -976,8 +979,9 @@ It needs no ghosts, no Ext-Irr-Id and no 𝓡(X, Y).
   the families over ●ₑI are fewer than the shape-constant families. I
   have not built one.
 - **Frobenius failure** (§4.6) is shown for abstract validity
-  structures. Whether SepTT-definable types exhibit it is open, and the
-  type theory does not depend on the answer.
+  structures. Whether SepTT-definable types exhibit it was open; settled
+  (yes) by `shape-transparency.md` §4. The type theory does not depend on
+  the answer.
 - **●ₑ-Elim-Shape and normalisation.** Its premise is a conversion
   problem under 🔒♯, ¶ₑ, of the same kind as the premises of ∀-Intro
   and ∃-Elim, so I expect no new difficulty. I have not checked this.

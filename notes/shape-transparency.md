@@ -1,13 +1,24 @@
-# Shape transparency, existentials, and the observational model in full
+# Shape transparency, existentials, and the setoid model in full
 
-Status: research note (6 Dec 2026). It answers the author's three
+Status: research note (6 Dec 2026; §3 extended and the model renamed
+M_set, the setoid model, later the same day). It answers the author's three
 questions: (1) shape transparency of the validity-only formers ○, ♭, ♯,
 ∀, ∃; (2) existentials (η, and the well-typedness of the ∃-Elim
-premise); (3) the hyperdoctrine and M_obs (full construction, ghost
+premise); (3) the hyperdoctrine and M_set (full construction, ghost
 layer, Frobenius, rule table). Background:
-`structure-sharing-formers.md` (cited as SSF; §3 the model M_obs, §4 the
+`structure-sharing-formers.md` (cited as SSF; §3 the model M_set, §4 the
 hyperdoctrine), `extension-types-fibrancy.md` (the two-world reading),
-paper §2.5–§2.9 and §4 ("Towards an observational model").
+paper §2.5–§2.9 and §4.6 ("The setoid model").
+
+Naming (6 Dec 2026): the model of §3, formerly the "observational model"
+M_obs, is the **setoid model** M_set. Types are partial setoids and Id
+is their relation, so Id is extensional and funext holds; judgemental
+equality stays structural, as in every model (`equality-reflection.md`).
+Transport must be *regular* (the identity between fibres with the same
+shape, hence the same raw carrier) because ∀, ∃ and coe share one raw
+element between fibres; casting by shape, as in Altenkirch's setoid
+model and TT^obs, is how we achieve it, not a requirement that SepTT be
+observational.
 
 Notation. `D := Γ, 🔒♯, ¶`. A *locked contracted context* is any
 context that contains a ♯-lock and proves ¶ (for instance
@@ -20,7 +31,7 @@ under ¶; so every type has an element in a context that proves ¶.
 **No change to the rules of SepTT is forced.** Two existing texts are
 wrong and are corrected here.
 
-1. **M_obs, as sketched, is not well defined** (paper §4, items 2 and 4
+1. **M_set, as sketched, is not well defined** (paper §4, items 2 and 4
    of "Casts by shape"; SSF §3.2). There a raw code is an arbitrary
    triple (σ, V, ~), and the code relation "relates codes with matching
    heads and related components". But a triple has no heads or
@@ -55,7 +66,7 @@ the form of §1.1.
   identity; for the positive formers (♭, ∃) the introduction form is.
   All other equations asked about are derivable (§1.6).
 - **Soundness.** ST is sound in the structural (Coq) model, in the
-  two-world reading, and in M_obs once M_obs's shape constructors
+  two-world reading, and in M_set once M_set's shape constructors
   ○σ, ♭σ, ♯σ are removed. Removing them is harmless (§1.2).
 - **Dangers.** These are precisely what must *not* be added (§1.3):
   - **code-level** ST under ¶ is inconsistent, by two independent
@@ -87,7 +98,7 @@ the form of §1.1.
   `D ⊢ H e ≡ e`. H is then a structural identity like coe.
 - **○ ≅ ∀(i:𝟎).A is still not internal** (§1.7). Only
   `∀(i:𝟎).A ≤ ○A` holds syntactically. The converse needs a rule
-  "`e : 𝟎` proves ¶". That rule is sound in M_obs but not in the
+  "`e : 𝟎` proves ¶". That rule is sound in M_set but not in the
   structural model.
 - **Fibrewise structure** (§1.8). With ST, ○, ♭ and ♯ are genuine
   operations on the syntactic fibre:
@@ -110,18 +121,22 @@ the form of §1.1.
   into types and terms), together with the lock/phase commutation the
   paper already uses (§2.2). No restatement is needed.
 
-**Hyperdoctrine and M_obs (question 3).**
-- (a) M_obs is built in full in §3: inductive-recursive codes,
+**Hyperdoctrine and M_set (question 3).**
+- (a) M_set is built in full in §3: inductive-recursive codes,
   heterogeneous relation, and a Fundamental Lemma proving symmetry,
   transitivity and "cast is related" by one induction. Coherent round
   trips, composites, the equal-shapes lemma and the characterisation
   `a ≈_{A,B} b ⟺ cast a ~_B b` are corollaries. Strict regularity is a
   separate lemma about shapes. Every former is checked (§3.7); the
-  routine cases of the Fundamental Lemma are omitted. Mismatched heads under vacuous
+  routine cases of the Fundamental Lemma are written out too. The
+  existence of the inductive-recursive hierarchy is sketched in §3.9,
+  and W-types, with ℕ as the example, in §3.10. Mismatched heads under vacuous
   quantifiers are harmless because the heterogeneous relation there is
   vacuous.
-- (b) The ghost layer is defined in §3.8 and the core ghost rules are
-  checked.
+- (b) The ghost layer is defined in §3.8. The core ghost rules are
+  checked, and so are Π, Σ and + in all sort combinations, ghost Id/J,
+  cumulativity and the embedding of the core ℙ (§3.8, "Further
+  cases"). Inductive types in the ghost layer are not written out.
 - (c) **Frobenius fails for SepTT-definable types.** §4 gives explicit
   ψ and φ on the shape Σ(Bool, 𝟙), built with ♭○Bool and ♯. The
   intrinsic meets involved are themselves definable. Frobenius does
@@ -228,8 +243,8 @@ c (or e), so only layers e and c are checked. The checks:
   map: box, unbox, ♭, ♯, the instantiation of ∀ and the packing of ∃
   are raw identities.
 
-**M_obs.** Type equality in a context proving ¶ is equality of shapes
-at all raw points. M_obs as sketched has the shape constructors ○σ, ♭σ
+**M_set.** Type equality in a context proving ¶ is equality of shapes
+at all raw points. M_set as sketched has the shape constructors ○σ, ♭σ
 and ♯σ, and with them `♭A ≅ A` is false. **Remove them**: put
 σ(○A) = σ(♭A) = σ(♯A) = σ(A). Nothing used them:
 - their casts were "the cast of the underlying shape";
@@ -287,7 +302,7 @@ element via `(t♯)_♯`, since closed terms are crisp.
 - **♭.** With a closed funext axiom `p : Id(𝟎→ℙ, f, g)`, behind the lock
   `p : Id(♭(𝟎→ℙ), f♭, g♭)`. Then `(p♯)_♯` contradicts Theorem
   "funext".
-- **♯.** Not inconsistent by these routes, but unsound in M_obs:
+- **♯.** Not inconsistent by these routes, but unsound in M_set:
   Id(♯A, x, y) and Id(A, x, y) differ in validity behind the lock.
 
 This is exactly "Id stays semantic under locks" (SSF §1; paper §2.7).
@@ -296,7 +311,7 @@ differ, and identity types see them.
 
 **(D3) ○ₑ, ● and ●ₑ must not be transparent.**
 - ○ₑA forgets the contracted carrier (structural model: its erased
-  code has C = λ_.1; M_obs: C ≡ {⋆}).
+  code has C = λ_.1; M_set: C ≡ {⋆}).
 - ●A has shape 𝟙. Transparency would make `●A ≅ A`, hence, with
   Prop-Collapse, `A ≅ ●A ≅ ●B ≅ B` under ¶ for *all* A and B. Every
   family would then be shape-constant, and ∀(X:𝒰).El X would be
@@ -344,7 +359,7 @@ equal erasures. Notable instances (each sound raw in both models):
 1. **Full ∃-η** (§2.1):
    `open s as [i]x in d[[i]x/z] ≡ d[s/z]`, for any `Γ, z:∃ ⊢ d : C`.
    In particular `Γ ⊢ s ≡ open s as [i]x in [i]x`.
-   - *Sound:* raw, `open s … ↦ d(γ, [err]s) = d(γ, s)` (M_obs).
+   - *Sound:* raw, `open s … ↦ d(γ, [err]s) = d(γ, s)` (M_set).
    - *Structural model:* the e and c layers are `d_e[s_e]` and
      `d_c[s_e, s_c]`.
 2. **Full ♭-η**, with commuting conversions:
@@ -383,9 +398,9 @@ equal erasures. Notable instances (each sound raw in both models):
    erased data.
 
 **No forbidden identification can escape.** Every escaped equation
-holds raw in M_obs, which validates funext. So no escape can produce
+holds raw in M_set, which validates funext. So no escape can produce
 structural funext (`Id(♭(𝟎→ℙ), f♭, g♭)`), unrestricted H, or any
-equation that M_obs refutes. The ♭-related escapes are ♭-η only: they
+equation that M_set refutes. The ♭-related escapes are ♭-η only: they
 never identify a♭ with b♭ for raw-different a and b. Type equalities
 escape only through ○ (and ○ₑ), whose validity is trivial.
 
@@ -397,9 +412,9 @@ escape only through ○ (and ○ₑ), whose validity is trivial.
     `Id(♭A, a♭, b♭)` are equal types in D, both ≅ Id(A, a, b).
 
   Nothing escapes, because in Γ the two types differ. H stays sound in
-  M_obs: H(e) is e raw, e is valid iff a = b raw, and then a♭ ~ b♭.
+  M_set: H(e) is e raw, e is valid iff a = b raw, and then a♭ ~ b♭.
   *Optional:* add `H-Irr: D ⊢ H e ≡ e`. It is sound in both models: ⟦H
-  e⟧ = ⟦e⟧ in the structural model, and H is the raw identity in M_obs.
+  e⟧ = ⟦e⟧ in the structural model, and H is the raw identity in M_set.
   With it H-β becomes derivable by escape, given `refl_x ≡ refl_{a♭}`
   in D. That equation follows from Id-injectivity, which is
   metatheoretic. At A := ○B, H becomes (with item 5 of §1.4) a trivial
@@ -409,7 +424,7 @@ escape only through ○ (and ○ₑ), whose validity is trivial.
   `Id(♯A,…)` and `Id(○A,…)` remain distinct types with different
   validity, as (D2) shows they must.
 - **♭-funext refutation** (Theorem "funext"). Its derivation is
-  untouched. Consistency with funext is untouched, because M_obs
+  untouched. Consistency with funext is untouched, because M_set
   validates ST, all escapes, and funext.
 - **Crispness.**
   - In D all variables are crisply usable, so a♭, M_♯ and the
@@ -428,7 +443,7 @@ escape only through ○ (and ○ₑ), whose validity is trivial.
   - ●ₑ and ○ₑ are not transparent (D3).
   - ●ₑ-Elim-Shape (SSF §2.5) is compatible: its body premise is under
     🔒♯,¶ₑ, which proves ¶, so ST applies there too.
-  - Decode-Eq-Erased and ST-Code agree in M_obs^gh (§3.8): code
+  - Decode-Eq-Erased and ST-Code agree in M_set^gh (§3.8): code
     equality under ¶ₑ is equality of erased shapes.
 - **∀-Intro and ∃-Elim premises.** These are unchanged. ST only makes
   more of them derivable, and so makes more families shape-constant.
@@ -484,7 +499,7 @@ What would make it internal is the rule
 𝟎-Phase    Γ ⊢ e : 𝟎   ⟹   Γ ⊢ ¶
 ```
 
-- It is sound in M_obs and in the two-world reading: ¶ is the
+- It is sound in M_set and in the two-world reading: ¶ is the
   subterminal (1, ∅), and a context maps to it iff it has no valid
   points.
 - It is **not** sound in the structural model. With 𝟎-Phase,
@@ -642,7 +657,7 @@ two contexts have the same raw points, and the 𝕊-reading is raw.
 **Verdict:** the premise is well typed as stated, by admissible
 functionality, context conversion and Lemma 0. Both models make this
 evident:
-- in M_obs `[i]x` and `[j]x` are both `x` raw, so `C[[i]x/z]` and
+- in M_set `[i]x` and `[j]x` are both `x` raw, so `C[[i]x/z]` and
   `C[[j]x/z]` are the same raw family;
 - in the structural model their e and c components agree.
 
@@ -653,7 +668,7 @@ without the lemma, state the right-hand side explicitly as
 same lemma is used silently in ∀-Irr (whose conclusion type
 `T[a/i]` must also accept `g•b`) and in Coe-Irr.
 
-## 3. M_obs in full (question 3a)
+## 3. M_set in full (question 3a)
 
 ### 3.1 Why raw codes must be structured
 
@@ -698,7 +713,8 @@ inductive-recursively:
 - `𝕀`: {refl, err};
 - `𝔹`: {tt, ff, err};
 - `ℕ`: ℕ^err, the least set containing err and 0 and closed under S,
-  so S(err) is a raw point (W-shapes in general);
+  so S(err) is a raw point (W-shapes, for infinitary inductive
+  types, are in §3.10);
 - `Π(σ, τ)` with `τ : |σ| → 𝔖_n`: carrier `∏_{x∈|σ|} |τ x|`, with
   err the function `λx. err_{τx}`;
 - `Σ(σ, τ)`: carrier `Σ_{x∈|σ|} |τ x|`, with err `(err_σ, err_{τ err})`;
@@ -809,9 +825,52 @@ with the "pointwise at one index" formulation by Corollary C3 below.
 From a ≈ b, (L2) gives b ≈_{B,A} a, and (L3) with A ∼ B ∼ A gives
 a ~_A a.
 
-*Proof.* (L2) is immediate from the symmetric shape of every clause.
-The key cases of (L3) and (L4) follow. The cases Unit, Bool, Nat, Prf,
-Prop and Sum are routine; Sg is like Pi without the contravariance.
+*Proof.* The measure is (level, the largest rank among the codes
+involved): (L3) involves three codes. Combinations of different heads
+are vacuous, since A ∼ B forces equal heads (Op relates any two Op
+codes, but they still share the head Op) and ≈ is empty there. Wherever
+an argument below needs an element x of a related pair to be valid, it
+gets this from (L1) at the (smaller) codes of that pair.
+
+(L2) is immediate from the symmetric shape of every clause, with the IH
+(L2) at the subcodes where a clause quantifies over x ≈_{A,A′} x′: the
+converse pairs x′ ≈_{A′,A} x are exactly the pairs x ≈_{A,A′} x′.
+
+*Routine cases.*
+- **Prf.** Let A = Prf P, B = Prf Q, C = Prf R.
+  - (L3), codes: P = Q = R. Elements: a ≈_{A,B} b ≈_{B,C} c means
+    P = Q = 1 and Q = R = 1, so P = R = 1.
+  - (L4): A ∼ B gives P = Q, and a ∈ V_A gives P = 1. The cast 𝟙 → 𝟙
+    is the identity, and ⋆ ≈_{A,B} ⋆ since P = Q = 1.
+  - Prf P ≁ Unit_T, although both have shape 𝟙: different heads. No
+    rule needs them related.
+- **Unit_T.** All relations total, cast the identity.
+- **Bool, Nat.** ≈ is raw equality restricted to err-free points (for
+  ℕ^err: the points S^k 0), which is symmetric and transitive. (L4): the
+  cast is the identity, and a valid a is err-free, so a ≈ a.
+- **Prop.** ≈ is equality of truth values; the cast is the identity.
+- **Sum.** A ∼ B iff the components are related.
+  - (L3), codes: by the IH at the A-components and at the B-components.
+    Elements: related elements have the same injection, since err is
+    related to nothing and inl is never related to inr; then the IH at
+    that component.
+  - (L4): a valid element is inl x with x ∈ V_A (or inr y with
+    y ∈ V_B). The cast is componentwise, cast(inl x) = inl(cast x), and
+    the IH (L4) at A ∼ A′ gives x ≈ cast x.
+- **Sg.** Let A″, B″ be a third code where needed.
+  - (L3), codes: as for Pi below (midpoint in the domain).
+  - (L3), elements: (x,y) ≈ (x′,y′) ≈ (x″,y″). Both components are
+    given, so no midpoint is needed: x ≈_{A,A″} x″ by the IH at
+    (A, A′, A″); Bx ∼ B′x′ ∼ B″x″ by the code relations, so the IH at
+    the codomain triple gives y ≈_{Bx,B″x″} y″.
+  - (L4): (x, y) valid means x ∈ V_A and y ∈ V_{Bx}. The cast is
+    `(cast x, cast_{σ(Bx), σ(B′(cast x))} y)`. The IH (L4) at A ∼ A′
+    gives x ≈ cast x, hence Bx ∼ B′(cast x), and the IH (L4) there gives
+    y ≈ cast y.
+
+  So Sg is Pi without the contravariance.
+
+*Key cases.*
 
 - **Pi, (L4).** Let f ∈ V_{Pi(A,B)} and x ≈_{A,A′} x′. Put
   `c := cast_{σA′,σA}`.
@@ -822,7 +881,7 @@ Prop and Sum are routine; Sg is like Pi without the contravariance.
      c x′ ≈_{A,A′} x′ (from step 1 and L2).
   5. By (L4) at them, f(c x′) ≈ cast(f(c x′)) = (cast f)(x′).
   6. (L3) at the codomain triple (Bx, B(cx′), B′x′) chains the two.
-- **Pi, (L3).** Let x ≈_{A,A″} x″. Choose the midpoint
+- **Pi, (L3).** Let x ≈_{A,A″} x″ (so x ∈ V_A by L1). Choose the midpoint
   `x′ := cast_{σA,σA′} x`. Then x ≈_{A,A′} x′ by (L4), and
   x′ ≈_{A′,A″} x″ by the chain x′ ≈_{A′,A} x ≈_{A,A″} x″. Apply (L3)
   at (Bx, B′x′, B″x″). The code part is the same argument.
@@ -1106,10 +1165,204 @@ shapes contain none.
 | ●ₑ-Elim-Shape (optional) | as SSF §2.4–2.5: erased layer u_e[ε_e], the rest by substitution |
 | ST-Code under ¶ₑ | σ(○A) = σ(♭A) = σ(♯A) = σA, and σ(∀(i:I).T) = σ(T[a/i]) |
 
-Not checked: the ghost Π, Σ and + in all sort combinations, the
-cumulativity of 𝔾 against 𝕋, and the embedding of the core ℙ as
-Σ(x:𝟏_T).ℙ. I expect them to be routine copies of the structural
-model's clauses, with PERs in place of SProp predicates.
+**Further cases.** Notation: a raw element of a code A is a *total
+point* (a, c) with a ∈ E_{σA} and c ∈ C_{σA}(a); for a ghost code
+a = ⋆, for a proposition a = c = ⋆. ∼, ≈ and casts act on total points,
+and every cast is *fibred*: its erased component reads only erased data.
+For a family B over x : A the erased shape depends only on the erased
+argument, σ(B(a, c)) = τ(a) (Decode-Eq-Erased, "types are erased").
+
+1. **Π(x:A).B, all sort combinations** (A of sort s, B of sort s′).
+   - s′ = 𝕋: shape Π(σA, τ) with E = ∏_{a∈E_A} E_{τa} and
+     C(f) = ∏_{a∈E_A} ∏_{c∈C_A(a)} C_{τa}(f a). For s = 𝔾 or ℙ the
+     product over a is over {⋆}, so E = E_{τ⋆}: the erased layer takes
+     no argument. For s = ℙ also C(f) = C_{τ⋆}(f). These are the
+     telescopes Θ^e_A, Θ^c_A of the structural model (paper
+     Fig. "model-core"), with Θ^v_A replaced by the PER.
+   - s′ = 𝔾: a ghost shape, E = {⋆}, C(⋆) = ∏_a ∏_c C_{τa}(⋆).
+   - s′ = ℙ: Prf[∀x ∈ V_A. B x = 1], sort-directed as in the core.
+
+   The relation is the Pi clause on total points: (f, g) ≈ (f′, g′) iff
+   (f a, g a c) ≈_{B(a,c), B′(a′,c′)} (f′ a′, g′ a′ c′) for all
+   (a, c) ≈_{A,A′} (a′, c′), dropping the components a sort lacks. The
+   cast is `f ↦ λa′. cast^e(f (k^e a′))` on the erased part and
+   `g ↦ λa′ c′. cast^c(g (k^e a′) (k^c c′))` on the contracted part,
+   with (k^e, k^c) the cast of the domains backwards; it is fibred
+   because τ reads only a. Lemma S is the same induction, and Lemma F's
+   Pi case reads verbatim on total points. λ and application are
+   componentwise, so β and η hold raw in every layer. For a ghost domain
+   the erased application is f itself, which is what Ghost-Irr on the
+   argument needs in phase e.
+2. **Σ(x:A).B, sort s ⊔ s′.** E = Σ_{a∈E_A} E_{τa} and
+   C(a, b) = C_A(a) × C_{τa}(b), with {⋆} for what a sort lacks: a
+   relevant Σ with ghost first component has E = E_{τ⋆} and
+   C(b) = C_A(⋆) × C_{τ⋆}(b); a ghost Σ has E = {⋆} and
+   C = C_A(⋆) × C_{τ⋆}(⋆); a propositional component contributes ⋆ and
+   its truth value to validity (a subset type); Σ of two propositions is
+   Prf of the conjunction. The relation is the Sg clause on total
+   points and the cast is `(x, y) ↦ (cast x, cast_{τ x_e, τ′(cast x)_e} y)`,
+   fibred. Pairs and projections are componentwise; η holds raw.
+3. **+** (both summands of sort 𝕋, or both 𝔾). Relevant: as in the
+   core, with C(inl a) = C_A(a), C(inr b) = C_B(b), C(err) = {⋆}. Ghost:
+   E = {⋆}, C(⋆) = C_A(⋆) ⊕ C_B(⋆) ⊕ {err}. The relation is the Sum
+   clause on total points. Case on a ghost sum into a ghost or
+   propositional motive has erased component ⋆ and contracted component
+   by cases on the contracted part, err going to the contracted error
+   point of the motive at err. Into a relevant motive the erased
+   component of the result would depend on which injection was taken,
+   which is contracted data and not available in phase e: this is the
+   side condition `κ = 𝔾 ⇒ κ′ ≠ 𝕋` of +-Elim.
+4. **Id and J over a ghost or propositional A.** Id(A, a, b) has shape
+   𝕀 (E = {refl, err}, trivial C), and refl ≈ refl iff a ~_A b on total
+   points, as in the core. J(B; d; a, b, e) is
+   cast_{σB(a,a,refl), σB(a,b,e)}(d a) as before. The motive's shape
+   reads only erased data, and a, b have erased component ⋆, so for
+   e = refl the two shapes are equal and J is the raw identity
+   (Lemma S). This matches the structural model, whose refl branch for
+   ghost A is d_e[a_e] without transport.
+5. **Cumulativity.** Type-Cumul and Ghost-Cumul are inclusions
+   Code_m ⊆ Code_{m+1} and Code^𝔾_m ⊆ Code^𝔾_{m+1} (§3.9), with erased
+   shapes likewise. ∼ and ≈ are defined per code, by its least level, and
+   casts by shape, so neither changes. Ghost-Form, `𝔾_m : 𝕋_{m+1}`: the
+   relevant code G_m ∈ Code_{m+1} has a shape whose erased carrier is the
+   set of ghost erased shapes of level m (each with E = {⋆}), with fibre
+   over a shape the ghost codes with that erasure, and err the shape 𝟙
+   with the code Prf(0). Its relation is ∼ at level m, and its cast
+   against itself is the identity, so (L2)–(L4) are those of U_m. There
+   is no cumulativity between sorts (paper §2.1); the explicit embedding
+   Σ(x:A).𝟏_T of a ghost A into 𝕋 is case 2, with E = {⋆},
+   C = C_A(⋆) × {⋆} and A's relation.
+6. **The core ℙ as Σ(x:𝟏_T).ℙ.** Case 2 with A = 𝟏_T (E = C = {⋆}) and
+   the ghost ℙ (E = {⋆}, C = Ω, err 0) gives E = {⋆}, C = {⋆} × Ω,
+   err (⋆, 0), and (⋆, P) ≈ (⋆, P′) iff P = P′. So P ↦ (⋆, P) is a
+   bijection from the core's shape ℙ (carrier Ω, err 0, relation =)
+   that preserves err, the relation and the casts (identities on both
+   sides). A core code P is read as ⟨⋆, P⟩ and decodes as
+   El(snd ⟨⋆, P⟩) = Prf(P), the core's decoding. So the core
+   interpretation is the extension's up to this renaming of raw points,
+   Prop-Form and Prop-Irr included. Under ¶ₑ all these codes have
+   erased component ⋆, and Decode-Eq-Erased gives Prop-Collapse, as in
+   the syntax.
+
+Not written out: inductive types in the ghost layer (vectors over a
+ghost length; W-types with ghost arities). I expect them to follow §3.10
+with the erased/contracted split of the structural model's vectors
+(erased carrier the lists, the index contracted, the length constraint
+in the PER). The optional ●ₑ-Elim-Shape is covered only by the table
+above.
+
+### 3.9 Existence of the inductive-recursive hierarchy
+
+Work in ZFC with inaccessibles κ₀ < κ₁ < …. Fix n and assume 𝔖_m,
+Code_m and σ for m < n, with |Code_m| ≤ κ_m.
+
+1. **Shapes.** Define S^α ⊆ 𝔖_n and the carriers |σ| by recursion on
+   α ≤ κ_n. S⁰ holds the constant shapes 𝟙, 𝕀, 𝔹, ℕ, ℙ and 𝒰_m
+   (m < n), with their carriers (|𝒰_m| = Code_m). S^{α+1} adds Π(σ, τ),
+   Σ(σ, τ) and W(σ, τ) for σ ∈ S^α and τ : |σ| → S^α, and σ ⊕ σ′ for
+   σ, σ′ ∈ S^α, each with the carrier of §3.2 (§3.10 for W). Limits are
+   unions. Put 𝔖_n := S^{κ_n}.
+2. **Sizes.** By induction on α < κ_n, every carrier and S^α itself
+   have size below κ_n. A Π-carrier is a product of fewer than κ_n sets
+   of size below κ_n, and there are at most |S^α|^{|σ|} < κ_n maps τ;
+   both bounds use that κ_n is a strong limit. |𝒰_m| = |Code_m| ≤ κ_m
+   < κ_n. A W-carrier is a least fixed point reached after a regular
+   number of steps below κ_n.
+3. **Closure.** 𝔖_n is closed under the constructors: for σ ∈ 𝔖_n and
+   τ : |σ| → 𝔖_n, |σ| < κ_n = cf(κ_n), so τ takes values in some S^β
+   with β < κ_n, and Π(σ, τ) ∈ S^{β+1}.
+4. **Codes.** Code_n with σ : Code_n → 𝔖_n is built in the same way:
+   stage α + 1 adds the constructors of §3.3 applied to codes of stage
+   α, with σ computed alongside, and adds All(I, T) and Ex(I, T) only
+   when σ(T x) = σ(T y) for all raw x, y. That condition mentions σ
+   only on codes of earlier stages. U_m (m < n) are constant codes.
+   Sizes and closure are as for shapes.
+5. **Cumulativity.** The stages for n + 1 contain those for n (the same
+   constructors plus 𝒰_n and U_n, and κ_n < κ_{n+1}), so
+   𝔖_n ⊆ 𝔖_{n+1} and Code_n ⊆ Code_{n+1}, with the same carriers and
+   the same σ.
+6. **The relations.** No code mentions ∼ or ≈, so they are defined
+   afterwards by well-founded recursion. The *level* of a code is the
+   least n with A ∈ Code_n, its *rank* the least stage at which it
+   appears at that level. Each clause of §3.3 refers to ∼ or ≈ at
+   codes of smaller (level, rank), or, for U_m, at level m. For W-codes
+   there is an inner recursion on the trees (§3.10).
+
+This is an instance of Dybjer–Setzer induction–recursion: the decoded
+part is |·| for shapes and σ for codes. It is a single fixed definition
+per level, with the lower levels as parameters, so one inaccessible per
+level suffices. (As far as I know the set-theoretic models of the
+*general* schema use a Mahlo cardinal; that is not needed here.)
+
+### 3.10 W-types, and ℕ as an example
+
+**Shape.** For σ ∈ 𝔖_n and τ : |σ| → 𝔖_n, |W(σ, τ)| is the least set
+containing err and the trees sup(x, f) with x ∈ |σ| and
+f : |τ x| → |W(σ, τ)|; err_W := err. Carriers are pointed, so every
+sup node has at least one child slot, and every branch ends in err.
+
+**Cast.** Different heads: constant err. W against W, by recursion on
+the tree:
+- `cast(err) := err`;
+- `cast(sup(x, f)) := sup(x′, λy′. cast(f (k y′)))` with
+  `x′ := cast_{σ,σ′} x` and `k := cast_{τ′x′, τ x}`.
+
+So the label is cast as in Σ and the subtrees as in Π. Lemma S holds by
+induction on the tree: k = id and x′ = x when the shapes agree.
+
+**Code.** W(A, B) with B : |σA| → Code_n, shape W(σA, σ∘B).
+- `W(A,B) ∼ W(A′,B′)` iff A ∼ A′ and Bx ∼ B′x′ for all x ≈_{A,A′} x′
+  (as for Pi).
+- `≈_{W(A,B), W(A′,B′)}`, by recursion on the trees: err is related to
+  nothing, and `sup(x, f) ≈ sup(x′, f′)` iff x ≈_{A,A′} x′ and
+  f y ≈ f′ y′ for all y ≈_{Bx, B′x′} y′.
+
+**Lemma F for W**, by an inner induction on the (sum of the ranks of
+the) trees, inside the outer induction on codes:
+- (L2): the clause is symmetric.
+- (L3), elements: given sup(x,f) ≈ sup(x′,f′) ≈ sup(x″,f″), the labels
+  chain as for Sg (outer IH at A). For y ≈_{Bx,B″x″} y″, take the
+  midpoint y′ := cast_{σBx, σB′x′} y as for Pi (y ∈ V_{Bx} by L1); then
+  f y ≈ f′ y′ ≈ f″ y″, and the inner IH (L3) at the subtrees chains
+  them.
+- (L4): let sup(x, f) be valid. The outer (L4) at A ∼ A′ gives
+  x ≈ x′ := cast x, so Bx ∼ B′x′. For y ≈_{Bx, B′x′} y′: as in Pi (L4),
+  y ≈_{Bx,Bx} k y′, so f y ≈ f (k y′) by validity of sup(x, f); the
+  inner IH (L4) at the subtree f (k y′) gives f (k y′) ≈ cast(f (k y′)),
+  which is the subtree of the cast at y′; the inner IH (L3) chains.
+
+**Rules.** sup is raw. The eliminator `wrec(P, s)` is raw recursion on
+the tree: `wrec(err) := err_{P(err)}` and
+`wrec(sup(x, f)) := s(x, f, λy. wrec(f y))`, so β holds raw. Validity
+and respect for ~ hold by induction on related pairs of trees, using the
+validity of s.
+
+**Example: ℕ as a W-type.** Take A := Bool and B t := Prf 1 (successor:
+one recursive argument), B f := Prf 0 (zero: none), B err := Prf 0 (large
+elimination at err gives the code of 𝟎). Every arity has the single raw
+point ⋆, so:
+- a raw tree is a finite string over {t, f, err} ending in err:
+  `x₁ … x_k ↦ sup(x₁, λ⋆. sup(x₂, … sup(x_k, λ⋆. err)))`;
+- sup(t, g) is valid iff g ⋆ is; sup(f, g) is valid for *every* g,
+  because the clause quantifies over related points of Prf 0, of which
+  there are none; err and sup(err, g) are invalid;
+- so the valid trees are those starting with t^k f, and two valid trees
+  are related iff they have the same k, whatever follows the f.
+
+V/~ is ℕ. The raw maps ℕ^err → W (0 ↦ sup(f, λ⋆.err),
+S n ↦ sup(t, λ⋆. n), err ↦ err) and W → ℕ^err (by wrec) are inverse up
+to ~ on valid points, so W(Bool, B) ≅ Nat through Id. But the relation
+on W is not raw equality: under ♭ (raw equality on V) the W-type has a
+different zero for every raw subtree, e.g. sup(f, ⟦λx:𝟎. 0⟧) and
+sup(f, ⟦λx:𝟎. S 0⟧). This is the model's form of the fact that W-types
+encode ℕ only up to funext, and it is why ℕ is a primitive shape:
+ℕ^err is the initial algebra of X ↦ {err} + {0} + X, whose zero has *no*
+argument rather than an argument of type 𝟎 (whose carrier is {⋆}, not
+∅). Inductive types whose constructors have finitely many recursive
+arguments (ℕ, lists, finitely branching trees) should be given such
+primitive shapes, with the recursive arguments counted rather than
+indexed by a shape; W(σ, τ) covers the infinitary ones. Indexed
+families are not written out.
 
 ## 4. Frobenius (question 3c)
 
@@ -1120,7 +1373,7 @@ context. Let:
   `ê := (box (exfalso_Bool ⋆))♭`, where ⋆ : 𝟏 ≅ 𝟎 under ¶ makes the
   last box well typed.
 
-In M_obs:
+In M_set:
 - σ(B̂) = 𝔹, every raw point of 𝔹 is valid, and ~ is raw equality;
 - `Id_{B̂}(x, t̂)` is valid iff x = tt raw, and likewise for f̂ and
   ê = err.
@@ -1161,7 +1414,7 @@ s ↦ open s as [b]y in ( ⟨fst y′, ⟨box_●⟨b, π₁(snd y′)⟩, π₂
 ```
 
 There is **no map E₂ → E₁ that is the identity in D**: by soundness in
-M_obs it would give ({t,err}, total) ≤ ({t,err}, =). So
+M_set it would give ({t,err}, total) ≤ ({t,err}, =). So
 `∃(ψ ∧ p*φ) ≠ (∃ψ) ∧ φ` for definable ψ and φ. Internally, φ relates
 the t̂-point and the ê-point, while E₁ does not.
 
@@ -1186,14 +1439,6 @@ exists, and:
 Precisely, Frobenius holds at (ψ, φ) iff every (⋃_i ~_{ψ(i)})-chain
 between points of W can be replaced by one that stays inside W. In the
 counterexample the chain t–f–err leaves W at f.
-
-In the fragment without ♭, ♯ and ○ I could not produce a failure. Two
-reasons:
-- the codiscrete parts there (e.g. 𝟎 → A) cannot be cut by element
-  predicates, since predicates must respect their total ~;
-- relations on cut-down parts are discrete.
-
-Whether Frobenius holds in that fragment is **open**.
 
 ## 5. Updated rule/adjunction table (question 3d)
 
@@ -1226,6 +1471,8 @@ The round trips are:
 
 - **Lemma 0** (locks are invisible under ¶) is sketched by induction on
   derivations with presuppositions. The paper already relies on it.
+  Its mechanisation, and that of Functionality, is in progress
+  separately (paper `lem:locks-phase`, `lem:functionality`).
   The safe alternative is the explicit rule TyEq-Unlock¶, which is
   sound in both models.
 - **Functionality** (§2.2) is the standard syntactic argument,
@@ -1239,18 +1486,20 @@ The round trips are:
   `tyeq_dec` and judgemental ∃-η (`exists_eta`) are axiom-free.
 - **Non-derivability claims** rely on normal forms (conjectural):
   `○A ≤ ∀(i:𝟎).A` (§1.7), and `∀ ≇ T[a/i]` without ST (verdict 2).
-- **M_obs.** The construction of §3 is complete in its definitions,
-  and Lemma F is proved in the key cases. Not written out:
-  - the existence of the inductive-recursive universe below
-    inaccessibles (standard);
-  - general inductive types (only ℕ and Bool are treated);
-  - the routine cases of Lemma F.
-- **Ghost layer.** Only the core ghost rules are checked (§3.8).
-- **Frobenius** in the fragment without ♭, ♯ and ○ is open (§4).
+- **M_set.** On paper only, not formalised (by the author's decision,
+  not before conservativity). The construction of §3 is complete in its
+  definitions; Lemma F is proved in all cases for the core codes (§3.4),
+  the existence of the hierarchy is sketched (§3.9), and W-types, with
+  ℕ as the example, are sketched (§3.10). Not written out: indexed
+  inductive families.
+- **Ghost layer.** The core ghost rules, Π, Σ and + in all sort
+  combinations, Id/J over ghost types, cumulativity and the embedding
+  of the core ℙ are checked (§3.8). Not written out: inductive types in
+  the ghost layer.
 - **H-β from H-Irr** needs injectivity of Id up to ≡ (metatheory).
 - **Doubt: ♭-η.** I derive full positive ♭-η from ST and check it in
   both models. I have not checked it against the cohesive (sheaf-style)
   intended models of spatial type theory. There, as far as I know,
   judgemental positive η for ♭ holds, because let is interpreted by
-  composition with an isomorphism. In any case M_obs and the
+  composition with an isomorphism. In any case M_set and the
   structural model are the models SepTT relies on.

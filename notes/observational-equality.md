@@ -3,6 +3,10 @@
 Working notes. Status: design exploration, nothing mechanised yet.
 
 **Pointers (later corrections).**
+- Model O below is now the setoid model M_set of paper §4.6
+  (`shape-transparency.md` §3). Its unlocked judgemental equality is
+  structural, not observational: no model of SepTT reads ≡ as the
+  semantic equality (`equality-reflection.md`).
 - The system here (formerly IGTT♭, then IGTT) is now Separated Type
   Theory, SepTT (`separated-type-theory.md`). Notation in this note is the old one: `¶_c`, `○_c`, `●_c`, `H_c` are now written `¶`, `○`, `●`, `H`; the erased `¶_e`, `○_e`, `●_e`, `H_e` are unchanged.
 - Eq-Contracted is no longer a rule: it is split into Eq-Structural and

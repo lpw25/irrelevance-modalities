@@ -408,8 +408,9 @@ H stays a **primitive rule** at ♭-types.
 
 **Rejected: dropping ♭/♯.** Considered and rejected for that reason:
 they are what make Eq-Contracted♯ and H work. Without the ♯-lock,
-Eq-Contracted itself would have to be a rule (unsound in an
-observational model, where every equation holds under the false ¶);
+Eq-Contracted itself would have to be a rule (unsound in a reading
+whose unlocked equality is observational, where every equation holds
+under the false ¶);
 without ♭ there is no safe place to state H (at `A` itself it
 identifies all elements, since `Id(○A, …)` is observationally trivial).
 
@@ -449,7 +450,7 @@ eliminates only into `𝕂(¶_P)`, whose elements have no structure
 there), so anything built from `●_P`-wrapped variables is constant;
 annotations carry no structure. Crispness met this vacuously (J never
 transports over crisp variables). This is a design criterion, not a
-theorem: the structural model does not need it; an observational model
+theorem: the structural model does not need it; a setoid model
 would have to validate it.
 
 Checks:
@@ -511,7 +512,7 @@ Locks are erased in the translation (`ctxE/ctxC/ctxV (elock _ :: G) =
 never used for soundness; the closed lock is erased the same way,
 Var-Closed is ●-Intro on a variable, and closed-lock Ext-Form/Ext-Cong
 are instances of the existing cases (`SoundMod.v`). The restriction is
-for funext-compatibility (§12.2), pending an observational model. Coq
+for funext-compatibility (§12.2), pending a setoid model. Coq
 still has crisp ext types: `\todo{Coq: closed-lock ext types}`.
 
 ### 12.6 Ext-Irr for identity types under ¶; the type of type equalities
@@ -568,7 +569,7 @@ extension (¶_e).
 
 Rationale and details: `extension-types-fibrancy.md` (two-world model,
 fibrancy, condition (F)) and `structure-sharing-formers.md` (●ₑ claim,
-observational model with casts by shape, hyperdoctrine).
+setoid model with casts by shape, hyperdoctrine).
 
 ### 13.1 Decisions
 
@@ -628,7 +629,7 @@ observational model with casts by shape, hyperdoctrine).
     via normal forms, assuming normalisation);
   - derivable when the index occurs only in ghost-value positions
     (covers Vec);
-  - semantically valid (structural and observational models);
+  - semantically valid (structural and setoid models);
   - derivable with the additional rule ●ₑ-Elim-Shape (with β), sound in
     both models. The paper states it as an optional strengthening that
     is **not adopted** (decidability unchecked). The ghost-index ∀
@@ -641,13 +642,15 @@ observational model with casts by shape, hyperdoctrine).
   not distributive; Frobenius fails for the intrinsic meet (holds for
   context extension). Not covered: strict fibres (extension types),
   quotients, shape-varying families.
-- **Observational model** (paper §4.6, sketch): casts by recursion on
+- **Setoid model** M_set (paper §4.6, "The setoid model"; formerly
+  "observational model", M_obs; full construction on paper in
+  `shape-transparency.md` §3): casts by recursion on
   shape, strict regularity; key lemma: transport in a shape-constant
   family acts only on validity; per-former Fib check, funext at 𝟎;
   Π(z:𝟎).El(F z) is not shape-constant, so not a counterexample.
   Side findings recorded in the paper: the soundness invariant for
   unlocked equality must be raw equality (fine, since every rule is
-  lock-stable); M_obs validates J-Structural (§11) but the structural
+  lock-stable); M_set validates J-Structural (§11) but the structural
   model blocks it, and coe-Irr is the common fragment.
 
 ### 13.2 Rejected options
@@ -672,5 +675,5 @@ the identity. Consequences: judgemental ∃-η and ♭-η, ∀-Irr/∃-Irr
 derivable, the hyperdoctrine holds syntactically. Code-level ST under ¶,
 ST without ¶, and transparency of ○ₑ, ●, ●ₑ are inconsistent or unsound.
 Details: `shape-transparency.md`; paper §2.8; Coq `ShapeTransparency.v`,
-`SoundST.v`. M_obs is rebuilt with inductive-recursive codes (the raw
+`SoundST.v`. M_set is rebuilt with inductive-recursive codes (the raw
 triple version was not transitive).
