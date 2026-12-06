@@ -387,6 +387,11 @@ paper.
 
 ## 12. Extension types: closed lock, naturality; H primitive (decided)
 
+> See `extension-types-fibrancy.md` for the precise model-level account
+> (worlds, the lock as a functor, ¶ free in 𝕊 but not in 𝔼, fibrancy
+> condition (F)) and a proposed relaxed formation rule replacing the
+> closed lock below.
+
 ### 12.1 Keep ♭, ♯ and H
 
 ♭/♯ stay. They are what make Eq-Contracted♯ and its propositional
