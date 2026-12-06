@@ -20,12 +20,6 @@ Ltac splits := repeat match goal with |- _ /\ _ => split end.
 
 (** ** Generic helpers *)
 
-Lemma ex_notP kA k : {notP (kpi kA k)} + {k = kP}.
-Proof. destruct k; cbn; auto. Qed.
-
-Lemma ex_exirr kA k : notP (kpi kA k) -> exirr phc k = false.
-Proof. destruct k; cbn; intros H; [reflexivity | reflexivity | destruct H]. Qed.
-
 Lemma ex_isty D kA k A B : haspred D Pc -> isty D A kA -> isty (evar A kA :: D) B k ->
   tyeq (cst_ctx D A kA) (wk B) (ren (upr S) B) k -> isty D (texists kA k A B) (kpi kA k).
 Proof.
@@ -42,9 +36,6 @@ Proof.
            (tyeq_bind_e [erestr Pc; evar (wk A) kA; evar A kA] D _ _ _ (tyeq_phase_unsharp _ _ _ _ _ C1))
            (tyeq_bind_e [erestr Pc; evar (wk A') kA; evar A' kA] D _ _ _ (tyeq_phase_unsharp _ _ _ _ _ C2))).
 Qed.
-
-Lemma ex_move D T T' k P Q t u : LRC D T k P -> LRC D T' k Q -> tyeq D T T' k -> pTmEq Q t u -> pTmEq P t u.
-Proof. intros XP XQ E H. exact (PE_tmeq2 _ _ _ _ (LRC_conv _ _ _ _ _ _ XP XQ (LRC_pEq_complete _ _ _ _ XP _ E)) H). Qed.
 
 (** ** The code of [∃] *)
 

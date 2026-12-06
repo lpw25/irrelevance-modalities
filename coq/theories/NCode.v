@@ -163,11 +163,9 @@ Proof.
            (ty_wkr _ Pe _ _ _ He')).
 Qed.
 
-(** ** Irrelevant [♭]-eliminations are derivable
+(** ** A proof of every proposition under [¶]
 
-    These are the equations behind the reductions [r_fletirr]: a ghost
-    scrutinee at [¶ₑ] may be replaced by the dummy, and a proof by [⋆]
-    under [¶] (every proposition is [𝟏] as a type there). *)
+    Every proposition is [𝟏] as a type there. *)
 
 Lemma prop_star_c G A : haspred G Pc -> isty G A kP -> typ G tstar A kP.
 Proof.
@@ -177,40 +175,3 @@ Proof.
   apply ghost_irr; [apply hp_here | exact (code_isty_sort _ kP Hw') | apply ty_unitform; exact Hw' | exact (isty_code _ _ _ HA)].
 Qed.
 
-Definition fletirr_ok (G : ctx) (k : kind) (d A : tm) : Prop :=
-  (exists i, k = kG i /\ d = tdummy A /\ haspred G Pe) \/ (k = kP /\ d = tstar /\ haspred G Pc).
-
-Lemma fletirr_ok_typ G k d A : fletirr_ok G k d A -> isty G A k -> typ G d A k.
-Proof.
-  intros [(i & -> & -> & Hp) | (-> & -> & Hp)] HA.
-  - exact (ty_dummy _ _ _ Hp HA).
-  - exact (prop_star_c _ _ Hp HA).
-Qed.
-
-Lemma fletirr_ok_lock G k d A : fletirr_ok G k d A -> fletirr_ok (elock Mflat :: G) k d A.
-Proof. intros [(i & E1 & E2 & Hp) | (E1 & E2 & Hp)]; [left; exists i | right]; repeat split; try assumption; apply hp_lock; assumption. Qed.
-
-Lemma fletirr_ok_irr G k d A X a b : fletirr_ok G k d A -> isty G X k -> typ G a X k -> typ G b X k -> tmeq G a b X k.
-Proof.
-  intros [(i & -> & -> & Hp) | (-> & -> & Hp)] HA Ha Hb.
-  - exact (ghost_irr _ _ _ _ _ Hp HA Ha Hb).
-  - exact (prop_irr _ _ _ _ Hp HA Ha Hb).
-Qed.
-
-Lemma fletirr_ok_Pc G k d A : fletirr_ok G k d A -> haspred G Pc.
-Proof. intros [(i & _ & _ & Hp) | (_ & _ & Hp)]; [apply hp_erase|]; exact Hp. Qed.
-
-Lemma flet_irr_eq G A C M N k kC d : fletirr_ok G k d A ->
-  isty G (tflat k A) k -> isty (elock Mflat :: G) A k -> isty (evar (tflat k A) k :: G) C kC ->
-  typ G M (tflat k A) k -> typ (ecrisp A k :: G) N (flatinst C) kC ->
-  tmeq G (tflet kC k A C M N) (inst1 N d) (inst1 C M) kC.
-Proof.
-  intros Hok HiF HiA HiC HM HN.
-  pose proof (fletirr_ok_typ _ _ _ _ (fletirr_ok_lock _ _ _ _ Hok) HiA) as Hd.
-  pose proof (ty_fint _ _ _ _ HiA Hd) as Hfd.
-  pose proof (fletirr_ok_irr _ _ _ _ _ _ _ Hok HiF HM Hfd) as EM.
-  pose proof (cong_flet _ _ _ _ _ _ _ _ _ _ _ HiA (tyeq_refl _ _ _ HiA) (tyeq_refl _ _ _ HiC) EM (eq_refl' _ _ _ _ HN)) as E1.
-  pose proof (flat_beta _ _ _ _ _ _ _ HiA HiC Hd HN) as E2.
-  pose proof (inst_cong_c _ _ _ _ _ _ _ (fletirr_ok_Pc _ _ _ _ Hok) HiF HiC (eq_sym _ _ _ _ _ EM) Hfd HM) as T.
-  exact (eq_trans _ _ _ _ _ _ E1 (eq_conv _ _ _ _ _ _ E2 T)).
-Qed.

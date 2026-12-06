@@ -75,53 +75,12 @@ Proof.
   - destruct (hasp G Pc) eqn:E'; destruct P; cbn; split; auto; congruence.
 Qed.
 
-(** ** Irrelevant scrutinees of [♭]
+(** ** Error points
 
-    The scrutinee of [let u♭ ≔ M in N] (with [M : ♭A] of sort [k]) is
-    irrelevant when [k] is ghost at phase e, or [ℙ] at phases c and e. Then
-    [M] is equal to any other element of [♭A], and the [let] reduces to
-    [N] at a canonical element of [A]: the dummy at phase e, [⋆] for a
-    proposition (under [¶] every proposition is [𝟏] as a type). *)
-Definition fletirr (ph : phase) (k : kind) (A : tm) : option tm :=
-  match k, ph with
-  | kG _, phe => Some (tdummy A)
-  | kP, phe | kP, phc => Some tstar
-  | _, _ => None
-  end.
-
-Lemma fletirr_ren_some ph k A d r : fletirr ph k A = Some d -> fletirr ph k (ren r A) = Some (ren r d).
-Proof. destruct k, ph; cbn; intros H; try discriminate; injection H as <-; reflexivity. Qed.
-
-Lemma fletirr_ren_none ph k A r : fletirr ph k A = None -> fletirr ph k (ren r A) = None.
-Proof. destruct k, ph; cbn; intros H; try discriminate; reflexivity. Qed.
-
-Lemma fletirr_subst_some ph k A d s : fletirr ph k A = Some d -> fletirr ph k (subst s A) = Some (subst s d).
-Proof. destruct k, ph; cbn; intros H; try discriminate; injection H as <-; reflexivity. Qed.
-
-Lemma fletirr_subst_none ph k A s : fletirr ph k A = None -> fletirr ph k (subst s A) = None.
-Proof. destruct k, ph; cbn; intros H; try discriminate; reflexivity. Qed.
-
-(** ** Irrelevant scrutinees of [unpack]
-
-    [unpack] on an [∃] of sort [k] does not inspect its scrutinee when [k]
-    is ghost at phase e, or [ℙ] at phases c and e: every element is then
-    equal to [pack] of error points, which exist under [¶] ([𝟎] and [𝟏] are
-    equal types there, so [exfalso ⋆] has any type). *)
-Definition exirr (ph : phase) (k : kind) : bool :=
-  match k, ph with
-  | kG _, phe => true
-  | kP, phe | kP, phc => true
-  | _, _ => false
-  end.
-
+    [exfalso ⋆] has every type under [¶] ([𝟎] and [𝟏] are equal types
+    there). It is the point of a domain at which [Λ] and [unpack] reduce
+    under shape transparency. *)
 Definition errt (k : kind) (A : tm) : tm := texfalso k A tstar.
-
-Definition unpackirr (kA k : kind) (A B c : tm) : tm :=
-  inst2 c (errt kA A) (errt k (inst1 B (errt kA A))).
-
-Lemma ren_unpackirr r kA k A B c :
-  ren r (unpackirr kA k A B c) = unpackirr kA k (ren r A) (ren (upr r) B) (ren (upr (upr r)) c).
-Proof. unfold unpackirr, errt. rewrite ren_inst2. cbn [ren]. rewrite ren_inst1. reflexivity. Qed.
 
 (** ** Weak-head normal forms *)
 
@@ -290,15 +249,10 @@ Qed.
 Lemma ren_not_box r P x : (forall a, x <> tbox P a) -> forall a, ren r x <> tbox P a.
 Proof. intros H a E. destruct x; cbn in E; try discriminate. injection E as -> _. eapply H; reflexivity. Qed.
 
-
-
 Lemma ren_red ph r t u : red ph t u -> red ph (ren r t) (ren r u).
 Proof.
-  induction 1; cbn [ren]; try rewrite ren_inst1; try rewrite ren_inst2; try rewrite ren_unpackirr;
-    try (apply r_fletirr; apply fletirr_ren_some; assumption);
-    try (apply r_fletbeta; apply fletirr_ren_none; assumption);
-    try (apply r_flet; [apply fletirr_ren_none; assumption | assumption]);
-    econstructor; eauto using ren_not_box, fletirr_ren_some, fletirr_ren_none.
+  induction 1; cbn [ren]; try rewrite ren_inst1; try rewrite ren_inst2;
+    econstructor; eauto using ren_not_box.
 Qed.
 
 Lemma ren_reds ph r t u : reds ph t u -> reds ph (ren r t) (ren r u).
@@ -308,7 +262,6 @@ Lemma ren_whnf ph r t : whnf ph t -> whnf ph (ren r t).
 Proof.
   induction t; intros; cbn [ren whnf] in *;
     repeat match goal with H : _ /\ _ |- _ => destruct H end; repeat split; auto;
-    try (apply fletirr_ren_none; assumption);
     try (match goal with |- match ren _ ?x with _ => _ end => destruct x; cbn [ren] in *; auto; try congruence end).
 Qed.
 

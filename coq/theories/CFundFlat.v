@@ -12,45 +12,8 @@ Ltac destr := repeat match goal with
                      | H : exists _, _ |- _ => destruct H
                      end.
 
-(** ** Moving between a world and its [♭]-lock *)
+(** ** Types at a world *)
 
-(** At a [¶]-world the [♭]-lock is transparent: packs and their elements
-    move both ways along the identity renaming. *)
-Lemma flat_pack_in D T k P : wf D -> haspred D Pc -> LRC D T k P ->
-  exists Q, LRC (elock Mflat :: D) T k Q /\ (forall t u, pTmEq P t u -> pTmEq Q t u).
-Proof.
-  intros Hw Hp X. destruct (LRC_wk _ _ _ _ X _ _ (wren_flat_in_phase _ Hw Hp)) as [Q [Y (_ & _ & W3)]].
-  rewrite ren_id in Y. exists Q. split; [exact Y|]. intros t u H. pose proof (W3 _ _ H) as H'. rewrite !ren_id in H'. exact H'.
-Qed.
-
-Lemma flat_pack_out D T k P : wf D -> LRC (elock Mflat :: D) T k P ->
-  exists Q, LRC D T k Q /\ (forall t u, pTmEq P t u -> pTmEq Q t u).
-Proof.
-  intros Hw X. destruct (LRC_wk _ _ _ _ X _ _ (wren_flat_out _ Hw)) as [Q [Y (_ & _ & W3)]].
-  rewrite ren_id in Y. exists Q. split; [exact Y|]. intros t u H. pose proof (W3 _ _ H) as H'. rewrite !ren_id in H'. exact H'.
-Qed.
-
-Lemma flat_elem_in D T k P Q t u : wf D -> haspred D Pc -> LRC D T k P -> LRC (elock Mflat :: D) T k Q ->
-  pTmEq P t u -> pTmEq Q t u.
-Proof.
-  intros Hw Hp X Y H. destruct (flat_pack_in _ _ _ _ Hw Hp X) as [Q' (Y' & W)].
-  apply (LRC_irrel _ _ _ _ Y' _ Y). exact (W _ _ H).
-Qed.
-
-Lemma flat_elem_out D T k P Q t u : wf D -> LRC (elock Mflat :: D) T k P -> LRC D T k Q ->
-  pTmEq P t u -> pTmEq Q t u.
-Proof.
-  intros Hw X Y H. destruct (flat_pack_out _ _ _ _ Hw X) as [Q' (Y' & W)].
-  apply (LRC_irrel _ _ _ _ Y' _ Y). exact (W _ _ H).
-Qed.
-
-Lemma flat_notP_dec k : {notP k} + {k = kP}.
-Proof. destruct k; cbn; auto. Qed.
-
-Lemma flat_fletirr_none k A : notP k -> fletirr phc k A = None.
-Proof. destruct k; cbn; tauto. Qed.
-
-(** Types at a world. *)
 Lemma flat_isty_c D A k : haspred D Pc -> wf D -> isty (elock Mflat :: D) A k -> isty D (tflat k A) k.
 Proof.
   intros Hp Hw HA. apply c_isty; [exact Hp | exact Hw |].
@@ -61,25 +24,6 @@ Lemma sharp_isty_c D A k : haspred D Pc -> wf D -> isty D A k -> isty D (tsharp 
 Proof.
   intros Hp Hw HA. apply c_isty; [exact Hp | exact Hw |].
   apply decode. apply ty_sharpform. exact (isty_code _ _ _ (e_isty _ _ _ HA) (hp_here _ _)).
-Qed.
-
-(** A crisp context extension of a renaming. *)
-Lemma flat_wren_cup G A k D r : isty (elock Mflat :: D) (ren r A) k -> wren D r G ->
-  wren (ecrisp (ren r A) k :: D) (upr r) (ecrisp A k :: G).
-Proof.
-  intros HA Hr. pose proof Hr as (Hwf & Hl & Hp & Hc).
-  assert (Hw : wf (ecrisp (ren r A) k :: D)) by (apply wf_crisp; assumption).
-  assert (Hl' : forall n B k', lookup (ecrisp A k :: G) n B k' -> lookup (ecrisp (ren r A) k :: D) (upr r n) (ren (upr r) B) k').
-  { intros n B k' Hn. inversion Hn; subst.
-    + cbn. rewrite <- wk_ren. apply look_chere.
-    + cbn. rewrite <- wk_ren. apply look_cthere. apply Hl. assumption. }
-  assert (Hp' : forall P, haspred (ecrisp A k :: G) P -> haspred (ecrisp (ren r A) k :: D) P).
-  { intros P HP. constructor. apply Hp. eapply haspred_crisp_inv. eassumption. }
-  repeat split; try assumption.
-  intros n B k' Hn. destruct (clookup_cases _ _ _ _ Hn) as [[L HP] | [(-> & -> & ->) | (n' & A' & -> & -> & Hn')]].
-  - apply cl_phase; [apply Hl' | apply Hp']; assumption.
-  - cbn. rewrite <- wk_ren. apply cl_here.
-  - cbn. rewrite <- wk_ren. apply cl_cthere. apply Hc. assumption.
 Qed.
 
 (** ** Codes *)

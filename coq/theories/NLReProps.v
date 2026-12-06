@@ -341,18 +341,3 @@ Proof. intros Hw. apply decode. destruct k; constructor; exact Hw. Qed.
 
 (** ** Irrelevant [♭]-scrutinees at phases e and c *)
 
-Lemma fletirr_e_ok G k A d : haspred G Pe -> fletirr phe k A = Some d -> fletirr_ok G k d A.
-Proof.
-  intros Hp. destruct k as [i|i|]; cbn; intros H; try discriminate; injection H as <-.
-  - left. exists i. repeat split; assumption.
-  - right. repeat split. apply hp_erase. exact Hp.
-Qed.
-
-Lemma fletirr_c_ok G k A d : haspred G Pc -> fletirr phc k A = Some d -> fletirr_ok G k d A.
-Proof. intros Hp. destruct k; cbn; intros H; try discriminate; injection H as <-. right. repeat split. exact Hp. Qed.
-
-Lemma fletirr_e_none k A : fletirr phe k A = None -> rel k.
-Proof. destruct k; cbn; intros H; try discriminate; exact I. Qed.
-
-Lemma fletirr_e_rel k A : rel k -> fletirr phe k A = None.
-Proof. destruct k; cbn; intros H; try contradiction; reflexivity. Qed.

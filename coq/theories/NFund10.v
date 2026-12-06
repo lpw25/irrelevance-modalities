@@ -461,9 +461,6 @@ Proof.
   destruct (VC D _ _ Hw Hp Vw) as [P (XP & EP)]. rewrite !subst_scons in XP, EP. exists P. split; assumption.
 Qed.
 
-Lemma fletirr_nonrel k A d : fletirr phe k A = Some d -> ~ rel k.
-Proof. destruct k; cbn; intros H; [discriminate | intros [] | intros []]. Qed.
-
 Lemma VTm_unlock_restr P m G t A k : VTm (erestr P :: elock m :: G) t A k -> VTm (erestr P :: G) t A k.
 Proof. intros VA. vstart. exact (VA D s s' Hw Hp (conj (VSubEq_lock m _ _ _ _ (proj1 V)) (proj2 V))). Qed.
 Lemma VTmEq_unlock_restr P m G t u A k : VTmEq (erestr P :: elock m :: G) t u A k -> VTmEq (erestr P :: G) t u A k.
