@@ -57,6 +57,7 @@ Lemma LR_hasnf2 l rec G X k P : notP k -> LR2 l rec G X k P -> hasnf X.
 Proof.
   intros Hk X0. revert Hk. induction X0; intros Hk; try (cbn in Hk; contradiction); try (apply IHX0; exact Hk);
     match goal with H : redTy _ _ ?W _ |- _ => exists W; split; [apply H | ] end.
+  all: try (match goal with E : ?Q = Pe |- _ => subst Q end).
   all: first [ apply canonical_whnf2; cbn; exact I | match goal with Hn : neutral _ _ |- _ => exact (proj1 Hn) end ].
 Qed.
 

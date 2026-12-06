@@ -173,14 +173,6 @@ Section Cumul.
     - eexists. split.
       + eapply LRpi2; try eassumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
       + split; [|split]; cbn; intros; [eapply binderEq_kle2 | eapply funTm_kle2 | eapply funTmEq_kle2]; eassumption.
-    (* fall *)
-    - eexists. split.
-      + eapply LRfall2; try eassumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
-      + split; [|split]; cbn; intros; [eapply binderEq_kle2 | eapply funTm_kle2 | eapply funTmEq_kle2]; eassumption.
-    (* exists *)
-    - eexists. split.
-      + eapply LRexists2; try eassumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
-      + split; [|split]; cbn; intros; [eapply binderEq_kle2 | eapply exTm2_kle | eapply exTmEq2_kle]; eassumption.
     (* sig *)
     - eexists. split.
       + eapply LRsig2; try eassumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
@@ -215,23 +207,6 @@ Section Cumul.
       + apply LRclosed2; try assumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
       + split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr2; splits2; try lift2.
         eexists; splits2; [lift2 | assumption].
-    (* flat *)
-    - exists (flatPack2 G A kt PA k0 A0). split.
-      + apply LRflat2; try assumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
-      + split; [|split]; cbn; intros; destr2; splits2; try lift2.
-        * eexists; splits2; [lift2 | assumption].
-        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel2 _ _ Hkk Hk)) end)) as [w0 [R0 C0]]. exists w0. split; [lift2 | exact C0].
-        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel2 _ _ Hkk Hk)) end)) as (w0 & w1 & R0 & R1 & C0).
-          exists w0, w1. splits2; [lift2 | lift2 | exact C0].
-    (* sharp *)
-    - exists (sharpPack G A kt PA k0 A0). split.
-      + apply LRsharp2; try assumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
-      + split; [|split]; cbn; intros; destr2; splits2; try lift2.
-        * eexists; splits2; [lift2 | assumption].
-        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel2 _ _ Hkk Hk)) end)) as [Hw Hc]. split; [lift2|].
-          exact Hc.
-        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel2 _ _ Hkk Hk)) end)) as (Hw1 & Hw2 & Hc). split; [lift2|]. split; [lift2|].
-          exact Hc.
     (* conv *)
     - match goal with IH : forall kt, kle _ kt -> exists P', _ |- _ => destruct (IH kt Hkk) as [P' [X' (S1 & S2 & S3)]] end.
       exists P'. split; [exact X'|]. split; [|split]; intros;
@@ -399,18 +374,6 @@ Section CumulRev.
       + get_isty2. split.
         * split; [|split]; cbn; intros; [eapply binderEq_kle2 | eapply funTm_kle2 | eapply funTmEq_kle2]; eassumption.
         * split; cbn; intros; [eapply funTm_low2 | eapply funTmEq_low2]; eassumption.
-    (* fall *)
-    - eexists. split.
-      + eapply LRfall2; try eassumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
-      + get_isty2. split.
-        * split; [|split]; cbn; intros; [eapply binderEq_kle2 | eapply funTm_kle2 | eapply funTmEq_kle2]; eassumption.
-        * split; cbn; intros; [eapply funTm_low2 | eapply funTmEq_low2]; eassumption.
-    (* exists *)
-    - eexists. split.
-      + eapply LRexists2; try eassumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
-      + get_isty2. split.
-        * split; [|split]; cbn; intros; [eapply binderEq_kle2 | eapply exTm2_kle | eapply exTmEq2_kle]; eassumption.
-        * split; cbn; intros; [eapply exTm2_low | eapply exTmEq2_low]; eassumption.
     (* sig *)
     - eexists. split.
       + eapply LRsig2; try eassumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
@@ -457,27 +420,6 @@ Section CumulRev.
         * split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr2; splits2; try lift2.
           eexists; splits2; [lift2 | assumption].
         * split; cbn; unfold irrTm, irrTmEq; intros; destr2; splits2; try assumption; low2.
-    (* flat *)
-    - exists (flatPack2 G A kt PA k0 A0). get_isty2. split.
-      + apply LRflat2; try assumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
-      + split.
-        * split; [|split]; cbn; intros; destr2; splits2; try lift2.
-          -- eexists; splits2; [lift2 | assumption].
-          -- intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel2 _ _ Hkk Hk)) end)) as [w0 [R0 C0]]. exists w0. split; [lift2 | exact C0].
-          -- intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel2 _ _ Hkk Hk)) end)) as (w0 & w1 & R0 & R1 & C0).
-             exists w0, w1. splits2; [lift2 | lift2 | exact C0].
-        * split; cbn; intros; destr2; splits2; try assumption; try low2; rev_rel2 Hkk; destr2.
-          -- eexists; split; [low2 | eassumption].
-          -- do 2 eexists; splits2; [low2 | low2 | eassumption].
-    (* sharp *)
-    - exists (sharpPack G A kt PA k0 A0). get_isty2. split.
-      + apply LRsharp2; try assumption; [eapply kle_notP2; eassumption | lift2 | eapply kle_trans2; eassumption].
-      + split.
-        * split; [|split]; cbn; intros; destr2; splits2; try lift2.
-          -- eexists; splits2; [lift2 | assumption].
-          -- intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel2 _ _ Hkk Hk)) end)) as [Hw Hc]. split; [lift2 | exact Hc].
-          -- intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel2 _ _ Hkk Hk)) end)) as (Hw1 & Hw2 & Hc). split; [lift2|]. split; [lift2 | exact Hc].
-        * split; cbn; intros; destr2; splits2; try assumption; try low2; rev_rel2 Hkk; destr2; splits2; try low2; assumption.
     (* conv *)
     - match goal with IH : forall kt, kle _ kt -> exists P', _ |- _ => destruct (IH kt Hkk) as [P' [X' ((S1 & S2 & S3) & R1 & R2)]] end.
       exists P'. split; [exact X'|]. split; [split; [|split]; intros;

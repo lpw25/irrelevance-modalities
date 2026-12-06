@@ -17,14 +17,14 @@ Ltac splits2 := repeat match goal with |- _ /\ _ => split end.
 
 Lemma reds_app2 ph kB f f' a : reds ph f f' -> reds ph (tapp kB f a) (tapp kB f' a).
 Proof. induction 1; [constructor | econstructor; [apply r_app; eassumption | assumption]]. Qed.
-Lemma reds_inst2 ph kB f f' a : reds ph f f' -> reds ph (tinst kB f a) (tinst kB f' a).
-Proof. induction 1; [constructor | econstructor; [apply r_inst; eassumption | assumption]]. Qed.
+Lemma reds_inst2 ph kB f f' a : holds ph Pc = false -> reds ph f f' -> reds ph (tinst kB f a) (tinst kB f' a).
+Proof. intros Hc. induction 1; [constructor | econstructor; [apply r_inst; eassumption | assumption]]. Qed.
 Lemma reds_fst2 ph kA kB p p' : reds ph p p' -> reds ph (tfst kA kB p) (tfst kA kB p').
 Proof. induction 1; [constructor | econstructor; [apply r_fst; eassumption | assumption]]. Qed.
 Lemma reds_snd2 ph kA kB p p' : reds ph p p' -> reds ph (tsnd kA kB p) (tsnd kA kB p').
 Proof. induction 1; [constructor | econstructor; [apply r_snd; eassumption | assumption]]. Qed.
-Lemma reds_unbox2 ph P a a' : reds ph a a' -> reds ph (tunbox P a) (tunbox P a').
-Proof. induction 1; [constructor | econstructor; [apply r_unbox; eassumption | assumption]]. Qed.
+Lemma reds_unbox2 ph P a a' : opaque ph P = true -> reds ph a a' -> reds ph (tunbox P a) (tunbox P a').
+Proof. intros Hc. induction 1; [constructor | econstructor; [apply r_unbox; eassumption | assumption]]. Qed.
 
 Lemma redTy_trans2 G A B C k : redTy G A B k -> redTy G B C k -> redTy G A C k.
 Proof.
@@ -63,16 +63,6 @@ Section TmEqTm.
     (* unit *)
     - split; split; try assumption; intros Hk;
         match goal with H : rel k -> _ |- _ => destruct (H Hk) end; assumption.
-    (* exists *)
-    - split; split; try assumption; intros Hk;
-        match goal with H : rel k -> _ |- _ => destruct (H Hk) as (w1 & w2 & R1 & R2 & Hc) end;
-        destruct Hc as [(a1 & t1 & a2 & t2 & -> & -> & W) | (N1 & N2 & Hnf)].
-      + eexists; split; [exact R1|]. left. exists a1, t1. split; [reflexivity|].
-        intros D0 r0 w0. destruct (W D0 r0 w0) as [h0 [h1 (Ht & _ & _)]]. exists h0; exact Ht.
-      + eexists; split; [exact R1|]. right; split; [exact N1 | exact (neNf2_l _ _ _ _ Hnf)].
-      + eexists; split; [exact R2|]. left. exists a2, t2. split; [reflexivity|].
-        intros D0 r0 w0. destruct (W D0 r0 w0) as [h0 [h1 (_ & Hu & _)]]. exists h1; exact Hu.
-      + eexists; split; [exact R2|]. right; split; [exact N2 | exact (neNf2_r _ _ _ _ Hnf)].
     (* sum *)
     - split; split; try assumption; intros Hk;
         match goal with H : rel k -> _ |- _ => destruct (H Hk) as (w1 & w2 & R1 & R2 & Hc) end;
@@ -90,18 +80,6 @@ Section TmEqTm.
                  | eexists; split; [exact R1|]; right; split; [assumption | eauto]
                  | eexists; split; [exact R2|]; right; split; [assumption | eauto] ].
     (* open *)
-    - split; split; try assumption; intros Hk;
-        match goal with H : rel k -> _ |- _ => destruct (H Hk) as (Hw1 & Hw2 & Hu) end;
-        (split; [assumption|]);
-        match goal with IH : forall t u, pTmEq _ t u -> _ |- _ => destruct (IH _ _ Hu); assumption end.
-    (* flat *)
-    - split; split; try assumption; intros Hk;
-        match goal with H : rel k -> _ |- _ => destruct (H Hk) as (w1 & w2 & R1 & R2 & Hc) end;
-        destruct Hc as [(a1 & a2 & -> & -> & Ha) | (N1 & N2 & Hnf)].
-      all: try (match goal with IH : forall t u, pTmEq ?Q t u -> _ /\ _, Ha : pTmEq ?Q _ _ |- _ =>
-                  destruct (IH _ _ Ha) as [Hx Hy] end).
-      all: first [ eexists; split; [exact R1 | eauto 6] | eexists; split; [exact R2 | eauto 6] ].
-    (* sharp *)
     - split; split; try assumption; intros Hk;
         match goal with H : rel k -> _ |- _ => destruct (H Hk) as (Hw1 & Hw2 & Hu) end;
         (split; [assumption|]);
@@ -137,14 +115,6 @@ Section AntiTy.
       cbn. split; [assumption|]. exists F, Gc. splits2; [eapply redTy_trans2; eassumption | |].
       + intros. eapply LR_tyrefl2; [exact Hrec_refl | apply l0].
       + intros. eapply LR_tyrefl2; [exact Hrec_refl | apply l1].
-    - eexists. split; [eapply LRfall2; try eassumption; eapply redTy_trans2; eassumption|].
-      cbn. split; [assumption|]. exists F, Gc. splits2; [eapply redTy_trans2; eassumption | |].
-      + intros D0 r1 w1. exact (LR_tyrefl2 _ _ Hrec_refl _ _ _ _ (l2 D0 r1 w1)).
-      + intros. eapply LR_tyrefl2; [exact Hrec_refl | apply l0].
-    - eexists. split; [eapply LRexists2; try eassumption; eapply redTy_trans2; eassumption|].
-      cbn. split; [assumption|]. exists F, Gc. splits2; [eapply redTy_trans2; eassumption | |].
-      + intros D0 r1 w1. exact (LR_tyrefl2 _ _ Hrec_refl _ _ _ _ (l2 D0 r1 w1)).
-      + intros. eapply LR_tyrefl2; [exact Hrec_refl | apply l0].
     - eexists. split; [eapply LRsig2; try eassumption; eapply redTy_trans2; eassumption|].
       cbn. split; [assumption|]. exists F, Gc. splits2; [eapply redTy_trans2; eassumption | |].
       + intros. eapply LR_tyrefl2; [exact Hrec_refl | apply l0].
@@ -160,10 +130,6 @@ Section AntiTy.
     - eexists. split; [eapply LRopen2; try eassumption; eapply redTy_trans2; eassumption|].
       cbn. split; [assumption|]. eexists. splits2; [eapply redTy_trans2; eassumption |]. eapply LR_tyrefl2; eassumption.
     - eexists. split; [eapply LRclosed2; try eassumption; eapply redTy_trans2; eassumption|].
-      cbn. split; [assumption|]. eexists. splits2; [eapply redTy_trans2; eassumption |]. eapply LR_tyrefl2; eassumption.
-    - eexists. split; [eapply LRflat2; try eassumption; eapply redTy_trans2; eassumption|].
-      cbn. split; [assumption|]. eexists. splits2; [eapply redTy_trans2; eassumption |]. eapply LR_tyrefl2; eassumption.
-    - eexists. split; [eapply LRsharp2; try eassumption; eapply redTy_trans2; eassumption|].
       cbn. split; [assumption|]. eexists. splits2; [eapply redTy_trans2; eassumption |]. eapply LR_tyrefl2; eassumption.
     - match goal with IH : forall A', redTy _ A' _ _ -> exists P', _ |- _ => destruct (IH A' HA') as [P' [X' E']] end.
       exists P'. split; [exact X' | exact (PE_eq12 _ _ _ E E')].
@@ -327,22 +293,6 @@ Section Anti.
     intros Hk D0 r0 w0 Ho. destruct (Hs Hk D0 r0 w0 Ho) as [ht [_ [E1 E2]]]. split; [exact E1 | exact E2].
   Qed.
 
-  Lemma anti_ex2 G A k (PF : forall D r, wren D r G -> Pack)
-      (PG : forall D r (w : wren D r G) a, pTm (PF D r w) a -> Pack) kA kB peq :
-    (forall D r w a h t, pTm (PG D r w a h) t -> pTmEq (PG D r w a h) t t) ->
-    AntiProp2 G A k (mkPack peq (exTm2 G A k PF PG kA kB) (exTmEq2 G A k PF PG kA kB)).
-  Proof.
-    intros RG. start2. unfold exTm2, exTmEq2 in *. destruct Hu as [_ Hr]. split.
-    - split; [exact Ht|]. intros Hk. destruct (Hr Hk) as [w [Rw Hc]].
-      exists w. split; [eapply redTm_trans2; eassumption | exact Hc].
-    - splits2; try assumption. intros Hk. destruct (Hr Hk) as [w [Rw Hc]].
-      exists w, w. splits2; [eapply redTm_trans2; eassumption | exact Rw |].
-      destruct Hc as [(a & v & -> & W) | Hn].
-      + left. exists a, v, a, v. splits2; [reflexivity | reflexivity |].
-        intros D r w0. destruct (W D r w0) as [h Hs]. exists h, h. splits2; [exact Hs | exact Hs | apply RG; exact Hs].
-      + right. destruct Hn as [Hn Hnf]. splits2; try assumption. apply neNf_refl; exact Hnf.
-  Qed.
-
   Lemma anti_sum2 G A k k0 A1 A2 P1 P2 :
     LR2 l rec G A1 k0 P1 -> AntiProp2 G A1 k0 P1 -> LR2 l rec G A2 k0 P2 -> AntiProp2 G A2 k0 P2 ->
     AntiProp2 G A k (sumPack2 G A k P1 k0 P2 A1 A2).
@@ -371,51 +321,20 @@ Section Anti.
   Qed.
 
   Lemma anti_open2 G A k P k0 A0 PA : notP k -> kle k0 k -> redTy G A (topen P k0 A0) k -> haspred G Pe ->
-    LR2 l rec G A0 k0 PA -> AntiProp2 G A0 k0 PA -> AntiProp2 G A k (openPack G A k PA k0 P A0).
+    LR2 l rec G A0 k0 PA -> AntiProp2 G A0 k0 PA -> P = Pe -> AntiProp2 G A k (openPack G A k PA k0 P A0).
   Proof.
-    intros _ Hkk HA Hp X IA. start2. destruct Hu as [_ Hr].
+    intros _ Hkk HA Hp X IA EP. start2. destruct Hu as [_ Hr].
     assert (Hun : redTm G (tunbox P t) (tunbox P u) A0 k0).
     { pose proof (proj2 (proj2 (LR_wf2 _ _ _ _ _ _ X))) as HA0.
       pose proof (kle_kleq02 _ _ Hkk) as Hq2.
       assert (HO : isty G (topen P k0 A0) k0) by (apply decode, ty_openform, ty_wkr, isty_code_e; assumption).
-      repeat split; [apply reds_unbox2, R | | |].
+      repeat split; [apply reds_unbox2; [subst P; reflexivity | apply R] | | |].
       - apply ty_unbox; [eapply typ_lower; [exact Hq2 | exact HO | eapply ty_conv; [exact Ht | apply HA]]
                         | destruct P; [apply hp_erase|]; exact Hp | exact HA0].
       - apply ty_unbox; [eapply typ_lower; [exact Hq2 | exact HO | eapply ty_conv; [exact Hu' | apply HA]]
                         | destruct P; [apply hp_erase|]; exact Hp | exact HA0].
       - apply cong_unbox; [eapply tmeq_lower; [exact Hq2 | exact HO | eapply eq_conv; [exact Ee | apply HA]]
                           | destruct P; [apply hp_erase|]; exact Hp | exact HA0]. }
-    split.
-    - split; [exact Ht|]. intros Hk. destruct (Hr Hk) as [Hw Hc].
-      split; [eapply wnf_anti2; eassumption|]. exact (proj1 (IA _ _ Hun Hc)).
-    - splits2; try assumption. intros Hk. destruct (Hr Hk) as [Hw Hc].
-      split; [eapply wnf_anti2; eassumption|]. split; [exact Hw|].
-      exact (proj2 (IA _ _ Hun Hc)).
-  Qed.
-
-  Lemma anti_flat2 G A k k0 A0 PA : LR2 l rec (elock Mflat :: G) A0 k0 PA -> AntiProp2 G A k (flatPack2 G A k PA k0 A0).
-  Proof.
-    intros X. start2. destruct Hu as [_ Hr]. split.
-    - split; [exact Ht|]. intros Hk. destruct (Hr Hk) as [w [Rw Hc]].
-      exists w. split; [eapply redTm_trans2; eassumption | exact Hc].
-    - splits2; try assumption. intros Hk. destruct (Hr Hk) as [w [Rw Hc]].
-      exists w, w. splits2; [eapply redTm_trans2; eassumption | exact Rw |].
-      destruct Hc as [(a & -> & Ha) | Hn].
-      + left. exists a, a. splits2; [reflexivity | reflexivity | eapply LR_tmrefl2; eassumption].
-      + right. destruct Hn as [Hn Hnf]. splits2; try assumption. apply neNf_refl; exact Hnf.
-  Qed.
-
-  Lemma reds_sel2 ph a a' : reds ph a a' -> reds ph (tsel a) (tsel a').
-  Proof. induction 1; [constructor | econstructor; [apply r_sel; eassumption | assumption]]. Qed.
-
-  Lemma anti_sharp2 G A k k0 A0 PA : notP k -> kle k0 k -> redTy G A (tsharp k0 A0) k -> haspred G Pe ->
-    LR2 l rec G A0 k0 PA -> AntiProp2 G A0 k0 PA -> AntiProp2 G A k (sharpPack G A k PA k0 A0).
-  Proof.
-    intros _ Hkk HA Hp X IA. start2. destruct Hu as [_ Hr].
-    pose proof (proj2 (proj2 (LR_wf2 _ _ _ _ _ _ X))) as HA0.
-    assert (Hun : redTm G (tsel t) (tsel u) A0 k0).
-    { repeat split; [apply reds_sel2, R | eapply sel_typ_e; eassumption | eapply sel_typ_e; eassumption
-                    | eapply sel_tmeq_e; eassumption]. }
     split.
     - split; [exact Ht|]. intros Hk. destruct (Hr Hk) as [Hw Hc].
       split; [eapply wnf_anti2; eassumption|]. exact (proj1 (IA _ _ Hun Hc)).
@@ -432,17 +351,11 @@ Section Anti.
     - apply anti_ne2.
     - apply anti_unit2.
     - eapply anti_fun2; [intros; apply reds_app2; assumption | eassumption | eassumption].
-    - eapply anti_fun2; [intros; apply reds_inst2; assumption | eassumption | eassumption].
-    - apply anti_ex2. intros.
-      match goal with X : forall D r w a h, LR2 _ _ _ _ _ (?PG D r w a h) |- _ =>
-        eapply LR_tmrefl2; [exact Hrec_refl | apply X | assumption] end.
     - eapply anti_sig2; eassumption.
     - eapply anti_sum2; eassumption.
     - eapply anti_id2; eassumption.
     - eapply anti_open2; eassumption.
     - start2. unfold irrTm, irrTmEq. split; [exact Ht | splits2; assumption].
-    - eapply anti_flat2; eassumption.
-    - eapply anti_sharp2; eassumption.
     - intros t u Htu Hu. match goal with IH : AntiProp2 _ _ _ _ |- _ => destruct (IH t u Htu (PE_tm22 _ _ _ E Hu)) as [H1 H2] end.
       split; [exact (PE_tm12 _ _ _ E H1) | exact (PE_tmeq12 _ _ _ _ E H2)].
   Qed.

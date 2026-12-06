@@ -8,13 +8,14 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NCode NLift NLRe NLReProps
-  NLReReflect NEInv NNfE NNfEDet NNfEAux NNfERen NNfESound MLRe MNf.
+  NLReReflect NEInv NNfE NNfEDet NNfEAux NNfERen NNfESound MLRe MNf ShapeTransparency.
 
 (** A type's weak-head normal form is reached at any of its (non-prop) sorts. *)
 Lemma redTy_at G T X k : haspred G Pe -> notP k -> isty G T k -> reds phe T X -> whnf phe X -> redTy G T X k.
 Proof.
   intros Hp Hk Hi R HX. destruct (e_LR0 _ _ _ Hp Hi) as (l & P0 & _ & X0 & _).
   revert Hp Hk Hi R HX. destruct X0; intros Hp Hk Hi R HX; [cbn in Hk; contradiction | ..].
+  all: try (match goal with EP : ?Q = Pe |- _ => subst Q end).
   all: match goal with r : redTy _ _ ?W _ |- _ =>
          assert (EW : W = X) by (eapply reds_whnf_det; [exact (proj1 r) | | exact R | exact HX];
                                  first [ apply canonical_whnf; exact I
@@ -49,23 +50,6 @@ Section Heads.
     eapply ty_conv; [exact Tn | exact (proj2 (proj2 (proj2 RTn)))].
   Qed.
 
-  Lemma ne_head_fall A k kA kB F B n : rel k -> redTy D A (tfall kA kB F B) k -> neNf D n A ->
-    exists vn T kn F' B', nfneE D n vn T kn /\ rel kn /\ redTy D T (tfall kA kB F' B') kn /\
-      typ D n (tfall kA kB F' B') (kpi kA kB) /\ tyeq D F F' kA /\ Pointwise D F B B' kA kB.
-  Proof.
-    intros Hk R (vn & T & kn & Hn & Hkn & Hc). destruct k as [j| |]; try contradiction.
-    destruct (tyeqc_split _ _ _ j Hc) as (M & HM & E).
-    pose proof (redTy_liftT_le _ _ _ j M HM R) as RA.
-    destruct (e_inv_fall _ _ _ (kT M) _ _ _ _ Hp I (tyeq_sym _ _ _ _ E) RA) as (F' & B' & RT & EF & Hpw).
-    pose proof (nfneE_typ _ _ _ _ _ Hn Hp) as Tn. pose proof (e_typ_isty _ _ _ _ Hp Tn) as HT.
-    pose proof (redTy_at _ _ _ _ Hp (rel_notP _ Hkn) HT (proj1 RT) I) as RTn.
-    destruct (inv_fall _ _ _ _ _ _ _ Hp (rel_notP _ Hkn) RTn) as (Hkle & HF' & HB' & HC').
-    exists vn, T, kn, F', B'. split; [exact Hn|]. split; [exact Hkn|]. split; [exact RTn|].
-    split; [|split; assumption].
-    eapply typ_lower; [exact (kle_kleq0 _ _ Hkle) | exact (isty_fall_e _ _ _ _ _ Hp HF' HB' HC') |].
-    eapply ty_conv; [exact Tn | exact (proj2 (proj2 (proj2 RTn)))].
-  Qed.
-
   Lemma ne_head_sig A k kA kB F B n : rel k -> redTy D A (tsig kA kB F B) k -> neNf D n A ->
     exists vn T kn F' B', nfneE D n vn T kn /\ rel kn /\ redTy D T (tsig kA kB F' B') kn /\
       typ D n (tsig kA kB F' B') (ksig kA kB) /\ tyeq D F F' kA /\ Pointwise D F B B' kA kB.
@@ -83,20 +67,20 @@ Section Heads.
     eapply ty_conv; [exact Tn | exact (proj2 (proj2 (proj2 RTn)))].
   Qed.
 
-  Lemma ne_head_open A k P k0 A0 n : rel k -> redTy D A (topen P k0 A0) k -> neNf D n A ->
-    exists vn T kn A0', nfneE D n vn T kn /\ rel kn /\ redTy D T (topen P k0 A0') kn /\
-      typ D n (topen P k0 A0') k0 /\ tyeq D A0 A0' k0.
+  Lemma ne_head_open A k k0 A0 n : rel k -> redTy D A (topen Pe k0 A0) k -> neNf D n A ->
+    exists vn T kn A0', nfneE D n vn T kn /\ rel kn /\ redTy D T (topen Pe k0 A0') kn /\
+      typ D n (topen Pe k0 A0') k0 /\ tyeq D A0 A0' k0.
   Proof.
     intros Hk R (vn & T & kn & Hn & Hkn & Hc). destruct k as [i| |]; try contradiction.
     destruct (tyeqc_split _ _ _ i Hc) as (M & HM & E).
     pose proof (redTy_liftT_le _ _ _ i M HM R) as RA.
-    destruct (e_inv_open _ _ _ (kT M) _ _ _ Hp I (tyeq_sym _ _ _ _ E) RA) as (A0' & RT & E0).
+    destruct (e_inv_open _ _ _ (kT M) _ _ Hp I (tyeq_sym _ _ _ _ E) RA) as (A0' & RT & E0).
     pose proof (nfneE_typ _ _ _ _ _ Hn Hp) as Tn. pose proof (e_typ_isty _ _ _ _ Hp Tn) as HT.
     pose proof (redTy_at _ _ _ _ Hp (rel_notP _ Hkn) HT (proj1 RT) I) as RTn.
-    destruct (inv_open _ _ _ _ _ _ Hp (rel_notP _ Hkn) RTn) as (Hkle & HA0').
+    destruct (inv_open _ _ _ _ _ Hp (rel_notP _ Hkn) RTn) as (Hkle & HA0').
     exists vn, T, kn, A0'. split; [exact Hn|]. split; [exact Hkn|]. split; [exact RTn|].
     split; [|assumption].
-    eapply typ_lower; [exact (kle_kleq0 _ _ Hkle) | exact (isty_open_e _ _ _ _ Hp HA0') |].
+    eapply typ_lower; [exact (kle_kleq0 _ _ Hkle) | exact (isty_open_e _ Pe _ _ Hp HA0') |].
     eapply ty_conv; [exact Tn | exact (proj2 (proj2 (proj2 RTn)))].
   Qed.
 End Heads.
@@ -139,34 +123,6 @@ Section Elims.
     split; [exact HkB|]. apply (tyeqc_rel _ _ _ kB HkB).
     eapply tyeq_trans; [apply tyeq_sym; exact (body_at _ _ _ _ _ _ _ Hpwm (nfE_typ _ _ _ _ _ Hb))|].
     exact (inst_tyeq _ _ _ _ _ _ _ _ Hp (tyeq_refl _ _ _ HB) (Typing.eq_sym _ _ _ _ _ Eab)).
-  Qed.
-
-  Lemma neNf_inst A k kA kB F B n a : rel k -> redTy D A (tfall kA kB F B) k -> neNf D n A ->
-    typ D a F kA -> rel kB -> neNf D (tinst kB n a) (inst1 B a).
-  Proof.
-    intros Hk R Hn Ta HkB.
-    destruct (ne_head_fall _ Hp _ _ _ _ _ _ _ Hk R Hn) as (vn & T & kn & F' & B' & Hnn & Hkn & RT & Tn & EF & Hpw).
-    exists (tinst kB vn tstar), (inst1 B' a), kB.
-    split; [eapply nfneE_inst; [exact Hnn | exact Hkn | exact RT | exact Tn | exact (ty_conv _ _ _ _ _ Ta EF)]|].
-    split; [exact HkB|]. apply (tyeqc_rel _ _ _ kB HkB). apply tyeq_sym. exact (body_at _ _ _ _ _ _ _ Hpw Ta).
-  Qed.
-
-  Lemma neNf2_inst A k kA kB F B n m a b : rel k -> redTy D A (tfall kA kB F B) k -> neNf2 D n m A ->
-    typ D a F kA -> typ D b F kA -> rel kB -> isty (evar F kA :: D) B kB ->
-    neNf2 D (tinst kB n a) (tinst kB m b) (inst1 B a).
-  Proof.
-    intros Hk R H2 Ta Tb HkB HB. pose proof H2 as (v & T0 & kn0 & T2 & kn2 & Hn0 & _ & _ & Hm0 & _ & _).
-    destruct (ne_head_fall _ Hp _ _ _ _ _ _ _ Hk R (neNf2_l _ _ _ _ H2)) as (vn & T & kn & F' & B' & Hnn & Hkn & RT & Tn & EF & Hpw).
-    destruct (ne_head_fall _ Hp _ _ _ _ _ _ _ Hk R (neNf2_r _ _ _ _ H2)) as (vm & Tm & knm & Fm & Bm & Hmm & Hknm & RTm & Tm' & EFm & Hpwm).
-    destruct (nfneE_det _ _ _ _ _ _ _ _ Hn0 Hnn) as (<- & _ & _). destruct (nfneE_det _ _ _ _ _ _ _ _ Hm0 Hmm) as (<- & _ & _).
-    exists (tinst kB v tstar), (inst1 B' a), kB, (inst1 Bm b), kB.
-    split; [eapply nfneE_inst; [exact Hnn | exact Hkn | exact RT | exact Tn | exact (ty_conv _ _ _ _ _ Ta EF)]|].
-    split; [exact HkB|].
-    split; [apply (tyeqc_rel _ _ _ kB HkB); apply tyeq_sym; exact (body_at _ _ _ _ _ _ _ Hpw Ta)|].
-    split; [eapply nfneE_inst; [exact Hmm | exact Hknm | exact RTm | exact Tm' | exact (ty_conv _ _ _ _ _ Tb EFm)]|].
-    split; [exact HkB|]. apply (tyeqc_rel _ _ _ kB HkB).
-    eapply tyeq_trans; [apply tyeq_sym; exact (body_at _ _ _ _ _ _ _ Hpwm Tb)|].
-    exact (e_fall_cst _ _ _ _ _ _ _ Hp (rel_notP _ Hk) R _ _ Tb Ta).
   Qed.
 
   Lemma neNf_fst A k kA kB F B n : rel k -> redTy D A (tsig kA kB F B) k -> neNf D n A -> rel kA ->
@@ -223,22 +179,22 @@ Section Elims.
     exact (inst_tyeq _ _ _ _ _ _ _ _ Hp (tyeq_refl _ _ _ HB) (Typing.eq_sym _ _ _ _ _ Efst)).
   Qed.
 
-  Lemma neNf_unbox A k P k0 A0 n : rel k -> redTy D A (topen P k0 A0) k -> neNf D n A -> rel k0 ->
-    neNf D (tunbox P n) A0.
+  Lemma neNf_unbox A k k0 A0 n : rel k -> redTy D A (topen Pe k0 A0) k -> neNf D n A -> rel k0 ->
+    neNf D (tunbox Pe n) A0.
   Proof.
-    intros Hk R Hn Hk0. destruct (ne_head_open _ Hp _ _ _ _ _ _ Hk R Hn) as (vn & T & kn & A0' & Hnn & Hkn & RT & Tn & E0).
-    exists (tunbox P vn), A0', k0. split; [eapply nfneE_unbox; eassumption|]. split; [exact Hk0|].
+    intros Hk R Hn Hk0. destruct (ne_head_open _ Hp _ _ _ _ _ Hk R Hn) as (vn & T & kn & A0' & Hnn & Hkn & RT & Tn & E0).
+    exists (tunbox Pe vn), A0', k0. split; [eapply nfneE_unbox; eassumption|]. split; [exact Hk0|].
     apply (tyeqc_rel _ _ _ k0 Hk0). apply tyeq_sym. exact E0.
   Qed.
 
-  Lemma neNf2_unbox A k P k0 A0 n m : rel k -> redTy D A (topen P k0 A0) k -> neNf2 D n m A -> rel k0 ->
-    neNf2 D (tunbox P n) (tunbox P m) A0.
+  Lemma neNf2_unbox A k k0 A0 n m : rel k -> redTy D A (topen Pe k0 A0) k -> neNf2 D n m A -> rel k0 ->
+    neNf2 D (tunbox Pe n) (tunbox Pe m) A0.
   Proof.
     intros Hk R H2 Hk0. pose proof H2 as (v & T0 & kn0 & T2 & kn2 & Hn0 & _ & _ & Hm0 & _ & _).
-    destruct (ne_head_open _ Hp _ _ _ _ _ _ Hk R (neNf2_l _ _ _ _ H2)) as (vn & T & kn & A0' & Hnn & Hkn & RT & Tn & E0).
-    destruct (ne_head_open _ Hp _ _ _ _ _ _ Hk R (neNf2_r _ _ _ _ H2)) as (vm & Tm & knm & A0m & Hmm & Hknm & RTm & Tm' & E0m).
+    destruct (ne_head_open _ Hp _ _ _ _ _ Hk R (neNf2_l _ _ _ _ H2)) as (vn & T & kn & A0' & Hnn & Hkn & RT & Tn & E0).
+    destruct (ne_head_open _ Hp _ _ _ _ _ Hk R (neNf2_r _ _ _ _ H2)) as (vm & Tm & knm & A0m & Hmm & Hknm & RTm & Tm' & E0m).
     destruct (nfneE_det _ _ _ _ _ _ _ _ Hn0 Hnn) as (<- & _ & _). destruct (nfneE_det _ _ _ _ _ _ _ _ Hm0 Hmm) as (<- & _ & _).
-    exists (tunbox P v), A0', k0, A0m, k0.
+    exists (tunbox Pe v), A0', k0, A0m, k0.
     split; [eapply nfneE_unbox; eassumption|]. split; [exact Hk0|].
     split; [apply (tyeqc_rel _ _ _ k0 Hk0); apply tyeq_sym; exact E0|].
     split; [eapply nfneE_unbox; eassumption|]. split; [exact Hk0|].
@@ -256,49 +212,66 @@ Lemma tyeq_id_cong D k A A' a a' b b' : haspred D Pe -> tyeq D A A' k -> tmeq D 
 Proof. intros Hp EA Ea Eb. apply tyeq_decode, cong_id; [exact (tyeq_code_e _ _ _ _ Hp EA) | exact Ea | exact Eb]. Qed.
 
 Section HNf.
-  Variables (D : ctx) (Hp : haspred D Pe) (P : pred) (A a b : tm).
+  Variables (D : ctx) (Hp : haspred D Pe) (A a b : tm).
 
   Let Hpf : haspred (elock Mflat :: D) Pe := hp_lock Mflat _ _ Hp.
 
-  Lemma H_head k e ve T kn : notP k -> nfneE D e ve T kn -> rel kn ->
+  (** The inferred type of the proof reduces to an identity type. *)
+  Lemma H_head P k e ve T kn : notP k -> nfneE D e ve T kn -> rel kn ->
     tyeqc D T (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) -> isty (elock Mflat :: D) A k ->
-    exists X x y X1 A1, redTy D T (tid k X x y) kn /\ redTy D X (tflat k X1) k /\
-      redTy (elock Mflat :: D) X1 (topen P k A1) k /\ tyeq (elock Mflat :: D) A A1 k.
+    exists X x y, redTy D T (tid k X x y) kn.
   Proof.
     intros Hk Hn Hkn Hc HA. destruct (tyeqc_split _ _ _ 0 Hc) as (M & _ & E).
-    pose proof (isty_open_e _ P _ _ Hpf HA) as HO. pose proof (flat_isty_e _ _ _ Hp HO) as HF.
     assert (HI : isty D (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT M))
       by exact (proj2 (e_tyeq_isty _ _ _ _ Hp E)).
-    destruct (e_inv_id _ _ _ (kT M) _ _ _ _ Hp I (tyeq_sym _ _ _ _ E) (redTy_refl _ _ _ HI)) as (X & x & y & RT & EX & _ & _).
+    destruct (e_inv_id _ _ _ (kT M) _ _ _ _ Hp I (tyeq_sym _ _ _ _ E) (redTy_refl _ _ _ HI)) as (X & x & y & RT & _ & _ & _).
     pose proof (nfneE_typ _ _ _ _ _ Hn Hp) as Tn. pose proof (e_typ_isty _ _ _ _ Hp Tn) as HT.
-    pose proof (redTy_at _ _ _ _ Hp (rel_notP _ Hkn) HT (proj1 RT) I) as RTn.
-    destruct (e_inv_flat _ _ _ k _ _ Hp Hk EX (redTy_refl _ _ _ HF)) as (X1 & RX & EX1).
-    destruct (e_inv_open _ _ _ k _ _ _ Hpf Hk EX1 (redTy_refl _ _ _ HO)) as (A1 & RX1 & EA).
-    exists X, x, y, X1, A1. split; [exact RTn|]. split; [exact RX|]. split; assumption.
+    exists X, x, y. exact (redTy_at _ _ _ _ Hp (rel_notP _ Hkn) HT (proj1 RT) I).
   Qed.
 
-  Lemma H_nf k e ve T kn va : notP k -> nfneE D e ve T kn -> rel kn ->
-    tyeqc D T (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) ->
-    typ D e (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT (lvl k)) ->
+  (** [○_c]: the domain of the inferred identity type is [A] (shape transparency). *)
+  Lemma Hc_nf k e ve T kn va : notP k -> nfneE D e ve T kn -> rel kn ->
+    tyeqc D T (tid k (tflat k (topen Pc k A)) (tfint (tbox Pc a)) (tfint (tbox Pc b))) ->
+    typ D e (tid k (tflat k (topen Pc k A)) (tfint (tbox Pc a)) (tfint (tbox Pc b))) (kT (lvl k)) ->
     typ (elock Mflat :: D) b A k -> nfE (elock Mflat :: D) a A k va ->
-    exists T', nfneE D (tH P k a e) (tH P k va ve) T' (kT (lvl k)) /\
+    exists T', nfneE D (tH Pc k a e) (tH Pc k va ve) T' (kT (lvl k)) /\
       tyeq D T' (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
   Proof.
-    intros Hk Hn Hkn Hc Te Tb Ha. pose proof (e_typ_isty _ _ _ _ Hpf Tb) as HA.
-    destruct (H_head _ _ _ _ _ Hk Hn Hkn Hc HA) as (X & x & y & X1 & A1 & RT & RX & RX1 & EA).
-    pose proof (nfE_conv _ _ _ _ _ _ Ha Hpf EA) as Ha1.
-    pose proof (proj2 (e_tyeq_isty _ _ _ _ Hpf EA)) as HA1.
-    destruct (H_facts _ _ _ _ _ _ _ _ _ _ _ _ _ Hp Hkn Hk RT RX RX1 Hc Tb HA1) as (EA1 & Ey).
-    exists (tid k (tflat k A1) (tfint a) (Hend P k X1 A1 y)). split.
-    - eapply nfneE_H; eassumption.
-    - pose proof (nfE_typ _ _ _ _ _ Ha1) as Ta1.
-      apply tyeq_id_cong; [exact Hp | | apply eq_refl'; exact (ty_fint _ _ _ _ HA1 Ta1) |].
-      + apply tyeq_decode, cong_flat. exact (tyeq_code_e _ _ _ _ Hpf EA1).
-      + eapply Typing.eq_trans; [exact Ey|]. apply eq_refl'. apply ty_fint; [exact HA1|].
-        eapply ty_conv; [exact Tb | apply tyeq_sym; exact EA1].
+    intros Hk Hn Hkn Hc Te Tb Ha. pose proof (hp_erase _ Hp) as Hpc.
+    pose proof (isty_flat_out _ _ _ (e_typ_isty _ _ _ _ Hpf Tb)) as HA.
+    destruct (H_head _ _ _ _ _ _ Hk Hn Hkn Hc (e_typ_isty _ _ _ _ Hpf Tb)) as (X & x & y & RT).
+    destruct (H_inv _ _ _ _ _ _ _ _ _ _ _ Hp Hkn Hk RT Hc) as (EX & _ & _).
+    pose proof (isty_open_e _ Pc _ _ Hp HA) as HO.
+    pose proof (tyeq_trans _ _ _ _ _ EX (tyeq_trans _ _ _ _ _ (tyeq_st_flat _ _ _ Hpc HO) (tyeq_st_open _ _ _ Hpc HA))) as EXA.
+    pose proof (nfE_conv _ _ _ _ _ _ Ha Hpf (tyeq_flat_in_e _ _ _ _ Hp (tyeq_sym _ _ _ _ EXA))) as HaX.
+    exists (tid k X x y). split.
+    - eapply nfneE_Hc; eassumption.
+    - apply tyeq_sym. exact (Hc_tyeq _ _ _ _ _ _ _ _ _ _ Hp Hkn Hk RT Hc Tb (nfE_typ _ _ _ _ _ HaX)).
   Qed.
 
-  Lemma HP_nf e ve T kn : nfneE D e ve T kn -> rel kn ->
+  (** [○ₑ]: the domain of the inferred identity type is an [○ₑ A₁]. *)
+  Lemma He_nf k e ve T kn va : notP k -> nfneE D e ve T kn -> rel kn ->
+    tyeqc D T (tid k (tflat k (topen Pe k A)) (tfint (tbox Pe a)) (tfint (tbox Pe b))) ->
+    typ D e (tid k (tflat k (topen Pe k A)) (tfint (tbox Pe a)) (tfint (tbox Pe b))) (kT (lvl k)) ->
+    typ (elock Mflat :: D) b A k -> nfE (elock Mflat :: D) a A k va ->
+    exists T', nfneE D (tH Pe k a e) (tH Pe k va ve) T' (kT (lvl k)) /\
+      tyeq D T' (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
+  Proof.
+    intros Hk Hn Hkn Hc Te Tb Ha. pose proof (hp_erase _ Hp) as Hpc.
+    pose proof (isty_flat_out _ _ _ (e_typ_isty _ _ _ _ Hpf Tb)) as HA.
+    destruct (H_head _ _ _ _ _ _ Hk Hn Hkn Hc (e_typ_isty _ _ _ _ Hpf Tb)) as (X & x & y & RT).
+    destruct (H_inv _ _ _ _ _ _ _ _ _ _ _ Hp Hkn Hk RT Hc) as (EX & _ & _).
+    pose proof (isty_open_e _ Pe _ _ Hp HA) as HO.
+    pose proof (tyeq_trans _ _ _ _ _ EX (tyeq_st_flat _ _ _ Hpc HO)) as EXO.
+    destruct (e_inv_open _ _ _ _ _ _ Hp Hk (tyeq_sym _ _ _ _ EXO) (redTy_refl _ _ _ HO)) as (A1 & RX & E0).
+    destruct (He_facts _ _ _ _ _ _ _ _ _ _ _ Hp Hkn Hk RT RX Hc Tb) as (EA & _).
+    pose proof (nfE_conv _ _ _ _ _ _ Ha Hpf (tyeq_flat_in_e _ _ _ _ Hp (tyeq_sym _ _ _ _ EA))) as HaX.
+    exists (tid k A1 a (tunbox Pe y)). split.
+    - eapply nfneE_He; eassumption.
+    - apply tyeq_sym. exact (He_tyeq _ _ _ _ _ _ _ _ _ _ _ Hp Hkn Hk RT RX Hc Tb (nfE_typ _ _ _ _ _ HaX)).
+  Qed.
+
+  Lemma HP_nf P e ve T kn : nfneE D e ve T kn -> rel kn ->
     tyeqc D T (tid kP (tflat kP (topen P kP A)) (tfint (tbox P a)) (tfint (tbox P b))) ->
     typ D e (tid kP (tflat kP (topen P kP A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT 0) ->
     typ (elock Mflat :: D) b A kP -> typ (elock Mflat :: D) a A kP ->
@@ -322,6 +295,14 @@ Section HNf.
       apply prop_irr; [apply haspred_any; exact Hp | exact HX | exact Ty |].
       eapply ty_conv; [exact Tfb | apply tyeq_sym; exact EXF].
   Qed.
+
+  Lemma H_nf P k e ve T kn va : notP k -> nfneE D e ve T kn -> rel kn ->
+    tyeqc D T (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) ->
+    typ D e (tid k (tflat k (topen P k A)) (tfint (tbox P a)) (tfint (tbox P b))) (kT (lvl k)) ->
+    typ (elock Mflat :: D) b A k -> nfE (elock Mflat :: D) a A k va ->
+    exists T', nfneE D (tH P k a e) (tH P k va ve) T' (kT (lvl k)) /\
+      tyeq D T' (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
+  Proof. destruct P; [exact (Hc_nf k e ve T kn va) | exact (He_nf k e ve T kn va)]. Qed.
 End HNf.
 
 (** Two [H]s on related neutral proofs, with equal endpoints, are related. *)
@@ -362,59 +343,3 @@ Proof.
     [exact HT' | exact I | exact (ex_intro _ _ ET') | exact HT2' | exact I
     | exact (ex_intro _ _ (tyeq_trans _ _ _ _ _ ET2' EIa))].
 Qed.
-
-(** ** [♮] and [let u♭ ≔ −] on neutrals *)
-
-Section SelFlet.
-  Variables (D : ctx) (Hp : haspred D Pe).
-
-  Lemma ne_head_sharp A k k0 A0 n : rel k -> redTy D A (tsharp k0 A0) k -> neNf D n A ->
-    exists vn T kn A0', nfneE D n vn T kn /\ rel kn /\ redTy D T (tsharp k0 A0') kn /\
-      typ D n (tsharp k0 A0') k0 /\ tyeq D A0 A0' k0.
-  Proof.
-    intros Hk R (vn & T & kn & Hn & Hkn & Hc). destruct k as [i| |]; try contradiction.
-    destruct (tyeqc_split _ _ _ i Hc) as (M & HM & E).
-    pose proof (redTy_liftT_le _ _ _ i M HM R) as RA.
-    destruct (e_inv_sharp _ _ _ (kT M) _ _ Hp I (tyeq_sym _ _ _ _ E) RA) as (A0' & RT & E0).
-    pose proof (nfneE_typ _ _ _ _ _ Hn Hp) as Tn. pose proof (e_typ_isty _ _ _ _ Hp Tn) as HT.
-    pose proof (redTy_at _ _ _ _ Hp (rel_notP _ Hkn) HT (proj1 RT) I) as RTn.
-    destruct (inv_sharp _ _ _ _ _ Hp (rel_notP _ Hkn) RTn) as (Hkle & HA0').
-    exists vn, T, kn, A0'. split; [exact Hn|]. split; [exact Hkn|]. split; [exact RTn|].
-    split; [|assumption].
-    eapply typ_lower; [exact (kle_kleq0 _ _ Hkle) | apply decode, ty_sharpform, isty_code_e; assumption |].
-    eapply ty_conv; [exact Tn | exact (proj2 (proj2 (proj2 RTn)))].
-  Qed.
-
-  Lemma neNf_sel A k k0 A0 n : rel k -> redTy D A (tsharp k0 A0) k -> neNf D n A -> rel k0 ->
-    neNf D (tsel n) A0.
-  Proof.
-    intros Hk R Hn Hk0. destruct (ne_head_sharp _ _ _ _ _ Hk R Hn) as (vn & T & kn & A0' & Hnn & Hkn & RT & Tn & E0).
-    exists (tsel vn), A0', k0. split; [eapply nfneE_sel; eassumption|]. split; [exact Hk0|].
-    apply (tyeqc_rel _ _ _ k0 Hk0). apply tyeq_sym. exact E0.
-  Qed.
-
-  Lemma neNf2_sel A k k0 A0 n m : rel k -> redTy D A (tsharp k0 A0) k -> neNf2 D n m A -> rel k0 ->
-    neNf2 D (tsel n) (tsel m) A0.
-  Proof.
-    intros Hk R H2 Hk0. pose proof H2 as (v & T0 & kn0 & T2 & kn2 & Hn0 & _ & _ & Hm0 & _ & _).
-    destruct (ne_head_sharp _ _ _ _ _ Hk R (neNf2_l _ _ _ _ H2)) as (vn & T & kn & A0' & Hnn & Hkn & RT & Tn & E0).
-    destruct (ne_head_sharp _ _ _ _ _ Hk R (neNf2_r _ _ _ _ H2)) as (vm & Tm & knm & A0m & Hmm & Hknm & RTm & Tm' & E0m).
-    destruct (nfneE_det _ _ _ _ _ _ _ _ Hn0 Hnn) as (<- & _ & _). destruct (nfneE_det _ _ _ _ _ _ _ _ Hm0 Hmm) as (<- & _ & _).
-    exists (tsel v), A0', k0, A0m, k0.
-    split; [eapply nfneE_sel; eassumption|]. split; [exact Hk0|].
-    split; [apply (tyeqc_rel _ _ _ k0 Hk0); apply tyeq_sym; exact E0|].
-    split; [eapply nfneE_sel; eassumption|]. split; [exact Hk0|].
-    apply (tyeqc_rel _ _ _ k0 Hk0); apply tyeq_sym; exact E0m.
-  Qed.
-
-  Lemma neNf_flet kC k A C M N vC vN : neNf D M (tflat k A) -> rel k -> rel kC ->
-    typ D M (tflat k A) k -> isty (elock Mflat :: D) A k ->
-    nfE (evar (tflat k A) k :: D) C (tsort kC) (usort kC) vC -> nfE (ecrisp A k :: D) N (flatinst C) kC vN ->
-    neNf D (tflet kC k A C M N) (inst1 C M).
-  Proof.
-    intros (vM & T & kn & Hn & Hkn & Hc) Hk HkC TM HA HC HN.
-    exists (tflet kC k tstar vC vM vN), (inst1 C M), kC. split; [eapply nfneE_flet; eassumption|].
-    split; [exact HkC|]. destruct kC as [j| |]; try contradiction. exists j. apply tyeq_refl'.
-    eapply isty_subst; [apply decode; exact (nfE_typ _ _ _ _ _ HC) | exact TM].
-  Qed.
-End SelFlet.

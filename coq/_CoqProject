@@ -83,8 +83,9 @@ theories/NFund9.v
 theories/NFundSig.v
 theories/NFundSum.v
 theories/NFund10.v
-theories/NFundId.v
 theories/NFundCoe.v
+theories/NFundST.v
+theories/NFundId.v
 theories/NFundEx.v
 theories/NFundMain.v
 theories/NEInv.v
@@ -116,7 +117,10 @@ theories/MFund9.v
 theories/MFund10.v
 theories/MFundSig.v
 theories/MFundSum.v
-theories/MFundId.v theories/MFundCoe.v theories/MFundEx.v
+theories/MFundCoe.v
+theories/MFundST.v
+theories/MFundId.v
+theories/MFundEx.v
 theories/MFundMain.v
 theories/MComplete.v
 theories/MDecide.v

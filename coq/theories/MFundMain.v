@@ -4,9 +4,9 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing Sound NSubst NRen NRed NDecl NCode NLift NLRe MLRe NNfE NNfEAux MNf MLReProps MLReWk
-  MLReRefl MLReConv MLReReflect MLReAnti MLReLevel MLReCumul MValid MFund0 MFund1 MFund2 MFund3 MFund4 MFund5
-  MFund6 MFund7 MFund8 MFund9 MFundSig MFundSum MFund10 MFundId MFundCoe MFundEx.
+From IGTT Require Import Syntax SyntaxLemmas Typing Sound NSubst NRen NRed NDecl NCode NLift ShapeTransparency NLRe
+  MLRe NNfE NNfEAux MNf MLReProps MLReWk MLReRefl MLReConv MLReReflect MLReAnti MLReLevel MLReCumul MValid MFund0 MFund1
+  MFund2 MFund3 MFund4 MFund5 MFund6 MFund7 MFund8 MFund9 MFundSig MFundSum MFund10 MFundCoe MFundST MFundId MFundEx.
 
 (** Premises under [Γ/♯, ¶P]: under a phase the [♯]-lock is invisible. *)
 Ltac cvM := first [ eassumption
@@ -183,6 +183,16 @@ Proof.
   - (* cong_exists *) eapply f_cong_exists2; cvM.
   - (* cong_pack *) eapply f_cong_pack2; cvM.
   - (* cong_unpack *) eapply f_cong_unpack2; cvM.
+  - (* st_open *) eapply f_st_open2; eassumption.
+  - (* st_flat *) eapply f_st_flat2; eassumption.
+  - (* st_sharp *) eapply f_st_sharp2; eassumption.
+  - (* st_fall *) eapply f_st_fall2; cvM.
+  - (* st_exists *) eapply f_st_exists2; cvM.
+  - (* st_unbox *) eapply f_unbox_st2; eassumption.
+  - (* st_sel *) eapply f_sel_st2; [eapply VTy_unlock2 | eapply VTm_unlock2]; eassumption.
+  - (* st_inst *) eapply f_inst_st2; cvM.
+  - (* st_fint *) eapply f_fint_st2; [eapply VTy_unlock2 | eapply VTm_unlock2]; eassumption.
+  - (* st_pack *) eapply f_pack_st2; cvM.
   - (* eq_subst *) solve [eapply f_eq_subst2; eauto | eapply f_eq_subst2; unfold VIrr2; eauto].
   - (* eq_csubst *) solve [eapply f_eq_csubst2; eauto | eapply f_eq_csubst2; unfold VIrr2; eauto].
 Qed.
@@ -307,15 +317,9 @@ Proof.
   - exact (wnf_hasnf2 _ _ _ _ (proj1 (proj2 Ht Hr))).
   - exact (wnf_hasnf2 _ _ _ _ (proj1 (proj2 Ht Hr))).
   - destruct (proj2 Ht Hr) as [w0 [(R & _) Hc]]. exists w0. split; [exact R|].
-    destruct Hc as [[a [t0 [-> _]]] | Nw]; [exact I | exact (proj1 (proj1 Nw))].
-  - exact (wnf_hasnf2 _ _ _ _ (proj1 (proj2 Ht Hr))).
-  - destruct (proj2 Ht Hr) as [w0 [(R & _) Hc]]. exists w0. split; [exact R|].
     destruct Hc as [[a [-> _]] | [[b [-> _]] | Nw]]; [exact I | exact I | exact (proj1 (proj1 Nw))].
   - destruct (proj2 Ht Hr) as [w0 [(R & _) Hc]]. exists w0. split; [exact R|].
     destruct Hc as [[x [-> _]] | Nw]; [exact I | exact (proj1 (proj1 Nw))].
-  - exact (wnf_hasnf2 _ _ _ _ (proj1 (proj2 Ht Hr))).
-  - destruct (proj2 Ht Hr) as [w0 [(R & _) Hc]]. exists w0. split; [exact R|].
-    destruct Hc as [[a [-> _]] | Nw]; [exact I | exact (proj1 (proj1 Nw))].
   - exact (wnf_hasnf2 _ _ _ _ (proj1 (proj2 Ht Hr))).
   - exact (IHLR2 Hr t (PE_tm22 _ _ _ E Ht)).
 Qed.

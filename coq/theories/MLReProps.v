@@ -102,10 +102,9 @@ Section Escape.
     induction 1;
       try (eexists; split; [ first [ eapply LR0prop2; eassumption | eapply LR0U2; eassumption | eapply LR0ne2; eassumption
                                    | eapply LR0unit2; eassumption | eapply LR0pi2; eassumption
-                                   | eapply LR0fall2; eassumption | eapply LR0exists2; eassumption | eapply LR0sig2; eassumption
+                                   | eapply LR0sig2; eassumption
                                    | eapply LR0sum2; eassumption | eapply LR0id2; eassumption
-                                   | eapply LR0open2; eassumption | eapply LR0closed2; eassumption
-                                   | eapply LR0flat2; eassumption | eapply LR0sharp2; eassumption ]
+                                   | eapply LR0open2; eassumption | eapply LR0closed2; eassumption ]
                            | apply PackEq_refl2 ]).
     match goal with IH : exists P0, _ /\ _ |- _ => destruct IH as [P0 [X0 E0]] end.
     exists P0. split; [exact X0 | eapply PackEq_trans2; eassumption].
@@ -113,8 +112,8 @@ Section Escape.
 
   Lemma LR0_LR2 G A k P : LR02 l rec G A k P -> LR2 l rec G A k P.
   Proof.
-    destruct 1; [ eapply LRprop2 | eapply LRU2 | eapply LRne2 | eapply LRunit2 | eapply LRpi2 | eapply LRfall2 | eapply LRexists2
-                | eapply LRsig2 | eapply LRsum2 | eapply LRid2 | eapply LRopen2 | eapply LRclosed2 | eapply LRflat2 | eapply LRsharp2 ];
+    destruct 1; [ eapply LRprop2 | eapply LRU2 | eapply LRne2 | eapply LRunit2 | eapply LRpi2
+                | eapply LRsig2 | eapply LRsum2 | eapply LRid2 | eapply LRopen2 | eapply LRclosed2 ];
       eassumption.
   Qed.
 End Escape.
@@ -227,8 +226,8 @@ Proof.
   - refine (binderEq_resp2 G A k PF' PF PG' PG _ _ _ _ X); intros; apply PackEq_sym2; auto.
 Qed.
 
-Lemma canonical_whnf2 ph t : canonical t -> whnf ph t.
-Proof. destruct t; cbn; tauto. Qed.
+Lemma canonical_whnf2 ph t : stable t -> whnf ph t.
+Proof. destruct t; cbn; try tauto; destruct P; cbn; tauto. Qed.
 
 Ltac whnf_of2 W :=
   first [ apply canonical_whnf2; cbn; exact I
