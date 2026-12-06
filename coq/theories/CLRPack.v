@@ -36,6 +36,11 @@ Proof.
     exists F', G'. split; [exact R'|]. split.
     + intros D r0 w0. apply H. exact (ren_tyeq _ _ _ _ _ _ EF w0).
     + intros D r0 w0 a h0. apply H0. apply Hpw; [exact w0 | exact (LRC_pTm _ _ _ _ _ (l0 D r0 w0) h0)].
+  (* exists *)
+  - split; [exact EB|]. destruct (c_inv_exists _ _ _ _ h w n EB _ _ _ _ r) as (F' & G' & R' & EF & Hpw).
+    exists F', G'. split; [exact R'|]. split.
+    + intros D r0 w0. apply H. exact (ren_tyeq _ _ _ _ _ _ EF w0).
+    + intros D r0 w0 a h0. apply H0. apply Hpw; [exact w0 | exact (LRC_pTm _ _ _ _ _ (l0 D r0 w0) h0)].
   (* sig *)
   - split; [exact EB|]. destruct (c_inv_sig _ _ _ _ h w n EB _ _ _ _ r) as (F' & G' & R' & EF & Hpw).
     exists F', G'. split; [exact R'|]. split.
@@ -187,6 +192,23 @@ Section Packable.
         pose proof (wren_haspred _ _ _ _ ws HpD) as HpE.
         pose proof (redTy_ren _ _ _ _ _ _ R ws) as RE. cbn [ren] in RE.
         exact (c_fall_cst _ _ _ HpE (wren_wf _ _ _ ws) n _ _ _ _ _ _ RE ha hb).
+    (* exists *)
+    - eexists. pose proof (redTy_at _ _ _ _ _ _ HpD w0 r) as R. cbn [ren] in R.
+      destruct (inv_exists_c _ _ _ HpD HwD n _ _ _ _ R) as (Hkle & HF & HB & _).
+      apply (LRCexists _ _ _ kA kB (ren r0 F) (ren (upr r0) Gc)
+               (fun E s _ => canonC E (ren s (ren r0 F)) kA)
+               (fun E s _ a _ => canonC E (inst1 (ren (upr s) (ren (upr r0) Gc)) a) kB));
+        [exact HwD | exact HpD | exact n | exact R | exact Hkle | exact HF | exact HB | | |].
+      + intros E s ws. exact (pk_dom _ _ _ H0 _ _ w0 HpD E s ws).
+      + intros E s ws a ha. apply (pk_cod _ _ _ _ _ _ l2 H _ _ w0 HpD E s ws a).
+        exact (LRC_pTm _ _ _ _ _ (pk_dom _ _ _ H0 _ _ w0 HpD E s ws) ha).
+      + intros E s ws a b ha0 hb0. cbn.
+        pose proof (pk_dom _ _ _ H0 _ _ w0 HpD E s ws) as XF.
+        pose proof (LRC_pTm _ _ _ _ _ XF ha0) as ha. pose proof (LRC_pTm _ _ _ _ _ XF hb0) as hb.
+        apply (LRC_pEq_complete _ _ _ _ (pk_cod _ _ _ _ _ _ l2 H _ _ w0 HpD E s ws a ha)).
+        pose proof (wren_haspred _ _ _ _ ws HpD) as HpE.
+        pose proof (redTy_ren _ _ _ _ _ _ R ws) as RE. cbn [ren] in RE.
+        exact (c_exists_cst _ _ _ HpE (wren_wf _ _ _ ws) n _ _ _ _ _ _ RE ha hb).
     (* sig *)
     - eexists. pose proof (redTy_at _ _ _ _ _ _ HpD w0 r) as R. cbn [ren] in R.
       destruct (inv_sig_c _ _ _ HpD HwD n _ _ _ _ R) as (Hkle & HF & HB).

@@ -106,6 +106,15 @@ Section Refl.
     - cbn in *. destruct Ht as (T & Ha & Hb) eqn:EHt. split; [exact (conj T (conj Ha Hb))|].
       split; [exact (conj T (conj Ha Hb))|]. split; [apply eq_refl'; exact T|].
       intros D' r' w' a' h' Ho. match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH end. apply Ha; exact Ho.
+    (* exists *)
+    - cbn in *. unfold exTmC in Ht. unfold exTmEqC. destruct Ht as (T & w0 & R & Hc).
+      split; [exact T|]. split; [exact T|]. split; [apply eq_refl'; exact T|].
+      exists w0, w0. split; [exact R|]. split; [exact R|].
+      destruct Hc as [(a & u & -> & W) | [Hn Hnf]].
+      + left. exists a, u, a, u. split; [reflexivity|]. split; [reflexivity|].
+        intros D0 r0 w1. destruct (W D0 r0 w1) as [h0 Hs]. exists h0, h0. split; [exact Hs|]. split; [exact Hs|].
+        match goal with IH : forall D r w a h t, pTm _ t -> pTmEq _ t t |- _ => apply IH; exact Hs end.
+      + right. split; [exact Hn|]. split; [exact Hn|]. apply neNfC_refl; exact Hnf.
     (* sig *)
     - cbn in *. destruct Ht as (T & Hc) eqn:EHt. split; [exact (conj T Hc)|]. split; [exact (conj T Hc)|].
       split; [apply eq_refl'; exact T|].
@@ -163,6 +172,8 @@ Section Refl.
     (* pi *)
     - split; [apply tyeq_refl; exact (redTy_isty_l2 _ _ _ _ r)|]. exists F, Gc. split; [exact r|]. split; auto.
     (* fall *)
+    - split; [apply tyeq_refl; exact (redTy_isty_l2 _ _ _ _ r)|]. exists F, Gc. split; [exact r|]. split; auto.
+    (* exists *)
     - split; [apply tyeq_refl; exact (redTy_isty_l2 _ _ _ _ r)|]. exists F, Gc. split; [exact r|]. split; auto.
     (* sig *)
     - split; [apply tyeq_refl; exact (redTy_isty_l2 _ _ _ _ r)|]. exists F, Gc. split; [exact r|]. split; auto.

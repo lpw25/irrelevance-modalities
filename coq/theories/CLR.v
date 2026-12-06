@@ -91,6 +91,28 @@ Section PacksC.
         pTmEq (PG D r w _ h) (tsnd kA kC (ren r p)) (tsnd kA kC (ren r q)).
 End PacksC.
 
+(** [∃]: a binder like [∀]; elements are positive: weak-head normal
+    forms [pack a t] (at phase c), with [a] and [t] reducible at every
+    world, or neutrals. The witnesses of equal packs need not be equal. *)
+Section PacksExC.
+  Variable G : ctx.
+  Variable A : tm.
+  Variable k : kind.
+  Variable PF : forall D r, wren D r G -> Pack.
+  Variable PG : forall D r (w : wren D r G) a, pTm (PF D r w) a -> Pack.
+  Variables (kA kB : kind).
+
+  Definition exTmC (p : tm) : Prop :=
+    typ G p A k /\ exists v, redTmC G p v A k /\
+      ((exists a t, v = tpack kA kB a t /\ exWit G PF PG a t) \/ (neutral phc v /\ neNfC G v A k)).
+
+  Definition exTmEqC (p q : tm) : Prop :=
+    typ G p A k /\ typ G q A k /\ tmeq G p q A k /\
+      exists vp vq, redTmC G p vp A k /\ redTmC G q vq A k /\
+      ((exists a t b u, vp = tpack kA kB a t /\ vq = tpack kA kB b u /\ exWitEq G PF PG a t b u) \/
+       (neutral phc vp /\ neutral phc vq /\ neNfC2 G vp vq A k)).
+End PacksExC.
+
 (** ** Other packs *)
 Section Packs2C.
   Variable G : ctx.
@@ -230,6 +252,17 @@ Inductive LRC : ctx -> tm -> kind -> Pack -> Prop :=
       (mkPack (fun B => binderEqC G A k PF PG B (tfall kA kB))
               (funTmC G A k PF PG (tinst kB) Gc kB True)
               (funTmEqC G A k PF PG (tinst kB) Gc kB True))
+| LRCexists G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (texists kA kB F Gc) k)
+    (k0 : kle (kpi kA kB) k) (i1 : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
+    (l0 : forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w))
+    (l1 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
+       LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
+    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+       pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) :
+    LRC G A k
+      (mkPack (fun B => binderEqC G A k PF PG B (texists kA kB))
+              (exTmC G A k PF PG kA kB)
+              (exTmEqC G A k PF PG kA kB))
 | LRCsig G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tsig kA kB F Gc) k)
     (k0 : kle (ksig kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
     (l0 : forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w))
@@ -300,6 +333,17 @@ Inductive LRC0 : ctx -> tm -> kind -> Pack -> Prop :=
       (mkPack (fun B => binderEqC G A k PF PG B (tfall kA kB))
               (funTmC G A k PF PG (tinst kB) Gc kB True)
               (funTmEqC G A k PF PG (tinst kB) Gc kB True))
+| LRC0exists G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (texists kA kB F Gc) k)
+    (k0 : kle (kpi kA kB) k) (i1 : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
+    (l0 : forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w))
+    (l1 : forall D r (w : wren D r G) a (h : pTm (PF D r w) a),
+       LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h))
+    (p : forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+       pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) :
+    LRC0 G A k
+      (mkPack (fun B => binderEqC G A k PF PG B (texists kA kB))
+              (exTmC G A k PF PG kA kB)
+              (exTmEqC G A k PF PG kA kB))
 | LRC0sig G A k kA kB F Gc PF PG (w : wf G) (h : haspred G Pc) (n : notP k) (r : redTy G A (tsig kA kB F Gc) k)
     (k0 : kle (ksig kA kB) k) (i : isty G F kA) (i0 : isty (evar F kA :: G) Gc kB)
     (l0 : forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w))

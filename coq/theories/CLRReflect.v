@@ -911,6 +911,42 @@ Section EscCases2.
       exists (tbox Pe vu). split; eapply nfC_opene; eassumption.
   Qed.
 
+  Lemma escC_exists G A k kA kB F Gc PF PG : wf G -> haspred G Pc -> notP k -> redTy G A (texists kA kB F Gc) k ->
+    (forall D r (w : wren D r G), LRC D (ren r F) kA (PF D r w)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), EscC D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
+    (forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
+       pEq (PG D r w a ha) (inst1 (ren (upr r) Gc) b)) ->
+    EscC G A k (mkPack (fun B => binderEqC G A k PF PG B (texists kA kB))
+                       (exTmC G A k PF PG kA kB) (exTmEqC G A k PF PG kA kB)).
+  Proof.
+    intros Hw Hp Hk R XF XG IG p. pose proof (wren_id _ Hw) as wid.
+    cbn. split; [|split; [|split]].
+    - intros n Hn Nn Hnf. split; [exact Hn|]. exists n. split; [exact (redTmC_refl _ _ _ _ Hn)|]. right. split; assumption.
+    - intros n m Hn Hm Nn Nm Hnm Hnf. split; [exact Hn|]. split; [exact Hm|]. split; [exact Hnm|].
+      exists n, m. split; [exact (redTmC_refl _ _ _ _ Hn)|]. split; [exact (redTmC_refl _ _ _ _ Hm)|].
+      right. split; [exact Nn|]. split; [exact Nm | exact Hnf].
+    - intros t (Ht & wt & Rw & [(a & u & -> & W) | [Nw Hnf]]).
+      + destruct (W _ _ wid) as [ha hu].
+        destruct (proj1 (proj2 (proj2 (IG _ _ wid _ ha))) _ hu) as [vu Hvu].
+        pose proof (LRC_pTm _ _ _ _ _ (XF _ _ wid) ha) as Ta.
+        rewrite ?ren_id, ?ren_upr_id' in Hvu. rewrite ?ren_id in Ta.
+        exists (tpack kA kB tstar vu). eapply nfC_pack; [exact Hk | exact R | exact Rw | exact Ta | exact Hvu].
+      + destruct (neNfC_id _ _ _ _ Hw Hnf) as (v & T & kn & Hv & Hs & Hc).
+        exists v. eapply nfC_ne; [exact Hk | exact R | apply neDataC_exists | exact Rw | exact Nw | exact Hv | exact Hs | exact Hc].
+    - intros t u (Ht & Hu & _ & wt & wu & Rt & Ru & [(a & x & b & y & -> & -> & W) | (Nt & Nu & Hnf)]).
+      + destruct (W _ _ wid) as [ha [hb (hx & hy & Exy)]].
+        destruct (proj2 (proj2 (proj2 (IG _ _ wid _ ha))) _ _ Exy) as (vu & Hx & Hy).
+        pose proof (LRC_pTm _ _ _ _ _ (XF _ _ wid) ha) as Ta.
+        pose proof (LRC_pTm _ _ _ _ _ (XF _ _ wid) hb) as Tb.
+        pose proof (LRC_pEq _ _ _ _ _ (XG _ _ wid _ ha) (p _ _ wid _ _ ha hb)) as EB.
+        rewrite ?ren_id, ?ren_upr_id' in Hx, Hy, EB. rewrite ?ren_id in Ta, Tb.
+        exists (tpack kA kB tstar vu). split; [eapply nfC_pack; [exact Hk | exact R | exact Rt | exact Ta | exact Hx]|].
+        eapply nfC_pack; [exact Hk | exact R | exact Ru | exact Tb | exact (nfC_conv _ _ _ _ _ _ Hy Hp EB)].
+      + destruct (neNfC2_id _ _ _ _ _ Hw Hnf) as (v & T & kn & T2 & kn2 & Hv & Hs & Hc & Hv2 & Hs2 & Hc2).
+        exists v. split; (eapply nfC_ne; [exact Hk | exact R | apply neDataC_exists | eassumption ..]).
+  Qed.
+
 End EscCases2.
 
 (** ** The theorem *)
@@ -924,6 +960,7 @@ Proof.
   - apply escC_unit; assumption.
   - eapply escC_pi; eassumption.
   - eapply escC_fall; eassumption.
+  - eapply escC_exists; eassumption.
   - eapply escC_sig; eassumption.
   - apply escC_sum; assumption.
   - apply escC_id; assumption.

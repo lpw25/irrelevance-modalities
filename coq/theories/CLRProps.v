@@ -15,12 +15,12 @@ Section Escape.
 
   Lemma LRC_pTm G A k P t : LRC G A k P -> pTm P t -> typ G t A k.
   Proof.
-    intros H; induction H; cbn; unfold funTmC, sigTmC, irrTm; intros Ht; try apply Ht.
+    intros H; induction H; cbn; unfold funTmC, sigTmC, irrTm, exTmC; intros Ht; try apply Ht.
     match goal with E : PackEq _ _, IH : _ -> _ |- _ => apply IH; apply E; exact Ht end.
   Qed.
 
   Ltac esc_tac :=
-    intros H; induction H; cbn; unfold funTmEqC, funTmC, sigTmEqC, sigTmC, irrTm, irrTmEq, binderEqC; intros Ht;
+    intros H; induction H; cbn; unfold funTmEqC, funTmC, sigTmEqC, sigTmC, irrTm, irrTmEq, binderEqC, exTmEqC; intros Ht;
       try (repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption);
       match goal with E : PackEq _ _, IH : _ -> _ |- _ => apply IH; apply E; exact Ht end.
 
@@ -42,7 +42,7 @@ Section Escape.
     induction 1;
       try (eexists; split; [ first [ eapply LRC0prop; eassumption | eapply LRC0U; eassumption | eapply LRC0ne; eassumption
                                    | eapply LRC0unit; eassumption | eapply LRC0pi; eassumption
-                                   | eapply LRC0fall; eassumption | eapply LRC0sig; eassumption
+                                   | eapply LRC0fall; eassumption | eapply LRC0exists; eassumption | eapply LRC0sig; eassumption
                                    | eapply LRC0sum; eassumption | eapply LRC0id; eassumption
                                    | eapply LRC0openc; eassumption | eapply LRC0opene; eassumption
                                    | eapply LRC0closed; eassumption
@@ -54,7 +54,7 @@ Section Escape.
 
   Lemma LRC0_LRC G A k P : LRC0 G A k P -> LRC G A k P.
   Proof.
-    destruct 1; [ eapply LRCprop | eapply LRCU | eapply LRCne | eapply LRCunit | eapply LRCpi | eapply LRCfall
+    destruct 1; [ eapply LRCprop | eapply LRCU | eapply LRCne | eapply LRCunit | eapply LRCpi | eapply LRCfall | eapply LRCexists
                 | eapply LRCsig | eapply LRCsum | eapply LRCid | eapply LRCopenc | eapply LRCopene
                 | eapply LRCclosed | eapply LRCflat | eapply LRCsharp ];
       eassumption.
@@ -82,6 +82,33 @@ Section RespC.
     - intros D r w. apply (HF D r w). apply H1.
     - intros D r w a h'. pose proof (tm_fromC D r w a h') as h.
       apply (HG D r w a h h'). apply H2.
+  Qed.
+
+  Lemma exWitC_resp a u : exWit G PF PG a u -> exWit G PF' PG' a u.
+  Proof.
+    intros H D r w. destruct (H D r w) as [h Hs]. exists (tm_toC D r w _ h). apply (HG D r w _ h). exact Hs.
+  Qed.
+
+  Lemma exWitEqC_resp a u b v : exWitEq G PF PG a u b v -> exWitEq G PF' PG' a u b v.
+  Proof.
+    intros H D r w. destruct (H D r w) as [h [h' (Ht & Hu & Hs)]]. exists (tm_toC D r w _ h), (tm_toC D r w _ h').
+    split; [apply (HG D r w _ h); exact Ht|]. split; [apply (HG D r w _ h'); exact Hu | apply (HG D r w _ h); exact Hs].
+  Qed.
+
+  Lemma exTmC_resp kA kB p : exTmC G A k PF PG kA kB p -> exTmC G A k PF' PG' kA kB p.
+  Proof.
+    unfold exTmC. intros [Ht (v & Hv & Hc)]. split; [assumption|]. exists v. split; [assumption|].
+    destruct Hc as [(a & u & -> & W) | Hn]; [left | right; assumption].
+    exists a, u. split; [reflexivity | apply exWitC_resp; exact W].
+  Qed.
+
+  Lemma exTmEqC_resp kA kB p q : exTmEqC G A k PF PG kA kB p q -> exTmEqC G A k PF' PG' kA kB p q.
+  Proof.
+    unfold exTmEqC. intros (Hp & Hq & He & vp & vq & Hvp & Hvq & Hc).
+    split; [assumption|]. split; [assumption|]. split; [assumption|]. exists vp, vq.
+    split; [assumption|]. split; [assumption|].
+    destruct Hc as [(a & u & b & v & -> & -> & W) | Hn]; [left | right; assumption].
+    exists a, u, b, v. split; [reflexivity|]. split; [reflexivity | apply exWitEqC_resp; exact W].
   Qed.
 
   Variables (elim : tm -> tm -> tm) (Cod : tm) (kC : kind).
@@ -180,6 +207,10 @@ Ltac binder_caseC :=
             | exact (funTmC_resp _ _ _ PF1 PF PG1 PG HF' HG' _ _ _ _ _ ltac:(eassumption))
             | exact (funTmEqC_resp _ _ _ PF PF1 PG PG1 HF HG _ _ _ _ _ _ ltac:(eassumption))
             | exact (funTmEqC_resp _ _ _ PF1 PF PG1 PG HF' HG' _ _ _ _ _ _ ltac:(eassumption))
+            | exact (exTmC_resp _ _ _ PF PF1 PG PG1 HF HG _ _ _ ltac:(eassumption))
+            | exact (exTmC_resp _ _ _ PF1 PF PG1 PG HF' HG' _ _ _ ltac:(eassumption))
+            | exact (exTmEqC_resp _ _ _ PF PF1 PG PG1 HF HG _ _ _ _ ltac:(eassumption))
+            | exact (exTmEqC_resp _ _ _ PF1 PF PG1 PG HF' HG' _ _ _ _ ltac:(eassumption))
             | exact (sigTmC_resp _ _ _ PF PF1 PG PG1 HF HG _ _ _ _ _ ltac:(eassumption))
             | exact (sigTmC_resp _ _ _ PF1 PF PG1 PG HF' HG' _ _ _ _ _ ltac:(eassumption))
             | exact (sigTmEqC_resp _ _ _ PF PF1 PG PG1 HF HG _ _ _ _ _ _ ltac:(eassumption))
