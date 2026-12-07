@@ -778,3 +778,24 @@ This supersedes the "not adopted" status in §13.1 and in
   stuck, so this interacts with the canonicity-with-props theorem.
   Conservativity over MLTT+SProp+funext plausible: MLTT-expressible
   discrete types are finitary data with decidable equality (Hedberg).
+- **J at discrete types, and scoping "add any proposition"** (proposal,
+  7 Dec 2026). Truncated axioms never reach J; the clash with
+  canonicity appears only if Id at discrete types is identified with its
+  truncation. Then an axiom such as ‖Id(♭(ℕ→ℕ), (λx.0+x)♭, (λx.x)♭)‖
+  (consistent with set-based models, which read raw equality
+  extensionally) gives a path along which J is stuck on closed terms.
+  Option 1 (preferred, no change to SepTT): state the canonicity theorem
+  for axioms valid in the canonicity model itself, where a closed
+  identity at a discrete type holds iff its endpoints are convertible;
+  restrict the discrete sort to relevant types (J over ghost types
+  already ignores the path in the erased phase). Allows truncated
+  funext, quotient equations, LEM in ℙ; excludes ♭-funext-style axioms.
+  Option 2: an operator eq : (x y : ♭A) → Id(♭A,x,y) + ¬Id(♭A,x,y)
+  computing on closed normal forms (cf. Pujet's ELEM, LC 2026), making
+  such axioms refutable; needs a model where raw equality is
+  intensional. J at discrete types: J P d a b e ≡ d whenever a ≡ b, any
+  e (semantically a valid path forces raw-equal endpoints, so transport
+  is the raw identity even for shape-varying motives). To check:
+  decidability with conversion-conditioned reduction; Abel–Coquand
+  non-normalisation (impredicative ℙ) excluded for the discrete
+  fragment.
