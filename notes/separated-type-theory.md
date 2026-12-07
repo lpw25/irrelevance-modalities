@@ -799,3 +799,37 @@ This supersedes the "not adopted" status in §13.1 and in
   decidability with conversion-conditioned reduction; Abel–Coquand
   non-normalisation (impredicative ℙ) excluded for the discrete
   fragment.
+- **Pointwise coe over a discrete index** (kept as a candidate extension,
+  7 Dec 2026). Rule: `I` discrete, `Γ, i:I ⊢ P type`, `e : ●Id(I,x,y)`,
+  `Γ, 🔒♯, ¶ ⊢ P[x] ≅ P[y]`, `v : P[x]` ⟹ `pcoe_{I,P}(x,y,e,v) : P[y]`,
+  with `pcoe ≡ v` under `🔒♯, ¶`. It is coe with the constancy premise
+  stated only at the endpoints. Over an arbitrary index it is OTT's cast
+  (`I = 𝒰`, `P = El`), which refutes an instance of univalence (two
+  contractible subtypes of Bool with equal shape) and needs K for codes in
+  the structural model, so it stays outside the conservativity claim.
+  Over a discrete index it ignores only paths that carry no information,
+  so it should be UIP-free: sound in M_set (cor. C3), expected sound in a
+  groupoid model; in the structural model it still needs K for the
+  target's code universe. *Usefulness is doubtful without ♭*:
+  (i) a code equation under `🔒♯, ¶` escapes to Γ (Eq-Contracted♯,
+  Eq-Structural), so pcoe matters only when `P[x] ≅ P[y]` holds as a
+  type equation via validity-only differences (Prop-Collapse, ST) while
+  `x ≢ y`, i.e. P's shape factors through a non-injective map `g` with
+  `g x ≡ g y`; (ii) for first-order data, closed endpoints with a
+  consistent path are convertible, and open endpoints can differ only at
+  neutral positions, which `g` cannot inspect, so the slice of P along
+  those positions is shape-constant and coe applies after decomposing the
+  path inside ● (Hedberg gives UIP there). Sketch, not a theorem. The
+  remaining uses have discrete types with function components, i.e.
+  ♭(A→B) (W-types with function branching are not discrete), e.g.
+  `P f := Vec(f 0)` along `(λx.x+0)♭ = (λx.x)♭`. If adopted, state it
+  over ♭-types `I = ♭J` only, which needs no discreteness judgement.
+- **UIP as discreteness of 𝒰** (explored, 7 Dec 2026; negative). In an
+  observational system UIP ⟺ "𝒰 is a set" (equality of codes by
+  constructors). Raw discreteness of 𝒰 conflicts with funext through ap
+  of the Π-code former, `λF.⌜Π(z:𝟎).El(F z)⌝` at `λ_.ℕ`, `λ_.Bool`.
+  Making code formers take their function components crisply avoids the
+  conflict (no crisp J, ♭ does not preserve Id), and the ♯-transpose
+  `λF.(Π̂ F)^♯ : (A→𝒰) → ♯𝒰` lets helpers be written on ordinary
+  arguments, but decoding still needs the composite crisp, so codes for
+  families over ordinary F are lost. Not pursued.
