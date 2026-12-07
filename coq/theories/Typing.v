@@ -128,10 +128,18 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
 | ty_closedform G P A k : typ G A (tsort k) (usort k) ->
     typ G (tclosed P k A) (tsort (kpred P (lvl k))) (usort (kpred P (lvl k)))
 | ty_cbox G P a A k : typ G a A k -> typ G (tcbox P a) (tclosed P k A) (kpred P (lvl k))
-| ty_letbox G P A B a b k i : isty G A k ->
-    typ G a (tclosed P k A) (kpred P (lvl k)) ->
-    isty (evar (tclosed P k A) (kpred P (lvl k)) :: G) B (kpred P i) ->
-    typ (evar A k :: G) b (boxinst P B) (kpred P i) -> typ G (tletbox P B a b) (inst1 B a) (kpred P i)
+| ty_letbox G A B a b k : isty G A k ->
+    typ G a (tclosed Pc k A) (kpred Pc (lvl k)) ->
+    isty (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B kP ->
+    typ (evar A k :: G) b (boxinst Pc B) kP -> typ G (tletbox Pc k A B a b) (inst1 B a) kP
+(* the erased closed modality eliminates into any motive, provided the body
+   is constant under the ♯-lock and the erased phase *)
+| ty_letboxE G A B a b k kC : isty G A k ->
+    typ G a (tclosed Pe k A) (kpred Pe (lvl k)) ->
+    isty (evar (tclosed Pe k A) (kpred Pe (lvl k)) :: G) B kC ->
+    typ (evar A k :: G) b (boxinst Pe B) kC ->
+    tmeq (erestr Pe :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst Pe B)) kC ->
+    typ G (tletbox Pe k A B a b) (inst1 B a) kC
 (* erased values *)
 | ty_dummy G B i : haspred G Pe -> isty G B (kG i) -> typ G (tdummy B) B (kG i)
 (* irrelevant functions: an intersection over a domain of any sort; the
@@ -272,10 +280,15 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | open_beta G P a A k : typ G a A k -> haspred G P -> tmeq G (tunbox P (tbox P a)) a A k
 | open_eta G P a b A k : typ G a (topen P k A) k -> typ G b (topen P k A) k ->
     tmeq (erestr P :: G) (tunbox P a) (tunbox P b) A k -> tmeq G a b (topen P k A) k
-| closed_beta G P A B a b k i :
-    typ G a A k -> isty (evar (tclosed P k A) (kpred P (lvl k)) :: G) B (kpred P i) ->
-    typ (evar A k :: G) b (boxinst P B) (kpred P i) ->
-    tmeq G (tletbox P B (tcbox P a) b) (inst1 b a) (inst1 B (tcbox P a)) (kpred P i)
+| closed_beta G A B a b k :
+    typ G a A k -> isty (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B kP ->
+    typ (evar A k :: G) b (boxinst Pc B) kP ->
+    tmeq G (tletbox Pc k A B (tcbox Pc a) b) (inst1 b a) (inst1 B (tcbox Pc a)) kP
+| closed_betaE G A B a b k kC :
+    typ G a A k -> isty (evar (tclosed Pe k A) (kpred Pe (lvl k)) :: G) B kC ->
+    typ (evar A k :: G) b (boxinst Pe B) kC ->
+    tmeq (erestr Pe :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst Pe B)) kC ->
+    tmeq G (tletbox Pe k A B (tcbox Pe a) b) (inst1 b a) (inst1 B (tcbox Pe a)) kC
 | fall_beta G A b B a kA k :
     isty G A kA -> typ (evar A kA :: G) b B k ->
     tmeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk b) (ren (upr S) b) (wk B) k ->
@@ -329,11 +342,18 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | cong_closed G P A A' k : tmeq G A A' (tsort k) (usort k) ->
     tmeq G (tclosed P k A) (tclosed P k A') (tsort (kpred P (lvl k))) (usort (kpred P (lvl k)))
 | cong_cbox G P a a' A k : tmeq G a a' A k -> tmeq G (tcbox P a) (tcbox P a') (tclosed P k A) (kpred P (lvl k))
-| cong_letbox G P A B B' a a' b b' k i : isty G A k ->
-    tyeq (evar (tclosed P k A) (kpred P (lvl k)) :: G) B B' (kpred P i) ->
-    tmeq G a a' (tclosed P k A) (kpred P (lvl k)) ->
-    tmeq (evar A k :: G) b b' (boxinst P B) (kpred P i) ->
-    tmeq G (tletbox P B a b) (tletbox P B' a' b') (inst1 B a) (kpred P i)
+| cong_letbox G A A' B B' a a' b b' k : tyeq G A A' k ->
+    tyeq (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B B' kP ->
+    tmeq G a a' (tclosed Pc k A) (kpred Pc (lvl k)) ->
+    tmeq (evar A k :: G) b b' (boxinst Pc B) kP ->
+    tmeq G (tletbox Pc k A B a b) (tletbox Pc k A' B' a' b') (inst1 B a) kP
+| cong_letboxE G A A' B B' a a' b b' k kC : tyeq G A A' k ->
+    tyeq (evar (tclosed Pe k A) (kpred Pe (lvl k)) :: G) B B' kC ->
+    tmeq G a a' (tclosed Pe k A) (kpred Pe (lvl k)) ->
+    tmeq (evar A k :: G) b b' (boxinst Pe B) kC ->
+    tmeq (erestr Pe :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst Pe B)) kC ->
+    tmeq (erestr Pe :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b') (ren (upr S) b') (wk (boxinst Pe B)) kC ->
+    tmeq G (tletbox Pe k A B a b) (tletbox Pe k A' B' a' b') (inst1 B a) kC
 | cong_dummy G B B' i : haspred G Pe -> tyeq G B B' (kG i) -> tmeq G (tdummy B) (tdummy B') B (kG i)
 | cong_fall G A A' B B' kA k :
     tmeq G A A' (tsort kA) (usort kA) -> tmeq (evar A kA :: G) B B' (tsort k) (usort k) ->

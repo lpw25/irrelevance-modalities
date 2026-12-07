@@ -136,48 +136,6 @@ Proof.
   unfold twk. rewrite ?tsubst_tren. do 4 f_equal. unfold Translation.plus. cbn. unfold twk. rewrite tren_tren. reflexivity.
 Qed.
 
-(** The code of the result of an erased [letbox], read off its body's type. *)
-Lemma lb_ty_eq G A B a k i q : 1 <= q -> Pwfq q G -> Vty q G A k ->
-  tty (ctxE G) (E a) (Ele (kG (lvl k)) (E (tclosed Pe k A))) ->
-  tty (ctxC G) (C a) (Elc (kG (lvl k)) (Ec (tclosed Pe k A)) (Ec a)) ->
-  Vty q (evar (tclosed Pe k A) (kG (lvl k)) :: G) B (kG i) ->
-  teq (ctxC G) (tinst2 (Elc (kG i) (Ec (boxinst Pe B)) tTt) (tFst (C a)) (tSnd (C a))) (Elc (kG i) (Ec (inst1 B a)) tTt) (tSort (TU i)).
-Proof.
-  intros Hq1 HW [EA CA] Ea Ca [EB _].
-  pose proof HW as (HwE & HwC & _). specialize (HwC Hq1).
-  assert (EcA : tty (ctxC G) (Ec A) (codeTy k)) by (apply eC_code; auto).
-  rewrite Ec_closed_e in Ca. unfold Elc in Ca at 1.
-  assert (Ca' : tty (ctxC G) (C a) (SigEC k (Ec A))) by (eapply T_conv; [exact Ca | apply eq_fst_closedE; auto]).
-  assert (Hf : tty (ctxC G) (tFst (C a)) (Ele k (Ec A))) by (eapply T_fst'; [exact Ca' | reflexivity]).
-  assert (Hs : tty (ctxC G) (tSnd (C a)) (tinst (Elc k (twk (Ec A)) (tV 0)) (tFst (C a)))) by (eapply T_snd'; [exact Ca' | reflexivity]).
-  unfold tinst2 at 1. rewrite Elc_sub. unfold Elc. fold (tinst2 (Ec (boxinst Pe B)) (tFst (C a)) (tSnd (C a))).
-  pose proof (Pwfq_ext _ _ _ _ HW (Vty_closed q G Pe k A HW (conj EA CA))) as (_ & HwCB & _). specialize (HwCB Hq1).
-  cbn [ctxC kpred] in HwCB.
-  assert (EcB : tty (ctxC (evar (tclosed Pe k A) (kG (lvl k)) :: G)) (Ec B) (codeTy (kG i))).
-  { apply (eC_code (evar (tclosed Pe k A) (kG (lvl k)) :: G)); [exact HwCB | exact EB]. }
-  cbn [ctxC] in EcB. rewrite Ec_closed_e in EcB, HwCB.
-  set (σ := scons (tPair (tFst (C a)) (tSnd (C a))) (scons tTt tV)).
-  set (σ' := scons (C a) (scons (Ec a) tV)).
-  assert (Heca : tty (ctxC G) (Ec a) tUnit).
-  { change tUnit with (Ele (kG (lvl k)) (Ec (tclosed Pe k A))). apply eC_ty; auto. }
-  assert (HCa'' : tty (ctxC G) (C a) (tinst (Elc (kG (lvl k)) (twk (closedE k (Ec A))) (tV 0)) (Ec a))).
-  { rewrite inst_Elc_wk. exact Ca. }
-  assert (Hpair : tty (ctxC G) (tPair (tFst (C a)) (tSnd (C a))) (SigEC k (Ec A))).
-  { unfold SigEC. eapply T_pair with (i := lvl k) (s := TU (lvl k)); [apply ty_Ele; auto | | exact Hf | exact Hs].
-    apply ty_Elc; [apply twf_extE; auto | eapply ty_wkcode; [exact EcA | apply ty_Ele; auto] | apply ty_v0E; auto]. }
-  assert (Heta : teq (ctxC G) (tPair (tFst (C a)) (tSnd (C a))) (C a) (SigEC k (Ec A))) by (apply E_sym, E_sig_eta, Ca').
-  assert (HE : teq (ctxC G) (tsubst σ (Ec B)) (tsubst σ' (Ec B)) (codeTy (kG i))).
-  { rewrite <- (codeTy_sub σ). eapply func_ty; [exact HwC | | | | exact EcB].
-    - apply sbs2; [exact HwC | unfold Ele; apply T_tt, HwC |]. rewrite inst_Elc_wk. unfold Elc.
-      eapply T_conv; [exact Hpair | apply E_sym, eq_fst_closedE; auto].
-    - apply sbs2; [exact HwC | exact Heca | exact HCa''].
-    - apply seqs2; [exact HwC | apply unit_eq; [apply T_tt, HwC | exact Heca] |]. rewrite inst_Elc_wk. unfold Elc.
-      eapply E_conv; [exact Heta | apply E_sym, eq_fst_closedE; auto]. }
-  replace (tinst2 (Ec (boxinst Pe B)) (tFst (C a)) (tSnd (C a))) with (tsubst σ (Ec B)).
-  + rewrite Ec_inst1. fold σ'. unfold tinst2. fold σ'. eapply C_fst'; [exact HE | reflexivity].
-  + rewrite Ec_boxinst_e. unfold tinst2. rewrite tsubst_tsubst. apply tsubst_ext. subst σ. intros [|[|n]]; reflexivity.
-Qed.
-
 Lemma sr_isty_wk G A k B k' : Pisty G A k -> Pisty G B k' -> Pisty (evar B k' :: G) (Syntax.wk A) k.
 Proof.
   intros IH1 IH2 q Hq HW. rewrite ph_var in Hq. pose proof (Pwfq_tail _ _ _ _ HW) as HW'.
@@ -406,25 +364,63 @@ Proof.
       * rewrite inst_Elc_wk. exact Caa.
 Qed.
 
-Lemma sr_cong_letbox G P A B B' a a' b b' k i : Pisty G A k ->
-  Ptyeq (evar (tclosed P k A) (kpred P (lvl k)) :: G) B B' (kpred P i) ->
-  Ptmeq G a a' (tclosed P k A) (kpred P (lvl k)) ->
-  Ptmeq (evar A k :: G) b b' (boxinst P B) (kpred P i) ->
-  Ptmeq G (tletbox P B a b) (tletbox P B' a' b') (inst1 B a) (kpred P i).
+Lemma sr_cong_letbox G A A' B B' a a' b b' k : Ptyeq G A A' k ->
+  Ptyeq (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B B' kP ->
+  Ptmeq G a a' (tclosed Pc k A) (kpred Pc (lvl k)) ->
+  Ptmeq (evar A k :: G) b b' (boxinst Pc B) kP ->
+  Ptmeq G (tletbox Pc k A B a b) (tletbox Pc k A' B' a' b') (inst1 B a) kP.
 Proof.
   intros IHA IHB IHa IHb q Hq HW.
-  pose proof (IHA q Hq HW) as VA. pose proof VA as [EA CA].
+  pose proof (proj1 (IHA q Hq HW)) as VA.
   destruct (IHa q Hq HW) as (Vcl & (Ea & Ea' & Eaa) & Cas).
-  pose proof (Pwfq_ext _ _ _ _ HW (Vty_closed q G P k A HW VA)) as HWB.
+  pose proof (Pwfq_ext _ _ _ _ HW (Vty_closed q G Pc k A HW VA)) as HWB.
   destruct (IHB q Hq HWB) as (VB & _ & _).
+  pose proof HW as (HwE & HwC & _).
+  split; [eapply Vty_inst1; [exact HW | exact (Vty_closed q G Pc k A HW VA) | exact VB | exact Ea | intros Hq1; apply (Cas Hq1)] |].
+  split.
+  { cbn [E]. unfold Ele. split; [apply T_tt, HwE | split; [apply T_tt, HwE | apply E_refl, T_tt, HwE]]. }
+  intros Hq1. specialize (HwC Hq1).
+  cbn [C]. unfold Elc. split; [apply T_tt, HwC | split; [apply T_tt, HwC | apply E_refl, T_tt, HwC]].
+Qed.
+
+Lemma sr_cong_letboxE G A A' B B' a a' b b' k kC : Ptyeq G A A' k ->
+  Ptyeq (evar (tclosed Pe k A) (kpred Pe (lvl k)) :: G) B B' kC ->
+  Ptmeq G a a' (tclosed Pe k A) (kpred Pe (lvl k)) ->
+  Ptmeq (evar A k :: G) b b' (boxinst Pe B) kC ->
+  Ptmeq (lctx G A k) (Syntax.wk b) (ren (Syntax.upr S) b) (Syntax.wk (boxinst Pe B)) kC ->
+  Ptmeq (lctx G A k) (Syntax.wk b') (ren (Syntax.upr S) b') (Syntax.wk (boxinst Pe B)) kC ->
+  Ptmeq G (tletbox Pe k A B a b) (tletbox Pe k A' B' a' b') (inst1 B a) kC.
+Proof.
+  intros IHA IHB IHa IHb Hc1 Hc2 q Hq HW.
+  destruct (IHA q Hq HW) as (VA & VA' & QA & _).
+  pose proof VA as [EA CA].
+  destruct (IHa q Hq HW) as (Vcl & (Ea & Ea' & Eaa) & Cas).
+  pose proof (Pwfq_ext _ _ _ _ HW (Vty_closed q G Pe k A HW VA)) as HWB.
+  destruct (IHB q Hq HWB) as (VB & _ & _). pose proof VB as [EB _].
   pose proof (Pwfq_ext _ _ _ _ HW VA) as HWb.
   destruct (IHb q Hq HWb) as (Vbx & (Eb & Eb' & Ebb) & Cbs).
   pose proof HW as (HwE & HwC & _).
-  split; [eapply Vty_inst1; [exact HW | apply Vty_closed; auto | exact VB | exact Ea | intros Hq1; apply (Cas Hq1)] |].
+  set (er := erre k (E A)). set (er' := erre k (E A')).
+  assert (Her : tty (ctxE G) er (Ele k (E A))) by (apply ty_erre; auto).
+  assert (Qer : teq (ctxE G) er er' (Ele k (E A))) by (apply eq_erre; auto).
+  assert (Her' : tty (ctxE G) er' (Ele k (E A))).
+  { eapply T_conv; [apply ty_erre; [exact HwE | exact (proj1 VA')] | apply eq_Ele; [exact HwE | apply E_sym, QA]]. }
+  (* the erased layers *)
+  assert (Qc : forall x, tty (ctxE G) (E x) (Ele (kG (lvl k)) (E (tclosed Pe k A))) -> forall e,
+             teq (ctxE G) (tsubst (scons e tV) (Ele kC (E (boxinst Pe B)))) (Ele kC (E (inst1 B x))) (tSort (TU (lvl kC)))).
+  { intros x Ex e. rewrite Ele_sub. apply eq_Ele; [exact HwE | exact (lbE_code G A B x k kC q e HW VA Ex VB)]. }
+  pose proof (lbE_ty G A B a k kC q (E b) er HW VA Ea VB Eb Her) as El.
+  pose proof (lbE_ty G A B a k kC q (E b') er' HW VA Ea VB Eb' Her') as Er.
+  assert (EE1 : teq (ctxE G) (tsubst (scons er tV) (E b)) (tsubst (scons er tV) (E b')) (Ele kC (E (inst1 B a)))).
+  { eapply E_conv; [exact (subst_eq _ _ _ _ _ _ HwE (sbs1 _ _ _ HwE Her) Ebb) | apply (Qc a Ea)]. }
+  assert (EE2 : forall x, tty (ctxE G) (E x) (Ele (kG (lvl k)) (E (tclosed Pe k A))) ->
+             teq (ctxE G) (tsubst (scons er tV) (E b')) (tsubst (scons er' tV) (E b')) (Ele kC (E (inst1 B x)))).
+  { intros x Ex. eapply E_conv; [exact (func_ty _ _ _ _ _ _ HwE (sbs1 _ _ _ HwE Her) (sbs1 _ _ _ HwE Her') (seqs1 _ _ _ _ HwE Qer) Eb') |].
+    apply (Qc x Ex). }
+  split; [eapply Vty_inst1; [exact HW | exact (Vty_closed q G Pe k A HW VA) | exact VB | exact Ea | intros Hq1; apply (Cas Hq1)] |].
   split.
-  { cbn [E]. destruct P; cbn [kpred]; unfold Ele; (split; [apply T_tt, HwE | split; [apply T_tt, HwE | apply E_refl, T_tt, HwE]]). }
-  intros Hq1. specialize (HwC Hq1). destruct P; cbn [kpred].
-  { cbn [C]. unfold Elc. split; [apply T_tt, HwC | split; [apply T_tt, HwC | apply E_refl, T_tt, HwC]]. }
+  { cbn [E]. split; [exact El | split; [exact Er | exact (E_trans _ _ _ _ _ EE1 (EE2 a Ea))]]. }
+  intros Hq1. specialize (HwC Hq1).
   destruct (Cas Hq1) as (Ca & Ca' & Caa). destruct (Cbs Hq1) as (Cb & Cb' & Cbb).
   assert (HW1 : Pwfq 1 G) by (eapply Pwfq_mono; [exact Hq1 | exact HW]).
   assert (Hph : 1 <= ph G) by lia.
@@ -433,15 +429,29 @@ Proof.
   assert (TBa : forall x, tty (ctxE G) (E x) (Ele (kG (lvl k)) (E (tclosed Pe k A))) ->
                 tty (ctxC G) (C x) (Elc (kG (lvl k)) (Ec (tclosed Pe k A)) (Ec x)) -> Tbody 1 G x (tclosed Pe k A) (kG (lvl k))).
   { intros x Hx Cx. split; [apply (Vty_mono q 1); auto | split; [exact Hx | split; [intros; exact Cx | intros; lia]]]. }
-  assert (TBb : forall y, tty (ctxE (evar A k :: G)) (E y) (Ele (kG i) (E (boxinst Pe B))) ->
-                tty (ctxC (evar A k :: G)) (C y) (Elc (kG i) (Ec (boxinst Pe B)) (Ec y)) -> Tbody 1 (evar A k :: G) y (boxinst Pe B) (kG i)).
+  assert (TBb : forall y, tty (ctxE (evar A k :: G)) (E y) (Ele kC (E (boxinst Pe B))) ->
+                tty (ctxC (evar A k :: G)) (C y) (Elc kC (Ec (boxinst Pe B)) (Ec y)) -> Tbody 1 (evar A k :: G) y (boxinst Pe B) kC).
   { intros y Hy Cy. split; [apply (Vty_mono q 1); auto | split; [exact Hy | split; [intros; exact Cy | intros; lia]]]. }
-  pose proof (s_letbox_C G Pe A B a b k i 1 (le_n 1) Hph HW1 VA1 (TBa a Ea Ca) VB1 (TBb b Eb Cb)) as HL.
-  pose proof (s_letbox_C G Pe A B a' b' k i 1 (le_n 1) Hph HW1 VA1 (TBa a' Ea' Ca') VB1 (TBb b' Eb' Cb')) as HR.
-  (* the substitutions extracting the box's components *)
+  pose proof (s_letboxE_C G A B a b k kC 1 (le_n 1) Hph HW1 VA1 (TBa a Ea Ca) VB1 (TBb b Eb Cb) Hc1) as HL.
+  pose proof (s_letboxE_C G A B a' b' k kC 1 (le_n 1) Hph HW1 VA1 (TBa a' Ea' Ca') VB1 (TBb b' Eb' Cb') Hc2) as HR.
+  change (C (tletbox Pe k A B a' b')) with (C (tletbox Pe k A' B' a' b')) in HR.
   assert (EcA : tty (ctxC G) (Ec A) (codeTy k)) by (apply eC_code; auto).
   assert (HS : forall x, tty (ctxC G) (C x) (Elc (kG (lvl k)) (Ec (tclosed Pe k A)) (Ec x)) -> tty (ctxC G) (C x) (SigEC k (Ec A))).
   { intros x Cx. rewrite Ec_closed_e in Cx. unfold Elc in Cx at 1. eapply T_conv; [exact Cx | apply eq_fst_closedE; auto]. }
+  assert (Hfa : forall x, tty (ctxC G) (C x) (Elc (kG (lvl k)) (Ec (tclosed Pe k A)) (Ec x)) -> tty (ctxC G) (tFst (C x)) (Ele k (Ec A))).
+  { intros x Cx. eapply T_fst'; [apply HS, Cx | reflexivity]. }
+  (* the type of the right-hand side *)
+  assert (QT : teq (ctxC G) (Elc kC (Ec (inst1 B a')) (Ec (tletbox Pe k A B a' b')))
+                 (Elc kC (Ec (inst1 B a)) (Ec (tletbox Pe k A' B' a' b'))) (tSort (TU (lvl kC)))).
+  { apply eq_Elc; [exact HwC | |].
+    - apply eC_eqcode; [exact HwC |]. rewrite !E_inst1. unfold tinst. rewrite <- (codeTy_sub (scons (E a') tV) kC).
+      cbn [ctxE] in EB.
+      eapply func_ty; [exact HwE | apply sbs1; [exact HwE | exact Ea'] | apply sbs1; [exact HwE | exact Ea] |
+                       apply seqs1; [exact HwE | apply unit_eq; [exact Ea' | exact Ea]] | exact EB].
+    - apply eC_eq; [exact HwC |]. cbn [E]. exact (EE2 a' Ea'). }
+  assert (HR' : tty (ctxC G) (C (tletbox Pe k A' B' a' b')) (Elc kC (Ec (inst1 B a)) (Ec (tletbox Pe k A' B' a' b'))))
+    by (eapply T_conv; [exact HR | exact QT]).
+  (* the substitutions extracting the box's components *)
   assert (Hsbs : forall x, tty (ctxC G) (C x) (Elc (kG (lvl k)) (Ec (tclosed Pe k A)) (Ec x)) ->
                  sbs (scons (tSnd (C x)) (scons (tFst (C x)) tV)) (ctxC G) (ctxC (evar A k :: G))).
   { intros x Cx. cbn [ctxC]. apply sbs2; [exact HwC | eapply T_fst'; [apply HS, Cx | reflexivity] | eapply T_snd'; [apply HS, Cx | reflexivity]]. }
@@ -450,20 +460,26 @@ Proof.
   assert (Hseqs : seqs (scons (tSnd (C a)) (scons (tFst (C a)) tV)) (scons (tSnd (C a')) (scons (tFst (C a')) tV))
                     (ctxC G) (ctxC (evar A k :: G))).
   { cbn [ctxC]. apply seqs2; [exact HwC | eapply C_fst'; [exact Caa' | reflexivity] | eapply C_snd'; [exact Caa' | reflexivity]]. }
-  pose proof (Pwfq_ext _ _ _ _ HW VA) as (_ & HwC1 & _). specialize (HwC1 Hq1).
-  (* the code of the body's type, as a function of the box *)
-  assert (HM : tty (ctxC (evar A k :: G)) (Elc (kG i) (Ec (boxinst Pe B)) tTt) (tSort (TU i))).
-  { assert (H0 : tty (ctxC (evar A k :: G)) (Ec (boxinst Pe B)) (codeTy (kG i))) by (apply (eC_code (evar A k :: G)); [exact HwC1 | exact (proj1 Vbx)]).
-    unfold Elc. eapply T_fst'; [exact H0 | reflexivity]. }
-  pose proof (func_ty _ _ _ _ _ _ HwC (Hsbs a Ca) (Hsbs a' Ca') Hseqs HM) as Hfun. cbn [tsubst] in Hfun.
-  pose proof (lb_ty_eq G A B a k i q Hq1 HW VA Ea Ca VB) as La.
-  pose proof (lb_ty_eq G A B a' k i q Hq1 HW VA Ea' Ca' VB) as La'.
-  split; [exact HL | split].
-  - eapply T_conv; [exact HR |]. eapply E_trans; [apply E_sym, La' |]. eapply E_trans; [apply E_sym, Hfun | exact La].
-  - cbn [C]. unfold lbC. fold (tinst2 (C b) (tFst (C a)) (tSnd (C a))) (tinst2 (C b') (tFst (C a')) (tSnd (C a'))).
-    eapply E_conv; [| exact La]. eapply E_trans.
-    + exact (subst_eq _ _ _ _ _ _ HwC (Hsbs a Ca) Cbb).
-    + exact (func_ty _ _ _ _ _ _ HwC (Hsbs a Ca) (Hsbs a' Ca') Hseqs Cb').
+  pose proof (lbC_code G A B a k kC q Hq1 HW VA Ea Ca VB) as LC.
+  pose proof (lbC_val G A B a b k kC q (tFst (C a)) (tSnd (C a)) Hq1 HW VA Hc1 (Hfa a Ca)) as V1.
+  pose proof (lbC_val G A B a b' k kC q (tFst (C a)) (tSnd (C a)) Hq1 HW VA Hc2 (Hfa a Ca)) as V2.
+  assert (V3 : teq (ctxC G) (Ec (tletbox Pe k A B a b')) (Ec (tletbox Pe k A B a b)) (Ele kC (Ec (inst1 B a)))).
+  { apply eC_eq; [exact HwC |]. cbn [E]. apply E_sym. exact EE1. }
+  assert (QL : teq (ctxC G) (Ele kC (tinst2 (Ec (boxinst Pe B)) (tFst (C a)) (tSnd (C a)))) (Ele kC (Ec (inst1 B a))) (tSort (TU (lvl kC))))
+    by (apply eq_Ele; [exact HwC | exact LC]).
+  pose proof (subst_eq _ _ _ _ _ _ HwC (Hsbs a Ca) Cbb) as H1.
+  pose proof (func_ty _ _ _ _ _ _ HwC (Hsbs a Ca) (Hsbs a' Ca') Hseqs Cb') as H2.
+  rewrite Elc_sub in H1, H2.
+  fold (tinst2 (C b) (tFst (C a)) (tSnd (C a))) (tinst2 (C b') (tFst (C a)) (tSnd (C a))) (tinst2 (C b') (tFst (C a')) (tSnd (C a'))) in H1, H2.
+  fold (tinst2 (Ec (boxinst Pe B)) (tFst (C a)) (tSnd (C a))) (tinst2 (Ec b) (tFst (C a)) (tSnd (C a)))
+       (tinst2 (Ec b') (tFst (C a)) (tSnd (C a))) in H1, H2.
+  split; [exact HL | split; [exact HR' |]].
+  cbn [C]. unfold lbC.
+  fold (tinst2 (C b) (tFst (C a)) (tSnd (C a))) (tinst2 (C b') (tFst (C a')) (tSnd (C a'))).
+  eapply E_trans.
+  - eapply E_conv; [exact H1 | apply eq_Elc; [exact HwC | exact LC | exact V1]].
+  - eapply E_conv; [exact H2 | apply eq_Elc; [exact HwC | exact LC |]].
+    eapply E_conv; [eapply E_trans; [eapply E_conv; [exact V2 | exact QL] | exact V3] | apply E_sym, QL].
 Qed.
 
 Lemma sr_cong_dummy G B B' i : haspred G Pe -> Ptyeq G B B' (kG i) -> Ptmeq G (tdummy B) (tdummy B') B (kG i).
