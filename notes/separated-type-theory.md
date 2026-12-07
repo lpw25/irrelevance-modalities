@@ -695,12 +695,19 @@ motive.
   which is why the phase is ¶ₑ and not ¶. The old rule (ghost or
   proposition motive, no premise) is derivable: Ghost-Irr / Prop-Irr
   discharge the premise.
-- **●.** The primitive rule stays the one into propositions. Elimination
-  into any motive, with the premise under `🔒♯, ¶`, is derived through
-  `●A ≅ ∃(a:A).⊤` and ∃-Elim. Mechanised for motives over
-  `z : ∃(a:A).⊤`; a motive over `y : ●A` reduces to that case on paper
-  (compose with the inverse map; the round trip is judgemental by
-  Prop-Irr).
+- **●.** (Revised 7 Dec 2026.) ● has the same constancy-style rule as
+  primitive, so there is one ●_P-Elim for both phases P (paper:
+  ●-Elim, Fig. "Closed modalities"): any motive, with the premise
+  `Γ, i : I, j : I, 🔒♯, ¶_P ⊢ u ≡ u[j/i] : C[box_P i/y]`. At ¶ the
+  premise says that the structure of the result (erased and contracted
+  layers) does not depend on i. A propositional motive discharges it
+  by Prop-Irr, so the old rule into propositions is derived. Under ¶,
+  `letbox_c s in u ≡ u[a/i]` for any `a : A` (s ≡ box a by Prop-Irr,
+  then β); normalisation uses it as a reduction in phases c and e,
+  like `unpack`. The iso `●A ≅ ∃(a:A).⊤` is a consequence, in both
+  directions: ●-Elim into ∃ and ∃-Elim into ●, round trips by
+  Prop-Irr. The earlier derivation of the general eliminator through
+  the iso is superseded.
 - **Payoff.** Every family over a relevant index I that is
   shape-constant (or just constant under `🔒♯, ¶ₑ`) descends to a family
   over ●ₑI: `T' := El(letboxₑ z as boxₑ i in T)`, `T'[boxₑ i/z] ≅ T`,
@@ -710,15 +717,23 @@ motive.
   literal constancy.
 - **Model.** Erased layer of `letboxₑ` = body at the default element
   (constant by the premise); contracted and validity layers from the
-  scrutinee. Normalisation: in phase e `letboxₑ` reduces to the body at
-  the default element; in phase c it is neutral, recording its motive
-  sort. Decidability covers the premise.
-- **Coq.** `ty_letboxE`, `closed_betaE`, `cong_letboxE` (primitive);
-  `ty_letbox_irr`, `closed_beta_irr`, `cong_letbox_irr` (old rule,
-  derived); `cex`, `cex_beta`, `ty_letboxc`, `letboxc_beta`,
-  `ty_letboxc_nd`, `letboxc_nd_beta` (● general eliminator, derived);
-  `closedE_descend`, `tyeq_code_pc`; `lbcst` (soundness), `r_letbox_st`,
-  `letboxE_st`, `nfneC_letbox`. `tletbox` records its motive sort.
+  scrutinee. For `letbox_c`: erased and contracted layers = body at the
+  default element (constant by the premise in phase c); validity layer
+  eliminates the SProp-squashed validity of the scrutinee.
+  Normalisation: `letbox_P` reduces to the body at the default element
+  in every phase where P holds (● in phases c and e, ●ₑ in phase e); in
+  phase c `letboxₑ` is neutral, recording its motive sort.
+  Decidability covers the premise.
+- **Coq.** `ty_letbox`, `closed_beta`, `cong_letbox` (primitive,
+  generic in P; `ty_letboxE` etc. merged into them);
+  `ty_letbox_irr`, `closed_beta_irr`, `cong_letbox_irr` (old rules,
+  derived, via `irrk P kC`); `cex`/`ty_cex`/`cex_beta` and
+  `xce`/`ty_xce`/`xce_beta` (the iso, both directions);
+  `closedE_descend`, `tyeq_code_pc`; `lbcst`, `lbcst_C`,
+  `s_letboxc_V` (soundness), `r_letbox_st` (generic),
+  `letbox_st`, `letbox_st_at`, `lbc_red`, `lbc_cst_body`, `f_letboxC`,
+  `nfneC_letbox`. `tletbox` records its motive sort. Removed:
+  `ty_letboxc`, `letboxc_beta`, `ty_letboxc_nd`, `letboxc_nd_beta`.
 
 This supersedes the "not adopted" status in §13.1 and in
 `structure-sharing-formers.md` §2.5.
