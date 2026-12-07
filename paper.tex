@@ -3385,7 +3385,14 @@ congruences and \textsc{Prop-Collapse} are admissible
 $\PP{\erase}$; for \textsc{Decode-Eq-Erased} the premise is the
 conclusion; and the structural rules (weakening, restriction,
 discharge, substitution and crisp substitution) commute with adding
-$\PP{\erase}$, by renamings that move it past variables. The second
+$\PP{\erase}$, by renamings that move it past variables. The rule set
+presented here also has the type-level congruences as rules, and among
+them \textsc{$\openname$-Cong} for the contracted modality in contexts
+without $\PP{\contract}$, which the mechanisation lacks. Each adds a case
+that goes through by the induction hypothesis and the code-level
+congruence under $\PP{\erase}$; for \textsc{$\openname$-Cong}, its premise
+under $\PP{\contract}$ gives a code equality under $\PP{\erase}$, which
+implies $\PP{\contract}$. That case is on paper only. The second
 claim adds \textsc{Decode-Eq-Erased}.
 \end{proof}
 
