@@ -38,7 +38,9 @@ construction and checks every former.
   and ∃ₑ ≅ Σ(z:●ₑI).T′. coeₑ is coe in all cases, because the type
   premises at ¶ and at ¶ₑ are the same condition. Without the rule, ∀ₑ
   and ∃ₑ would be new formers. Recommendation: add none of ∀ₑ, ∃ₑ, coeₑ.
-  ●ₑ-Elim-Shape is optional.
+  ●ₑ-Elim-Shape is optional. (Since 7 Dec 2026 it is **adopted** as
+  the elimination of ●ₑ, §2.5; "as it stands" above refers to the
+  earlier rule set.)
 - **(b) The hyperdoctrine.** The fibre over a context Γ and a shape X
   is the complete lattice 𝒱(Γ, X) of fibrant validity structures (V, ~)
   on X. It is ordered by "the raw identity is a map". Reindexing is by
@@ -246,6 +248,19 @@ the same definition works:
 
 ### 2.5 The rule that makes it derivable
 
+**Status (7 Dec 2026): adopted.** This rule is now the primitive
+elimination of ●ₑ (paper: ●ₑ-Elim, Fig. "Closed modalities"; Coq
+`ty_letboxE`, `closed_betaE`, `cong_letboxE`). The old ghost/prop-motive
+rule is derived (`ty_letbox_irr`, `closed_beta_irr`, `cong_letbox_irr`).
+The converse of Decode-Eq-Erased is mechanised (`tyeq_code`,
+`tyeq_code_pc`), and so is the construction of T′ (`closedE_descend`);
+decidability of conversion covers the rule (`r_letbox_st`: in phase e
+letboxₑ reduces to the body at the default element). ● gets the same
+discipline at ¶ as a derived rule, through ●A ≅ ∃(a:A).⊤ (Coq
+`ty_letboxc`, `letboxc_beta`, `ty_letboxc_nd`, `letboxc_nd_beta`).
+See `separated-type-theory.md` §15. The remarks below on the converse
+being "only sketched" and on normalisation (§6) are superseded.
+
 ```
                Γ ⊢ s : ●ₑI     Γ, y:●ₑI ⊢ C type
                Γ, i:I ⊢ u : C[boxₑ i/y]
@@ -364,7 +379,8 @@ families over ●ₑI directly, e.g. `Vec′ A (z : ●ₑℕ)`, and this is
 derivable for the usual families (§2.3). Recommendation:
 - primitives are ∀, ∃, coe at ¶ only;
 - add ●ₑ-Elim-Shape, with β and optionally η and ●ₑ-Const, only if
-  shape-irrelevant programming over relevant indices is wanted;
+  shape-irrelevant programming over relevant indices is wanted
+  (adopted with β, 7 Dec 2026; η and ●ₑ-Const not added);
 - ●ₑ stays primitive, as decided. ●ₑ-Elim-Shape only widens its
   elimination.
 
@@ -969,7 +985,8 @@ It needs no ghosts, no Ext-Irr-Id and no 𝓡(X, Y).
   is mismatched heads deep inside vacuous quantifiers, as in
   Π(z:𝟎).ℕ ~ Π(z:𝟎).Bool, where coherence holds because ~ is total.
 - **The ghost layer of M_set** (§3.6) is only described.
-- **The converse of Decode-Eq-Erased**, used to feed type premises into
+- **The converse of Decode-Eq-Erased** (settled: mechanised as
+  `tyeq_code`/`tyeq_code_pc`), used to feed type premises into
   ●ₑ-Elim-Shape, is sketched by induction on type-equality
   derivations. The TyEq-Trans middle type is the case to check. The
   type-level variant of the rule avoids it.
@@ -982,6 +999,7 @@ It needs no ghosts, no Ext-Irr-Id and no 𝓡(X, Y).
   structures. Whether SepTT-definable types exhibit it was open; settled
   (yes) by `shape-transparency.md` §4. The type theory does not depend on
   the answer.
-- **●ₑ-Elim-Shape and normalisation.** Its premise is a conversion
+- **●ₑ-Elim-Shape and normalisation** (settled: decidability of
+  conversion is mechanised with the rule). Its premise is a conversion
   problem under 🔒♯, ¶ₑ, of the same kind as the premises of ∀-Intro
   and ∃-Elim, so I expect no new difficulty. I have not checked this.

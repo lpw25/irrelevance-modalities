@@ -458,8 +458,10 @@ type, its structure with validity forgotten. $\prop$ is the
 quintessential ghost type. The erased phase has its own modalities:
 $\openm{\erase} A$ is semantically $\PP{\erase} \rightarrow A$, and
 $\closedm{\erase} A$ is the ghost form of $A$ from
-\cite{winterhalter2024dependent}, which can only be destructed into
-$\prop$ or other ghost data.
+\cite{winterhalter2024dependent}. There it can only be destructed into
+$\prop$ or other ghost data; here it eliminates into any type, provided
+the shape of the result does not depend on the ghost value, which is
+automatic for ghost data and propositions.
 
 \subsection{Equality and Irrelevance}
 
@@ -1273,22 +1275,37 @@ $\Gamma$, and then $\pair{\mathrm{true}}{\unit} \types
   {\Gamma \turn \boxc{\pred}{a} \types \closedm{\pred} A}
 \and
 \inferrule*[right=$\closedname$-Elim]
-  {\Gamma \turn a \types \closedm{\pred} A \\
-   \cbind{\Gamma}{y}{\closedm{\pred} A} \turn B \ispred{\pred} \\
-   \Gamma, x \types A \turn b \types \subst{B}{y}{(\boxc{\pred}{x})}}
-  {\Gamma \turn \letboxc{y}{B}{\pred}{x}{a}{b} \types \subst{B}{y}{a}}
+  {\Gamma \turn a \types \closedm{\contract} A \\
+   \cbind{\Gamma}{y}{\closedm{\contract} A} \turn B \isprop \\
+   \Gamma, x \types A \turn b \types \subst{B}{y}{(\boxc{\contract}{x})}}
+  {\Gamma \turn \letboxc{y}{B}{\contract}{x}{a}{b} \types \subst{B}{y}{a}}
+\and
+\inferrule*[right=$\closedname_{\erase}$-Elim]
+  {\Gamma \turn a \types \closedm{\erase} A \\
+   \cbind{\Gamma}{y}{\closedm{\erase} A} \turn B \isty{\kindb} \\\\
+   \Gamma, x \types A \turn b \types \subst{B}{y}{(\boxc{\erase}{x})} \\
+   \crestrict{\locks{\cbind{\cbind{\Gamma}{x}{A}}{x'}{A}}}{\erase} \turn b \termeq \subst{b}{x}{x'} \types \subst{B}{y}{(\boxc{\erase}{x})}}
+  {\Gamma \turn \letboxc{y}{B}{\erase}{x}{a}{b} \types \subst{B}{y}{a}}
 \end{mathpar}
 
 \ruleheader{Equality}
 \begin{mathpar}
 \inferrule*[right=$\closedname$-$\beta$]
   {\Gamma \turn a \types A \\
-   \cbind{\Gamma}{y}{\closedm{\pred} A} \turn B \ispred{\pred} \\
-   \Gamma, x \types A \turn b \types \subst{B}{y}{(\boxc{\pred}{x})}}
+   (\text{premises on } B \text{ and } b \text{ as in the elimination rule for } \pred)}
   {\Gamma \turn \letboxc{y}{B}{\pred}{x}{\boxc{\pred}{a}}{b} \termeq \subst{b}{x}{a} \types \subst{B}{y}{\boxc{\pred}{a}}}
 \end{mathpar}
 
-\caption{Closed modalities}
+\caption{Closed modalities. Formation, introduction and $\beta$ are
+  generic in $\pred$; $\closedm{\erase}$ and its elimination rule belong
+  to the ghost extension (Section~\ref{sec:erased-id}). Both
+  eliminations follow the constancy discipline of unions: for
+  $\closedm{\erase}$ the premise is explicit, and it holds
+  automatically for a ghost or propositional motive; for
+  $\closedm{\contract}$ elimination into any motive, with the premise
+  in the locked, contracted context, is derived
+  (Section~\ref{sec:forall}). The congruence rule for
+  $\letname_{\closedm{\erase}}$ asks the constancy premise of both bodies.}
 \label{fig:closed}
 \end{figure}
 
@@ -1766,6 +1783,29 @@ Proposition~\ref{prop:eq-contracted}), so the round trips hold
 judgementally. We keep $\closedm{\contract}$ primitive, as its
 erased counterpart $\closedm{\erase}$ must be
 (Section~\ref{sec:erased-id}).
+
+Through this isomorphism $\closedm{\contract}$ eliminates into any
+motive under the constancy discipline of unions. Write $\mathrm{cex}(s)
+\defn \letboxc{z}{\tyex{a}{A}{\tyunit}}{\contract}{w}{s}{\expack{w}{\unit}}$,
+so that $\mathrm{cex}(\boxc{\contract}{a}) \termeq \expack{a}{\unit}$.
+For $\cbind{\Gamma}{z}{\tyex{a}{A}{\tyunit}} \turn C \isty{\kindb}$, a
+body $\cbind{\Gamma}{i}{A} \turn u \types
+\subst{C}{z}{\expack{i}{\unit}}$ with
+$\crestrict{\locks{\cbind{\cbind{\Gamma}{i}{A}}{j}{A}}}{\contract}
+\turn u \termeq \subst{u}{i}{j}$, and $s \types \closedm{\contract}{A}$,
+the term $\exopen{\mathrm{cex}(s)}{i}{x}{u} \types
+\subst{C}{z}{\mathrm{cex}(s)}$ is an elimination of $s$ with $\beta$
+on $\boxc{\contract}{a}$, by \textsc{$\tyexname$-$\beta$}. A motive $C$
+over $y \types \closedm{\contract}{A}$ reduces to this case: with
+$\mathrm{back}$ the inverse map, take the motive
+$\subst{C}{y}{\mathrm{back}(z)}$; since $\closedm{\contract}{A}$ is a
+proposition, $\mathrm{back}(\mathrm{cex}(s)) \termeq s$ by
+\textsc{Prop-Irr}, so the result has type $\subst{C}{y}{s}$. So the two
+closed modalities eliminate in the same way, with the constancy premise
+in the phase of the modality; for $\closedm{\erase}$ the rule is
+primitive (Section~\ref{sec:erased-id}). The derived rule for motives
+over $z$ is mechanised (Section~\ref{sec:model-coq}); the reduction of a
+motive over $y$ to it is on paper.
 
 \paragraph{Coercion.} For a path $e \types \tyid{T}{a}{b}$ and a family
 $\cbind{\Gamma}{k}{T} \turn P$ that is shape-constant in $k$,
@@ -3205,8 +3245,9 @@ with $\Gamma \turn a \types I$ in the last two. For $\Gamma \turn
 and \textsc{Decode-Eq-Erased} gives $\Gamma \turn F \tyeq F_0$: this is
 how \textsc{Prop-Collapse} follows from \textsc{Ghost-Irr} at $\prop$.
 Every type equality under $\PP{\contract}$ then again has a code-level
-counterpart under $\PP{\erase}$, which keeps the converse of
-\textsc{Decode-Eq-Erased} (Section~\ref{sec:ghost-forall}) within reach.
+counterpart under $\PP{\erase}$: the converse of
+\textsc{Decode-Eq-Erased} is admissible
+(Lemma~\ref{lem:decode-converse}).
 The code-level form is safe under $\PP{\erase}$, although it is
 inconsistent under $\PP{\contract}$
 (Section~\ref{sec:st-danger}, (D1)): there is no counterpart of
@@ -3218,9 +3259,8 @@ models validate: in phase $\mathsf{c}$ the erased components of the two
 codes agree. The term-level rules are unchanged; they live under
 $\PP{\contract}$, which $\PP{\erase}$ implies. The erased modalities
 $\openm{\erase}$ and $\closedm{\erase}$ change the carrier and are not
-transparent ((D3)). The optional rule
-\textsc{$\closedname_{\erase}$-Elim-Shape} of
-Section~\ref{sec:ghost-forall} is compatible with all of this: its body
+transparent ((D3)). The elimination rule of $\closedm{\erase}$
+(Fig.~\ref{fig:closed}) is compatible with all of this: its constancy
 premise lives under $\lockglyph_{\sharp}$ and $\PP{\erase}$, which
 proves $\PP{\contract}$, so shape transparency applies there as well.
 
@@ -3231,13 +3271,44 @@ The open and closed modalities (Figs.~\ref{fig:open}
 and~\ref{fig:closed}) exist for $\PP{\erase}$ too, and both are
 primitive. $\closedm{\erase}{A}$ is the ghost form of $A$ from
 \cite{winterhalter2024dependent}: it keeps the value of $A$ as ghost
-data and eliminates only into ghost types and propositions. A union
-ignores the structure of its index, so no union is $\closedm{\erase}{A}$;
-and we keep its contracted counterpart $\closedm{\contract}{A}$
-primitive too, although it is isomorphic to
+data. A union ignores the structure of its index, so no union is
+$\closedm{\erase}{A}$; and we keep its contracted counterpart
+$\closedm{\contract}{A}$ primitive too, although it is isomorphic to
 $\tyex{a}{A}{\tyunit}$ (Section~\ref{sec:forall}). \textsc{H-$\erase$} is the
 counterpart of \textsc{H}; it holds under $\PP{\contract}$, where the
 contracted data of $\openm{\erase}{A}$ and of identities is trivial.
+
+\paragraph{Eliminating the erased closed modality.}
+\textsc{$\closedname_{\erase}$-Elim} (Fig.~\ref{fig:closed}) follows the
+constancy discipline of \textsc{$\tyexname$-Elim},
+\textsc{$\tyfallname$-Intro} and \textsc{Coe}. Its motive $B$ may have
+any sort; the body $b$ may use $x \types A$, but behind the lock and
+the erased phase it must not depend on it:
+\[
+\crestrict{\locks{\cbind{\cbind{\Gamma}{x}{A}}{x'}{A}}}{\erase} \turn
+b \termeq \subst{b}{x}{x'} \types \subst{B}{y}{\boxc{\erase}{x}}.
+\]
+Behind $\lockglyph_{\sharp}$ judgements compare structure, and
+$\PP{\erase}$ forgets validity and ghost data, so the premise says that
+the erased layer of the result, its shape, does not depend on the
+ghost value $x$; its contracted data and its validity may. That is why
+the phase is $\PP{\erase}$ and not $\PP{\contract}$: the body may use
+the contracted data of $x$, which is the ghost data that
+$\closedm{\erase}{A}$ keeps, and under $\PP{\contract}$ that data is
+still relevant. The premise is well typed because $\boxc{\erase}{x}
+\termeq \boxc{\erase}{x'}$ under $\PP{\erase}$ by \textsc{Ghost-Irr},
+so the two instances of the motive are equal by functionality
+(Lemma~\ref{lem:functionality}). For a ghost or propositional motive
+the premise holds by \textsc{Ghost-Irr}, resp.\ \textsc{Prop-Irr}, so
+$\closedm{\erase}{A}$ eliminates into ghost types and propositions
+without condition, as in \cite{winterhalter2024dependent}. Under
+$\PP{\erase}$ the eliminator computes on any scrutinee $a$: there $A$
+has the element $\epsilon \defn \exfalso{A}{\unit}$
+(Section~\ref{sec:contracted}), $a \termeq \boxc{\erase}{\epsilon}$ by
+\textsc{Ghost-Irr}, and so $\letboxc{y}{B}{\erase}{x}{a}{b} \termeq
+\subst{b}{x}{\epsilon}$. The payoff is that every shape-constant family
+over a relevant index descends to a family over $\closedm{\erase}{I}$
+(Section~\ref{sec:ghost-forall}).
 
 \paragraph{Computation on reflexivity.} Types are compared under
 $\PP{\erase}$ (\textsc{Decode-Eq-Erased}), so $\refl{c} \types
@@ -3288,78 +3359,91 @@ under $\PP{\erase}$ is a code equality there, and
 coercion at $\PP{\erase}$ would be $\mathrm{coe}$ with a weaker
 irrelevance rule, which \textsc{Coe-Irr} implies. Intersections and
 unions at $\PP{\erase}$, whose elements may keep the index as ghost
-data, would be $\Pi$- and $\Sigma$-types over $\closedm{\erase}{I}$,
-for families over $\closedm{\erase}{I}$.
+data, are $\Pi$- and $\Sigma$-types over $\closedm{\erase}{I}$, of the
+families over $\closedm{\erase}{I}$ constructed next.
 
-\paragraph{Families over $\closedm{\erase}{I}$.} This raises the
-question whether every shape-constant family over a relevant index
-$I$ can be rewritten as a family over the ghost type
-$\closedm{\erase}{I}$: given $\cbind{\Gamma}{i}{I} \turn T$,
-shape-constant in $i$, is there $\cbind{\Gamma}{z}{\closedm{\erase}{I}}
-\turn T'$ with $\subst{T'}{z}{\boxc{\erase}{i}} \termeq T$?
-\begin{itemize}
-\item \emph{Not derivable as SepTT stands.} The only way to use $z$ is
-  the elimination of $\closedm{\erase}$, whose motive must be ghost, and
-  codes in $\typel{n}$ and in $\ghostl{n}$ are relevant. A concrete
-  instance is $T(i) \defn \el{\inst{g}{i}}$ in the context $I \types
-  \typel{0},\, g \types \tyfall{i}{I}{\typel{0}}$: it is shape-constant
-  by \textsc{$\tyfallname$-Irr}, but, assuming normalisation, a normal
-  $T'$ could mention $g$ only as $\inst{g}{a}$ with $a \types I$, and in
-  $\cbind{\Gamma}{z}{\closedm{\erase}{I}}$ there is no neutral of type
-  $I$.
-\item \emph{Derivable when the index occurs only in ghost-value
-  positions}, that is, when every occurrence of $i$ lies in a subterm
-  whose type is ghost or a proposition: push the elimination of
-  $\closedm{\erase}$ into each such subterm. This covers the vectors of
-  Section~\ref{sec:vec-example}, with
-  $T' \defn \tysig{l}{\tylist{A}}{(\letboxc{y}{\prop}{\erase}{n}{z}{\truncated{\tyid{\tynat}{\len\,l}{n}}})}$,
-  and every family that the core proves shape-constant by
-  \textsc{Prop-Collapse} and congruence.
-\item \emph{Semantically valid.} In the model of Section~\ref{sec:model}
-  the erased code of $T$ does not depend on the erased component of
-  $i$, so $T'$ can take the erased code of $T$ at the default element of
-  $I$ and its validity at the contracted value carried by $z$; the same
-  works in the setoid model.
-\item \emph{Derivable with one more rule}, which eliminates
-  $\closedm{\erase}$ into any motive provided the body is
-  structure-constant under $\PP{\erase}$:
-  \begin{mathpar}
-  \inferrule*[right=$\closedname_{\erase}$-Elim-Shape]
-    {\Gamma \turn s \types \closedm{\erase}{I} \\
-     \cbind{\Gamma}{y}{\closedm{\erase}{I}} \turn C \isty{\kindb} \\\\
-     \cbind{\Gamma}{i}{I} \turn u \types \subst{C}{y}{\boxc{\erase}{i}} \\
-     \crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\erase} \turn u \termeq \subst{u}{i}{j} \types \subst{C}{y}{\boxc{\erase}{i}}}
-    {\Gamma \turn \letboxc{y}{C}{\erase}{i}{s}{u} \types \subst{C}{y}{s}}
-  \end{mathpar}
-  with $\beta$-rule $\letboxc{y}{C}{\erase}{i}{\boxc{\erase}{a}}{u}
-  \termeq \subst{u}{i}{a}$. The premise is well typed, since
-  $\boxc{\erase}{i} \termeq \boxc{\erase}{j}$ under $\PP{\erase}$ by
-  \textsc{Ghost-Irr}. The rule subsumes the elimination of
-  $\closedm{\erase}$, since for a ghost motive the premise holds by
-  \textsc{Ghost-Irr}. It is sound in the model of
-  Section~\ref{sec:model}, where its erased layer is that of $u$ at the
-  default element of $I$, constant by the premise, and its other layers
-  are those of the existing eliminator; and in the setoid model,
-  raw layer by raw layer. With it, $T' \defn
-  \el{\letboxc{y}{\typel{n}}{\erase}{i}{z}{T}}$. Its premise is the
-  code equation $T \termeq \subst{T}{i}{j} \types \typel{n}$ under
-  $\lockglyph_{\sharp}$ and $\PP{\erase}$, which follows from the shape
-  premise by the converse of \textsc{Decode-Eq-Erased}; that converse
-  holds in the model, and we expect it to be admissible by induction on
-  type-equality derivations, but have only sketched the induction (a
-  variant of the rule with a type-level conclusion avoids it). Then
-  intersections and unions at $\PP{\erase}$ over $I$ are $\Pi$- and
-  $\Sigma$-types over $\closedm{\erase}{I}$.
-\end{itemize}
-We do not adopt \textsc{$\closedname_{\erase}$-Elim-Shape} here. Its
-premise is a conversion problem of the same kind as the premises of
-\textsc{$\tyfallname$-Intro} and \textsc{$\tyexname$-Elim}, but we have
-not checked decidability of conversion with it, and nothing in this
-paper needs it: families over $\closedm{\erase}{I}$ can be written
-directly where they are wanted. The core needs $\tyfallname$ and
+\paragraph{Families over $\closedm{\erase}{I}$.} Every shape-constant
+family over a relevant index $I$ can be rewritten as a family over the
+ghost type $\closedm{\erase}{I}$, using the elimination of
+$\closedm{\erase}$ into a universe. Its constancy premise is a code
+equation, and the family's shape-constancy a type equation; the
+converse of \textsc{Decode-Eq-Erased} turns one into the other.
+
+\begin{lemma}[Converse of \textsc{Decode-Eq-Erased}, mechanised]\label{lem:decode-converse}
+If $\Gamma \turn A \tyeq B$ for $\Gamma \turn A, B \types \kind$, then
+$\crestrict{\Gamma}{\erase} \turn A \termeq B \types \kind$. Hence, if
+$\Gamma \turn \PP{\contract}$, then $\Gamma \turn A \tyeq B$ if and
+only if $\crestrict{\Gamma}{\erase} \turn A \termeq B \types \kind$.
+\end{lemma}
+\begin{proof}
+By induction on the derivation of the type equality
+(\texttt{tyeq\_code}, \texttt{tyeq\_code\_pc}). In the mechanised rule
+set type equality is generated by decoding code equalities,
+\textsc{Decode-Eq-Erased} and the structural rules; the type-level
+congruences and \textsc{Prop-Collapse} are admissible
+(Section~\ref{sec:model-coq}). A decoded code equality is weakened by
+$\PP{\erase}$; for \textsc{Decode-Eq-Erased} the premise is the
+conclusion; and the structural rules (weakening, restriction,
+discharge, substitution and crisp substitution) commute with adding
+$\PP{\erase}$, by renamings that move it past variables. The second
+claim adds \textsc{Decode-Eq-Erased}.
+\end{proof}
+
+\begin{proposition}[Families over $\closedm{\erase}{I}$, mechanised]\label{prop:closed-descend}
+Let $\Gamma \turn I \types \kindl{m}$ and $\cbind{\Gamma}{i}{I} \turn T
+\types \kindbl{n}$ with
+$\crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\erase} \turn T
+\tyeq \subst{T}{i}{j}$, which holds in particular when $T$ is
+shape-constant in $i$, since $\PP{\erase}$ implies $\PP{\contract}$.
+Then $T' \defn \el{\letboxc{y}{\kindbl{n}}{\erase}{i}{z}{T}}$ satisfies
+$\cbind{\Gamma}{z}{\closedm{\erase}{I}} \turn T' \isty{\kindbl{n}}$ and
+$\cbind{\Gamma}{i}{I} \turn \subst{T'}{z}{\boxc{\erase}{i}} \tyeq T$.
+\end{proposition}
+\begin{proof}
+\textsc{$\closedname_{\erase}$-Elim} into the universe $\kindbl{n}$
+asks for $T \termeq \subst{T}{i}{j} \types \kindbl{n}$ in
+$\crestrict{\locks{\cbind{\cbind{\Gamma}{i}{I}}{j}{I}}}{\erase}$, which
+Lemma~\ref{lem:decode-converse} gives from the premise, the repeated
+phase collapsing. The second claim is \textsc{$\closedname$-$\beta$},
+decoded (\texttt{closedE\_descend}).
+\end{proof}
+For instance, in the context $I \types \typel{0},\, g \types
+\tyfall{i}{I}{\typel{0}}$, the family $T(i) \defn \el{\inst{g}{i}}$ is
+shape-constant, and its descent is $T' =
+\el{\letboxc{y}{\typel{0}}{\erase}{i}{z}{\inst{g}{i}}}$, whose
+constancy premise $\inst{g}{i} \termeq \inst{g}{j}$ is
+\textsc{$\tyfallname$-Irr}. With an elimination into ghost and
+propositional motives only, as in \cite{winterhalter2024dependent},
+this family has no counterpart over $\closedm{\erase}{I}$: codes in
+$\typel{0}$ are relevant, and, assuming normalisation, a normal $T'$
+could mention $g$ only as $\inst{g}{a}$ with $a \types I$, while in
+$\cbind{\Gamma}{z}{\closedm{\erase}{I}}$ there is no neutral of type
+$I$. When the index occurs only in ghost-value positions, that is, when
+every occurrence of $i$ lies in a subterm whose type is ghost or a
+proposition, $T'$ can also be built by pushing the elimination into
+each such subterm, whose premise is then automatic. This covers the
+vectors of Section~\ref{sec:vec-example}, with
+$T' \defn \tysig{l}{\tylist{A}}{(\letboxc{y}{\prop}{\erase}{n}{z}{\truncated{\tyid{\tynat}{\len\,l}{n}}})}$,
+and every family that the core proves shape-constant by
+\textsc{Prop-Collapse} and congruence. In the model of
+Section~\ref{sec:model} the erased code of $T'$ is that of $T$ at the
+default element of $I$, and its validity is that of $T$ at the
+contracted value carried by $z$.
+
+The intersection and union at $\PP{\erase}$ over $I$ are then
+$\typi{z}{\closedm{\erase}{I}}{T'}$ and
+$\tysig{z}{\closedm{\erase}{I}}{T'}$: applied to, or paired with,
+$\boxc{\erase}{a}$, they meet $\subst{T}{i}{a}$. The constancy premise
+of \textsc{$\closedname_{\erase}$-Elim} is a conversion problem of the
+same kind as the premises of \textsc{$\tyfallname$-Intro} and
+\textsc{$\tyexname$-Elim}, and decidability of conversion covers it
+(Section~\ref{sec:metatheory}). The core needs $\tyfallname$ and
 $\tyexname$ over relevant indices as primitives in any case: there
-$\closedm{\contract}{I}$ is a proposition, so a family over it is
-literally constant.
+$\closedm{\contract}{I}$ is a proposition, and a family over it,
+even through the derived general eliminator of
+Section~\ref{sec:forall}, needs a code equation in the locked,
+contracted context, which forces it to be literally constant
+(Section~\ref{sec:forall}).
 
 \begin{figure}[t]
 \centering
@@ -3796,7 +3880,8 @@ variables.
 \dc{\closedm{\erase} A} \defn \lambda (e,c).\; A_{\mathsf{c}}\,e\,c \\
 \llbracket \boxc{\erase}{a} \rrbracket &\defn& ((a_{\mathsf{e}}, a_{\mathsf{c}}),\; a_{\mathsf{v}}) \\
 \llbracket \letboxc{y}{B}{\erase}{x}{t}{b} \rrbracket &\defn&
-  (b_{\mathsf{c}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2],\; b_{\mathsf{v}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2, t_{\mathsf{v}}]) \\[0.8em]
+  (b_{\mathsf{e}}[\epsilon_{\mathsf{e}}],\; b_{\mathsf{c}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2],\; b_{\mathsf{v}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2, t_{\mathsf{v}}]) \\
+\multicolumn{3}{l}{\quad \text{(}\epsilon \text{ the default element of } A\text{; for a ghost or propositional motive } B \text{ the erased component is } \unit\text{)}} \\[0.8em]
 \multicolumn{3}{l}{\textbf{Unions} \quad \text{layers } \mathsf{e}, \mathsf{c} \text{ at the default element of } I\text{, validity an existential over } \Theta_I
   \text{ (}T \types \typel{j}\text{)}} \\
 \de{\tyex{i}{I}{T}} &\defn& T_{\mathsf{e}}[\epsilon_{\mathsf{e}}] \qquad
@@ -3996,11 +4081,16 @@ for each sort of domain.
   $\SProp$-truncation of a valid element of $A$.
 \item $\closedm{\erase} A$ is a ghost type whose contracted values
   are the full erased and contracted values of $A$. Its eliminator
-  into a ghost motive substitutes the contracted value of the
-  scrutinee for the erased variable $x_{\mathsf{e}}$. That is well
-  typed because the ghost motive has no erased layer that could
-  depend on it. This is the semantic content of ``ghost data may only
-  be used in ghost positions''.
+  substitutes the contracted value of the scrutinee for $x_{\mathsf{e}}$
+  and $x_{\mathsf{c}}$ in the contracted and validity layers of the
+  body, but its erased layer is that of the body at the default
+  element of $A$: the scrutinee has no erased data to offer. The
+  constancy premise, interpreted in phase $\mathsf{e}$, makes
+  $b_{\mathsf{e}}$ independent of $x_{\mathsf{e}}$, so the other two
+  layers lie over it. For a ghost motive there is no erased layer, and
+  the premise is vacuous. This is the semantic content of ``ghost data
+  may only be used in ghost positions'': the erased layer, the shape,
+  may not depend on it.
 \end{itemize}
 
 \paragraph{Unit-$\eta$.} The model needs $\tyunit$ to have
@@ -4129,7 +4219,14 @@ rules.
   $\mathsf{c}$, where the contracted data of identities is trivial.
 \item[$\openname$, $\closedname$] The $\beta$ and $\eta$ rules hold
   componentwise; \textsc{$\openname$-$\eta$} at $\PP{\erase}$ uses
-  unit-$\eta$.
+  unit-$\eta$. The premise of \textsc{$\closedname_{\erase}$-Elim},
+  interpreted in phase $\mathsf{e}$ with both variables in scope, gives
+  $b_{\mathsf{e}}[x_{\mathsf{e}}] \termeq b_{\mathsf{e}}[x'_{\mathsf{e}}]$.
+  So $b_{\mathsf{c}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2]$ lies over
+  $b_{\mathsf{e}}[\epsilon_{\mathsf{e}}]$, and \textsc{$\closedname$-$\beta$}
+  at $\PP{\erase}$ holds in layer $\mathsf{e}$ by the premise instantiated
+  at $a_{\mathsf{e}}$ and $\epsilon_{\mathsf{e}}$, and in the other
+  layers by substitution.
 \item[$\tyidname$] The $\mathsf{v}$ component of $\JJname$ is
   constructed in $\SProp$:
   \begin{enumerate}
@@ -4236,7 +4333,29 @@ full system \textsc{Prop-Collapse} is admissible, by
 (\texttt{ty\_fallform\_ghost}) and the old unlocked form of
 $\forall$-\textsc{Irr} (\texttt{fall\_irr\_adm}) are admissible too.
 The core with $\prop : \typel{0}$ is covered through the embedding of
-Section~\ref{sec:ghosts}; we have not mechanised it separately. Intersections are translated as in
+Section~\ref{sec:ghosts}; we have not mechanised it separately.
+The elimination of $\closedm{\erase}$ is the rule with the constancy
+premise (\texttt{ty\_letboxE}, \texttt{closed\_betaE},
+\texttt{cong\_letboxE}, whose congruence asks the premise of both
+bodies). Its translation takes the erased layer of the body at the
+default element and the other layers at the scrutinee, as in
+Fig.~\ref{fig:model-modal}; the premise makes the erased layer
+independent of the index (\texttt{lbcst}, \texttt{SoundLet.v}). The
+earlier rule, with a ghost or propositional motive and no premise, is
+derived (\texttt{ty\_letbox\_irr}, \texttt{closed\_beta\_irr},
+\texttt{cong\_letbox\_irr}, \texttt{ClosedElim.v}), and so is the
+reduction to the body at the default element under $\PP{\erase}$
+(\texttt{letboxE\_st}, \texttt{ShapeTransparency.v}).
+$\closedm{\contract}$ keeps its primitive eliminator into propositions;
+the general one of Section~\ref{sec:forall} is derived through
+$\mathrm{cex}$ (\texttt{cex}, \texttt{cex\_beta}) for motives over
+$\tyex{a}{A}{\tyunit}$ (\texttt{ty\_letboxc}, \texttt{letboxc\_beta}),
+and for motives not depending on the scrutinee with the premises of
+\textsc{$\closedname_{\erase}$-Elim} at $\PP{\contract}$
+(\texttt{ty\_letboxc\_nd}, \texttt{letboxc\_nd\_beta}).
+Lemma~\ref{lem:decode-converse} is \texttt{tyeq\_code} and
+\texttt{tyeq\_code\_pc}, and Proposition~\ref{prop:closed-descend} is
+\texttt{closedE\_descend}. Intersections are translated as in
 Fig.~\ref{fig:model-core}: their erased and contracted layers are those
 of the body at the index's default element, and their validity is a
 $\Pi$-type over the index. Unions and coercion are translated as in
@@ -4254,7 +4373,7 @@ presentation in a few places:
   carry the sort annotations described in Section~\ref{sec:base};
 \item $\tyfallname$ and $\tyexname$ record the sort and level of their index;
 \item the elimination of $\flat$ carries its motive and the type of
-  its scrutinee;
+  its scrutinee, and that of $\closedm{\erase}$ the sort of its motive;
 \item weakening (by a variable, a restriction or a lock), substitution
   and crisp substitution, which are admissible, are taken as primitive
   rules and proved sound like the others.
@@ -4980,7 +5099,8 @@ $\mathsf{e}$ is below phase $\mathsf{c}$; \textsc{Ghost-Irr} and
 \textsc{Decode-Erased} and \textsc{Decode-Eq-Erased} since equal erased
 shapes give equal shapes; the rules of $\closedm{\erase}$ and
 $\openm{\erase}$ componentwise, the eliminator of $\closedm{\erase}$
-being well typed because a ghost motive has a trivial erased layer;
+taking the erased component of the body at the default element, which its
+constancy premise makes independent of the index;
 \textsc{H-$\erase$} since its premise puts it in phase $\mathsf{c}$,
 where the contracted data of identity types is trivial;
 \textsc{$\tyidname$-$\beta$-Erased} since its premise makes
@@ -5146,9 +5266,15 @@ anti-reduction plus conversion along the corresponding type equation
 contracted phases, and a pair of a union is compared by its second
 component only, its witness being erased in normal forms; the
 fundamental lemmas for both use the constancy premises
-(\texttt{CFundCoe.v}, \texttt{CFundEx.v}). The
-premises of \textsc{$\tyexname$-Elim} and \textsc{Coe} are conversion
-problems in a locked, contracted context of the same kind as those of
+(\texttt{CFundCoe.v}, \texttt{CFundEx.v}). The elimination of
+$\closedm{\erase}$ reduces, in the erased phase, to its body at the
+default element (\texttt{r\_letbox\_st}, with fundamental lemmas in
+\texttt{NFundLb.v} and \texttt{MFundLb.v}); in the contracted phase it
+is neutral on a neutral scrutinee, and its normal form records the
+sort of its motive (\texttt{nfneC\_letbox}). The premises of
+\textsc{$\tyexname$-Elim}, \textsc{Coe} and
+\textsc{$\closedname_{\erase}$-Elim} are conversion problems in a
+locked, restricted context of the same kind as those of
 \textsc{$\tyfallname$-Intro} and \textsc{$\tyfallname$-Form}.
 
 The proof uses no axioms. A context either proves $\PP{\erase}$ or it
@@ -5243,9 +5369,6 @@ We collect what this paper states without a complete proof.
 \item \emph{The positive $\flat$-$\eta$} derived in
   Section~\ref{sec:st-escape} holds in both of our models. We have not
   checked it against the sheaf models intended for spatial type theory.
-\item \emph{The converse of \textsc{Decode-Eq-Erased}}, and decidability
-  of conversion with \textsc{$\closedname_{\erase}$-Elim-Shape}
-  (Section~\ref{sec:ghost-forall}).
 \item \emph{Conservativity} over MLTT with $\SProp$ and function
   extensionality (Section~\ref{sec:metatheory}).
 \end{itemize}

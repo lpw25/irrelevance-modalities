@@ -632,7 +632,8 @@ setoid model with casts by shape, hyperdoctrine).
   - semantically valid (structural and setoid models);
   - derivable with the additional rule ●ₑ-Elim-Shape (with β), sound in
     both models. The paper states it as an optional strengthening that
-    is **not adopted** (decidability unchecked). The ghost-index ∀
+    is **not adopted** (decidability unchecked). *Superseded by §15:
+    adopted as the elimination of ●ₑ.* The ghost-index ∀
     remains a special case of ∀.
 - **Hyperdoctrine** (paper §2.8): fibres are complete lattices of fibrant
   validity structures on a shape; ∃ ⊣ weakening ⊣ ∀ along projections for
@@ -677,3 +678,47 @@ ST without ¶, and transparency of ○ₑ, ●, ●ₑ are inconsistent or unsou
 Details: `shape-transparency.md`; paper §2.8; Coq `ShapeTransparency.v`,
 `SoundST.v`. M_set is rebuilt with inductive-recursive codes (the raw
 triple version was not transitive).
+
+## 15. Eliminating the closed modalities (decided, 7 Dec 2026)
+
+The closed modalities eliminate under the same constancy discipline as
+∃-Elim, ∀-Intro and coe, not under a restriction on the sort of the
+motive.
+
+- **●ₑ.** The rule formerly called the optional ●ₑ-Elim-Shape
+  (`structure-sharing-formers.md` §2.5) is **adopted** as the primitive
+  elimination of ●ₑ (paper: ●ₑ-Elim, Fig. "Closed modalities"): any
+  motive, with the premise
+  `Γ, i : I, j : I, 🔒♯, ¶ₑ ⊢ u ≡ u[j/i] : C[boxₑ i/y]`; β unchanged.
+  Meaning: the erased layer of the result (its shape) does not depend
+  on the ghost index; the body may use the index's contracted data,
+  which is why the phase is ¶ₑ and not ¶. The old rule (ghost or
+  proposition motive, no premise) is derivable: Ghost-Irr / Prop-Irr
+  discharge the premise.
+- **●.** The primitive rule stays the one into propositions. Elimination
+  into any motive, with the premise under `🔒♯, ¶`, is derived through
+  `●A ≅ ∃(a:A).⊤` and ∃-Elim. Mechanised for motives over
+  `z : ∃(a:A).⊤`; a motive over `y : ●A` reduces to that case on paper
+  (compose with the inverse map; the round trip is judgemental by
+  Prop-Irr).
+- **Payoff.** Every family over a relevant index I that is
+  shape-constant (or just constant under `🔒♯, ¶ₑ`) descends to a family
+  over ●ₑI: `T' := El(letboxₑ z as boxₑ i in T)`, `T'[boxₑ i/z] ≅ T`,
+  using the converse of Decode-Eq-Erased (now mechanised). So ∀ₑ/∃ₑ are
+  Π/Σ over ●ₑI. The core still needs ∀/∃ over relevant indices: through
+  ● the constancy premise is a code equation under `🔒♯, ¶`, which forces
+  literal constancy.
+- **Model.** Erased layer of `letboxₑ` = body at the default element
+  (constant by the premise); contracted and validity layers from the
+  scrutinee. Normalisation: in phase e `letboxₑ` reduces to the body at
+  the default element; in phase c it is neutral, recording its motive
+  sort. Decidability covers the premise.
+- **Coq.** `ty_letboxE`, `closed_betaE`, `cong_letboxE` (primitive);
+  `ty_letbox_irr`, `closed_beta_irr`, `cong_letbox_irr` (old rule,
+  derived); `cex`, `cex_beta`, `ty_letboxc`, `letboxc_beta`,
+  `ty_letboxc_nd`, `letboxc_nd_beta` (● general eliminator, derived);
+  `closedE_descend`, `tyeq_code_pc`; `lbcst` (soundness), `r_letbox_st`,
+  `letboxE_st`, `nfneC_letbox`. `tletbox` records its motive sort.
+
+This supersedes the "not adopted" status in §13.1 and in
+`structure-sharing-formers.md` §2.5.
