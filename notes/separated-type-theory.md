@@ -722,3 +722,33 @@ motive.
 
 This supersedes the "not adopted" status in §13.1 and in
 `structure-sharing-formers.md` §2.5.
+
+## 16. Open questions and watch list (7 Dec 2026)
+
+- **Canonicity with new propositions** (to do, after conservativity).
+  Theorem to prove: closed axioms of propositional type that hold in a
+  model with standard ℕ preserve canonicity at ℕ. Precedents: OTT
+  (Altenkirch–McBride–Swierstra), TT^obs (Pujet–Tabareau), Felicissimo et
+  al. LICS 2026, Danielsson 2026 (erased postulates). Would cover
+  truncated funext, truncated propext, quotient equations as ‖[a]=[b]‖,
+  excluded middle in ℙ.
+- **Erased canonicity** (idea, with the above). Canonicity stated for
+  the erased phase: for closed relevant t, the ¶ₑ normal form of t is
+  canonical, with consistent ghost and propositional postulates. Type
+  conversion is decided under ¶ₑ (Decode-Eq-Erased), where ghost terms
+  are all equal (Ghost-Irr) and a stuck ●ₑ elimination reduces to its
+  body at the default element, so such postulates cannot block
+  conversion of types. Relevant *term* conversion is decided under
+  🔒♯,¶, where ghost data is visible, so it can still be blocked.
+- **Effectiveness of quotients by proof-relevant relations.** Watch for
+  whether SepTT helps. Pujet (LC 2026) shows strict setoids lack it (the
+  quotient forgets R's content); his ‖A‖ for an hProp A is our ♯A, and
+  the identity ♯A → A for hProp A is sound in both models.
+- **Discrete types and Id as a proposition.** Proposal: a sort or
+  judgement "A discrete" (ℕ, Bool, Σ/+/Id of discrete types, …) with
+  the rule that Id(A,a,b) is a proposition, equal to ‖Id(A,a,b)‖. J at
+  discrete types then works from decidability rather than from the path.
+  To check: J-β needs J to reduce whenever the endpoints are convertible;
+  Abel–Coquand's non-normalisation for impredicative proof-irrelevant
+  equality must be ruled out for the discrete fragment; conservativity
+  over MLTT+SProp+funext (Hedberg gives the propositional counterparts).
