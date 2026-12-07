@@ -744,11 +744,22 @@ This supersedes the "not adopted" status in §13.1 and in
   whether SepTT helps. Pujet (LC 2026) shows strict setoids lack it (the
   quotient forgets R's content); his ‖A‖ for an hProp A is our ♯A, and
   the identity ♯A → A for hProp A is sound in both models.
-- **Discrete types and Id as a proposition.** Proposal: a sort or
-  judgement "A discrete" (ℕ, Bool, Σ/+/Id of discrete types, …) with
-  the rule that Id(A,a,b) is a proposition, equal to ‖Id(A,a,b)‖. J at
-  discrete types then works from decidability rather than from the path.
-  To check: J-β needs J to reduce whenever the endpoints are convertible;
-  Abel–Coquand's non-normalisation for impredicative proof-irrelevant
-  equality must be ruled out for the discrete fragment; conservativity
-  over MLTT+SProp+funext (Hedberg gives the propositional counterparts).
+- **Discrete types and Id as a proposition.** "Discrete" in the cohesive
+  sense: semantic equality is structural (A ≅ ♭A; in the setoid model ~
+  is raw equality on valid elements). Not the same as decidable
+  equality: ♭(ℕ→ℕ) is discrete but undecidable; Fin n → ℕ and ℤ as a
+  quotient are decidable but not discrete. Proposal: a sort or judgement
+  "A discrete" (♭A, data types, Σ/+/Id of discrete types, propositions;
+  not Π) with the rule that Id(A,a,b) is a proposition, equal to
+  ‖Id(A,a,b)‖. Setoid model: sound, and a valid path at a discrete type
+  forces raw-equal endpoints, so transport there is semantically the raw
+  identity even for shape-varying motives. Structural model: reads every
+  type as discrete, so it would need a target with irrelevant Id and J
+  into relevant types (consistent; Abel–Coquand non-normalisation
+  setting). J must work from the endpoints (J-β on convertible
+  endpoints); for discrete undecidable types a closed path between
+  raw-equal but non-convertible terms (e.g. from a consistent
+  propositional axiom at Id(♭(ℕ→ℕ), (λx.x+0)♭, (λx.x)♭)) would leave J
+  stuck, so this interacts with the canonicity-with-props theorem.
+  Conservativity over MLTT+SProp+funext plausible: MLTT-expressible
+  discrete types are finitary data with decidable equality (Hedberg).
