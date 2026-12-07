@@ -1421,15 +1421,10 @@ conclusion, using the typings that these rules carry as premises.
 \end{proof}
 The lemma is sound in both models, however it is stated: a context
 that proves $\PP{\contract}$ has no valid points, and in such a context
-the locks change nothing (Section~\ref{sec:two-worlds}). A reader who
-prefers a rule to an admissibility argument may add the instance that
-matters for types,
-\begin{mathpar}
-\inferrule*[right=TyEq-Unlock$\P$]
-  {\lockc{\Gamma} \turn A \tyeq B}
-  {\crestrict{\Gamma}{\contract} \turn A \tyeq B}
-\end{mathpar}
-which is sound in both models for the same reason. The lemma is what
+the locks change nothing (Section~\ref{sec:two-worlds}). Its instance
+for types, $\lockc{\Gamma} \turn A \tyeq B$ implies
+$\crestrict{\Gamma}{\contract} \turn A \tyeq B$, is used most often
+(\texttt{tyeq\_unlock\_phase}). The lemma is what
 Section~\ref{sec:forall} means by ``the repeated lock and phase
 collapse''.
 

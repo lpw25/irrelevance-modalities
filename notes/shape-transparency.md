@@ -187,7 +187,7 @@ Ghost-Irr at ℙ. It also keeps the converse of Decode-Eq-Erased (SSF
 §2.5) admissible: every type equality under ¶ again has a code-level
 counterpart under ¶ₑ.
 
-**Lemma 0 (locks are invisible under ¶).** Let Δ ⊢ ¶. Then
+**Lemma 0 (locks are invisible under ¶).** *Mechanised since:* `LocksPhase.v` (`locks_phase_flat`, `locks_phase_sharp`, `locks_phase_move`); its type instance below is the lemma `tyeq_unlock_phase`, not a rule. Let Δ ⊢ ¶. Then
 `Δ, 🔒♭ ⊢ J ⟺ Δ ⊢ J ⟺ Δ, 🔒♯ ⊢ J`, up to the obvious exchange of
 variables past locks.
 
@@ -1469,14 +1469,10 @@ The round trips are:
 
 ## 6. What remains conjectural, and doubts
 
-- **Lemma 0** (locks are invisible under ¶) is sketched by induction on
-  derivations with presuppositions. The paper already relies on it.
-  Its mechanisation, and that of Functionality, is in progress
-  separately (paper `lem:locks-phase`, `lem:functionality`).
-  The safe alternative is the explicit rule TyEq-Unlock¶, which is
-  sound in both models.
-- **Functionality** (§2.2) is the standard syntactic argument,
-  sketched rather than written out.
+- **Lemma 0: resolved (mechanised)**, `LocksPhase.v`. TyEq-Unlock¶ is
+  its type instance, the lemma `tyeq_unlock_phase`; it is not a rule.
+- **Functionality: mechanised** (`Functionality.v`) with its
+  presuppositions as hypotheses; without them only under ¶ₑ.
 - **Normalisation and decidability with ST: resolved (mechanised).**
   The Coq development now includes ST (code-level under ¶ₑ as primitive,
   `st_open` … `st_exists`; type-level under ¶ derived, `tyeq_st_*`; the
