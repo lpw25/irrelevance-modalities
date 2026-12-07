@@ -181,10 +181,10 @@ Ltac hpv := match goal with |- haspred ?G _ => tryif is_evar G then fail else (r
 Lemma isty_nfC_code G A k v : nfC G A (tsort k) (usort k) v -> isty G A k.
 Proof. intros H. apply decode. exact (nfC_typ _ _ _ _ _ H). Qed.
 
-(** The context of the constancy premise of [letbox_ₑ], renamed. *)
-Lemma wrenc_lctx_conv G D r A A' kA : wrenc D r G -> isty D A' kA -> tyeq D A' (ren r A) kA ->
-  wrenc (erestr Pe :: elock Msharp :: evar (wk A') kA :: evar A' kA :: D) (upr (upr r))
-        (erestr Pe :: elock Msharp :: evar (wk A) kA :: evar A kA :: G).
+(** The context of the constancy premise of [letbox], renamed. *)
+Lemma wrenc_lctx_conv {P} G D r A A' kA : wrenc D r G -> isty D A' kA -> tyeq D A' (ren r A) kA ->
+  wrenc (erestr P :: elock Msharp :: evar (wk A') kA :: evar A' kA :: D) (upr (upr r))
+        (erestr P :: elock Msharp :: evar (wk A) kA :: evar A kA :: G).
 Proof.
   intros wr HA' E. pose proof (wrenc_ext A _ _ _ _ _ wr HA' E) as w1.
   pose proof (isty_wk _ _ _ _ _ HA' HA') as HA1.
@@ -192,9 +192,9 @@ Proof.
   rewrite <- wk_ren. exact (tyeq_wk _ _ _ _ _ _ E HA').
 Qed.
 
-Lemma wrenc_lctx G D r A kA : wrenc D r G -> isty G A kA ->
-  wrenc (erestr Pe :: elock Msharp :: evar (wk (ren r A)) kA :: evar (ren r A) kA :: D) (upr (upr r))
-        (erestr Pe :: elock Msharp :: evar (wk A) kA :: evar A kA :: G).
+Lemma wrenc_lctx {P} G D r A kA : wrenc D r G -> isty G A kA ->
+  wrenc (erestr P :: elock Msharp :: evar (wk (ren r A)) kA :: evar (ren r A) kA :: D) (upr (upr r))
+        (erestr P :: elock Msharp :: evar (wk A) kA :: evar A kA :: G).
 Proof.
   intros wr HA. pose proof (renc_isty _ _ _ _ _ HA wr) as HAr.
   exact (wrenc_lctx_conv _ _ _ _ _ _ wr HAr (tyeq_refl _ _ _ HAr)).

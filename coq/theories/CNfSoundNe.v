@@ -218,16 +218,16 @@ Proof.
   apply tyeq_phase_sharp, tyeq_wkr. exact (ren_tyeq _ _ _ _ _ _ H w2).
 Qed.
 
-(** ** Context conversion for the constancy premise of [letbox_ₑ] *)
+(** ** Context conversion for the constancy premise of [letbox] *)
 
-Lemma lb_cst_conv G A A2 X X2 b kA kC : wf G -> isty G A kA -> tyeq G A A2 kA ->
+Lemma lb_cst_conv {P} G A A2 X X2 b kA kC : wf G -> isty G A kA -> tyeq G A A2 kA ->
   tyeq (evar A kA :: G) X X2 kC ->
-  tmeq (erestr Pe :: elock Msharp :: evar (wk A2) kA :: evar A2 kA :: G) (wk b) (ren (upr S) b) (wk X2) kC ->
-  tmeq (erestr Pe :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk b) (ren (upr S) b) (wk X) kC.
+  tmeq (erestr P :: elock Msharp :: evar (wk A2) kA :: evar A2 kA :: G) (wk b) (ren (upr S) b) (wk X2) kC ->
+  tmeq (erestr P :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk b) (ren (upr S) b) (wk X) kC.
 Proof.
   intros Hw HA EA EX Hc.
   assert (EA' : tyeq G A (ren (fun n => n) A2) kA) by (rewrite ren_id; exact EA).
-  pose proof (wrenc_lctx_conv _ _ _ _ _ _ (wrenc_id _ Hw) HA EA') as w.
+  pose proof (@wrenc_lctx_conv P _ _ _ _ _ _ (wrenc_id _ Hw) HA EA') as w.
   pose proof (renc_tmeq _ _ _ _ _ _ _ Hc w) as H.
   rewrite !(ren_var_id _ (upr (upr (fun n => n)))) in H by (intros [|[|n]]; reflexivity).
   apply (eq_conv _ _ _ _ _ _ H). apply tyeq_phase_sharp, tyeq_wkr.
@@ -506,7 +506,7 @@ Section NeSoundC.
     pose proof (lb_cst_conv _ _ _ _ _ _ _ _ Hw HA EA EBB Hc2) as Hc2'.
     split.
     - exact (inst_tyeq_c _ Hp _ _ _ _ _ _ _ EB (e_tmeq _ _ _ _ _ En')).
-    - exact (cong_letboxE _ _ _ _ _ _ _ _ _ _ _ EA EB En' Eb Hc Hc2').
+    - exact (cong_letbox _ _ _ _ _ _ _ _ _ _ _ _ EA EB En' Eb Hc Hc2').
   Qed.
 
 End NeSoundC.

@@ -181,34 +181,6 @@ Qed.
 Lemma f_cbox2 G P a A k : VTm2 G a A k -> VTm2 G (tcbox P a) (tclosed P k A) (kpred P (lvl k)).
 Proof. apply f_cong_cbox2. Qed.
 
-Lemma f_closed_beta2 G A B a b k : VTm2 G a A k ->
-  VTy2 (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B kP ->
-  VTm2 (evar A k :: G) b (boxinst Pc B) kP ->
-  VTmEq2 G (tletbox Pc k kP A B (tcbox Pc a) b) (inst1 b a) (inst1 B (tcbox Pc a)) kP.
-Proof.
-  intros Va VB Vb. pose proof (f_ty_subst2 _ _ _ _ _ _ _ Vb Va) as Vrhs. rewrite inst1_boxinst2 in Vrhs.
-  pose proof (VTm_VTy2 _ _ _ _ _ Va) as VA. pose proof (VTy_closed2 _ Pc _ _ VA) as VC.
-  apply nonrel_V2; [intros [] | exact (VTm_VTy2 _ _ _ _ _ Vrhs) |].
-  intros D s s' Hw Hp V.
-  destruct (VTm_esc2 _ _ _ _ _ _ _ _ Vrhs Hw Hp V) as (_ & T2 & T12).
-  repeat rewrite subst_inst1 in T2. repeat rewrite subst_inst1 in T12. repeat rewrite subst_inst1.
-  cbn [subst] in T2, T12 |- *.
-  pose proof (VSubEq_refl_l2 _ _ _ _ V) as Vl.
-  destruct (VA D s s Hw Hp Vl) as [PA (XA & _)]. pose proof (proj2 (proj2 (LRl_wf2 _ _ _ _ _ XA))) as HiA.
-  destruct (VC D s s Hw Hp Vl) as [PC (XC & _)].
-  pose proof (proj2 (proj2 (LRl_wf2 _ _ _ _ _ XC))) as HiC. cbn [subst] in HiC.
-  destruct (ext_ok2 D _ _ Hw Hp HiC) as [Hw1 Hp1]. destruct (ext_ok2 D _ _ Hw Hp HiA) as [Hw2 Hp2].
-  pose proof (VSubEq_up2 _ _ _ _ _ _ _ VC Hw Hp Vl HiC (tyeq_refl _ _ _ HiC)) as W1.
-  pose proof (VSubEq_up2 _ _ _ _ _ _ _ VA Hw Hp Vl HiA (tyeq_refl _ _ _ HiA)) as W2.
-  destruct (VB _ _ _ Hw1 Hp1 W1) as [PB (XB & _)]. pose proof (proj2 (proj2 (LRl_wf2 _ _ _ _ _ XB))) as HiB.
-  destruct (VTm_esc2 _ _ _ _ _ _ _ _ Vb Hw2 Hp2 W2) as (Tb & _). rewrite subst_boxinst in Tb.
-  destruct (VTm_esc2 _ _ _ _ _ _ _ _ Va Hw Hp Vl) as (Ta & _).
-  splits2.
-  - exact (ty_letbox _ _ _ _ _ _ HiA (ty_cbox _ Pc _ _ _ Ta) HiB Tb).
-  - exact T2.
-  - eapply eq_trans; [exact (closed_beta _ _ _ _ _ _ Ta HiB Tb) | exact T12].
-Qed.
-
 Lemma typ_restr_flat_in_e2 D P t A k : haspred D Pe -> typ (erestr P :: D) t A k -> typ (erestr P :: elock Mflat :: D) t A k.
 Proof.
   intros Hp H. pose proof (typ_wf _ _ _ _ H) as Hw. pose proof (wf_inv_restr _ _ Hw) as HwD.
