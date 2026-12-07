@@ -428,27 +428,42 @@ Proof.
     [exact (eta_unpack_typ _ _ _ _ _ _ HA HB Hc HX Hs) | exact Hs | exact (tmeq_phase_unsharp _ _ _ _ _ _ E)].
 Qed.
 
-(** ** The erased closed modality under [¶ₑ]
+(** ** The closed modalities under their phase
 
-    [●ₑA] is a ghost type, so under [¶ₑ] its elements are all equal
-    (Ghost-Irr): the scrutinee of [letbox_ₑ] is [boxₑ ε], and [letbox_ₑ]
-    is its body at the error point [ε]. *)
+    Where [¶P] holds, [●_P A] is a proposition ([●], under [¶]: Prop-Irr)
+    or a ghost type ([●ₑ], under [¶ₑ]: Ghost-Irr), so its elements are all
+    equal: the scrutinee of [letbox_P] is [box_P a] for any [a : A], and
+    [letbox_P] is its body at [a] (by β). At the error point [ε] this is
+    the reduction [r_letbox_st]. *)
 
-Lemma letboxE_st G A B a b k kC : haspred G Pe -> isty G A k ->
-  typ G a (tclosed Pe k A) (kpred Pe (lvl k)) ->
-  isty (evar (tclosed Pe k A) (kpred Pe (lvl k)) :: G) B kC ->
-  typ (evar A k :: G) b (boxinst Pe B) kC ->
-  tmeq (erestr Pe :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst Pe B)) kC ->
-  tmeq G (tletbox Pe k kC A B a b) (inst1 b (errt k A)) (inst1 B a) kC.
+Lemma letbox_st_at G P A B a b k kC x : haspred G P -> isty G A k ->
+  typ G a (tclosed P k A) (kpred P (lvl k)) ->
+  isty (evar (tclosed P k A) (kpred P (lvl k)) :: G) B kC ->
+  typ (evar A k :: G) b (boxinst P B) kC ->
+  tmeq (erestr P :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst P B)) kC ->
+  typ G x A k ->
+  tmeq G (tletbox P k kC A B a b) (inst1 b x) (inst1 B a) kC.
+Proof.
+  intros Hp HA Ta HB Tb Hc Tx.
+  assert (Hpc : haspred G Pc) by (destruct P; [exact Hp | exact (hp_erase _ Hp)]).
+  assert (HC : isty G (tclosed P k A) (kpred P (lvl k))) by exact (proj2 (wf_inv_var _ _ _ (isty_wf _ _ _ HB))).
+  pose proof (ty_cbox _ P _ _ _ Tx) as Tbx.
+  assert (Eq : tmeq G a (tcbox P x) (tclosed P k A) (kpred P (lvl k))).
+  { destruct P; [apply prop_irr | apply ghost_irr]; first [exact Hp | exact HC | exact Ta | exact Tbx]. }
+  pose proof (cong_letbox _ _ _ _ _ _ _ _ _ _ _ _ (tyeq_refl' _ _ _ HA) (tyeq_refl' _ _ _ HB) Eq (eq_refl' _ _ _ _ Tb) Hc Hc) as E1.
+  pose proof (closed_beta _ _ _ _ _ _ _ _ Tx HB Tb Hc) as E2.
+  eapply eq_trans; [exact E1 |]. eapply eq_conv; [exact E2 |].
+  exact (inst_cong_c _ _ _ _ _ _ _ Hpc HC HB (eq_sym _ _ _ _ _ Eq) Tbx Ta).
+Qed.
+
+Lemma letbox_st G P A B a b k kC : haspred G P -> isty G A k ->
+  typ G a (tclosed P k A) (kpred P (lvl k)) ->
+  isty (evar (tclosed P k A) (kpred P (lvl k)) :: G) B kC ->
+  typ (evar A k :: G) b (boxinst P B) kC ->
+  tmeq (erestr P :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst P B)) kC ->
+  tmeq G (tletbox P k kC A B a b) (inst1 b (errt k A)) (inst1 B a) kC.
 Proof.
   intros Hp HA Ta HB Tb Hc.
-  pose proof (errt_typ_c _ _ _ (hp_erase _ Hp) HA) as Te.
-  assert (HC : isty G (tclosed Pe k A) (kpred Pe (lvl k))) by exact (proj2 (wf_inv_var _ _ _ (isty_wf _ _ _ HB))).
-  pose proof (ty_cbox _ Pe _ _ _ Te) as Tbx.
-  assert (Eq : tmeq G a (tcbox Pe (errt k A)) (tclosed Pe k A) (kpred Pe (lvl k))).
-  { apply ghost_irr; [exact Hp | exact HC | exact Ta | exact Tbx]. }
-  pose proof (cong_letboxE _ _ _ _ _ _ _ _ _ _ _ (tyeq_refl' _ _ _ HA) (tyeq_refl' _ _ _ HB) Eq (eq_refl' _ _ _ _ Tb) Hc Hc) as E1.
-  pose proof (closed_betaE _ _ _ _ _ _ _ Te HB Tb Hc) as E2.
-  eapply eq_trans; [exact E1 |]. eapply eq_conv; [exact E2 |].
-  exact (inst_cong_c _ _ _ _ _ _ _ (hp_erase _ Hp) HC HB (eq_sym _ _ _ _ _ Eq) Tbx Ta).
+  assert (Hpc : haspred G Pc) by (destruct P; [exact Hp | exact (hp_erase _ Hp)]).
+  exact (letbox_st_at _ _ _ _ _ _ _ _ _ Hp HA Ta HB Tb Hc (errt_typ_c _ _ _ Hpc HA)).
 Qed.

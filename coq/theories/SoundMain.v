@@ -63,7 +63,6 @@ Proof.
   - eapply s_closedform; eassumption.
   - eapply s_cbox; eassumption.
   - eapply s_letbox; eassumption.
-  - eapply s_letboxE; eassumption.
   - eapply s_dummy; eassumption.
   - eapply s_fallform; eassumption.
   - eapply s_Lam; eassumption.
@@ -127,7 +126,6 @@ Proof.
   - eapply s_open_beta; eassumption.
   - eapply s_open_eta; eassumption.
   - eapply s_closed_beta; eassumption.
-  - eapply s_closed_betaE; eassumption.
   - eapply s_fall_beta; eassumption.
   - eapply s_fall_eta; eassumption.
   - eapply s_fall_irr; [apply hp_here | eassumption ..].
@@ -146,7 +144,6 @@ Proof.
   - eapply sr_cong_closed; eassumption.
   - eapply sr_cong_cbox; eassumption.
   - eapply sr_cong_letbox; eassumption.
-  - eapply sr_cong_letboxE; eassumption.
   - eapply sr_cong_dummy; eassumption.
   - eapply sr_cong_fall; eassumption.
   - eapply sr_cong_Lam; eassumption.

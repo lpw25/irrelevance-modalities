@@ -3,9 +3,9 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NCode NLift NLRe NLReProps
-  NLReReflect NNfE NNfEAux NNfERen NNfESound NValid NFund0 NFund1 NFund3 NFund10 NFundMain MLReProps MLReWk MComplete
+  NLReReflect NNfE NNfEAux NNfERen NNfESound NValid NFund0 NFund1 NFund3 NFund4 NFund10 NFundMain MLReProps MLReWk MComplete
   CTy CNf CNfDet CNfAux CNfRen CNfSound CNfSoundNe CLR CLRProps CLRWk CLRRefl CLRConv CLRReflect CLRPack
-  CLRAnti CInv CValid CFund0 ShapeTransparency.
+  CLRAnti CInv CValid CFund0 CFundSort CFundFall CFundSig ShapeTransparency CFundST.
 
 (** ** Helpers *)
 
@@ -326,32 +326,6 @@ Proof. intros TA VA. exact (f_cong_closedC _ _ _ _ _ (eq_refl' _ _ _ _ TA) VA). 
 
 (** ** [letbox] *)
 
-Lemma f_closed_betaC G A B a b k : typ G a A k ->
-  isty (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B kP ->
-  typ (evar A k :: G) b (boxinst Pc B) kP -> VTmC G a A k -> VTmC (evar A k :: G) b (boxinst Pc B) kP ->
-  VTmEqC G (tletbox Pc k kP A B (tcbox Pc a) b) (inst1 b a) (inst1 B (tcbox Pc a)) kP.
-Proof.
-  intros Ta HB Tb Va Vb.
-  pose proof (f_ty_substC _ _ _ _ _ _ _ Vb Va) as Vr. rewrite inst1_boxinst in Vr.
-  vstartC. destruct (Vr Hn D s s' Hw Hp V) as [R (XR & ER & H)]. exists R. split; [exact XR|]. split; [exact ER|].
-  pose proof (VTmEqC_typ_l _ _ _ _ _ _ _ _ Va Hn Hw Hp V) as Ta'.
-  assert (HA : isty G A k) by exact (proj2 (wf_inv_var _ _ _ (typ_wf _ _ _ _ Tb))).
-  assert (HC : isty G (tclosed Pc k A) (kpred Pc (lvl k))) by exact (proj2 (wf_inv_var _ _ _ (isty_wf _ _ _ HB))).
-  pose proof (VSubEqC_up _ _ _ _ _ _ HA Hw Hp V) as VA.
-  pose proof (VSubEqC_up _ _ _ _ _ _ HC Hw Hp V) as VC.
-  pose proof (proj1 (subst_isty_c _ _ _ (wf_extC _ _ _ _ _ _ HC Hw Hp V) (hp_var _ _ _ _ Hp) _ _ _ HB VC)) as HB'.
-  pose proof (VTmEqC_typ_l _ _ _ _ _ _ _ _ Vb (notPe_var' _ _ _ Hn) (wf_extC _ _ _ _ _ _ HA Hw Hp V)
-                (hp_var _ _ _ _ Hp) VA) as Tb'.
-  rewrite subst_boxinst in Tb'. cbn [subst] in HB'.
-  pose proof (proj1 (subst_isty_c _ _ _ Hw Hp _ _ _ HA V)) as HA'.
-  assert (ET : subst s (inst1 B (tcbox Pc a)) = inst1 (subst (ups s) B) (tcbox Pc (subst s a)))
-    by (rewrite subst_inst1; reflexivity).
-  rewrite ET in XR. rewrite subst_inst1 in H. cbn [subst].
-  apply (mod_anti _ _ _ _ _ _ _ XR (mod_red1 _ _ (r_letboxbeta phc Pc _ _ _ _ _ _ eq_refl))); [| | exact H].
-  - eapply ty_letbox; [exact HA' | apply ty_cbox; exact Ta' | exact HB' | exact Tb'].
-  - eapply closed_beta; [exact Ta' | exact HB' | exact Tb'].
-Qed.
-
 (** The constancy premise of [letbox_ₑ], substituted. *)
 Lemma lb_cst_subst G A B b k kC D s s' : wf D -> haspred D Pc -> VSubEqC D s s' G -> isty G A k ->
   tmeq (erestr Pe :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst Pe B)) kC ->
@@ -420,10 +394,10 @@ Proof.
   { eapply tyeq_trans; [| exact ET]. apply (mod_fam_eq _ _ _ _ _ _ _ _ Hp Hw (proj1 (c_tyeq_isty _ _ _ _ Hp (tyeq_refl _ _ _ (isty_closed_c _ Hp Pe _ _ HA)))) (tyeq_refl _ _ _ HC) Tw).
     exact (eq_sym _ _ _ _ _ E). }
   split; [exact (mod_reds_letbox phc Pe _ _ _ _ _ _ _ eq_refl R)|].
-  split; [eapply ty_conv; [eapply ty_letboxE; [exact HA | exact Tt | exact HC | exact Hc | exact Hcst] | exact ET]|].
-  split; [eapply ty_conv; [eapply ty_letboxE; [exact HA | exact Tw | exact HC | exact Hc | exact Hcst] | exact ET']|].
+  split; [eapply ty_conv; [eapply ty_letbox; [exact HA | exact Tt | exact HC | exact Hc | exact Hcst] | exact ET]|].
+  split; [eapply ty_conv; [eapply ty_letbox; [exact HA | exact Tw | exact HC | exact Hc | exact Hcst] | exact ET']|].
   eapply eq_conv; [| exact ET].
-  eapply cong_letboxE; [apply tyeq_refl; exact HA | apply tyeq_refl; exact HC | exact E | apply eq_refl'; exact Hc
+  eapply cong_letbox; [apply tyeq_refl; exact HA | apply tyeq_refl; exact HC | exact E | apply eq_refl'; exact Hc
                        | exact Hcst | exact Hcst].
 Qed.
 
@@ -433,7 +407,7 @@ Lemma mod_letbox_betaE D A0 k kC C c x T : haspred D Pc ->
   typ D x A0 k -> tyeq D (inst1 C (tcbox Pe x)) T kC ->
   tmeq D (tletbox Pe k kC A0 C (tcbox Pe x) c) (inst1 c x) T kC.
 Proof.
-  intros Hp HC Hc Hcst Tx ET. eapply eq_conv; [| exact ET]. eapply closed_betaE; [exact Tx | exact HC | exact Hc | exact Hcst].
+  intros Hp HC Hc Hcst Tx ET. eapply eq_conv; [| exact ET]. eapply closed_beta; [exact Tx | exact HC | exact Hc | exact Hcst].
 Qed.
 
 (** Normal forms of neutral [letbox_ₑ]es. *)
@@ -460,61 +434,6 @@ Proof.
   eapply ty_conv; [exact (tm_down _ _ _ _ _ _ RW Hkle HC0' Tn) | exact (tyeq_closed_cong_c E Hp Hw Pe _ _ _ (tyeq_sym _ _ _ _ EA))].
 Qed.
 
-(** [letbox_c]: its motive is a proposition. *)
-Lemma f_cong_letboxC G A A' B B' a a' b b' k : tyeq G A A' k ->
-  tyeq (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B B' kP ->
-  tmeq G a a' (tclosed Pc k A) (kpred Pc (lvl k)) ->
-  tmeq (evar A k :: G) b b' (boxinst Pc B) kP ->
-  VTmEqC G a a' (tclosed Pc k A) (kpred Pc (lvl k)) ->
-  VTmEqC (evar A k :: G) b b' (boxinst Pc B) kP ->
-  VTmEqC G (tletbox Pc k kP A B a b) (tletbox Pc k kP A' B' a' b') (inst1 B a) kP.
-Proof.
-  intros EA EB Ea Eb Va Vb. vstartC.
-  destruct (mod_concl_eq _ _ _ _ _ _ _ _ (cong_letbox _ _ _ _ _ _ _ _ _ _ EA EB Ea Eb) Hw Hp V) as [Q (Y & EY)].
-  exists Q. split; [exact Y|]. split; [exact EY|].
-  assert (HA : isty G A k) by exact (proj2 (wf_inv_var _ _ _ (tmeq_wf _ _ _ _ _ Eb))).
-  assert (HC : isty G (tclosed Pc k A) (kpred Pc (lvl k))) by exact (proj2 (wf_inv_var _ _ _ (tyeq_wf _ _ _ _ EB))).
-  pose proof (VSubEqC_up _ _ _ _ _ _ HA Hw Hp V) as VA.
-  pose proof (VSubEqC_up _ _ _ _ _ _ HC Hw Hp V) as VC.
-  pose proof (wf_extC _ _ _ _ _ _ HA Hw Hp V) as HwA. pose proof (wf_extC _ _ _ _ _ _ HC Hw Hp V) as HwC.
-  pose proof (proj2 (wf_inv_var _ _ _ HwC)) as HCs. cbn [subst] in HCs.
-  pose proof (subst_tyeq_c _ _ _ HwC (hp_var _ _ _ _ Hp) _ _ _ _ EB VC) as EBs. cbn [subst] in EBs.
-  destruct (c_tyeq_isty _ _ _ _ (hp_var _ _ _ _ Hp) EBs) as [HB1 HB2].
-  pose proof (proj1 (subst_isty_c _ _ _ Hw Hp _ _ _ HA V)) as HA'.
-  pose proof (subst_tyeq_c _ _ _ Hw Hp _ _ _ _ EA V) as EAs.
-  pose proof (proj2 (c_tyeq_isty _ _ _ _ Hp EAs)) as HA2'.
-  destruct (Va Hn D s s' Hw Hp V) as [R (XR & _ & Ha)]. cbn [subst] in XR, Ha.
-  pose proof (LRC_pTmEq_l _ _ _ _ _ _ XR Ha) as Ta1. pose proof (LRC_pTmEq_r _ _ _ _ _ _ XR Ha) as Ta2.
-  pose proof (LRC_pTmEq _ _ _ _ _ _ XR Ha) as Ea12.
-  destruct (Vb (notPe_var' _ _ _ Hn) _ _ _ HwA (hp_var _ _ _ _ Hp) VA) as [Rb (XRb & _ & Hb)].
-  rewrite subst_boxinst in XRb.
-  pose proof (LRC_pTmEq_l _ _ _ _ _ _ XRb Hb) as Tb1. pose proof (LRC_pTmEq_r _ _ _ _ _ _ XRb Hb) as Tb2.
-  pose proof (LRC_pTmEq _ _ _ _ _ _ XRb Hb) as Eb12.
-  pose proof (tyeq_boxinst _ _ _ _ _ _ _ EBs HA') as EBB.
-  pose proof (ty_conv _ _ _ _ _ Tb2 EBB) as Tb2'.
-  destruct (letbox_conv _ _ _ _ _ _ _ _ _ Hp HA2' EAs EBs Tb2') as (EBs2 & Tb2c & _).
-  pose proof (proj2 (c_tyeq_isty _ _ _ _ (hp_var _ _ _ _ Hp) EBs2)) as HB2c.
-  pose proof (ty_conv _ _ _ _ _ Ta2 (tyeq_closed_cong_c _ Hp Hw Pc _ _ _ EAs)) as Ta2'.
-  rewrite subst_inst1 in Y. cbn [subst].
-  assert (ET2 : tyeq D (inst1 (subst (ups s') B') (subst s' a')) (inst1 (subst (ups s) B) (subst s a)) kP)
-    by (apply tyeq_sym; exact (mod_fam_eq _ _ _ _ _ _ _ _ Hp Hw HCs EBs Ta1 Ea12)).
-  pose proof (ty_letbox _ _ _ _ _ _ HA' Ta1 HB1 Tb1) as L1.
-  pose proof (ty_conv _ _ _ _ _ (ty_letbox _ _ _ _ _ _ HA2' Ta2' HB2c Tb2c) ET2) as L2.
-  pose proof (cong_letbox _ _ _ _ _ _ _ _ _ _ EAs EBs Ea12 Eb12) as LE.
-  exact (mod_prop_pack _ _ _ _ _ Y L1 L2 LE).
-Qed.
-
-Lemma f_letboxC G A B a b k : isty G A k -> typ G a (tclosed Pc k A) (kpred Pc (lvl k)) ->
-  isty (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B kP ->
-  typ (evar A k :: G) b (boxinst Pc B) kP ->
-  VTmC G a (tclosed Pc k A) (kpred Pc (lvl k)) -> VTmC (evar A k :: G) b (boxinst Pc B) kP ->
-  VTmC G (tletbox Pc k kP A B a b) (inst1 B a) kP.
-Proof.
-  intros HA Ta HB Tb Va Vb.
-  exact (f_cong_letboxC _ _ _ _ _ _ _ _ _ _ (tyeq_refl _ _ _ HA) (tyeq_refl _ _ _ HB) (eq_refl' _ _ _ _ Ta)
-           (eq_refl' _ _ _ _ Tb) Va Vb).
-Qed.
-
 (** [letbox_ₑ], into a motive of any sort. *)
 Lemma f_cong_letboxCE G A A' B B' a a' b b' k kC : tyeq G A A' k ->
   tyeq (evar (tclosed Pe k A) (kpred Pe (lvl k)) :: G) B B' kC ->
@@ -527,7 +446,7 @@ Lemma f_cong_letboxCE G A A' B B' a a' b b' k kC : tyeq G A A' k ->
   VTmEqC G (tletbox Pe k kC A B a b) (tletbox Pe k kC A' B' a' b') (inst1 B a) kC.
 Proof.
   intros EA EB Ea Eb Hc Hc' Va Vb. vstartC.
-  destruct (mod_concl_eq _ _ _ _ _ _ _ _ (cong_letboxE _ _ _ _ _ _ _ _ _ _ _ EA EB Ea Eb Hc Hc') Hw Hp V)
+  destruct (mod_concl_eq _ _ _ _ _ _ _ _ (cong_letbox _ _ _ _ _ _ _ _ _ _ _ _ EA EB Ea Eb Hc Hc') Hw Hp V)
     as [Q (Y & EY)].
   exists Q. split; [exact Y|]. split; [exact EY|].
   assert (HA : isty G A k) by exact (proj2 (wf_inv_var _ _ _ (tmeq_wf _ _ _ _ _ Eb))).
@@ -564,9 +483,9 @@ Proof.
   rewrite subst_inst1 in Y. cbn [subst].
   assert (ET2 : tyeq D (inst1 (subst (ups s') B') (subst s' a')) (inst1 (subst (ups s) B) (subst s a)) kC)
     by (apply tyeq_sym; exact (mod_fam_eq _ _ _ _ _ _ _ _ Hp Hw HCs EBs Ta1 Ea12)).
-  pose proof (ty_letboxE _ _ _ _ _ _ _ HA' Ta1 HB1 Tb1 Hcs) as L1.
-  pose proof (ty_conv _ _ _ _ _ (ty_letboxE _ _ _ _ _ _ _ HA2' Ta2' HB2c Tb2c Hc2c) ET2) as L2.
-  pose proof (cong_letboxE _ _ _ _ _ _ _ _ _ _ _ EAs EBs Ea12 Eb12 Hcs Hcs'') as LE.
+  pose proof (ty_letbox _ _ _ _ _ _ _ _ HA' Ta1 HB1 Tb1 Hcs) as L1.
+  pose proof (ty_conv _ _ _ _ _ (ty_letbox _ _ _ _ _ _ _ _ HA2' Ta2' HB2c Tb2c Hc2c) ET2) as L2.
+  pose proof (cong_letbox _ _ _ _ _ _ _ _ _ _ _ _ EAs EBs Ea12 Eb12 Hcs Hcs'') as LE.
   destruct (notP_dec kC) as [HkC | ->]; [| exact (mod_prop_pack _ _ _ _ _ Y L1 L2 LE)].
   destruct (inv_closedC _ _ _ _ XR _ _ I (mod_refl _ _ _ _ XR)) as (PA & XA & EP).
   pose proof (PE_tmeq1 _ _ _ _ EP Ha) as Hc0. cbn in Hc0. destruct Hc0 as (_ & _ & _ & wt & wu & Rt & Ru & Hc0).
@@ -672,6 +591,254 @@ Proof.
     by (rewrite subst_inst1; reflexivity).
   rewrite ET in XR. rewrite subst_inst1 in H. cbn [subst].
   apply (mod_anti _ _ _ _ _ _ _ XR (mod_red1 _ _ (r_letboxbeta phc Pe _ _ _ _ _ _ eq_refl))); [| | exact H].
-  - eapply ty_letboxE; [exact HA' | apply ty_cbox; exact Ta' | exact HB' | exact Tb' | exact Hcs].
-  - eapply closed_betaE; [exact Ta' | exact HB' | exact Tb' | exact Hcs].
+  - eapply ty_letbox; [exact HA' | apply ty_cbox; exact Ta' | exact HB' | exact Tb' | exact Hcs].
+  - eapply closed_beta; [exact Ta' | exact HB' | exact Tb' | exact Hcs].
+Qed.
+
+(** ** [letbox_c]: the body at the error point
+
+    From phase c on, [●A] is a proposition whose elements are all equal
+    (Prop-Irr), and [letbox_c] reduces to its body at the error point of
+    [A] ([r_letbox_st]). Its rules are valid by anti-reduction; the
+    constancy premise moves the body between the error point and any other
+    point ([β]). *)
+
+(** The constancy premise of [letbox_c] at a world. *)
+Lemma lbc_prem_at G A B b k kC D s F : ~ haspred G Pe -> isty G A k ->
+  VTmEqC (erestr Pc :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst Pc B)) kC ->
+  wf D -> haspred D Pc -> VSubEqC D s s G -> isty D F k -> tyeq D F (subst s A) k ->
+  tmeq (erestr Pc :: elock Msharp :: evar (wk F) k :: evar F k :: D)
+    (wk (subst (ups s) b)) (ren (upr S) (subst (ups s) b)) (wk (boxinst Pc (subst (ups s) B))) kC.
+Proof.
+  intros Hn HA Vb Hw Hp V HF EA.
+  pose proof (fall_up' _ _ _ _ _ _ _ HA Hw Hp V HF EA) as W1.
+  assert (Hw1 : wf (evar F k :: D)) by (constructor; assumption).
+  assert (Hp1 : haspred (evar F k :: D) Pc) by (apply hp_var; exact Hp).
+  pose proof (isty_wk _ _ _ _ _ HF HF) as HF1.
+  assert (EA1 : tyeq (evar F k :: D) (wk F) (subst (ups s) (wk A)) k)
+    by (rewrite subst_wk; exact (tyeq_wk _ _ _ _ _ _ EA HF)).
+  pose proof (fall_up' _ _ _ _ _ _ _ (isty_wk _ _ _ _ _ HA HA) Hw1 Hp1 W1 HF1 EA1) as W2.
+  assert (Hw2 : wf (evar (wk F) k :: evar F k :: D)) by (constructor; assumption).
+  assert (Hp2 : haspred (evar (wk F) k :: evar F k :: D) Pc) by (repeat apply hp_var; exact Hp).
+  assert (Hn2 : ~ haspred (erestr Pc :: elock Msharp :: evar (wk A) k :: evar A k :: G) Pe)
+    by (apply notPe_restrc, notPe_lock', notPe_var', notPe_var', Hn).
+  pose proof (VTmEqC_tmeq _ _ _ _ _ _ _ _ Vb Hn2 Hw2 Hp2 (conj W2 Hp2)) as T.
+  rewrite !subst_wk, <- ren_uprS_subst, subst_boxinst in T.
+  apply tmeq_phase_sharp, eq_wkr. exact T.
+Qed.
+
+(** [letbox_c] at a world reduces to its body at the error point. *)
+Lemma lbc_red D A0 k kC C c t : haspred D Pc -> isty D A0 k ->
+  typ D t (tclosed Pc k A0) (kpred Pc (lvl k)) ->
+  isty (evar (tclosed Pc k A0) (kpred Pc (lvl k)) :: D) C kC -> typ (evar A0 k :: D) c (boxinst Pc C) kC ->
+  tmeq (erestr Pc :: elock Msharp :: evar (wk A0) k :: evar A0 k :: D) (wk c) (ren (upr S) c) (wk (boxinst Pc C)) kC ->
+  reds phc (tletbox Pc k kC A0 C t c) (inst1 c (errt k A0)) /\ typ D (tletbox Pc k kC A0 C t c) (inst1 C t) kC /\
+  tmeq D (tletbox Pc k kC A0 C t c) (inst1 c (errt k A0)) (inst1 C t) kC.
+Proof.
+  intros Hp HA Tt HC Tc Hcst.
+  split; [apply mod_red1, r_letbox_st; reflexivity |].
+  split; [exact (ty_letbox _ _ _ _ _ _ _ _ HA Tt HC Tc Hcst) |].
+  exact (letbox_st _ _ _ _ _ _ _ _ Hp HA Tt HC Tc Hcst).
+Qed.
+
+Lemma lbc_atW G A B a b k kC : isty G A k -> isty (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B kC ->
+  VTmC G a (tclosed Pc k A) (kpred Pc (lvl k)) -> VTmC (evar A k :: G) b (boxinst Pc B) kC ->
+  VTmEqC (erestr Pc :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst Pc B)) kC ->
+  RedAtW G (tletbox Pc k kC A B a b) (inst1 b (errt k A)) (inst1 B a) kC.
+Proof.
+  intros HA HB Va Vb Vc Hn D s s' Hw Hp V.
+  pose proof (VSubEqC_refl_l _ _ _ _ V) as Vl.
+  pose proof (VTmEqC_typ_l _ _ _ _ _ _ _ _ Va Hn Hw Hp Vl) as Ta. cbn [subst] in Ta.
+  assert (HC : isty G (tclosed Pc k A) (kpred Pc (lvl k))) by exact (proj2 (wf_inv_var _ _ _ (isty_wf _ _ _ HB))).
+  pose proof (VSubEqC_up _ _ _ _ _ _ HA Hw Hp Vl) as VA.
+  pose proof (VSubEqC_up _ _ _ _ _ _ HC Hw Hp Vl) as VC.
+  pose proof (proj1 (subst_isty_c _ _ _ (wf_extC _ _ _ _ _ _ HC Hw Hp Vl) (hp_var _ _ _ _ Hp) _ _ _ HB VC)) as HB'.
+  cbn [subst] in HB'.
+  pose proof (VTmEqC_typ_l _ _ _ _ _ _ _ _ Vb (notPe_var' _ _ _ Hn) (wf_extC _ _ _ _ _ _ HA Hw Hp Vl)
+                (hp_var _ _ _ _ Hp) VA) as Tb.
+  rewrite subst_boxinst in Tb.
+  pose proof (proj1 (subst_isty_c _ _ _ Hw Hp _ _ _ HA Vl)) as HA'.
+  pose proof (lbc_prem_at _ _ _ _ _ _ _ _ _ Hn HA Vc Hw Hp Vl HA' (tyeq_refl _ _ _ HA')) as Hcs.
+  rewrite !subst_inst1, subst_errtC. cbn [subst].
+  exact (lbc_red _ _ _ _ _ _ _ Hp HA' Ta HB' Tb Hcs).
+Qed.
+
+(** The body at the error points of two equal annotations, at the type of
+    the result: the scrutinee is equal to the box of the error point. *)
+Lemma lbc_core G A A' B b b' a k kC : isty G A k -> tyeq G A A' k ->
+  isty (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B kC ->
+  VTmEqC (evar A k :: G) b b' (boxinst Pc B) kC -> VTmC G a (tclosed Pc k A) (kpred Pc (lvl k)) ->
+  VTmEqC G (inst1 b (errt k A)) (inst1 b' (errt k A')) (inst1 B a) kC.
+Proof.
+  intros HA EAA HB Vb Va.
+  pose proof (f_eq_subst2C _ _ _ _ _ _ _ _ _ Vb (ex_errtC _ _ _ _ EAA)) as E. rewrite inst1_boxinst in E.
+  apply (VTmEqC_conv_w _ _ _ _ _ _ _ kC E (kleq_refl' _) (kleq_refl' _) (or_intror eq_refl) (or_intror eq_refl)).
+  intros Hn D s s' Hw Hp V.
+  destruct (TyW_inst _ _ _ _ _ _ (TyW_isty _ _ _ HB) Va Hn D s s' Hw Hp V) as [_ ET].
+  split; [exact ET |].
+  pose proof (VTmEqC_typ_l _ _ _ _ _ _ _ _ Va Hn Hw Hp V) as Ta. cbn [subst] in Ta.
+  assert (HC : isty G (tclosed Pc k A) (kpred Pc (lvl k))) by exact (proj2 (wf_inv_var _ _ _ (isty_wf _ _ _ HB))).
+  pose proof (proj1 (subst_isty_c _ _ _ Hw Hp _ _ _ HA V)) as HA'.
+  pose proof (proj1 (subst_isty_c _ _ _ Hw Hp _ _ _ HC V)) as HC'. cbn [subst] in HC'.
+  pose proof (VSubEqC_up _ _ _ _ _ _ HC Hw Hp V) as VC.
+  pose proof (proj1 (subst_isty_c _ _ _ (wf_extC _ _ _ _ _ _ HC Hw Hp V) (hp_var _ _ _ _ Hp) _ _ _ HB VC)) as HB'.
+  cbn [subst] in HB'.
+  pose proof (errt_typ_c _ _ _ Hp HA') as Te.
+  pose proof (ty_cbox _ Pc _ _ _ Te) as Tbx.
+  rewrite !subst_inst1. cbn [subst]. rewrite subst_errtC.
+  apply (inst_cong_c _ _ _ _ _ _ _ Hp HC' HB'); [| exact Ta | exact Tbx].
+  apply prop_irr; [exact Hp | exact HC' | exact Ta | exact Tbx].
+Qed.
+
+(** The constancy premise moves the body between two points. *)
+Lemma lbc_cst_body G A B b k kC x y : isty G A k ->
+  VTmEqC (erestr Pc :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst Pc B)) kC ->
+  VTmC G y A k -> VTmC G x A k ->
+  VTmEqC G (inst1 b y) (inst1 b x) (inst1 B (tcbox Pc y)) kC.
+Proof.
+  intros HA Vb Vy Vx. vstartC.
+  pose proof (VSubEqC_inst _ _ _ _ _ _ _ Hn Hw Hp V Vy) as V1.
+  destruct (Vx Hn D s s' Hw Hp V) as [PA (XA & EA & HA')].
+  assert (V2 : VSubEqC D (scons (subst s x) (scons (subst s y) s)) (scons (subst s' x) (scons (subst s' y) s'))
+                 (evar (wk A) k :: evar A k :: G)).
+  { split; [rewrite !shift_scons; exact V1|]. exists PA. rewrite !subst_wk1, !shift_scons. repeat split; assumption. }
+  assert (Hn2 : ~ haspred (erestr Pc :: elock Msharp :: evar (wk A) k :: evar A k :: G) Pe)
+    by (apply notPe_restrc, notPe_lock', notPe_var', notPe_var', Hn).
+  destruct (Vb Hn2 D _ _ Hw Hp (conj V2 Hp)) as [Q (Y & EY & HY)].
+  rewrite !subst_wk1, !shift_scons in Y, EY. rewrite subst_wk1, shift_scons, subst_scons2_uprS in HY.
+  rewrite <- inst1_boxinst, !subst_inst1'. exists Q. split; [exact Y|]. split; [exact EY | exact HY].
+Qed.
+
+(** [letbox_c]: congruence. Both sides reduce to their bodies at the
+    error points, which the congruence of the bodies relates. *)
+Lemma f_cong_letboxCc G A A' B B' a a' b b' k kC : tyeq G A A' k ->
+  tyeq (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B B' kC ->
+  tmeq G a a' (tclosed Pc k A) (kpred Pc (lvl k)) ->
+  tmeq (evar A k :: G) b b' (boxinst Pc B) kC ->
+  tmeq (erestr Pc :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst Pc B)) kC ->
+  tmeq (erestr Pc :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b') (ren (upr S) b') (wk (boxinst Pc B)) kC ->
+  VTmEqC G a a' (tclosed Pc k A) (kpred Pc (lvl k)) ->
+  VTmEqC (evar A k :: G) b b' (boxinst Pc B) kC ->
+  VTmEqC (erestr Pc :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst Pc B)) kC ->
+  VTmEqC (erestr Pc :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b') (ren (upr S) b') (wk (boxinst Pc B)) kC ->
+  VTmEqC G (tletbox Pc k kC A B a b) (tletbox Pc k kC A' B' a' b') (inst1 B a) kC.
+Proof.
+  intros EA EB Ea Eb Hc Hc' Va Vb Vc Vc'. vstartC.
+  destruct (mod_concl_eq _ _ _ _ _ _ _ _ (cong_letbox _ _ _ _ _ _ _ _ _ _ _ _ EA EB Ea Eb Hc Hc') Hw Hp V)
+    as [Q (Y & EY)].
+  exists Q. split; [exact Y|]. split; [exact EY|].
+  assert (HA : isty G A k) by exact (proj2 (wf_inv_var _ _ _ (tmeq_wf _ _ _ _ _ Eb))).
+  assert (HC : isty G (tclosed Pc k A) (kpred Pc (lvl k))) by exact (proj2 (wf_inv_var _ _ _ (tyeq_wf _ _ _ _ EB))).
+  pose proof (VSubEqC_up _ _ _ _ _ _ HA Hw Hp V) as VA.
+  pose proof (VSubEqC_up _ _ _ _ _ _ HC Hw Hp V) as VC.
+  pose proof (wf_extC _ _ _ _ _ _ HA Hw Hp V) as HwA. pose proof (wf_extC _ _ _ _ _ _ HC Hw Hp V) as HwC.
+  pose proof (proj2 (wf_inv_var _ _ _ HwC)) as HCs. cbn [subst] in HCs.
+  pose proof (subst_tyeq_c _ _ _ HwC (hp_var _ _ _ _ Hp) _ _ _ _ EB VC) as EBs. cbn [subst] in EBs.
+  pose proof (subst_tyeq_c _ _ _ HwC (hp_var _ _ _ _ Hp) _ _ _ _ (tyeq_trans _ _ _ _ _ EB (tyeq_sym _ _ _ _ EB)) VC)
+    as EBss. cbn [subst] in EBss.
+  destruct (c_tyeq_isty _ _ _ _ (hp_var _ _ _ _ Hp) EBs) as [HB1 HB2].
+  destruct (subst_isty_c _ _ _ Hw Hp _ _ _ HA V) as [HA' EAA].
+  pose proof (subst_tyeq_c _ _ _ Hw Hp _ _ _ _ EA V) as EAs.
+  pose proof (proj2 (c_tyeq_isty _ _ _ _ Hp EAs)) as HA2'.
+  destruct (Va Hn D s s' Hw Hp V) as [R (XR & _ & Ha)]. cbn [subst] in XR, Ha.
+  pose proof (LRC_pTmEq_l _ _ _ _ _ _ XR Ha) as Ta1. pose proof (LRC_pTmEq_r _ _ _ _ _ _ XR Ha) as Ta2.
+  pose proof (LRC_pTmEq _ _ _ _ _ _ XR Ha) as Ea12.
+  destruct (Vb (notPe_var' _ _ _ Hn) _ _ _ HwA (hp_var _ _ _ _ Hp) VA) as [Rb (XRb & _ & Hb)].
+  rewrite subst_boxinst in XRb.
+  pose proof (LRC_pTmEq_l _ _ _ _ _ _ XRb Hb) as Tb1. pose proof (LRC_pTmEq_r _ _ _ _ _ _ XRb Hb) as Tb2.
+  pose proof (tyeq_boxinst _ _ _ _ _ _ _ EBs HA') as EBB.
+  pose proof (tyeq_boxinst _ _ _ _ _ _ _ EBss HA') as EBBss.
+  pose proof (ty_conv _ _ _ _ _ Tb2 EBB) as Tb2'.
+  destruct (letbox_conv _ _ _ _ _ _ _ _ _ Hp HA2' EAs EBs Tb2') as (EBs2 & Tb2c & EBB2).
+  pose proof (proj2 (c_tyeq_isty _ _ _ _ (hp_var _ _ _ _ Hp) EBs2)) as HB2c.
+  pose proof (ty_conv _ _ _ _ _ Ta2 (tyeq_closed_cong_c _ Hp Hw Pc _ _ _ EAs)) as Ta2'.
+  (* the constancy premises, at the world *)
+  pose proof (VSubEqC_refl_l _ _ _ _ V) as Vl. pose proof (VSubEqC_refl_r _ _ _ _ Hp V) as Vr.
+  pose proof (lbc_prem_at _ _ _ _ _ _ _ _ _ Hn HA Vc Hw Hp Vl HA' (tyeq_refl _ _ _ HA')) as Hcs.
+  pose proof (proj1 (subst_isty_c _ _ _ Hw Hp _ _ _ HA Vr)) as HAr.
+  pose proof (lbc_prem_at _ _ _ _ _ _ _ _ _ Hn HA Vc' Hw Hp Vr HAr (tyeq_refl _ _ _ HAr)) as Hcs'.
+  pose proof (lb_cst_conv _ _ _ _ _ _ _ _ Hw HA' EAA EBBss Hcs') as Hcs''.
+  pose proof (lb_cst_conv _ _ _ _ _ _ _ _ Hw HA2' (tyeq_sym _ _ _ _ EAs) (tyeq_sym _ _ _ _ EBB2) Hcs'') as Hc2c.
+  rewrite subst_inst1 in Y. cbn [subst].
+  assert (ET2 : tyeq D (inst1 (subst (ups s') B') (subst s' a')) (inst1 (subst (ups s) B) (subst s a)) kC)
+    by (apply tyeq_sym; exact (mod_fam_eq _ _ _ _ _ _ _ _ Hp Hw HCs EBs Ta1 Ea12)).
+  pose proof (ty_letbox _ _ _ _ _ _ _ _ HA' Ta1 HB1 Tb1 Hcs) as L1.
+  pose proof (ty_conv _ _ _ _ _ (ty_letbox _ _ _ _ _ _ _ _ HA2' Ta2' HB2c Tb2c Hc2c) ET2) as L2.
+  destruct (lbc_red _ _ _ _ _ _ _ Hp HA' Ta1 HB1 Tb1 Hcs) as (RL & _ & EL).
+  destruct (lbc_red _ _ _ _ _ _ _ Hp HA2' Ta2' HB2c Tb2c Hc2c) as (RR & _ & ER).
+  apply (mod_anti _ _ _ _ _ _ _ Y RL L1 EL).
+  apply (mod_anti_r _ _ _ _ _ _ _ Y RR L2 (eq_conv _ _ _ _ _ _ ER ET2)).
+  (* the bodies at the two error points *)
+  destruct (ex_errtC _ _ _ _ EA Hn D s s' Hw Hp V) as [PA (XA & EPA & Hea)].
+  rewrite !subst_errtC in Hea.
+  pose proof (VSubEqC_ext _ _ _ _ _ _ _ _ _ V XA EPA Hea) as V1.
+  destruct (Vb (notPe_var' _ _ _ Hn) D _ _ Hw Hp V1) as [Rb' (XRb' & _ & Hb')].
+  rewrite !subst_scons in XRb'. rewrite !subst_scons in Hb'. rewrite subst_boxinst, inst1_boxinst in XRb'.
+  pose proof (errt_typ_c _ _ _ Hp HA') as Te.
+  assert (EX1 : tyeq D (inst1 (subst (ups s) B) (tcbox Pc (errt k (subst s A)))) (inst1 (subst (ups s) B) (subst s a)) kC).
+  { apply (inst_cong_c _ _ _ _ _ _ _ Hp HCs HB1); [| exact (ty_cbox _ Pc _ _ _ Te) | exact Ta1].
+    apply prop_irr; [exact Hp | exact HCs | exact (ty_cbox _ Pc _ _ _ Te) | exact Ta1]. }
+  apply (PE_tmeq1 _ _ _ _ (LRC_conv _ _ _ _ _ _ XRb' Y (LRC_pEq_complete _ _ _ _ XRb' _ EX1))).
+  exact Hb'.
+Qed.
+
+Lemma f_closed_betaCc G A B a b k kC : typ G a A k ->
+  isty (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B kC ->
+  typ (evar A k :: G) b (boxinst Pc B) kC ->
+  VTmC G a A k -> VTmC (evar A k :: G) b (boxinst Pc B) kC ->
+  VTmEqC (erestr Pc :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst Pc B)) kC ->
+  VTmEqC G (tletbox Pc k kC A B (tcbox Pc a) b) (inst1 b a) (inst1 B (tcbox Pc a)) kC.
+Proof.
+  intros Ta HB Tb Va Vb Vc.
+  assert (HA : isty G A k) by exact (proj2 (wf_inv_var _ _ _ (typ_wf _ _ _ _ Tb))).
+  pose proof (f_cboxC _ Pc _ _ _ Ta Va) as Vbx.
+  pose proof (lbc_core _ _ _ _ _ _ _ _ _ HA (tyeq_refl _ _ _ HA) HB Vb Vbx) as V0.
+  pose proof (VTmEqC_red_lw _ _ _ _ _ _ (lbc_atW _ _ _ _ _ _ _ HA HB Vbx Vb Vc) V0) as E1.
+  pose proof (lbc_cst_body _ _ _ _ _ _ _ _ HA Vc Va (f_errtC _ _ _ HA)) as E3.
+  exact (VTmEqC_trans _ _ _ _ _ _ E1 (VTmEqC_sym _ _ _ _ _ E3)).
+Qed.
+
+(** ** [letbox]: both modalities *)
+
+Lemma f_cong_letboxC G P A A' B B' a a' b b' k kC : tyeq G A A' k ->
+  tyeq (evar (tclosed P k A) (kpred P (lvl k)) :: G) B B' kC ->
+  tmeq G a a' (tclosed P k A) (kpred P (lvl k)) ->
+  tmeq (evar A k :: G) b b' (boxinst P B) kC ->
+  tmeq (erestr P :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst P B)) kC ->
+  tmeq (erestr P :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b') (ren (upr S) b') (wk (boxinst P B)) kC ->
+  VTmEqC G a a' (tclosed P k A) (kpred P (lvl k)) ->
+  VTmEqC (evar A k :: G) b b' (boxinst P B) kC ->
+  VTmEqC (erestr P :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst P B)) kC ->
+  VTmEqC (erestr P :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b') (ren (upr S) b') (wk (boxinst P B)) kC ->
+  VTmEqC G (tletbox P k kC A B a b) (tletbox P k kC A' B' a' b') (inst1 B a) kC.
+Proof.
+  destruct P; intros EA EB Ea Eb Hc Hc' Va Vb Vc Vc'.
+  - exact (f_cong_letboxCc _ _ _ _ _ _ _ _ _ _ _ EA EB Ea Eb Hc Hc' Va Vb Vc Vc').
+  - exact (f_cong_letboxCE _ _ _ _ _ _ _ _ _ _ _ EA EB Ea Eb Hc Hc' Va Vb).
+Qed.
+
+Lemma f_letboxC G P A B a b k kC : isty G A k -> typ G a (tclosed P k A) (kpred P (lvl k)) ->
+  isty (evar (tclosed P k A) (kpred P (lvl k)) :: G) B kC ->
+  typ (evar A k :: G) b (boxinst P B) kC ->
+  tmeq (erestr P :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst P B)) kC ->
+  VTmC G a (tclosed P k A) (kpred P (lvl k)) -> VTmC (evar A k :: G) b (boxinst P B) kC ->
+  VTmEqC (erestr P :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst P B)) kC ->
+  VTmC G (tletbox P k kC A B a b) (inst1 B a) kC.
+Proof.
+  intros HA Ta HB Tb Hc Va Vb Vc.
+  exact (f_cong_letboxC _ _ _ _ _ _ _ _ _ _ _ _ (tyeq_refl _ _ _ HA) (tyeq_refl _ _ _ HB) (eq_refl' _ _ _ _ Ta)
+           (eq_refl' _ _ _ _ Tb) Hc Hc Va Vb Vc Vc).
+Qed.
+
+Lemma f_closed_betaC G P A B a b k kC : typ G a A k ->
+  isty (evar (tclosed P k A) (kpred P (lvl k)) :: G) B kC ->
+  typ (evar A k :: G) b (boxinst P B) kC ->
+  tmeq (erestr P :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst P B)) kC ->
+  VTmC G a A k -> VTmC (evar A k :: G) b (boxinst P B) kC ->
+  VTmEqC (erestr P :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst P B)) kC ->
+  VTmEqC G (tletbox P k kC A B (tcbox P a) b) (inst1 b a) (inst1 B (tcbox P a)) kC.
+Proof.
+  destruct P; intros Ta HB Tb Hc Va Vb Vc.
+  - exact (f_closed_betaCc _ _ _ _ _ _ _ Ta HB Tb Va Vb Vc).
+  - exact (f_closed_betaCE _ _ _ _ _ _ _ Ta HB Tb Hc Va Vb).
 Qed.

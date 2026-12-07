@@ -68,8 +68,7 @@ Proof.
   - (* ty_unbox *) solve [eapply f_unbox; eauto | eapply f_unbox; unfold VIrr; eauto].
   - (* ty_closedform *) solve [eapply f_closedform; eauto | eapply f_closedform; unfold VIrr; eauto].
   - (* ty_cbox *) solve [eapply f_cbox; eauto | eapply f_cbox; unfold VIrr; eauto].
-  - (* ty_letbox *) eapply f_letbox; eassumption.
-  - (* ty_letboxE *) eapply f_letboxE; try eassumption; unfold VIrrE; eapply VTmEq_unlock_restr; eassumption.
+  - (* ty_letbox *) eapply f_letbox; try eassumption; unfold VIrr; eapply VTmEq_unlock_restr; eassumption.
   - (* ty_dummy *) solve [eapply f_dummy; eauto | eapply f_dummy; unfold VIrr; eauto].
   - (* ty_fallform *) eapply f_fallform; cvN.
   - (* ty_Lam *) eapply f_Lam; cvN.
@@ -131,8 +130,7 @@ Proof.
   - (* H_beta_refl *) eapply f_H_beta_refl; eassumption.
   - (* open_beta *) solve [eapply f_open_beta; eauto | eapply f_open_beta; unfold VIrr; eauto].
   - (* open_eta *) solve [eapply f_open_eta; eauto | eapply f_open_eta; unfold VIrr; eauto].
-  - (* closed_beta *) eapply f_closed_beta; eassumption.
-  - (* closed_betaE *) eapply f_closed_betaE; try eassumption; unfold VIrrE; eapply VTmEq_unlock_restr; eassumption.
+  - (* closed_beta *) eapply f_closed_beta; try eassumption; unfold VIrr; eapply VTmEq_unlock_restr; eassumption.
   - (* fall_beta *) eapply f_fall_beta; cvN.
   - (* fall_eta *) eapply f_fall_eta; cvN.
   - (* fall_irr *) eapply f_fall_irr; [apply hp_here | cvN ..].
@@ -150,8 +148,7 @@ Proof.
   - (* cong_unbox *) solve [eapply f_cong_unbox; eauto | eapply f_cong_unbox; unfold VIrr; eauto].
   - (* cong_closed *) solve [eapply f_cong_closed; eauto | eapply f_cong_closed; unfold VIrr; eauto].
   - (* cong_cbox *) solve [eapply f_cong_cbox; eauto | eapply f_cong_cbox; unfold VIrr; eauto].
-  - (* cong_letbox *) eapply f_cong_letbox; eassumption.
-  - (* cong_letboxE *) eapply f_cong_letboxE; try eassumption; unfold VIrrE; eapply VTmEq_unlock_restr; eassumption.
+  - (* cong_letbox *) eapply f_cong_letbox; try eassumption; unfold VIrr; eapply VTmEq_unlock_restr; eassumption.
   - (* cong_dummy *) solve [eapply f_cong_dummy; eauto | eapply f_cong_dummy; unfold VIrr; eauto].
   - (* cong_fall *) eapply f_cong_fall; cvN.
   - (* cong_Lam *) eapply f_cong_Lam; cvN.

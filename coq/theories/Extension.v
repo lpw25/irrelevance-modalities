@@ -24,7 +24,9 @@
     fragment has no code for [SProp] itself, because SepTT's [ℙ] is a ghost
     type. The propositional truncation [‖A‖] is SepTT's closed modality
     [● A], with [cbox] and [letbox] (into propositions) as its introduction
-    and elimination; its β-rule and the congruences of [cbox] and [letbox]
+    and elimination; [letbox] into a proposition is the derived rule
+    [ty_letbox_irr] ([ClosedElim.v]: its constancy premise holds by
+    [Prop-Irr]), and its β-rule and the congruences of [cbox] and [letbox]
     are instances of proof irrelevance. Substitution is a primitive rule,
     as in SepTT. Universes are cumulative ([𝕋ᵢ] codes are [𝕋ᵢ₊₁] codes); since
     judgements record the sort, a term of a type of sort [𝕋ᵢ] is also
@@ -32,7 +34,7 @@
 
 From Coq Require Import List.
 Import ListNotations.
-From IGTT Require Import Syntax Typing NDecl.
+From IGTT Require Import Syntax Typing NDecl ClosedElim.
 
 (** The sorts of MLTT + SProp. *)
 Definition msort (k : kind) : Prop := match k with kT _ | kP => True | kG _ => False end.
@@ -207,6 +209,7 @@ Theorem extension :
   (forall G a b A k, mtmeq G a b A k -> tmeq G a b A k).
 Proof.
   apply mltt_mut; intros; try solve [econstructor; eauto].
+  - eapply ty_letbox_irr; [left; reflexivity | eassumption ..].
   - apply sprop_irr; auto.
 Qed.
 

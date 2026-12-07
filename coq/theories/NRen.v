@@ -439,7 +439,6 @@ Proof.
   - ren_case ty_closedform.
   - ren_case ty_cbox.
   - ren_case ty_letbox.
-  - ren_case ty_letboxE.
   - ren_case ty_dummy.
   - ren_case ty_fallform.
   - ren_case ty_Lam.
@@ -514,7 +513,6 @@ Proof.
   - ren_case open_beta.
   - ren_case open_eta.
   - ren_case closed_beta.
-  - ren_case closed_betaE.
   - ren_case fall_beta.
   - ren_case fall_eta.
   - (* fall_irr: conclude at [Δ/♯, ¶], then [Eq-Contracted♯] and [Eq-Structural] *)
@@ -580,7 +578,6 @@ Proof.
   - ren_case cong_closed.
   - ren_case cong_cbox.
   - ren_case cong_letbox.
-  - ren_case cong_letboxE.
   - ren_case cong_dummy.
   - ren_case cong_fall.
   - ren_case cong_Lam.

@@ -90,7 +90,9 @@ Definition errt (k : kind) (A : tm) : tm := texfalso k A tstar.
     identities on terms (ST-Tm, coe-Irr): [box_c a], [unbox_c a], [a♭],
     [let u♭ ≔ M in N], [a♯], [M♮], [Λi.u], [f • a], [pack a t],
     [unpack s] and [coe] reduce to their content ([Λ] and [unpack] at the
-    error point of the domain). At phase e the codes [○A], [♭A], [♯A],
+    error point of the domain), and so does [letbox_c s], whose scrutinee
+    is a proof of a proposition (its body at the error point; [letbox_ₑ]
+    does the same at phase e). At phase e the codes [○A], [♭A], [♯A],
     [∀(i:A).B] and [∃(i:A).B] reduce too (ST-Code under [¶ₑ]); at phase c
     they stay, since code-level shape transparency under [¶] is
     inconsistent. *)
@@ -100,12 +102,11 @@ Definition errt (k : kind) (A : tm) : tm := texfalso k A tstar.
 Definition opaque (ph : phase) (P : pred) : bool :=
   match P with Pc => negb (holds ph Pc) | Pe => true end.
 
-(** Whether [letbox_P] computes by [β] at [ph] (rather than reducing to its
-    body at the error point, which [letbox_ₑ] does at phase e: under [¶ₑ]
-    the erased closed modality is a ghost type, so its elements are all
-    equal). *)
-Definition lbopen (ph : phase) (P : pred) : bool :=
-  match P with Pc => true | Pe => negb (holds ph Pe) end.
+(** Whether [letbox_P] computes by [β] at [ph], rather than reducing to its
+    body at the error point, which it does where [¶P] holds: there [●_P A]
+    is a proposition ([●], under [¶]) or a ghost type ([●ₑ], under [¶ₑ]),
+    so its elements are all equal. *)
+Definition lbopen (ph : phase) (P : pred) : bool := negb (holds ph P).
 
 (** Whether [t] is a weak-head normal form at phase [ph]: a canonical form,
     or an eliminator whose scrutinee is a normal form that does not match
@@ -201,9 +202,9 @@ Inductive red (ph : phase) : tm -> tm -> Prop :=
 | r_pack_st kA k a t : holds ph Pc = true -> red ph (tpack kA k a t) t
 | r_unpack_st kA k kC A B C c s : holds ph Pc = true ->
     red ph (tunpack kA k kC A B C c s) (inst2 c (errt kA A) s)
-(* the erased closed modality at phase e: [letbox_ₑ] is its body at the
-   error point *)
-| r_letbox_st kA kC A B a b : holds ph Pe = true -> red ph (tletbox Pe kA kC A B a b) (inst1 b (errt kA A))
+(* the closed modalities where their phase holds ([●] from phase c on,
+   [●ₑ] at phase e): [letbox_P] is its body at the error point *)
+| r_letbox_st P kA kC A B a b : holds ph P = true -> red ph (tletbox P kA kC A B a b) (inst1 b (errt kA A))
 (* shape transparency: codes at phase e *)
 | r_open_st k A : holds ph Pe = true -> red ph (topen Pc k A) A
 | r_flat_st k A : holds ph Pe = true -> red ph (tflat k A) A
@@ -228,7 +229,8 @@ Proof.
   induction 1; cbn; intros Hw;
     repeat match goal with H : _ /\ _ |- _ => destruct H end;
     try contradiction; try congruence; auto;
-    try (unfold opaque, lbopen in *; destruct ph; cbn in *; congruence).
+    try (unfold opaque, lbopen in *; destruct ph; cbn in *; congruence);
+    try (unfold lbopen in *; destruct ph, P; cbn in *; congruence).
 Qed.
 
 (** Determinism. *)
@@ -251,6 +253,7 @@ Proof.
       end;
     try congruence;
     try (unfold opaque, lbopen in *; destruct ph; cbn in *; congruence);
+    try (unfold lbopen in *; destruct ph, P; cbn in *; congruence);
     try (repeat f_equal; auto; fail).
 Qed.
 

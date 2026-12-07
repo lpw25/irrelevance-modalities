@@ -199,9 +199,8 @@ Fixpoint E (t : tm) : ttm :=
       mkG (tSig (Ele kA (E A)) (Elc kA (twk (E A)) (tV 0)))
           (tPair (erre kA (E A)) (errc kA (E A) (erre kA (E A))))
   | tcbox P a => tTt
-  | tletbox Pc _ _ _ _ _ _ => tTt
-  (* the erased [letbox] is its body at the error point of the annotation *)
-  | tletbox Pe kA _ A _ _ b => tsubst (scons (erre kA (E A)) tV) (E b)
+  (* [letbox] is its body at the error point of the annotation *)
+  | tletbox _ kA _ A _ _ b => tsubst (scons (erre kA (E A)) tV) (E b)
   | tdummy B => tTt
   | tfall kA _ A B => fallE kA (E A) (E B)
   | Syntax.tLam kA _ A b => fallE kA (E A) (E b)
@@ -408,7 +407,7 @@ Fixpoint C (t : tm) : ttm :=
   | tclosed Pe kA A => tLam (Elv kA (twk (C A)) (tFst (tV 0)) (tSnd (tV 0)))
   | tcbox Pc a => tTt
   | tcbox Pe a => tPair (Ec a) (C a)
-  | tletbox Pc _ _ _ B a b => tTt
+  | tletbox Pc kA _ A B a b => tsubst (errsub kA (Ec A)) (C b)
   | tletbox Pe _ _ _ B a b => lbC (C b) (C a)
   | tdummy B => tTt
   | tfall kA kB A B => fallC kA kB (Ec A) (C A) (C B)
@@ -444,12 +443,13 @@ Fixpoint C (t : tm) : ttm :=
 Definition Ev (t : tm) : ttm := tren eve (E t).
 Definition Cv (t : tm) : ttm := tren evc (C t).
 
-(** [letbox] in the validity layer. For a closed proposition the witness
-    is extracted from the truncation; for an erased ghost, it is the pair. *)
-Definition lbVc (CvB Va Cva Eva Vb : ttm) : ttm :=
-  tSqE (tsubst (scons Va (scons Cva (scons Eva tV))) CvB)
-       (tsubst (scons (tSnd (tSnd (tV 0))) (scons (tFst (tSnd (tV 0))) (scons (tFst (tV 0)) (fun n => tV (S n))))) Vb)
-       Va.
+(** [letbox] in the validity layer. For the closed proposition [●A] the
+    witness [⟨a_e, a_c, a_v⟩] is extracted from the truncation, and the
+    body's validity is used at the witness (retyped at the error point by
+    the constancy premise); for the erased ghost [●ₑA], the witness is the
+    pair itself. *)
+Definition lbVsub : nat -> ttm :=
+  scons (tSnd (tSnd (tV 0))) (scons (tFst (tSnd (tV 0))) (scons (tFst (tV 0)) (fun n => tV (S n)))).
 Definition lbVe (Vb Va Cva : ttm) : ttm := tsubst (scons Va (scons (tSnd Cva) (scons (tFst Cva) tV))) Vb.
 
 (** The validity layer, over
@@ -592,7 +592,9 @@ Fixpoint V (t : tm) : ttm :=
   | tH P _ _ e => V e
   | tcbox Pc a => tSqI (tPair (Ev a) (tPair (Cv a) (V a)))
   | tcbox Pe a => V a
-  | tletbox Pc _ _ _ B a b => lbVc (Cv B) (V a) (Cv a) (Ev a) (V b)
+  | tletbox Pc kA kC A B a b =>
+      tSqE (Elv kC (Cv (inst1 B a)) (Ev (tletbox Pc kA kC A B a b)) (Cv (tletbox Pc kA kC A B a b)))
+           (tsubst lbVsub (V b)) (V a)
   | tletbox Pe _ _ _ B a b => lbVe (V b) (V a) (Cv a)
   | Syntax.tLam _ _ A b => tLam (tLam (tLam (V b)))
   | Syntax.tinst kB f a => tApp3 (V f) (Ev a) (Cv a) (V a)

@@ -199,7 +199,7 @@ Proof.
   - (* HP *) eapply HP_typ_c; eassumption.
   - (* exfalso *) apply ty_exfalso; [assumption | eapply c_isty_nfE; eassumption].
   - (* letbox *) match goal with Hp : haspred _ Pc |- _ =>
-      eapply ty_letboxE; [eassumption | eassumption | | | eassumption];
+      eapply ty_letbox; [eassumption | eassumption | | | eassumption];
       [eapply c_isty_nfE; [apply hp_var; exact Hp | eassumption] | eapply nfC_typ; eassumption] end.
 Qed.
 
