@@ -63,7 +63,7 @@ just phase lowering. Each case of the induction is a separate lemma:
 | `SoundFall.v` | `∀` over a domain of any sort: formation with the constancy premise, `Λ`, instantiation, β, η, `∀-Irr` |
 | `SoundMod.v` | Open modalities, closed-modality formation and `cbox`, `dummy` |
 | `SoundId.v` | Identity types, `refl`, `H_c`, `H_e`, `H-β` |
-| `SoundLet.v` | `letbox` and its β-rule |
+| `SoundLet.v` | `letbox_c` (proposition motive) and `letbox_ₑ` (motive of any sort, with the constancy premise), their β-rules |
 | `SoundCong.v`, `SoundCongPi.v` | Congruence for `Id` and Π codes |
 | `SoundJ.v` | `J` and `J-β` for every type sort and motive sort |
 | `SoundCumul.v` | Cumulativity of codes and of judgements |
@@ -424,6 +424,50 @@ to the shallow model.
   because it refutes function extensionality.
 - Inductive types.
 - The shallow model (`Forall.v`) still has ∀ only for ghost domains.
+
+## Eliminators of the closed modalities
+
+**`●ₑ`** (`ty_letboxE`, `closed_betaE`, `cong_letboxE`). The term is
+`tletbox Pe kA kC A B a b`: `A` (of sort `kA`) is the annotation
+`a : ●ₑA`, `B` the motive over `y : ●ₑA`, `b` the body over `i : A`, and
+`kC` the sort of the motive, which may be any sort. It is recorded in the
+syntax, like the motive sort of `case` and `J`, so that neutral normal
+forms determine their sort. The rule has the constancy premise
+`Γ, i : A, j : A, 🔒♯, ¶ₑ ⊢ b ≡ b[j/i] : B[boxₑ i/y]`; `β` is unchanged.
+The congruence asks the premise of both bodies. The translation takes the
+erased layer of `letbox_ₑ` to the body at the error point
+`b[ε/i]`, and its contracted and validity layers to the body at the
+contracted and validity layers of `a`. The premise, at the erased layer,
+makes `E(b)[x/i]` independent of `x` (`lbcst` in `SoundLet.v`). In phase
+e (`r_letbox_st`) `letbox_ₑ` reduces to the body at `ε` (phase-e
+fundamental lemma: `NFundLb.v`, `MFundLb.v`); in phase c it is
+neutral on a neutral scrutinee, and its normal form records the motive
+sort (`nfneC_letbox`).
+
+The earlier rule (a ghost or proposition motive, no premise) is derivable
+(`ClosedElim.v`: `ty_letbox_irr`, `closed_beta_irr`, `cong_letbox_irr`):
+under `¶ₑ` the boxes `boxₑ i`, `boxₑ j` are equal by `Ghost-Irr`, so the
+two instances of the motive are equal (`functionality_ty_e`) and the two
+instances of the body are equal by `Ghost-Irr`, resp. `Prop-Irr`.
+`letboxE_st` (`ShapeTransparency.v`) is the reduction under `¶ₑ`.
+
+**`●`** keeps its primitive eliminator `letbox_c` into a proposition. The
+general one is derived through `∃(a : A). ⊤` (`ClosedElim.v`): `cex`
+maps `●A` to `∃(a : A). ⊤` by `letbox_c` (`cex (box a) ≡ pack(a, ⋆)`),
+and `letboxc z.C (i.c) s := unpack (cex s)` eliminates into a motive of
+any sort over `z : ∃(a : A). ⊤`, with the constancy premise of `∃` under
+`🔒♯, ¶` (`ty_letboxc`, `letboxc_beta`). For a motive `C` not depending on
+the scrutinee, `letboxc_nd` has the premises of `letbox_ₑ` with `🔒♯, ¶`
+for `🔒♯, ¶ₑ`: `Γ, i : A ⊢ u : C` and `Γ, i, j, 🔒♯, ¶ ⊢ u ≡ u[j/i] : C`
+(`ty_letboxc_nd`, `letboxc_nd_beta`). A motive depending on `y : ●A` is
+covered only through `z`.
+
+**Families over `●ₑI`** (`closedE_descend`). If `Γ, i : I ⊢ T : 𝒰` and
+`Γ, i, j, 🔒♯, ¶ₑ ⊢ T ≅ T[j/i]`, then `T' := letbox_ₑ z as boxₑ i in T`
+satisfies `Γ, z : ●ₑI ⊢ T' type` and `Γ, i : I ⊢ T'[boxₑ i/z] ≅ T`. The
+premise is a type equality; the converse of `Decode-Eq-Erased`
+(`tyeq_code_pc`) turns it into the code equality that the constancy
+premise of `letbox_ₑ` into `𝒰` asks for.
 
 ## Locks under the phase and functionality
 

@@ -1,9 +1,11 @@
 (** * Axiom check
 
     Every main theorem, and the rules of [STEscape.v], should be
-    "Closed under the global context". *)
+    "Closed under the global context", and so should the derived
+    eliminators of the closed modalities in [ClosedElim.v]. *)
 
-From IGTT Require Import SoundMain NFundMain CFundMain NDecl Decide ShapeTransparency STEscape LocksPhase Functionality.
+From IGTT Require Import SoundMain NFundMain CFundMain NDecl Decide ShapeTransparency STEscape LocksPhase Functionality
+  ClosedElim.
 
 Print Assumptions soundness.
 Print Assumptions relative_consistency.
@@ -37,3 +39,14 @@ Print Assumptions functionality_tm.
 Print Assumptions functionality_tm_c.
 Print Assumptions functionality_ty_e.
 Print Assumptions functionality_tm_e.
+Print Assumptions letboxE_st.
+Print Assumptions ty_letbox_irr.
+Print Assumptions closed_beta_irr.
+Print Assumptions cong_letbox_irr.
+Print Assumptions ty_cex.
+Print Assumptions cex_beta.
+Print Assumptions ty_letboxc.
+Print Assumptions letboxc_beta.
+Print Assumptions ty_letboxc_nd.
+Print Assumptions letboxc_nd_beta.
+Print Assumptions closedE_descend.

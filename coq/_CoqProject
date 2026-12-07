@@ -164,4 +164,5 @@ theories/TyCong.v
 theories/STEscape.v
 theories/LocksPhase.v
 theories/Functionality.v
+theories/ClosedElim.v
 theories/CheckAssumptions.v
