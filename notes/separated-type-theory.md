@@ -759,55 +759,39 @@ This supersedes the "not adopted" status in §13.1 and in
   whether SepTT helps. Pujet (LC 2026) shows strict setoids lack it (the
   quotient forgets R's content); his ‖A‖ for an hProp A is our ♯A, and
   the identity ♯A → A for hProp A is sound in both models.
-- **Discrete types and Id as a proposition.** "Discrete" in the cohesive
-  sense: semantic equality is structural (A ≅ ♭A; in the setoid model ~
-  is raw equality on valid elements). Not the same as decidable
-  equality: ♭(ℕ→ℕ) is discrete but undecidable; Fin n → ℕ and ℤ as a
-  quotient are decidable but not discrete. Proposal: a sort or judgement
-  "A discrete" (♭A, data types, Σ/+/Id of discrete types, propositions;
-  not Π) with the rule that Id(A,a,b) is a proposition, equal to
-  ‖Id(A,a,b)‖. Setoid model: sound, and a valid path at a discrete type
-  forces raw-equal endpoints, so transport there is semantically the raw
-  identity even for shape-varying motives. Structural model: reads every
-  type as discrete, so it would need a target with irrelevant Id and J
-  into relevant types (consistent; Abel–Coquand non-normalisation
-  setting). J must work from the endpoints (J-β on convertible
-  endpoints); for discrete undecidable types a closed path between
-  raw-equal but non-convertible terms (e.g. from a consistent
-  propositional axiom at Id(♭(ℕ→ℕ), (λx.x+0)♭, (λx.x)♭)) would leave J
-  stuck, so this interacts with the canonicity-with-props theorem.
-  Conservativity over MLTT+SProp+funext plausible: MLTT-expressible
-  discrete types are finitary data with decidable equality (Hedberg).
-- **J at discrete types, and scoping "add any proposition"** (proposal,
-  7 Dec 2026). Truncated axioms never reach J; the clash with
-  canonicity appears only if Id at discrete types is identified with its
-  truncation. Then an axiom such as ‖Id(♭(ℕ→ℕ), (λx.0+x)♭, (λx.x)♭)‖
-  (consistent with set-based models, which read raw equality
-  extensionally) gives a path along which J is stuck on closed terms.
-  Option 1 (preferred, no change to SepTT): state the canonicity theorem
-  for axioms valid in the canonicity model itself, where a closed
-  identity at a discrete type holds iff its endpoints are convertible;
-  restrict the discrete sort to relevant types (J over ghost types
-  already ignores the path in the erased phase). Allows truncated
-  funext, quotient equations, LEM in ℙ; excludes ♭-funext-style axioms.
-  Option 2: an operator eq : (x y : ♭A) → Id(♭A,x,y) + ¬Id(♭A,x,y)
-  computing on closed normal forms (cf. Pujet's ELEM, LC 2026), making
-  such axioms refutable; needs a model where raw equality is
-  intensional. J at discrete types: J P d a b e ≡ d whenever a ≡ b, any
-  e (semantically a valid path forces raw-equal endpoints, so transport
-  is the raw identity even for shape-varying motives). To check:
-  decidability with conversion-conditioned reduction; Abel–Coquand
-  non-normalisation (impredicative ℙ) excluded for the discrete
-  fragment.
+- **Discrete types, Id as a proposition, J at discrete types**
+  (explored, 7 Dec 2026; not pursued). "Discrete" in the cohesive sense:
+  semantic equality is structural (A ≅ ♭A); not decidable equality
+  (♭(ℕ→ℕ) is discrete but undecidable; Fin n → ℕ is decidable but not
+  discrete). Proposals considered: a sort "A discrete" with Id(A,a,b)
+  equal to its truncation; J at discrete types reducing on convertible
+  endpoints (rejected: reduction conditioned on conversion breaks with
+  η); head-matching J (not useful: first-order data has decidable
+  equality); motive-directed J and lift/ap at discrete function types
+  (`discrete-lift.md`: neutral motives need OTT cast); pointwise coe
+  over discrete indexes (essentially admissible without ♭). All the
+  interesting cases are at ♭-function types; none was worth its cost.
+- **Scoping "add any proposition"** (kept, part of the canonicity task).
+  An axiom such as ‖Id(♭(ℕ→ℕ), (λx.0+x)♭, (λx.x)♭)‖ is consistent with
+  set-based models (raw equality read extensionally) but would block
+  computation if Id at discrete types were identified with its
+  truncation. State the canonicity theorem for axioms valid in the
+  canonicity model itself, where a closed identity at a discrete type
+  holds iff its endpoints are convertible. Allows truncated funext,
+  quotient equations, LEM in ℙ; excludes ♭-funext-style axioms.
+  (Alternative: an operator deciding structural equality of ♭-values on
+  closed normal forms, cf. Pujet's ELEM, LC 2026.)
 - **Relation to OTT/HOTT** (explored, 7 Dec 2026; nothing adopted).
   SepTT already has OTT's irrelevant equality (●Id) and transp (coe, with
   definitional regularity, coherence and Irr). The gap is one primitive:
-  type-directed cast between different shapes (`I = 𝒰`, `P = El` of
-  coe with the constancy premise only at the endpoints). Cast is sound in
-  M_set but refutes an instance of univalence (`Σb.P b` vs `Σb.Q b`, two
+  OTT's cast from El A to El B along an equality of codes, computing by
+  type structure. Cast is sound in M_set (cast by shape, (L4)), but even
+  its same-shape fragment (premise `El A ≅ El B` under 🔒♯,¶, i.e. coe
+  with the constancy premise only at the endpoints, `P = El`) refutes an
+  instance of univalence (`Σb.P b` vs `Σb.Q b`, two
   contractible subtypes of Bool with equal shape) and needs K for codes in
-  the structural model, so it stays outside the conservativity claim. The
-  UIP in it is endpoint-only coercion over families whose raw data varies;
+  the structural model, so it stays outside the conservativity claim (paper §4.6, "Cast, and
+  the gap to observational type theory"). The UIP in it is endpoint-only coercion over families whose raw data varies;
   core coe is endpoint-only only over shape-constant families, which vary
   in validity alone, so it is UIP-free. The restriction to discrete
   indexes (UIP-free) was considered and dropped: without ♭ it is

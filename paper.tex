@@ -5197,6 +5197,38 @@ $\JJname$ along a variable path is stuck in the contracted layer.
 \textsc{Coe-Irr} is the fragment that both models validate, which is why
 coercion is primitive and $\JJname$-regularity is not a rule.
 
+\paragraph{Cast, and the gap to observational type theory.} SepTT
+already has the two ingredients of observational type theory that
+concern values: an equality that is a definitionally irrelevant
+proposition, $\truncated{\tyid{A}{a}{b}}$, and transport with
+definitional regularity, $\coename$ with \textsc{Coe-Irr}. What it
+lacks is OTT's cast, a coercion from $\el{A}$ to $\el{B}$ along an
+equality of codes that computes by the structure of the two types.
+$M_{\mathrm{set}}$ interprets it by $\mathrm{cast}_{\sigma A, \sigma B}$,
+which is related to its argument by (L4). We do not add it, because
+even its fragment between types of equal shape, a coercion along $e
+\types \tyid{\typel{i}}{A}{B}$ whenever $\el{A} \tyeq \el{B}$ in
+$\crestrict{\locks{\Gamma}}{\contract}$ and equal to its argument there,
+refutes an instance of univalence. Let $P$ and $Q$ be the families of
+propositions over $\mathrm{Bool}$ with $P\,\mathrm{true} \defn Q\,\mathrm{false}
+\defn \tyunit$ and $P\,\mathrm{false} \defn Q\,\mathrm{true} \defn \tyempty$,
+and let $A \defn \tysig{b}{\mathrm{Bool}}{P\,b}$ and $B \defn
+\tysig{b}{\mathrm{Bool}}{Q\,b}$. Both are contractible, so univalence
+would identify them. Under $\PP{\contract}$ both are
+$\tysig{b}{\mathrm{Bool}}{\tyunit}$, so the cast applies, and it sends
+$(\mathrm{true}, \unit)$ to $(\mathrm{true}, \unit) \types B$, which
+gives an element of $Q\,\mathrm{true} \tyeq \tyempty$. The source of
+uniqueness of identity proofs is therefore coercion that depends only
+on the endpoints of a path, over a family whose structure varies along
+it. Coercion is also endpoint-only, but only over shape-constant
+families. Over $\typel{i}$ these vary only in validity, which is a
+proposition, so no path can act on it non-trivially. Core SepTT thus
+makes no commitment about higher identity types, which is why the
+conservativity conjecture (Section~\ref{sec:conservativity}) has no
+UIP in its base theory. Cast is an extension outside it, and we expect
+the model of Section~\ref{sec:model} to validate it only if its target
+has uniqueness of identity proofs for the universe of codes.
+
 \paragraph{What is not proved.} The definitions of $M_{\mathrm{set}}$
 are complete, and the proofs above, with the case analyses in the
 accompanying notes, are on paper only; none of it is mechanised. Not
@@ -5245,6 +5277,7 @@ The extension also covers the relevant unit, $\Sigma$-types (in $\SProp$
 when both components are propositions) and sums of relevant types.
 
 \subsection{Conservativity}
+\label{sec:conservativity}
 
 \begin{conjecture}
 SepTT extended with function extensionality as an ordinary assumption is
