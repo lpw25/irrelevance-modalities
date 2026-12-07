@@ -181,6 +181,25 @@ Ltac hpv := match goal with |- haspred ?G _ => tryif is_evar G then fail else (r
 Lemma isty_nfC_code G A k v : nfC G A (tsort k) (usort k) v -> isty G A k.
 Proof. intros H. apply decode. exact (nfC_typ _ _ _ _ _ H). Qed.
 
+(** The context of the constancy premise of [letbox_ₑ], renamed. *)
+Lemma wrenc_lctx_conv G D r A A' kA : wrenc D r G -> isty D A' kA -> tyeq D A' (ren r A) kA ->
+  wrenc (erestr Pe :: elock Msharp :: evar (wk A') kA :: evar A' kA :: D) (upr (upr r))
+        (erestr Pe :: elock Msharp :: evar (wk A) kA :: evar A kA :: G).
+Proof.
+  intros wr HA' E. pose proof (wrenc_ext A _ _ _ _ _ wr HA' E) as w1.
+  pose proof (isty_wk _ _ _ _ _ HA' HA') as HA1.
+  apply wrenc_restr, wrenc_lock. apply wrenc_ext; [exact w1 | exact HA1 |].
+  rewrite <- wk_ren. exact (tyeq_wk _ _ _ _ _ _ E HA').
+Qed.
+
+Lemma wrenc_lctx G D r A kA : wrenc D r G -> isty G A kA ->
+  wrenc (erestr Pe :: elock Msharp :: evar (wk (ren r A)) kA :: evar (ren r A) kA :: D) (upr (upr r))
+        (erestr Pe :: elock Msharp :: evar (wk A) kA :: evar A kA :: G).
+Proof.
+  intros wr HA. pose proof (renc_isty _ _ _ _ _ HA wr) as HAr.
+  exact (wrenc_lctx_conv _ _ _ _ _ _ wr HAr (tyeq_refl _ _ _ HAr)).
+Qed.
+
 (** ** The invariance theorem *)
 
 Theorem nfC_renc :
@@ -470,27 +489,31 @@ Proof.
     + cbn [ren]. apply nfneC_exfalso; [exact (renc_typ _ _ _ _ _ _ Ta wr) |].
       exact (nfE_renc _ _ _ _ _ _ _ _ HB (hp_here _ _) (wrenc_restr Pe _ _ _ wr) (tyeq_refl_usort _ _ (wf_restr _ _ HwD))).
     + apply tyeq_refl. exact (renc_isty _ _ _ _ _ (c_isty_nfE _ _ _ _ Hp HB) wr).
-  - (* letbox *) intros G B n b vn T kn k0 A0 i vB vb Hn IHn Hkn R Tn HA0 HB Hb IHb Hp D r cv. pose proof (proj1 cv) as wr.
+  - (* letbox *) intros G kA A B n b vn T kn A0 kC vB vb Hn IHn Hkn R EA0 Tn HA HB Hb IHb HkC Hc Hp D r cv.
+    pose proof (proj1 cv) as wr.
     pose proof (wrenc_hpc _ _ _ _ wr Hp) as HpD. pose proof (wrenc_wf _ _ _ wr) as HwD.
-    assert (H0 : nfneC G (tletbox Pe B n b) (tletbox Pe vB vn vb) (inst1 B n) (kG i))
+    assert (H0 : nfneC G (tletbox Pe kA kC A B n b) (tletbox Pe kA kC tstar vB vn vb) (inst1 B n) kC)
       by (eapply nfneC_letbox; eassumption).
     destruct (IHn Hp D r cv) as (T' & Hn' & ET).
     pose proof (redTy_renc _ _ _ _ _ _ R wr) as R'. cbn [ren] in R'.
     destruct (c_inv_closed _ _ _ _ HpD HwD Hkn (tyeq_sym _ _ _ _ ET) _ _ _ R') as (A0' & RT' & E0).
-    pose proof (proj2 (c_tyeq_isty _ _ _ _ HpD E0)) as HA0'.
-    pose proof (tyeq_closed_cong_c _ HpD HwD Pe _ _ _ (tyeq_sym _ _ _ _ E0)) as ECl. cbn [kpred] in ECl.
+    pose proof (renc_isty _ _ _ _ _ HA wr) as HAr.
+    pose proof (tyeq_closed_cong_c _ HpD HwD Pe _ _ _ (tyeq_refl _ _ _ HAr)) as ECl. cbn [kpred] in ECl.
     pose proof (proj1 (c_tyeq_isty _ _ _ _ HpD ECl)) as HiCl.
-    pose proof (wrenc_ext (tclosed Pe k0 A0) _ _ _ _ _ wr HiCl ECl) as w1.
-    pose proof (convc_ext A0 _ _ _ _ _ Hp cv HA0' (tyeq_sym _ _ _ _ E0)) as wb.
+    pose proof (wrenc_ext (tclosed Pe kA A) _ _ _ _ _ wr HiCl (tyeq_refl _ _ _ HiCl)) as w1.
+    pose proof (convc_ext A _ _ _ _ _ Hp cv HAr (tyeq_refl _ _ _ HAr)) as wb.
     exists (ren r (inst1 B n)). split.
     2: { apply tyeq_refl. eapply renc_isty; [| exact wr]. exact (c_typ_isty _ _ _ _ Hp (nfneC_typ _ _ _ _ _ H0 Hp)). }
-    cbn [ren]. rewrite ren_inst1. eapply nfneC_letbox; [exact Hn' | exact Hkn | exact RT' | | exact HA0' | |].
-    + eapply ty_conv; [exact (renc_typ _ _ _ _ _ _ Tn wr) | apply tyeq_sym; exact ECl].
+    cbn [ren]. rewrite ren_inst1. eapply nfneC_letbox; [exact Hn' | exact Hkn | exact RT' | | | exact HAr | | | exact HkC |].
+    + exact (tyeq_trans _ _ _ _ _ (tyeq_sym _ _ _ _ E0) (renc_tyeq _ _ _ _ _ _ EA0 wr)).
+    + exact (renc_typ _ _ _ _ _ _ Tn wr).
     + exact (nfE_renc _ _ _ _ _ _ _ _ HB (hp_here _ _) (wrenc_restr Pe _ _ _ w1)
                (tyeq_refl_usort _ _ (wf_restr _ _ (wrenc_wf _ _ _ w1)))).
     + pose proof (renc_isty _ _ _ _ _ (c_typ_isty _ _ _ _ (hp_var _ _ _ _ Hp) (nfC_typ _ _ _ _ _ Hb)) (proj1 wb)) as Hi1.
       rewrite ren_boxinst in Hi1. specialize (IHb ltac:(hpv) _ _ (boxinst Pe (ren (upr r) B)) wb).
       rewrite ren_boxinst in IHb. exact (IHb (tyeq_refl _ _ _ Hi1)).
+    + pose proof (renc_tmeq _ _ _ _ _ _ _ Hc (wrenc_lctx _ _ _ _ _ wr HA)) as Hc'.
+      rewrite <- !wk_ren, <- ren_uprS_ren, ren_boxinst in Hc'. exact Hc'.
 Qed.
 
 (** ** Special cases *)

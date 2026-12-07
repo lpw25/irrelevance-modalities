@@ -122,6 +122,7 @@ theories/MFundCoe.v
 theories/MFundST.v
 theories/MFundId.v
 theories/MFundEx.v
+theories/MFundLb.v
 theories/MFundMain.v
 theories/MComplete.v
 theories/MDecide.v

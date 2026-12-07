@@ -99,7 +99,7 @@ with mtyp : ctx -> tm -> tm -> kind -> Prop :=
 | m_sqE G A B a b k i : misty G A k ->
     mtyp G a (tclosed Pc k A) (kpred Pc (lvl k)) ->
     misty (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B (kpred Pc i) ->
-    mtyp (evar A k :: G) b (boxinst Pc B) (kpred Pc i) -> mtyp G (tletbox Pc k A B a b) (inst1 B a) (kpred Pc i)
+    mtyp (evar A k :: G) b (boxinst Pc B) (kpred Pc i) -> mtyp G (tletbox Pc k kP A B a b) (inst1 B a) (kpred Pc i)
 
 with mtyeq : ctx -> tm -> tm -> kind -> Prop :=
 | m_tyeq_decode G A B k : msort k -> mtmeq G A B (tsort k) (usort k) -> mtyeq G A B k

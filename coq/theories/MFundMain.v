@@ -6,7 +6,7 @@ From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing Sound NSubst NRen NRed NDecl NCode NLift ShapeTransparency NLRe
   MLRe NNfE NNfEAux MNf MLReProps MLReWk MLReRefl MLReConv MLReReflect MLReAnti MLReLevel MLReCumul MValid MFund0 MFund1
-  MFund2 MFund3 MFund4 MFund5 MFund6 MFund7 MFund8 MFund9 MFundSig MFundSum MFund10 MFundCoe MFundST MFundId MFundEx.
+  MFund2 MFund3 MFund4 MFund5 MFund6 MFund7 MFund8 MFund9 MFundSig MFundSum MFund10 MFundCoe MFundST MFundId MFundEx MFundLb.
 
 (** Premises under [Γ/♯, ¶P]: under a phase the [♯]-lock is invisible. *)
 Ltac cvM := first [ eassumption
@@ -68,7 +68,8 @@ Proof.
   - (* ty_unbox *) solve [eapply f_unbox2; eauto | eapply f_unbox2; unfold VIrr2; eauto].
   - (* ty_closedform *) solve [eapply f_closedform2; eauto | eapply f_closedform2; unfold VIrr2; eauto].
   - (* ty_cbox *) solve [eapply f_cbox2; eauto | eapply f_cbox2; unfold VIrr2; eauto].
-  - (* ty_letbox *) solve [eapply f_letbox2; eauto | eapply f_letbox2; unfold VIrr2; eauto].
+  - (* ty_letbox *) eapply f_letbox2; eassumption.
+  - (* ty_letboxE *) eapply f_letboxE2; try eassumption; unfold VIrrE2; eapply VTmEq_unlock_restr2; eassumption.
   - (* ty_dummy *) solve [eapply f_dummy2; eauto | eapply f_dummy2; unfold VIrr2; eauto].
   - (* ty_fallform *) eapply f_fallform2; cvM.
   - (* ty_Lam *) eapply f_Lam2; cvM.
@@ -130,7 +131,8 @@ Proof.
   - (* H_beta_refl *) eapply f_H_beta_refl2; eassumption.
   - (* open_beta *) solve [eapply f_open_beta2; eauto | eapply f_open_beta2; unfold VIrr2; eauto].
   - (* open_eta *) solve [eapply f_open_eta2; eauto | eapply f_open_eta2; unfold VIrr2; eauto].
-  - (* closed_beta *) solve [eapply f_closed_beta2; eauto | eapply f_closed_beta2; unfold VIrr2; eauto].
+  - (* closed_beta *) eapply f_closed_beta2; eassumption.
+  - (* closed_betaE *) eapply f_closed_betaE2; try eassumption; unfold VIrrE2; eapply VTmEq_unlock_restr2; eassumption.
   - (* fall_beta *) eapply f_fall_beta2; cvM.
   - (* fall_eta *) eapply f_fall_eta2; cvM.
   - (* fall_irr *) eapply f_fall_irr2; [apply hp_here | cvM ..].
@@ -148,7 +150,8 @@ Proof.
   - (* cong_unbox *) solve [eapply f_cong_unbox2; eauto | eapply f_cong_unbox2; unfold VIrr2; eauto].
   - (* cong_closed *) solve [eapply f_cong_closed2; eauto | eapply f_cong_closed2; unfold VIrr2; eauto].
   - (* cong_cbox *) solve [eapply f_cong_cbox2; eauto | eapply f_cong_cbox2; unfold VIrr2; eauto].
-  - (* cong_letbox *) solve [eapply f_cong_letbox2; eauto | eapply f_cong_letbox2; unfold VIrr2; eauto].
+  - (* cong_letbox *) eapply f_cong_letbox2; eassumption.
+  - (* cong_letboxE *) eapply f_cong_letboxE2; try eassumption; unfold VIrrE2; eapply VTmEq_unlock_restr2; eassumption.
   - (* cong_dummy *) solve [eapply f_cong_dummy2; eauto | eapply f_cong_dummy2; unfold VIrr2; eauto].
   - (* cong_fall *) eapply f_cong_fall2; cvM.
   - (* cong_Lam *) eapply f_cong_Lam2; cvM.

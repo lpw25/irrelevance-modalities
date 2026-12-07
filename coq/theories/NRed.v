@@ -127,7 +127,7 @@ Fixpoint whnf (ph : phase) (t : tm) : Prop :=
   | tJ _ _ _ _ _ _ _ e => whnf ph e /\ match e with trefl _ _ => False | _ => True end
   | tH _ _ _ e => whnf ph e /\ match e with trefl _ _ => False | _ => True end
   | tunbox P a => opaque ph P = true /\ whnf ph a /\ match a with tbox Q _ => P <> Q | _ => True end
-  | tletbox P _ _ _ a _ => lbopen ph P = true /\ whnf ph a /\ match a with tcbox Q _ => P <> Q | _ => True end
+  | tletbox P _ _ _ _ a _ => lbopen ph P = true /\ whnf ph a /\ match a with tcbox Q _ => P <> Q | _ => True end
   | tfst _ _ p | tsnd _ _ p => whnf ph p /\ match p with tpair _ _ _ _ => False | _ => True end
   | tcase _ _ _ _ _ _ _ s => whnf ph s /\ match s with tinl _ _ | tinr _ _ => False | _ => True end
   | tflet _ _ _ _ M _ => holds ph Pc = false /\ whnf ph M /\ match M with tfint _ => False | _ => True end
@@ -171,8 +171,8 @@ Inductive red (ph : phase) : tm -> tm -> Prop :=
 | r_H P k a e e' : red ph e e' -> red ph (tH P k a e) (tH P k a e')
 | r_unboxbeta P a : opaque ph P = true -> red ph (tunbox P (tbox P a)) a
 | r_unbox P a a' : opaque ph P = true -> red ph a a' -> red ph (tunbox P a) (tunbox P a')
-| r_letboxbeta P kA A B a b : lbopen ph P = true -> red ph (tletbox P kA A B (tcbox P a) b) (inst1 b a)
-| r_letbox P kA A B a a' b : lbopen ph P = true -> red ph a a' -> red ph (tletbox P kA A B a b) (tletbox P kA A B a' b)
+| r_letboxbeta P kA kC A B a b : lbopen ph P = true -> red ph (tletbox P kA kC A B (tcbox P a) b) (inst1 b a)
+| r_letbox P kA kC A B a a' b : lbopen ph P = true -> red ph a a' -> red ph (tletbox P kA kC A B a b) (tletbox P kA kC A B a' b)
 | r_fstbeta kA kB kA' kB' a b : red ph (tfst kA kB (tpair kA' kB' a b)) a
 | r_fst kA kB p p' : red ph p p' -> red ph (tfst kA kB p) (tfst kA kB p')
 | r_sndbeta kA kB kA' kB' a b : red ph (tsnd kA kB (tpair kA' kB' a b)) b
@@ -203,7 +203,7 @@ Inductive red (ph : phase) : tm -> tm -> Prop :=
     red ph (tunpack kA k kC A B C c s) (inst2 c (errt kA A) s)
 (* the erased closed modality at phase e: [letbox_ₑ] is its body at the
    error point *)
-| r_letbox_st kA A B a b : holds ph Pe = true -> red ph (tletbox Pe kA A B a b) (inst1 b (errt kA A))
+| r_letbox_st kA kC A B a b : holds ph Pe = true -> red ph (tletbox Pe kA kC A B a b) (inst1 b (errt kA A))
 (* shape transparency: codes at phase e *)
 | r_open_st k A : holds ph Pe = true -> red ph (topen Pc k A) A
 | r_flat_st k A : holds ph Pe = true -> red ph (tflat k A) A

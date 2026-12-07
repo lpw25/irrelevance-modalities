@@ -368,7 +368,7 @@ Lemma sr_cong_letbox G A A' B B' a a' b b' k : Ptyeq G A A' k ->
   Ptyeq (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B B' kP ->
   Ptmeq G a a' (tclosed Pc k A) (kpred Pc (lvl k)) ->
   Ptmeq (evar A k :: G) b b' (boxinst Pc B) kP ->
-  Ptmeq G (tletbox Pc k A B a b) (tletbox Pc k A' B' a' b') (inst1 B a) kP.
+  Ptmeq G (tletbox Pc k kP A B a b) (tletbox Pc k kP A' B' a' b') (inst1 B a) kP.
 Proof.
   intros IHA IHB IHa IHb q Hq HW.
   pose proof (proj1 (IHA q Hq HW)) as VA.
@@ -389,7 +389,7 @@ Lemma sr_cong_letboxE G A A' B B' a a' b b' k kC : Ptyeq G A A' k ->
   Ptmeq (evar A k :: G) b b' (boxinst Pe B) kC ->
   Ptmeq (lctx G A k) (Syntax.wk b) (ren (Syntax.upr S) b) (Syntax.wk (boxinst Pe B)) kC ->
   Ptmeq (lctx G A k) (Syntax.wk b') (ren (Syntax.upr S) b') (Syntax.wk (boxinst Pe B)) kC ->
-  Ptmeq G (tletbox Pe k A B a b) (tletbox Pe k A' B' a' b') (inst1 B a) kC.
+  Ptmeq G (tletbox Pe k kC A B a b) (tletbox Pe k kC A' B' a' b') (inst1 B a) kC.
 Proof.
   intros IHA IHB IHa IHb Hc1 Hc2 q Hq HW.
   destruct (IHA q Hq HW) as (VA & VA' & QA & _).
@@ -434,22 +434,22 @@ Proof.
   { intros y Hy Cy. split; [apply (Vty_mono q 1); auto | split; [exact Hy | split; [intros; exact Cy | intros; lia]]]. }
   pose proof (s_letboxE_C G A B a b k kC 1 (le_n 1) Hph HW1 VA1 (TBa a Ea Ca) VB1 (TBb b Eb Cb) Hc1) as HL.
   pose proof (s_letboxE_C G A B a' b' k kC 1 (le_n 1) Hph HW1 VA1 (TBa a' Ea' Ca') VB1 (TBb b' Eb' Cb') Hc2) as HR.
-  change (C (tletbox Pe k A B a' b')) with (C (tletbox Pe k A' B' a' b')) in HR.
+  change (C (tletbox Pe k kC A B a' b')) with (C (tletbox Pe k kC A' B' a' b')) in HR.
   assert (EcA : tty (ctxC G) (Ec A) (codeTy k)) by (apply eC_code; auto).
   assert (HS : forall x, tty (ctxC G) (C x) (Elc (kG (lvl k)) (Ec (tclosed Pe k A)) (Ec x)) -> tty (ctxC G) (C x) (SigEC k (Ec A))).
   { intros x Cx. rewrite Ec_closed_e in Cx. unfold Elc in Cx at 1. eapply T_conv; [exact Cx | apply eq_fst_closedE; auto]. }
   assert (Hfa : forall x, tty (ctxC G) (C x) (Elc (kG (lvl k)) (Ec (tclosed Pe k A)) (Ec x)) -> tty (ctxC G) (tFst (C x)) (Ele k (Ec A))).
   { intros x Cx. eapply T_fst'; [apply HS, Cx | reflexivity]. }
   (* the type of the right-hand side *)
-  assert (QT : teq (ctxC G) (Elc kC (Ec (inst1 B a')) (Ec (tletbox Pe k A B a' b')))
-                 (Elc kC (Ec (inst1 B a)) (Ec (tletbox Pe k A' B' a' b'))) (tSort (TU (lvl kC)))).
+  assert (QT : teq (ctxC G) (Elc kC (Ec (inst1 B a')) (Ec (tletbox Pe k kC A B a' b')))
+                 (Elc kC (Ec (inst1 B a)) (Ec (tletbox Pe k kC A' B' a' b'))) (tSort (TU (lvl kC)))).
   { apply eq_Elc; [exact HwC | |].
     - apply eC_eqcode; [exact HwC |]. rewrite !E_inst1. unfold tinst. rewrite <- (codeTy_sub (scons (E a') tV) kC).
       cbn [ctxE] in EB.
       eapply func_ty; [exact HwE | apply sbs1; [exact HwE | exact Ea'] | apply sbs1; [exact HwE | exact Ea] |
                        apply seqs1; [exact HwE | apply unit_eq; [exact Ea' | exact Ea]] | exact EB].
     - apply eC_eq; [exact HwC |]. cbn [E]. exact (EE2 a' Ea'). }
-  assert (HR' : tty (ctxC G) (C (tletbox Pe k A' B' a' b')) (Elc kC (Ec (inst1 B a)) (Ec (tletbox Pe k A' B' a' b'))))
+  assert (HR' : tty (ctxC G) (C (tletbox Pe k kC A' B' a' b')) (Elc kC (Ec (inst1 B a)) (Ec (tletbox Pe k kC A' B' a' b'))))
     by (eapply T_conv; [exact HR | exact QT]).
   (* the substitutions extracting the box's components *)
   assert (Hsbs : forall x, tty (ctxC G) (C x) (Elc (kG (lvl k)) (Ec (tclosed Pe k A)) (Ec x)) ->
@@ -463,7 +463,7 @@ Proof.
   pose proof (lbC_code G A B a k kC q Hq1 HW VA Ea Ca VB) as LC.
   pose proof (lbC_val G A B a b k kC q (tFst (C a)) (tSnd (C a)) Hq1 HW VA Hc1 (Hfa a Ca)) as V1.
   pose proof (lbC_val G A B a b' k kC q (tFst (C a)) (tSnd (C a)) Hq1 HW VA Hc2 (Hfa a Ca)) as V2.
-  assert (V3 : teq (ctxC G) (Ec (tletbox Pe k A B a b')) (Ec (tletbox Pe k A B a b)) (Ele kC (Ec (inst1 B a)))).
+  assert (V3 : teq (ctxC G) (Ec (tletbox Pe k kC A B a b')) (Ec (tletbox Pe k kC A B a b)) (Ele kC (Ec (inst1 B a)))).
   { apply eC_eq; [exact HwC |]. cbn [E]. apply E_sym. exact EE1. }
   assert (QL : teq (ctxC G) (Ele kC (tinst2 (Ec (boxinst Pe B)) (tFst (C a)) (tSnd (C a)))) (Ele kC (Ec (inst1 B a))) (tSort (TU (lvl kC))))
     by (apply eq_Ele; [exact HwC | exact LC]).

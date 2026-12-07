@@ -218,6 +218,22 @@ Proof.
   apply tyeq_phase_sharp, tyeq_wkr. exact (ren_tyeq _ _ _ _ _ _ H w2).
 Qed.
 
+(** ** Context conversion for the constancy premise of [letbox_ₑ] *)
+
+Lemma lb_cst_conv G A A2 X X2 b kA kC : wf G -> isty G A kA -> tyeq G A A2 kA ->
+  tyeq (evar A kA :: G) X X2 kC ->
+  tmeq (erestr Pe :: elock Msharp :: evar (wk A2) kA :: evar A2 kA :: G) (wk b) (ren (upr S) b) (wk X2) kC ->
+  tmeq (erestr Pe :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk b) (ren (upr S) b) (wk X) kC.
+Proof.
+  intros Hw HA EA EX Hc.
+  assert (EA' : tyeq G A (ren (fun n => n) A2) kA) by (rewrite ren_id; exact EA).
+  pose proof (wrenc_lctx_conv _ _ _ _ _ _ (wrenc_id _ Hw) HA EA') as w.
+  pose proof (renc_tmeq _ _ _ _ _ _ _ Hc w) as H.
+  rewrite !(ren_var_id _ (upr (upr (fun n => n)))) in H by (intros [|[|n]]; reflexivity).
+  apply (eq_conv _ _ _ _ _ _ H). apply tyeq_phase_sharp, tyeq_wkr.
+  exact (tyeq_wk _ _ _ _ _ _ (tyeq_sym _ _ _ _ EX) (isty_wk _ _ _ _ _ HA HA)).
+Qed.
+
 Section NeSoundC.
   Variables (G : ctx) (Hp : haspred G Pc) (Hw : wf G).
 
@@ -451,43 +467,46 @@ Section NeSoundC.
     exact (HP_tyeq_c _ _ _ _ _ (kT i) _ _ _ Hp Hw I RT Tb Ta).
   Qed.
 
-  Lemma L_letbox_c B n b T kn k0 A0 i vB vb B2 n2 b2 T2 kn2 k02 A02 i2 :
-    notP kn -> redTy G T (tclosed Pe k0 A0) kn -> isty G A0 k0 ->
-    nfE (erestr Pe :: evar (tclosed Pe k0 A0) (kG (lvl k0)) :: G) B (tsort (kG i)) (usort (kG i)) vB ->
-    typ G (tletbox Pe B n b) (inst1 B n) (kG i) ->
-    samecls kn kn2 -> redTy G T2 (tclosed Pe k02 A02) kn2 ->
-    nfE (erestr Pe :: evar (tclosed Pe k02 A02) (kG (lvl k02)) :: G) B2 (tsort (kG i2)) (usort (kG i2)) vB ->
-    nfC (evar A02 k02 :: G) b2 (boxinst Pe B2) (kG i2) vb ->
+  Lemma L_letbox_c kA kC A B n b T kn A0 vB vb A2 B2 n2 b2 T2 kn2 A02 :
+    notP kn -> redTy G T (tclosed Pe kA A0) kn -> tyeq G A0 A kA -> isty G A kA ->
+    nfE (erestr Pe :: evar (tclosed Pe kA A) (kG (lvl kA)) :: G) B (tsort kC) (usort kC) vB ->
+    tmeq (erestr Pe :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk b) (ren (upr S) b)
+      (wk (boxinst Pe B)) kC ->
+    samecls kn kn2 -> redTy G T2 (tclosed Pe kA A02) kn2 -> tyeq G A02 A2 kA -> isty G A2 kA ->
+    nfE (erestr Pe :: evar (tclosed Pe kA A2) (kG (lvl kA)) :: G) B2 (tsort kC) (usort kC) vB ->
+    nfC (evar A2 kA :: G) b2 (boxinst Pe B2) kC vb ->
+    tmeq (erestr Pe :: elock Msharp :: evar (wk A2) kA :: evar A2 kA :: G) (wk b2) (ren (upr S) b2)
+      (wk (boxinst Pe B2)) kC ->
     tyeqk G T T2 kn -> tmeq G n n2 T kn ->
-    (forall k2 u, nfC (evar A0 k0 :: G) u (boxinst Pe B) k2 vb -> samecls (kG i) k2 ->
-       tmeq (evar A0 k0 :: G) b u (boxinst Pe B) (kG i)) ->
-    tyeqk G (inst1 B n) (inst1 B2 n2) (kG i) /\ tmeq G (tletbox Pe B n b) (tletbox Pe B2 n2 b2) (inst1 B n) (kG i).
+    (forall k2 u, nfC (evar A kA :: G) u (boxinst Pe B) k2 vb -> samecls kC k2 ->
+       tmeq (evar A kA :: G) b u (boxinst Pe B) kC) ->
+    tyeq G (inst1 B n) (inst1 B2 n2) kC /\
+    tmeq G (tletbox Pe kA kC A B n b) (tletbox Pe kA kC A2 B2 n2 b2) (inst1 B n) kC.
   Proof.
-    intros Hkn R HA0 HB TL Hs R2 HB2 Hb2 ET En IHb.
+    intros Hkn R EA0 HA HB Hc Hs R2 EA02 HA2 HB2 Hb2 Hc2 ET En IHb.
     destruct (tyeqk_whnf _ _ _ _ _ _ _ Hs R R2 ET) as [m Em].
     pose proof (proj1 (c_tyeq_isty _ _ _ _ Hp Em)) as HiX.
-    destruct (c_inv_closed _ _ _ _ Hp Hw (notP_kcls _ _ Hkn) Em _ _ _ (redTy_refl _ _ _ HiX)) as (A0' & R' & EA0).
-    apply redTy_whnf_eq in R'; [| exact I]. injection R' as E1 E2. subst k02 A02.
-    destruct (inv_closed_c _ _ _ Hp Hw Hkn _ _ _ R) as (Hkle & _).
-    pose proof (isty_closed_c _ Hp Pe _ _ HA0) as HC.
-    pose proof (tmeq_down _ _ _ _ _ _ _ R Hkle HC En) as En'.
-    pose proof (tyeq_closed_cong_c _ Hp Hw Pe _ _ _ EA0) as EC.
-    assert (HB2' : nfE (erestr Pe :: evar (tclosed Pe k0 A0) (kG (lvl k0)) :: G) B2 (tsort (kG i2)) (usort (kG i2)) vB).
-    { pose proof (nfE_renc _ _ _ _ _ _ _ (tsort (kG i2)) HB2 (hp_here _ _)
+    destruct (c_inv_closed _ _ _ _ Hp Hw (notP_kcls _ _ Hkn) Em _ _ _ (redTy_refl _ _ _ HiX)) as (A0' & R' & E00).
+    apply redTy_whnf_eq in R'; [| exact I]. injection R' as E1. subst A02.
+    assert (EA : tyeq G A A2 kA) by exact (tyeq_trans _ _ _ _ _ (tyeq_sym _ _ _ _ EA0) (tyeq_trans _ _ _ _ _ E00 EA02)).
+    destruct (inv_closed_c _ _ _ Hp Hw Hkn _ _ _ R) as (Hkle & HA0).
+    pose proof (isty_closed_c _ Hp Pe _ _ HA0) as HC0.
+    pose proof (tmeq_down _ _ _ _ _ _ _ R Hkle HC0 En) as En0.
+    pose proof (isty_closed_c _ Hp Pe _ _ HA) as HC.
+    pose proof (eq_conv _ _ _ _ _ _ En0 (tyeq_closed_cong_c _ Hp Hw Pe _ _ _ EA0)) as En'.
+    pose proof (tyeq_closed_cong_c _ Hp Hw Pe _ _ _ EA) as EC.
+    assert (HB2' : nfE (erestr Pe :: evar (tclosed Pe kA A) (kG (lvl kA)) :: G) B2 (tsort kC) (usort kC) vB).
+    { pose proof (nfE_renc _ _ _ _ _ _ _ (tsort kC) HB2 (hp_here _ _)
                    (wrenc_restr Pe _ _ _ (wrenc_head _ _ _ _ Hw HC EC))) as H'.
       rewrite !ren_upr_id' in H'. apply H'. apply tyeq_refl_usort. apply wf_restr. apply wf_var; [exact Hw | exact HC]. }
-    pose proof (nfE_codeG_sound _ _ _ _ _ _ (hp_here _ _) HB HB2') as EBc.
-    pose proof (tyeq_decode_erased _ _ _ _ (hp_var _ _ _ _ Hp) EBc) as EB.
-    pose proof (nfC_ctx _ _ _ _ _ _ _ _ Hb2 Hp HA0 EA0) as Hb2a.
-    pose proof (nfC_up _ _ _ _ (kG (max i i2)) _ Hb2a (Nat.le_max_r i i2)) as Hb2b.
-    pose proof (tyeq_boxinst _ _ _ Pe _ _ (max i i2) (tyeq_sym _ _ _ _ EB) HA0) as EBB.
-    pose proof (IHb _ _ (nfC_conv _ _ _ _ _ _ Hb2b (hp_var _ _ _ _ Hp) EBB) I) as Eb.
-    pose proof (cong_letbox _ Pe _ _ _ _ _ _ _ _ (max i i2) HA0 EB En'
-                  (tmeq_liftG_le _ _ _ _ _ _ (Nat.le_max_l i i2) Eb)) as EL.
+    pose proof (tyeq_decode_erased _ _ _ _ (hp_var _ _ _ _ Hp) (nfE_sound _ _ _ _ _ _ (hp_here _ _) HB HB2')) as EB.
+    pose proof (tyeq_boxinst _ _ _ Pe _ _ kC EB HA) as EBB.
+    pose proof (nfC_ctx _ _ _ _ _ _ _ _ Hb2 Hp HA EA) as Hb2a.
+    pose proof (IHb _ _ (nfC_conv _ _ _ _ _ _ Hb2a (hp_var _ _ _ _ Hp) (tyeq_sym _ _ _ _ EBB)) (samecls_refl _)) as Eb.
+    pose proof (lb_cst_conv _ _ _ _ _ _ _ _ Hw HA EA EBB Hc2) as Hc2'.
     split.
-    - exists (max i i2). exact (inst_tyeq_c _ Hp _ _ _ _ _ _ _ EB (e_tmeq _ _ _ _ _ En')).
-    - exact (tmeq_lowerG_le _ _ _ _ _ _ (Nat.le_max_l i i2) (c_typ_isty _ _ _ _ Hp TL) EL).
+    - exact (inst_tyeq_c _ Hp _ _ _ _ _ _ _ EB (e_tmeq _ _ _ _ _ En')).
+    - exact (cong_letboxE _ _ _ _ _ _ _ _ _ _ _ EA EB En' Eb Hc Hc2').
   Qed.
-
 
 End NeSoundC.

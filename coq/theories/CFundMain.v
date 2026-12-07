@@ -80,6 +80,7 @@ Proof.
   - (* ty_closedform *) eapply f_closedformC; eassumption.
   - (* ty_cbox *) eapply f_cboxC; eassumption.
   - (* ty_letbox *) eapply f_letboxC; eassumption.
+  - (* ty_letboxE *) eapply f_letboxCE; eassumption.
   - (* ty_dummy *) eapply f_dummyC; eassumption.
   - (* ty_fallform *) eapply f_fallformC; cvC.
   - (* ty_Lam *) eapply f_LamC; cvC.
@@ -142,6 +143,7 @@ Proof.
   - (* open_beta *) eapply f_open_betaC; eassumption.
   - (* open_eta *) eapply f_open_etaC; eassumption.
   - (* closed_beta *) eapply f_closed_betaC; eassumption.
+  - (* closed_betaE *) eapply f_closed_betaCE; eassumption.
   - (* fall_beta *) eapply f_fall_betaC; cvC.
   - (* fall_eta *) eapply f_fall_etaC; cvC.
   - (* fall_irr *) eapply f_fall_irrC; [apply hp_here | cvC ..].
@@ -160,6 +162,7 @@ Proof.
   - (* cong_closed *) eapply f_cong_closedC; eassumption.
   - (* cong_cbox *) eapply f_cong_cboxC; eassumption.
   - (* cong_letbox *) eapply f_cong_letboxC; eassumption.
+  - (* cong_letboxE *) eapply f_cong_letboxCE; eassumption.
   - (* cong_dummy *) eapply f_cong_dummyC; eassumption.
   - (* cong_fall *) eapply f_cong_fallC; cvC.
   - (* cong_Lam *) eapply f_cong_LamC; cvC.

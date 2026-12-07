@@ -44,11 +44,13 @@ Fixpoint step (ph : phase) (t : tm) : option tm :=
         | _ => let? a' := step ph a in Some (tunbox P a')
         end
       else Some a
-  | tletbox P B a b =>
-      match a with
-      | tcbox Q a0 => if pred_eq_dec P Q then Some (inst1 b a0) else None
-      | _ => let? a' := step ph a in Some (tletbox P B a' b)
-      end
+  | tletbox P kA kC A B a b =>
+      if lbopen ph P then
+        match a with
+        | tcbox Q a0 => if pred_eq_dec P Q then Some (inst1 b a0) else None
+        | _ => let? a' := step ph a in Some (tletbox P kA kC A B a' b)
+        end
+      else Some (inst1 b (errt kA A))
   | tfst kA kB p =>
       match p with tpair _ _ a _ => Some a | _ => let? p' := step ph p in Some (tfst kA kB p') end
   | tsnd kA kB p =>
@@ -99,7 +101,9 @@ Proof.
     try (constructor; first [assumption | auto]; fail);
     try (econstructor; eauto; fail);
     try (match goal with Q : pred |- _ => destruct Q end; unfold opaque in *; destruct ph; cbn in *; try discriminate;
-         first [ apply r_box_st | apply r_unbox_st ]; reflexivity).
+         first [ apply r_box_st | apply r_unbox_st ]; reflexivity);
+    try (match goal with Q : pred |- _ => destruct Q end; unfold lbopen in *; destruct ph; cbn in *; try discriminate;
+         apply r_letbox_st; reflexivity).
 Qed.
 
 Lemma whnf_step ph t : whnf ph t -> step ph t = None.
@@ -113,12 +117,13 @@ Proof.
   induction 1; cbn;
     repeat match goal with H : holds _ _ = _ |- _ => rewrite H end;
     repeat match goal with H : opaque _ _ = _ |- _ => rewrite H end;
+    repeat match goal with H : lbopen _ _ = _ |- _ => rewrite H end;
     try reflexivity;
     try (destruct (pred_eq_dec _ _) as [_|C]; [reflexivity | congruence]).
   all: try (match goal with IH : step _ ?s = Some _ |- _ =>
          destruct s; cbn in IH |- *; try discriminate; rewrite ?IH; try reflexivity end).
   all: try (destruct (pred_eq_dec _ _); [subst | reflexivity]).
-  all: unfold opaque in *; destruct ph; repeat match goal with Q : pred |- _ => destruct Q end; cbn in *; congruence.
+  all: unfold opaque, lbopen in *; destruct ph; repeat match goal with Q : pred |- _ => destruct Q end; cbn in *; congruence.
 Qed.
 
 (** Weak-head normalisation with fuel. *)

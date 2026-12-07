@@ -61,7 +61,7 @@ Ltac det_step :=
   | N : neutral _ ?x |- _ =>
       lazymatch x with
       | tvar _ => fail | tapp _ _ _ => fail | tinst _ _ _ => fail | tJ _ _ _ _ _ _ _ _ => fail
-      | tH _ _ _ _ => fail | tunbox _ _ => fail | tletbox _ _ _ _ => fail
+      | tH _ _ _ _ => fail | tunbox _ _ => fail | tletbox _ _ _ _ _ _ _ => fail
       | tfst _ _ _ => fail | tsnd _ _ _ => fail | tcase _ _ _ _ _ _ _ _ => fail
       | texfalso _ _ _ => fail | tsel _ => fail | tflet _ _ _ _ _ _ => fail | tunpack _ _ _ _ _ _ _ _ => fail
       | _ => exfalso; apply (proj2 N); exact I

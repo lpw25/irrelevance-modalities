@@ -9,10 +9,8 @@
     [nf] of [MDecide].
 
     Two details. The sort of a term is used only to separate [ℙ] from the
-    other sorts, so the result does not depend on the level of the sort;
-    this lets [letbox_e], whose motive level is not recorded in the
-    syntax, be normalised at level 0. The [{A | e ↪ b}] case uses the
-    boundary [b] of the type itself. *)
+    other sorts, so the result does not depend on the level of the sort.
+    The [{A | e ↪ b}] case uses the boundary [b] of the type itself. *)
 
 From Coq Require Import List Arith Lia ConstructiveEpsilon.
 Import ListNotations.
@@ -190,16 +188,11 @@ with cnfne (n : nat) (G : ctx) (m : tm) {struct n} : option (tm * tm) :=
       end
   | texfalso k B a =>
       let? vB := nf n (erestr Pe :: G) B (tsort k) (usort k) in Some (texfalso k vB tstar, B)
-  | tletbox P B a b =>
+  | tletbox P kA kC A B a b =>
       let? r := cnfne n G a in
-      let? W := wh n (snd r) in
-      match W with
-      | tclosed _ k0 A0 =>
-          let? vB := nf n (erestr Pe :: evar (tclosed Pe k0 A0) (kG (lvl k0)) :: G) B (tsort (kG 0)) (usort (kG 0)) in
-          let? vb := cnf n (evar A0 k0 :: G) b (boxinst Pe B) (kG 0) in
-          Some (tletbox P vB (fst r) vb, inst1 B a)
-      | _ => None
-      end
+      let? vB := nf n (erestr Pe :: evar (tclosed Pe kA A) (kG (lvl kA)) :: G) B (tsort kC) (usort kC) in
+      let? vb := cnf n (evar A kA :: G) b (boxinst Pe B) kC in
+      Some (tletbox P kA kC tstar vB (fst r) vb, inst1 B a)
   | _ => None
   end
   end.
@@ -320,18 +313,7 @@ Proof.
     | solve [match goal with Nw : neutral phc ?w |- _ => cwhall; cev_start; destruct w; try (exfalso; exact (proj2 Nw I)); cev_run end]
     | solve [exists 1; intros [|fu] Hfu; [lia|]; cbn; erewrite lookup_nth by eassumption; reflexivity]
     | solve [cwhall; cev_start; cev_run]
-    | solve [cwhall; cev_start; cev_run; match goal with Hk : notP ?k |- _ => destruct k; [cev_run | cev_run | contradiction] end]
-    | (* letbox: the motive is normalised at level 0 *)
-      solve [match goal with
-      | HB : nfE _ ?B (tsort (kG ?i)) _ ?vB, IHb : exists N, forall n, N <= n -> cnf n _ _ _ (kG ?i) = Some ?vb |- _ =>
-          let N1 := fresh "N1" in let HN1 := fresh "HN1" in let N2 := fresh "N2" in let HN2 := fresh "HN2" in
-          destruct (proj1 nf_complete _ _ _ _ _ HB) as [N1 HN1]; clear HB; destruct IHb as [N2 HN2];
-          assert (exists N, forall m, N <= m -> nf m _ B (tsort (kG 0)) (usort (kG 0)) = Some vB)
-            by (exists N1; intros m Hm; rewrite (nf_ghost_level m _ B 0 i); apply HN1, Hm);
-          assert (exists N, forall m, N <= m -> cnf m _ _ _ (kG 0) = Some vb)
-            by (exists N2; intros m Hm; rewrite (cnf_level m _ _ _ (kG 0) (kG i) I I); apply HN2, Hm);
-          clear HN1 HN2; cwhall; cev_start; cev_run
-      end] ].
+    | solve [cwhall; cev_start; cev_run; match goal with Hk : notP ?k |- _ => destruct k; [cev_run | cev_run | contradiction] end] ].
 Qed.
 
 (** ** Finding normal forms *)

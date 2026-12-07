@@ -284,7 +284,7 @@ Proof.
   | |- E (ren _ (texists _ _ _ _)) = _ =>
       cbn [ren E]; rewrite fallE_ren', IHt1, IHt2, tren_Supr; reflexivity
   | |- E (ren _ (tpack _ _ _ _)) = _ => cbn [ren E]; apply IHt2
-  | |- E (ren _ (tletbox ?P ?kA _ _ _ _)) = _ =>
+  | |- E (ren _ (tletbox ?P ?kA _ _ _ _ _)) = _ =>
       destruct P; cbn [ren E]; [reflexivity |];
       rewrite IHt4, IHt1, tsubst_tren, tren_tsubst; apply tsubst_ext;
       intros [|n]; cbn; [destruct kA; reflexivity | reflexivity]
@@ -337,7 +337,7 @@ Proof.
   | |- E (subst _ (texists _ _ _ _)) = _ =>
       cbn [subst E]; rewrite fallE_sub', IHt1, IHt2, tsubst_E_ups; reflexivity
   | |- E (subst _ (tpack _ _ _ _)) = _ => cbn [subst E]; apply IHt2
-  | |- E (subst _ (tletbox ?P ?kA _ _ _ _)) = _ =>
+  | |- E (subst _ (tletbox ?P ?kA _ _ _ _ _)) = _ =>
       destruct P; cbn [subst E]; [reflexivity |];
       rewrite IHt4, IHt1, !tsubst_tsubst; apply tsubst_ext;
       intros [|n]; [destruct kA; reflexivity |];

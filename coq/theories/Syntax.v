@@ -63,7 +63,7 @@ Inductive tm : Type :=
 | tunbox (P : pred) (a : tm)
 | tclosed (P : pred) (kA : kind) (A : tm)
 | tcbox (P : pred) (a : tm)
-| tletbox (P : pred) (kA : kind) (A B a b : tm) (* [a : ●_P A], A of sort kA (an annotation);
+| tletbox (P : pred) (kA kC : kind) (A B a b : tm) (* [a : ●_P A], A of sort kA (an annotation);
                                                   B binds 1 (y), b binds 1 (x) *)
 | tdummy (B : tm)
 | tfall (kA kB : kind) (A B : tm)              (* B binds 1 *)
@@ -123,7 +123,7 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
   | tunbox P a => tunbox P (ren r a)
   | tclosed P kA A => tclosed P kA (ren r A)
   | tcbox P a => tcbox P (ren r a)
-  | tletbox P kA A B a b => tletbox P kA (ren r A) (ren (upr r) B) (ren r a) (ren (upr r) b)
+  | tletbox P kA kC A B a b => tletbox P kA kC (ren r A) (ren (upr r) B) (ren r a) (ren (upr r) b)
   | tdummy B => tdummy (ren r B)
   | tfall i kB A B => tfall i kB (ren r A) (ren (upr r) B)
   | tLam kA kB A b => tLam kA kB (ren r A) (ren (upr r) b)
@@ -177,7 +177,7 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
   | tunbox P a => tunbox P (subst s a)
   | tclosed P kA A => tclosed P kA (subst s A)
   | tcbox P a => tcbox P (subst s a)
-  | tletbox P kA A B a b => tletbox P kA (subst s A) (subst (ups s) B) (subst s a) (subst (ups s) b)
+  | tletbox P kA kC A B a b => tletbox P kA kC (subst s A) (subst (ups s) B) (subst s a) (subst (ups s) b)
   | tdummy B => tdummy (subst s B)
   | tfall i kB A B => tfall i kB (subst s A) (subst (ups s) B)
   | tLam kA kB A b => tLam kA kB (subst s A) (subst (ups s) b)

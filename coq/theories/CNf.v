@@ -143,11 +143,13 @@ with nfneC : ctx -> tm -> tm -> tm -> kind -> Prop :=
 
 | nfneC_exfalso G k B a vB : typ G a tempty kP -> nfE (erestr Pe :: G) B (tsort k) (usort k) vB ->
     nfneC G (texfalso k B a) (texfalso k vB tstar) B k
-| nfneC_letbox G B n b vn T kn k0 A0 i vB vb : nfneC G n vn T kn -> notP kn ->
-    redTy G T (tclosed Pe k0 A0) kn -> typ G n (tclosed Pe k0 A0) (kG (lvl k0)) -> isty G A0 k0 ->
-    nfE (erestr Pe :: evar (tclosed Pe k0 A0) (kG (lvl k0)) :: G) B (tsort (kG i)) (usort (kG i)) vB ->
-    nfC (evar A0 k0 :: G) b (boxinst Pe B) (kG i) vb ->
-    nfneC G (tletbox Pe B n b) (tletbox Pe vB vn vb) (inst1 B n) (kG i)
+| nfneC_letbox G kA A B n b vn T kn A0 kC vB vb : nfneC G n vn T kn -> notP kn ->
+    redTy G T (tclosed Pe kA A0) kn -> tyeq G A0 A kA ->
+    typ G n (tclosed Pe kA A) (kG (lvl kA)) -> isty G A kA ->
+    nfE (erestr Pe :: evar (tclosed Pe kA A) (kG (lvl kA)) :: G) B (tsort kC) (usort kC) vB ->
+    nfC (evar A kA :: G) b (boxinst Pe B) kC vb -> notP kC ->
+    tmeq (erestr Pe :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk b) (ren (upr S) b) (wk (boxinst Pe B)) kC ->
+    nfneC G (tletbox Pe kA kC A B n b) (tletbox Pe kA kC tstar vB vn vb) (inst1 B n) kC
 
 
 (** Data types: their elements are compared through weak-head normal

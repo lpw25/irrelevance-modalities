@@ -184,7 +184,7 @@ Proof. apply f_cong_cbox. Qed.
 Lemma f_closed_beta G A B a b k : VTm G a A k ->
   VTy (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B kP ->
   VTm (evar A k :: G) b (boxinst Pc B) kP ->
-  VTmEq G (tletbox Pc k A B (tcbox Pc a) b) (inst1 b a) (inst1 B (tcbox Pc a)) kP.
+  VTmEq G (tletbox Pc k kP A B (tcbox Pc a) b) (inst1 b a) (inst1 B (tcbox Pc a)) kP.
 Proof.
   intros Va VB Vb. pose proof (f_ty_subst _ _ _ _ _ _ _ Vb Va) as Vrhs. rewrite inst1_boxinst in Vrhs.
   pose proof (VTm_VTy _ _ _ _ _ Va) as VA. pose proof (VTy_closed _ Pc _ _ VA) as VC.

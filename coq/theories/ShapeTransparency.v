@@ -439,7 +439,7 @@ Lemma letboxE_st G A B a b k kC : haspred G Pe -> isty G A k ->
   isty (evar (tclosed Pe k A) (kpred Pe (lvl k)) :: G) B kC ->
   typ (evar A k :: G) b (boxinst Pe B) kC ->
   tmeq (erestr Pe :: elock Msharp :: evar (wk A) k :: evar A k :: G) (wk b) (ren (upr S) b) (wk (boxinst Pe B)) kC ->
-  tmeq G (tletbox Pe k A B a b) (inst1 b (errt k A)) (inst1 B a) kC.
+  tmeq G (tletbox Pe k kC A B a b) (inst1 b (errt k A)) (inst1 B a) kC.
 Proof.
   intros Hp HA Ta HB Tb Hc.
   pose proof (errt_typ_c _ _ _ (hp_erase _ Hp) HA) as Te.

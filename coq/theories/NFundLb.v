@@ -85,7 +85,7 @@ Lemma f_cong_letbox G A A' B B' a a' b b' k : VTyEq G A A' k ->
   VTyEq (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B B' kP ->
   VTmEq G a a' (tclosed Pc k A) (kpred Pc (lvl k)) ->
   VTmEq (evar A k :: G) b b' (boxinst Pc B) kP ->
-  VTmEq G (tletbox Pc k A B a b) (tletbox Pc k A' B' a' b') (inst1 B a) kP.
+  VTmEq G (tletbox Pc k kP A B a b) (tletbox Pc k kP A' B' a' b') (inst1 B a) kP.
 Proof.
   intros VAA VBB Va Vb.
   pose proof (VTyEq_VTy _ _ _ _ VAA) as VA. pose proof (VTyEq_VTy_r _ _ _ _ VAA) as VA'.
@@ -120,7 +120,7 @@ Qed.
 
 Lemma f_letbox G A B a b k : VTy G A k -> VTm G a (tclosed Pc k A) (kpred Pc (lvl k)) ->
   VTy (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B kP ->
-  VTm (evar A k :: G) b (boxinst Pc B) kP -> VTm G (tletbox Pc k A B a b) (inst1 B a) kP.
+  VTm (evar A k :: G) b (boxinst Pc B) kP -> VTm G (tletbox Pc k kP A B a b) (inst1 B a) kP.
 Proof.
   intros VA Va VB Vb. exact (f_cong_letbox _ _ _ _ _ _ _ _ _ _ (f_tyeq_refl _ _ _ VA) (f_tyeq_refl _ _ _ VB) Va Vb).
 Qed.
@@ -157,8 +157,8 @@ Qed.
 Lemma lbE_syn G A B a b k kC D s : VTy G A k -> VTm G a (tclosed Pe k A) (kpred Pe (lvl k)) ->
   VTy (evar (tclosed Pe k A) (kpred Pe (lvl k)) :: G) B kC -> VTm (evar A k :: G) b (boxinst Pe B) kC ->
   VIrrE G A B b k kC -> wf D -> haspred D Pe -> VSubEq D s s G ->
-  typ D (subst s (tletbox Pe k A B a b)) (subst s (inst1 B a)) kC /\
-  tmeq D (subst s (tletbox Pe k A B a b)) (subst s (inst1 b (errt k A))) (subst s (inst1 B a)) kC.
+  typ D (subst s (tletbox Pe k kC A B a b)) (subst s (inst1 B a)) kC /\
+  tmeq D (subst s (tletbox Pe k kC A B a b)) (subst s (inst1 b (errt k A))) (subst s (inst1 B a)) kC.
 Proof.
   intros VA Va VB Vb Vi Hw Hp V.
   destruct (lb_parts _ _ _ _ _ _ _ _ _ _ VA Va VB Vb Hw Hp V) as (HiA & Ta & HiB & Tb).
@@ -171,7 +171,7 @@ Qed.
 Lemma f_letboxE_red G A B a b k kC : VTy G A k -> VTm G a (tclosed Pe k A) (kpred Pe (lvl k)) ->
   VTy (evar (tclosed Pe k A) (kpred Pe (lvl k)) :: G) B kC -> VTm (evar A k :: G) b (boxinst Pe B) kC ->
   VIrrE G A B b k kC ->
-  VTmEq G (tletbox Pe k A B a b) (inst1 b (errt k A)) (inst1 B a) kC.
+  VTmEq G (tletbox Pe k kC A B a b) (inst1 b (errt k A)) (inst1 B a) kC.
 Proof.
   intros VA Va VB Vb Vi. pose proof (f_errt _ _ _ VA) as Vr.
   pose proof (f_ty_subst _ _ _ _ _ _ _ Vb Vr) as VR0. rewrite inst1_boxinst in VR0.
@@ -189,7 +189,7 @@ Qed.
 
 Lemma f_letboxE G A B a b k kC : VTy G A k -> VTm G a (tclosed Pe k A) (kpred Pe (lvl k)) ->
   VTy (evar (tclosed Pe k A) (kpred Pe (lvl k)) :: G) B kC -> VTm (evar A k :: G) b (boxinst Pe B) kC ->
-  VIrrE G A B b k kC -> VTm G (tletbox Pe k A B a b) (inst1 B a) kC.
+  VIrrE G A B b k kC -> VTm G (tletbox Pe k kC A B a b) (inst1 B a) kC.
 Proof.
   intros VA Va VB Vb Vi. exact (VTmEq_refl_l _ _ _ _ _ (f_letboxE_red _ _ _ _ _ _ _ VA Va VB Vb Vi)).
 Qed.
@@ -216,7 +216,7 @@ Qed.
 Lemma f_closed_betaE G A B a b k kC : VTm G a A k ->
   VTy (evar (tclosed Pe k A) (kpred Pe (lvl k)) :: G) B kC ->
   VTm (evar A k :: G) b (boxinst Pe B) kC -> VIrrE G A B b k kC ->
-  VTmEq G (tletbox Pe k A B (tcbox Pe a) b) (inst1 b a) (inst1 B (tcbox Pe a)) kC.
+  VTmEq G (tletbox Pe k kC A B (tcbox Pe a) b) (inst1 b a) (inst1 B (tcbox Pe a)) kC.
 Proof.
   intros Va VB Vb Vi. pose proof (VTm_VTy _ _ _ _ _ Va) as VA.
   pose proof (f_letboxE_red _ _ _ _ _ _ _ VA (f_cbox _ Pe _ _ _ Va) VB Vb Vi) as E1.
@@ -252,7 +252,7 @@ Lemma f_cong_letboxE G A A' B B' a a' b b' k kC : VTyEq G A A' k ->
   VTmEq G a a' (tclosed Pe k A) (kpred Pe (lvl k)) ->
   VTmEq (evar A k :: G) b b' (boxinst Pe B) kC ->
   VIrrE G A B b k kC -> VIrrE G A B b' k kC ->
-  VTmEq G (tletbox Pe k A B a b) (tletbox Pe k A' B' a' b') (inst1 B a) kC.
+  VTmEq G (tletbox Pe k kC A B a b) (tletbox Pe k kC A' B' a' b') (inst1 B a) kC.
 Proof.
   intros VAA VBB Va Vb Vi Vi'.
   pose proof (VTyEq_VTy _ _ _ _ VAA) as VA. pose proof (VTyEq_VTy_r _ _ _ _ VAA) as VA'.

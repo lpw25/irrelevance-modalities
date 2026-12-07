@@ -199,9 +199,9 @@ Fixpoint E (t : tm) : ttm :=
       mkG (tSig (Ele kA (E A)) (Elc kA (twk (E A)) (tV 0)))
           (tPair (erre kA (E A)) (errc kA (E A) (erre kA (E A))))
   | tcbox P a => tTt
-  | tletbox Pc _ _ _ _ _ => tTt
+  | tletbox Pc _ _ _ _ _ _ => tTt
   (* the erased [letbox] is its body at the error point of the annotation *)
-  | tletbox Pe kA A _ _ b => tsubst (scons (erre kA (E A)) tV) (E b)
+  | tletbox Pe kA _ A _ _ b => tsubst (scons (erre kA (E A)) tV) (E b)
   | tdummy B => tTt
   | tfall kA _ A B => fallE kA (E A) (E B)
   | Syntax.tLam kA _ A b => fallE kA (E A) (E b)
@@ -408,8 +408,8 @@ Fixpoint C (t : tm) : ttm :=
   | tclosed Pe kA A => tLam (Elv kA (twk (C A)) (tFst (tV 0)) (tSnd (tV 0)))
   | tcbox Pc a => tTt
   | tcbox Pe a => tPair (Ec a) (C a)
-  | tletbox Pc _ _ B a b => tTt
-  | tletbox Pe _ _ B a b => lbC (C b) (C a)
+  | tletbox Pc _ _ _ B a b => tTt
+  | tletbox Pe _ _ _ B a b => lbC (C b) (C a)
   | tdummy B => tTt
   | tfall kA kB A B => fallC kA kB (Ec A) (C A) (C B)
   | Syntax.tLam kA _ A b => tsubst (errsub kA (Ec A)) (C b)
@@ -592,8 +592,8 @@ Fixpoint V (t : tm) : ttm :=
   | tH P _ _ e => V e
   | tcbox Pc a => tSqI (tPair (Ev a) (tPair (Cv a) (V a)))
   | tcbox Pe a => V a
-  | tletbox Pc _ _ B a b => lbVc (Cv B) (V a) (Cv a) (Ev a) (V b)
-  | tletbox Pe _ _ B a b => lbVe (V b) (V a) (Cv a)
+  | tletbox Pc _ _ _ B a b => lbVc (Cv B) (V a) (Cv a) (Ev a) (V b)
+  | tletbox Pe _ _ _ B a b => lbVe (V b) (V a) (Cv a)
   | Syntax.tLam _ _ A b => tLam (tLam (tLam (V b)))
   | Syntax.tinst kB f a => tApp3 (V f) (Ev a) (Cv a) (V a)
   | tpair kA kB a b => tPair (V a) (V b)

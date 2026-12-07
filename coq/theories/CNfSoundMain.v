@@ -283,16 +283,17 @@ Proof.
       pose proof (tyeq_decode_erased _ _ _ _ Hp (nfE_sound _ _ _ _ _ _ (hp_here _ _) HB HB2)) as EB;
       assert (HE : isty G tempty kP) by (apply decode, ty_emptyform; exact Hw);
       ne_done EB (cong_exfalso _ _ _ _ _ _ EB (prop_irr _ _ _ _ Hp HE Ta Ta2)) end.
-  - (* letbox *) intros G B n b vn T kn k0 A0 i vB vb Hn IHn Hkn R Tn HA0 HB Hb IHb Hp n' T' kn' Hn'.
+  - (* letbox *) intros G kA A B n b vn T kn A0 kC vB vb Hn IHn Hkn R EA0 Tn HA HB Hb IHb HkC Hc Hp n' T' kn' Hn'.
     inv2C Hn'. getIHC Hn IHn Hp.
     pose proof (typ_wf _ _ _ _ Tn) as Hw.
-    pose proof (nfneC_typ _ _ _ _ _ (nfneC_letbox _ _ _ _ _ _ _ _ _ _ _ _ Hn Hkn R Tn HA0 HB Hb) Hp) as TL.
-    match goal with R2 : redTy G _ (tclosed Pe _ _) _, HB2 : nfE (erestr Pe :: evar (tclosed Pe _ _) _ :: G) _ _ _ _,
-                    Hb2 : nfC (evar _ _ :: G) _ (boxinst Pe _) _ _ |- _ =>
+    match goal with R2 : redTy G _ (tclosed Pe _ _) _, HA2 : isty G ?A2 kA, EA2 : tyeq G _ ?A2 kA,
+                    HB2 : nfE (erestr Pe :: evar (tclosed Pe _ ?A2) _ :: G) _ _ _ _,
+                    Hb2 : nfC (evar ?A2 _ :: G) _ (boxinst Pe _) _ _,
+                    Hc2 : tmeq (erestr Pe :: elock Msharp :: evar (wk ?A2) _ :: evar ?A2 _ :: G) _ _ _ _ |- _ =>
       tryif first [constr_eq R2 R | constr_eq HB2 HB | constr_eq Hb2 Hb] then fail else
-      destruct (L_letbox_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn R HA0 HB TL Hs R2 HB2 Hb2 ET En
-                  (IHb (hp_var _ _ _ _ Hp))) as [E1 E2] end.
-    split; [exact I|]. split; assumption.
+      destruct (L_letbox_c _ Hp Hw _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn R EA0 HA HB Hc Hs R2 EA2 HA2 HB2 Hb2 Hc2
+                  ET En (IHb (hp_var _ _ _ _ Hp))) as [E1 E2] end.
+    ne_done E1 E2.
 Qed.
 
 Corollary nfC_sound' G t u A k v : haspred G Pc -> nfC G t A k v -> nfC G u A k v -> tmeq G t u A k.
