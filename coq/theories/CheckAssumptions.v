@@ -5,7 +5,7 @@
     eliminators of the closed modalities in [ClosedElim.v]. *)
 
 From IGTT Require Import SoundMain NFundMain CFundMain NDecl Decide ShapeTransparency STEscape LocksPhase Functionality
-  ClosedElim Extension GhostLoops.
+  ClosedElim Extension GhostLoops GhostSeparation.
 
 Print Assumptions soundness.
 Print Assumptions relative_consistency.
@@ -54,3 +54,4 @@ Print Assumptions apK_eq_cK.
 Print Assumptions jP_eq_cP.
 Print Assumptions coeK_eq_refl.
 Print Assumptions ghost_uip.
+Print Assumptions trP_eq_trQ.

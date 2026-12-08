@@ -166,4 +166,5 @@ theories/LocksPhase.v
 theories/Functionality.v
 theories/ClosedElim.v
 theories/GhostLoops.v
+theories/GhostSeparation.v
 theories/CheckAssumptions.v

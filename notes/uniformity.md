@@ -1,0 +1,270 @@
+# Uniformity: SepTT-equal MLTT terms are propositionally equal
+
+Stage II of the conservativity proof (`conservative-model.md` §25). This
+is pure MLTT metatheory: SepTT enters only through the characterisation
+CONV of its conversion on MLTT terms (§2).
+
+**Status (8 Dec 2026): Theorem U below is false.** Its third example
+(§4) is a counterexample: SepTT equates two transports along
+proposition-indexed loops that the groupoid model separates
+(`conservative-model.md` §26, mechanised as `trP_eq_trQ`). The design
+below is kept for the record. Over a base with full UIP, the same
+translation goes through more simply: identity relations are
+propositions, so §3.5–3.6 trivialise.
+
+## 1. The base theory and erasure
+
+**N** is MLTT with cumulative Russell universes `U_i`, Π (η), Σ (η), the
+relevant unit `𝟏` (η), binary sums, identity types with J (motive over
+both endpoints and the path), and the sort SProp of strict propositions,
+also as a type `Ω` (not a code in any `U_i`; in SepTT, `ℙ : 𝔾₀`). Its
+propositions: `⊤`, `⊥` (eliminating into every type), Π into SProp, Σ in
+SProp, `‖A‖` (eliminating into SProp). Two axioms (constants with no
+computation rules):
+- `fe`: function extensionality, taken as an equivalence (happly has an
+  inverse); naive funext gives this (Voevodsky);
+- `uip`: `Π(P Q : Ω)(p q : Id_Ω(P, Q)). Id(p, q)`.
+
+**Annotations.** The annotation arguments of term formers are: the domain
+of `λ`, the motive of J, of `case` and of the eliminator of `‖−‖`, and the
+type of `exfalso`. A subterm is *in annotation* if it lies inside an
+annotation argument (at any depth).
+
+**Leaves and proofs.** A *proof* is a subterm whose type is a
+proposition. A *leaf* is a maximal subterm of type `Ω` that lies in
+annotation.
+
+**Erasure.** `|t|` replaces every proof and every leaf by `•`. Terms are
+*skeleton-equal*, `t₁ ≍ t₂`, if `|t₁|` and `|t₂|` are α-equal. Outside
+annotations, a term of type `Ω` (a proposition used as data, e.g. the
+argument of `F : Ω → U`) is not a leaf and is kept, up to the erasure of
+its own proofs and annotations.
+
+Properties (by induction on terms):
+- ≍ is preserved by substitution of skeleton-equal terms: a substituted
+  term that lands in annotation has its Ω-subterms turned into leaves,
+  which erasure ignores.
+- **Lockstep reduction.** If `t₁ ≍ t₂` and `t₁` has a β, J-, case- or
+  projection redex at a position outside proofs and leaves, then `t₂`
+  has a redex of the same kind there, and contracting both gives
+  skeleton-equal terms. Redexes inside proofs or leaves are invisible.
+  η-expansion is type-directed and the types of skeleton-equal terms
+  have the same skeleton, so η-long forms agree. Hence, by
+  normalisation and confluence of N (with `fe`, `uip` neutral):
+  `t₁ ≍ t₂ ⇒ nf(t₁) ≍ nf(t₂)`.
+
+## 2. CONV and the theorem
+
+**CONV.** For N-terms `a, b : T` in an N-context, `SepTT ⊢ a ≡ b` iff
+`nf(a) ≍ nf(b)`. (Proof: `notes/conservative-model.md` §26.)
+
+**Theorem (uniformity).** If `Γ ⊢_N a, b : T` and `nf(a) ≍ nf(b)`, then
+`Γ ⊢_N Id_T(a, b)` is inhabited.
+
+**Corollary.** SepTT ⊢ a ≡ b for N-terms implies N ⊢ Id(a, b).
+
+The examples it must cover:
+- (§21b) `fst(J_{Σ(z:Bool). P y q}(d, p))` vs the same with `Q y q`, for
+  arbitrary proposition families P, Q in a *type* position of the motive.
+  N proves the equation by J (the first components do not depend on the
+  motive's proposition). The relation at `Σ Bool (P y q)` vs
+  `Σ Bool (Q y q)` must be structural: total on the propositions, with no
+  hypothesis `P = Q`.
+- (§24) `J_{Id(K x, K y)}(refl, X, X, p)` vs `J_{Id(K x, K x)}(…)`, with
+  the propositions `‖y‖`, `‖x‖` in a *term* position inside the motive
+  (an Id endpoint). N proves the equation only with UIP for Ω. The
+  relation here must be conditional: transport along a path between the
+  codes, which exists given a path between the leaves.
+
+So the relation is structural on type formers and conditional at codes
+that occur as terms.
+
+## 3. The translation
+
+Binary parametricity for pairs of skeleton-equal terms, with paths at
+the universe (identity extension without univalence), structural
+relations on type formers, and conditions at leaves.
+
+### 3.1 Pair contexts
+
+For skeleton-equal contexts `Γ₁ ≍ Γ₂`, the pair context
+`Θ = Γ₁ ⋈ Γ₂` lists `x₁ : A₁, x₂ : A₂, x^r : ⟦A⟧(x₁, x₂)` for each
+variable, and, for variables of code type, also `x^c` (below). A
+*diagonal instance* substitutes `(γ, γ, ρ(γ))`.
+
+### 3.2 Two kinds of translation
+
+Each skeleton-equal pair is translated in one of two *modes*.
+- **Term mode** (positions outside annotation): the leaves agree, and the
+  translation produces a relation proof together with a proof of its
+  *condition*.
+- **Annotation mode** (positions in annotation): leaves may differ; the
+  translation produces a proposition `H` and, under `H`, a term-mode
+  translation.
+
+Codes play two roles, and are translated accordingly.
+- A code in a **type position** (the type of a binder, a motive, the
+  components of a type former written as a type) gets a *type relation*
+  `⟦A⟧ : A₁ → A₂ → Type`, defined by structural recursion on the code
+  (below).
+- A code in a **term position** (an argument of a function, an Id
+  endpoint, the value of a code variable) gets a *term relation* at the
+  type `U_i`, which is a path `Id_{U_i}(X₁, X₂)`. At a neutral code used
+  as a type (`El n` for `n` neutral), the type relation is transport
+  along that path.
+
+### 3.3 Type relations
+
+`⟦A⟧(a₁, a₂)` for a pair of codes in type position, by recursion on the
+common skeleton:
+- **Proposition** `P₁ ~ P₂` (including leaves): `⊤`.
+- **Π**: `⟦Π(x:A).B⟧(f₁, f₂) := Π x₁ x₂ (x^r : ⟦A⟧ x₁ x₂). ⟦B⟧(f₁ x₁, f₂ x₂)`.
+- **Σ**: componentwise, the second component over the first.
+- **𝟏, sums**: as usual (sums: componentwise on matching injections, `⊥`
+  on mismatched ones).
+- **Id** `Id_A(a, b)`: with term relations `a^r : ⟦A⟧(a₁,a₂)` and
+  `b^r : ⟦A⟧(b₁,b₂)` of the endpoints,
+  `⟦Id_A(a,b)⟧(e₁, e₂) := Id_{⟦A⟧(b₁,b₂)}(tr_{e₁,e₂}(a^r), b^r)`.
+- **Universe** `U_i`: `⟦U_i⟧(X₁, X₂) := Id_{U_i}(X₁, X₂)`.
+- **Ω** (as a type): `⟦Ω⟧(P₁, P₂) := Id_Ω(P₁, P₂)`.
+- **Neutral code** `n` (including code variables): with its term
+  relation `n^r` (a path, possibly conditional),
+  `⟦n⟧(x₁, x₂) := Π(h : H_n). Id_{n₂}(tr_{n^r h}(x₁), x₂)` where `H_n` is
+  the condition of `n^r` (§3.4); in term mode `H_n` holds.
+
+### 3.4 Term relations and conditions
+
+For a term-mode pair `t₁ ≍ t₂` with types `T₁ ≍ T₂`, the translation
+gives `t^r : ⟦T⟧(t₁, t₂)`. For an annotation-mode pair it gives a
+*condition* `H_t : Ω` and `k_t : H_t → ⟦T⟧(t₁, t₂)`. Conditions are
+built compositionally: a leaf pair `P₁, P₂` has `H := Id_Ω(P₁, P₂)` and
+`k := id`; every other former takes the conjunction of its
+subterms' conditions (Π-closed over bound variables, using
+impredicativity of SProp), and `k` is the term-mode translation run
+under those hypotheses. Term mode is the case where every condition is
+inhabited, since there all leaf pairs are syntactically equal and
+`refl : Id_Ω(P, P)` discharges them.
+
+Cases of the term translation (term mode; annotation mode is the same
+under `k`):
+- variables: from the pair context;
+- λ, application, pairs, projections, injections, case: as in ordinary
+  parametricity;
+- `refl a ↦ refl` (`tr` along `refl, refl` is the identity);
+- J: the parametricity of J, `J^r`, is proved internally by J on `e₁`,
+  `e₂` and the relation path `e^r` (generalising the endpoints). It only
+  uses the relation family `⟦B(y, q)⟧` as a family, so conditional
+  relations need no special treatment;
+- `exfalso_C(π)`: from `π : ⊥`, `exfalso` inhabits any relation;
+- proofs: `⊤`;
+- codes in term position: their paths, by `ap` of the code formers
+  applied to the component paths (funext for the codomain families of
+  Π- and Σ-codes; `Id_Ω` paths at proposition components);
+- `fe`: its relation proof says that `fe` commutes with transport, which
+  follows from `fe` being an inverse of happly, by J;
+- `uip`: its relation lives in iterated identity types of `Id_Ω(P, Q)`,
+  which are propositions by `uip` itself.
+
+### 3.5 Presentations: structural vs transport
+
+The same code can be presented structurally (as a type) or by
+transport (as a term-position code substituted into `El x`), for example
+`El x [Σ Bool P / x]`. The two relations differ syntactically. In term
+mode they are *equivalent*:
+
+**Lemma (presentation).** For a term-mode pair of codes `X₁ ≍ X₂` with
+path `X^r`, `⟦X⟧(x₁, x₂) ≃ Id(tr_{X^r} x₁, x₂)`, naturally in the
+context. By induction on the code; at propositions both sides are
+contractible (definitional irrelevance); at Π and Σ by funext and the
+characterisation of transport in Π- and Σ-types; at Id by the J lemma
+for paths-over; at `U_i` by definition; at Ω by definition; at neutral
+codes the left side is `Π(h : H). Id(tr…)` with `H` inhabited, and `H`
+is a proposition.
+
+The presentation equivalences are used where the J case and
+substitution produce one presentation and the goal is stated in the
+other. They are equivalences (not just logical equivalences), so
+relation proofs inside identity-type relations transfer along them.
+
+This is why the universe relation is `Id_{U_i}` and not a type of
+relations: identity extension at `U_i` then holds by definition, and
+the structural relations are recovered, up to equivalence, by the
+presentation lemma. Annotation-mode code pairs are never used as the
+relation for terms of type `U_i`: a code in term position inside an
+annotation is an annotation-mode *term*, whose relation is a
+conditional path.
+
+### 3.6 Reflexivity and identity extension
+
+On the diagonal pair `(A, A)` (term mode, all conditions discharged by
+`refl`):
+- **Paths are trivial.** The path of a diagonal code is `refl`, up to a
+  path: by induction, using funext's computation on pointwise `refl`
+  (fe is an equivalence) and, at leaf components, **`uip`**: the
+  condition proof chosen for a leaf `Id_Ω(P, P)` is `refl`, and any other
+  element of `Id_Ω(P, P)` equals it. This is the one place UIP for Ω is
+  essential: diagonal pairs reached by substitution, as in §24, carry
+  leaf conditions inhabited by arbitrary loops `h : Id_Ω(P, P)`.
+- **Reflexivity** `ρ_A(x) : ⟦A⟧(x, x)`: the presentation equivalence
+  applied to `refl`.
+- **Projection** `π_A : ⟦A⟧(x, y) → Id_A(x, y)`: the inverse direction,
+  with the trivial path.
+
+### 3.7 Fundamental lemma
+
+**Lemma.** For a term-mode pair `Γ₁ ⊢ t₁ : T₁`, `Γ₂ ⊢ t₂ : T₂` with
+`t₁ ≍ t₂`, in the pair context, `t^r : ⟦T⟧(t₁, t₂)`; for an
+annotation-mode pair, `H_t` and `k_t` as above.
+
+By induction on the common skeleton of the normal forms (no β-redexes,
+so no compatibility with β is needed; the J case and the instance types
+are reconciled with the presentation lemma). Types of skeleton-equal
+normal forms are skeleton-equal, by bidirectional typing of normal
+forms: inferred types come from variables and from motives of
+eliminators instantiated at skeleton-equal arguments.
+
+### 3.8 Proof of the theorem
+
+Given `a, b : T` with `nf(a) ≍ nf(b)`: the pair is in term mode. Take the
+diagonal instance of the pair context (`ρ` for every variable). The
+fundamental lemma gives `⟦T⟧(a, b)` on the diagonal `(T, T)` (both
+normal forms have type `T`; choose `nf(T)` on both sides), and `π_T`
+turns it into `Id_T(a, b)`.
+
+## 4. The examples
+
+- §21b: the motives' propositions are in type position (Σ's second
+  component), so the relation at the motive is structural and total on
+  them. J^r relates the two J's without any hypothesis on P, Q, and the
+  first projections are related by `Id_Bool`.
+- §24: the leaves `‖y₁‖`, `‖x₂‖` are in term position inside the motive
+  (the Id endpoint `K y`), so the motive's relation is conditional on
+  `Id_Ω(‖y₁‖, ‖x₂‖)`. J^r relates the two J's under that condition; at
+  the instance `y := X` the condition is `Id_Ω(‖X‖, ‖X‖)`, discharged by
+  `refl`, and `uip` identifies the resulting transport with the
+  identity.
+- `λ(w : El(z P)). w` vs `λ(w : El(z Q)). w` as J branches over a loop
+  `p : Id(Ω → U, λ_.X, λ_.X)`, with motives `El(x P) → El(y P)` and
+  `El(x Q) → El(y Q)`. The motive relation is conditional on
+  `Id_Ω(P, Q)`, which is uninhabited for `P := ⊤, Q := ⊥`, so the two J
+  terms are unrelated. They are not provably equal in N: this is the
+  counterexample of `conservative-model.md` §26.
+
+## 5. Delicate points (to check when writing the proof in full)
+
+1. **The J case with presentations.** J^r produces the relation in the
+   presentation `⟦B⟧[a, b, e]` (substitution into the motive's relation),
+   whereas the goal is `⟦nf(B[a, b, e])⟧`. The presentation lemma
+   identifies them in term mode. In annotation mode, the comparison is
+   made under the condition, so the same lemma applies.
+2. **Equivalence vs logical equivalence.** The Id case of the
+   presentation lemma needs genuine equivalences (it maps paths between
+   relation proofs); logical equivalence is not enough. Hence the
+   universe relation must be `Id_{U_i}`, not a type of relations with a
+   logical equivalence to transport (that variant fails the Id case at
+   `U_i`).
+3. **Bidirectional typing of normal forms in N** with SProp and the two
+   axioms as neutrals, and its compatibility with skeleton-equality.
+4. **Funext computation.** The diagonal paths are `refl` only up to a
+   path (fe applied to pointwise `refl`); identity extension tolerates
+   this because π is natural.

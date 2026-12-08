@@ -377,6 +377,16 @@ transport:
 - `jP_eq_cP`: that step for `G = ℙ`,
 so every loop in `ℙ` is `refl`.
 
+`GhostSeparation.v` shows a second consequence: families of paths
+indexed by propositions are constant (`../notes/conservative-model.md`
+§26). In the context `X : 𝕋₀, P Q : ℙ, p : Id(ℙ → 𝕋₀, λz. X, λz. X)`:
+- `trP_eq_trQ`: `J_{x y q. El(x P) → El(y P)}(z. λ(w : El(z P)). w, …, p) ≡
+  J_{x y q. El(x Q) → El(y Q)}(z. λ(w : El(z Q)). w, …, p) : El X → El X`.
+The two sides are transport along `happly p P` and along `happly p Q`.
+MLTT + SProp + funext + UIP for SProp does not prove them equal: in the
+groupoid model with classical SProp, `happly p z := if z then refl else
+swap` at `X := Bool` is a counterexample.
+
 ## Normalisation and decidability
 
 `Decide.v` proves `tmeq_dec` and `tyeq_dec`: judgemental equality of

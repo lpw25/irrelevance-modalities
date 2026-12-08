@@ -1308,3 +1308,79 @@ needs, in order:
 4. shadows on phase-0 normal forms, defined together with Stage II
    transports, with the ○/H treatment of §25.4.
 Items 1–2 are MLTT metatheory and can be done first.
+
+## 26. Proposition-indexed paths are constant, so the base theory needs more than UIP for Prop (8 Dec 2026)
+
+Found while writing Stage II (`uniformity.md`): its third example is a
+counterexample to Theorem U, and to the conjecture of §24/§25.
+
+**The derivation** (mechanised: `trP_eq_trQ` in `coq/theories/GhostSeparation.v`).
+Context `X : 𝕋₀, P Q : ℙ, p : Id(ℙ → 𝕋₀, λz. X, λz. X)`. Let
+
+    tr_P := J_{x y q. El(x P) → El(y P)}(z. λ(w : El(z P)). w, λz.X, λz.X, p)
+    tr_Q := J_{x y q. El(x Q) → El(y Q)}(z. λ(w : El(z Q)). w, λz.X, λz.X, p)
+
+Both have type `El X → El X` (by β). Under `¶` the motives are equal
+types: their codes agree under `¶ₑ`, where `P ≡ Q` by Ghost-Irr. The
+branch domains `El(z P)`, `El(z Q)` are equal in the same way.
+Congruence for J and λ takes these annotations up to type equality, so
+`tr_P ≡ tr_Q` under `¶`, and Eq-Contracted removes the `¶`. Unlike §24,
+the proposition enters as an argument of a relevant function
+(`x : ℙ → 𝕋₀`), not through a code formed from the loop's endpoint.
+
+**What SepTT + funext proves.** In MLTT, `tr_P` is transport along
+`happly p P`. With funext every `h : ℙ → Id(𝕋₀, X, X)` is `happly p` for
+some `p`. So SepTT + funext proves that `tr_{h P} = tr_{h Q}` for all
+propositions `P`, `Q`. The same derivation with the motive
+`Id(A, x P, x P) → Id(A, x P, y P)` (branch `λw. w`, applied to `refl`)
+gives, for every type `A` and `a, b : A`:
+
+    (SProp-separation)   Π(h : Ω → Id_A(a, b)) (P Q : Ω). Id(h P, h Q).
+
+Every family of paths indexed by a proposition is constant. This is
+what "ghosts are shape-irrelevant" means for relevant types: a path in
+𝕋₀ is shape data, so it cannot depend on a ghost.
+
+**MLTT + SProp + funext + UIP for SProp does not prove it.** Take the
+groupoid model with a classical SProp: `Ω` is the discrete groupoid
+`{⊤, ⊥}`, a proposition is a family of subsingleton sets, and `𝕋₀` is the
+univalent universe of sets. It validates funext and UIP for `Ω` (`Ω` is
+discrete). The section `h z := if z then refl else swap` at `X := Bool`
+gives `p := funext h` with `tr_⊤ = id` and `tr_⊥ = not`. So
+`Id(tr_P, tr_Q)` fails at `P := ⊤, Q := ⊥`.
+
+**Consequences.**
+- The conjecture of §24 (paper §"Conservativity") is false as stated.
+- Theorem U of `uniformity.md` is false. In its translation, the
+  relation of `El(x P)` against `El(x Q)` is conditional on
+  `Id_Ω(P, Q)`, which is uninhabited, so the two J terms are unrelated.
+  This is not a defect of the translation: the countermodel shows that
+  no translation can relate them.
+- SProp-separation is independent of UIP for SProp (the groupoid model
+  has the latter, not the former). UIP for SProp does not appear to
+  follow from separation: it concerns paths in `Ω`, not maps out of it.
+  §24 and §26 are two faces of one fact: ghost data is invisible to
+  shape, both in its own path spaces (§24) and as an index of relevant
+  paths (§26).
+- In a model with classical `Ω`, separation forces UIP for every type
+  (choose `h ⊤ := u, h ⊥ := v`). In presheaf models over connected
+  categories (e.g. cubical sets), maps from `Ω` (sieves) into discrete
+  data are constant, so separation may hold there together with
+  univalence. Not checked.
+
+**Candidate base theories.**
+1. MLTT + SProp + funext + UIP (for all types). This contains both
+   principles, and the uniformity theorem becomes much simpler: relations
+   at identity types are propositions, so the presentation and
+   coherence issues of `uniformity.md` §3.5–3.6 disappear. It is a
+   standard base (set-level type theory with strict propositions).
+2. MLTT + SProp + funext + UIP for SProp + SProp-separation. This is
+   closer to what SepTT proves, and possibly compatible with univalent
+   models. But it is not clear that these two principles cover all
+   leaf dependence. Leaves that mention the motive's variables (as in
+   §24, `‖y‖` against `‖x‖`) combine both effects, and the general
+   principle may be a form of separation for `X → Ω`-indexed families.
+   Finding the exact base is a research question.
+
+Option 1 is the one we can expect to prove. Option 2 is the sharper
+statement.
