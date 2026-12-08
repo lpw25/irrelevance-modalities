@@ -117,7 +117,7 @@ Section ExistsC.
     teq (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) EB (twk (twk F)) (codeTy k) ->
     tty Γ (existsC kA k EcA CA CB) (PredTy k F).
   Proof.
-    intros HF HB HCB Hc. destruct k as [j|j|]; cbn [existsC PredTy].
+    intros HF HB HCB Hc. destruct k as [j|]; cbn [existsC PredTy].
     - assert (HF1 : tty Γ (cE F) (tSort (TU j))) by (eapply ty_cE; exact HF).
       assert (HG1 : twf (cE F :: Γ)) by (eapply twf_cons; eauto).
       assert (HF2 : tty (cE F :: Γ) (tApp (cC (twk F)) (tV 0)) (tSort (TU j))).
@@ -126,12 +126,6 @@ Section ExistsC.
       eapply T_lam; [exact HF1 |]. eapply T_lam; [exact HF2 |].
       exact (eb_body Γ kA (kT j) EcA CA F EB CB HA HCA HB HCB Hc _ 2 HD (rok_plus2 _ _ _) (tV 4) (tV 3)
                (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))
-               (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))).
-    - assert (HF1 : tty Γ (tFst F) (tSort (TU j))) by (eapply T_fst'; [exact HF | reflexivity]).
-      assert (HD : twf (tFst F :: Γ)) by (eapply twf_cons; eauto).
-      eapply T_lam; [exact HF1 |].
-      exact (eb_body Γ kA (kG j) EcA CA F EB CB HA HCA HB HCB Hc _ 1 HD (rok_wk _ _) tTt (tV 3)
-               (fun H5 => T_tt _ H5)
                (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))).
     - pose proof (eb_body Γ kA kP EcA CA F EB CB HA HCA HB HCB Hc Γ 0 HG
                     (fun n T E' => ltac:(rewrite tren_plus0; exact E')) tTt tTt
@@ -148,7 +142,7 @@ Section ExistsC.
     teq (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) CB CB' (PredTy k EB) ->
     teq Γ (existsC kA k EcA CA CB) (existsC kA k EcA' CA' CB') (PredTy k F).
   Proof.
-    intros HF HB HCB Hc QA QCA QCB. destruct k as [j|j|]; cbn [existsC PredTy].
+    intros HF HB HCB Hc QA QCA QCB. destruct k as [j|]; cbn [existsC PredTy].
     - assert (HF1 : tty Γ (cE F) (tSort (TU j))) by (eapply ty_cE; exact HF).
       assert (HG1 : twf (cE F :: Γ)) by (eapply twf_cons; eauto).
       assert (HF2 : tty (cE F :: Γ) (tApp (cC (twk F)) (tV 0)) (tSort (TU j))).
@@ -158,12 +152,6 @@ Section ExistsC.
       exact (eb_body_eq Γ kA (kT j) EcA CA F EB CB HA HCA Hc _ 2 HD (rok_plus2 _ _ _) EcA' CA' CB' (tV 4) (tV 3)
                QA QCA QCB
                (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))
-               (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))).
-    - assert (HF1 : tty Γ (tFst F) (tSort (TU j))) by (eapply T_fst'; [exact HF | reflexivity]).
-      assert (HD : twf (tFst F :: Γ)) by (eapply twf_cons; eauto).
-      eapply C_lam; [exact HF1 |].
-      exact (eb_body_eq Γ kA (kG j) EcA CA F EB CB HA HCA Hc _ 1 HD (rok_wk _ _) EcA' CA' CB' tTt (tV 3)
-               QA QCA QCB (fun H5 => T_tt _ H5)
                (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))).
     - pose proof (eb_body_eq Γ kA kP EcA CA F EB CB HA HCA Hc Γ 0 HG
                     (fun n T E' => ltac:(rewrite tren_plus0; exact E')) EcA' CA' CB' tTt tTt QA QCA QCB
@@ -406,7 +394,7 @@ Section ExUnfold.
       by (eapply (xv_sq Γ kA k (Ev A) (Cv A) F EB3 CB3); first [exact HwV | exact xu_EA | exact xu_CA | exact xu_F | exact xu_B | exact xu_CB | exact xu_c | exact HX | exact HY]).
     pose proof xu_F as HF0. pose proof xu_B as HB0. pose proof xu_CB as HCB0. pose proof xu_c as Hc0.
     pose proof xu_EA as HEA. pose proof xu_CA as HCA.
-    rewrite Cv_exists. fold CB3. clearbody F CB3 EB3. destruct k as [j|j|].
+    rewrite Cv_exists. fold CB3. clearbody F CB3 EB3. destruct k as [j|].
     - change (Elv (kT j) (existsC kA (kT j) (Ev A) (Cv A) CB3) X Y)
         with (tApp2 (tLam (tLam (tSq (tSig (Ele kA (tren (plus 2) (Ev A)))
           (tSig (Elc kA (tren (plus 3) (Ev A)) (tV 0))
@@ -423,19 +411,6 @@ Section ExUnfold.
       assert (HY' : tty Γ Y (tinst (tApp (cC (twk F)) (tV 0)) X)) by (rewrite inst_cC; exact HY).
       pose proof (eq_beta2 Γ (cE F) (tApp (cC (twk F)) (tV 0)) _ (tSort TS) X Y (TU j) (TU j) HwV HF1 HF2 Hb HX HY') as Hbeta.
       match type of Hbeta with teq _ _ ?t _ => replace t with (tSq (exSig kA (kT j) (Ev A) (Cv A) CB3 X Y)) in Hbeta; [exact Hbeta |] end.
-      clear. unfold exSig, rC. sn.
-    - change (Elv (kG j) (existsC kA (kG j) (Ev A) (Cv A) CB3) X Y)
-        with (tApp (tLam (tSq (tSig (Ele kA (twk (Ev A)))
-          (tSig (Elc kA (tren (plus 2) (Ev A)) (tV 0))
-            (tSig (Elv kA (tren (plus 3) (Cv A)) (tV 1) (tV 0))
-              (Elv (kG j) (tren (rC 4) CB3) tTt (tV 3))))))) Y).
-      assert (HF1 : tty Γ (tFst F) (tSort (TU j))) by (eapply T_fst'; [exact HF0 | reflexivity]).
-      assert (HD : twf (tFst F :: Γ)) by (eapply twf_cons; eauto).
-      pose proof (eb_body Γ kA (kG j) (Ev A) (Cv A) F EB3 CB3 HEA HCA HB0 HCB0 Hc0 _ 1 HD (rok_wk _ _) tTt (tV 3)
-               (fun H5 => T_tt _ H5)
-               (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))) as Hb.
-      pose proof (E_beta Γ (tFst F) _ (tSort TS) Y (TU j) HF1 Hb HY) as Hbeta.
-      match type of Hbeta with teq _ _ ?t _ => replace t with (tSq (exSig kA (kG j) (Ev A) (Cv A) CB3 tTt Y)) in Hbeta; [exact Hbeta |] end.
       clear. unfold exSig, rC. sn.
     - change (Elv kP (existsC kA kP (Ev A) (Cv A) CB3) X Y) with (existsC kA kP (Ev A) (Cv A) CB3).
       replace (existsC kA kP (Ev A) (Cv A) CB3) with (tSq (exSig kA kP (Ev A) (Cv A) CB3 tTt tTt)); [apply E_refl; exact Ht |].

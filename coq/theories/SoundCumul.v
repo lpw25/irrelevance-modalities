@@ -15,9 +15,8 @@ Definition kup (k : kind) : kind := match k with kT i => kT (S i) | kG i => kG (
 
 Lemma sub_codeTy G k : twf G -> tsub G (codeTy k) (codeTy (kup k)).
 Proof.
-  intros HG. destruct k as [i|i|]; cbn [codeTy kup].
+  intros HG. destruct k as [i|]; cbn [codeTy kup].
   - apply sub_TCodeTy, HG.
-  - apply sub_GCodeTy, HG.
   - eapply (S_conv _ _ _ (TU 0)), E_refl, T_unit, HG.
 Qed.
 

@@ -251,7 +251,7 @@ Qed.
 Lemma ty_COEgen kA : tty (D10 kA) (COEgen kA) (tApp2 (tV 8) (tV 5) (tV 4)).
 Proof.
   pose proof (wfD10 kA) as H10.
-  destruct kA as [i|i|].
+  destruct kA as [i|i|].  (* DROPG-MANUAL *)
   1-2: rewrite COEgen_eq by congruence;
     eapply T_app' with (A := Elv (kT (lvl _)) (idC _ (tV 9) (tV 7) (tV 5) (tV 6) (tV 4)) (tV 3) (tV 2))
                        (B := tApp2 (tV 9) (tV 6) (tV 5)); [| vt H10 | sj];

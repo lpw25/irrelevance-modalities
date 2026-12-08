@@ -113,7 +113,7 @@ Lemma eq_piE Γ kA kB EA EA' EB EB' : twf Γ -> tty Γ EA (codeTy kA) -> tty (El
   teq Γ (piE kA kB EA EB) (piE kA kB EA' EB') (codeTy (kpi kA kB)).
 Proof.
   intros HG HA HB QA QB. pose proof (twf_extE _ _ _ HG HA) as HG1.
-  destruct kB as [j|j|]; cbn [piE kpi codeTy].
+  destruct kB as [j|]; cbn [piE kpi codeTy].
   - pose proof (ty_E0 Γ kA (kT j) EA EB HG HA HB) as HE0.
     pose proof (ty_Ff Γ kA (kT j) EA EB HG HA HB) as HFf.
     apply eq_mkT; [exact HG | exact HE0 | exact (ty_e0 Γ kA (kT j) EA EB HG HA HB) | eapply T_lam; [exact HE0 | exact HFf] | | | | |].
@@ -124,28 +124,6 @@ Proof.
     + eapply C_lam; [exact HE0 |].
       eapply E_conv; [eapply eq_fc0; eassumption |].
       apply E_sym. eapply eq_beta_wk; [exact HG | exact HE0 | exact HFf].
-  - assert (HAs : tty Γ (Ele kA EA) (tSort (TU (lvl kA)))) by (apply ty_Ele; auto).
-    assert (HA1 : tty (Ele kA EA :: Γ) (twk EA) (codeTy kA)) by (eapply ty_wkcode; eauto).
-    assert (HAc : tty (Ele kA EA :: Γ) (Elc kA (twk EA) (tV 0)) (tSort (TU (lvl kA))))
-      by (apply ty_Elc; [exact HG1 | exact HA1 | apply ty_v0E; auto]).
-    assert (HG2 : twf (Elc kA (twk EA) (tV 0) :: Ele kA EA :: Γ)) by (eapply twf_cons; eauto).
-    assert (Hr : rok rgc (Ele kA EA :: Γ) (Elc kA (twk EA) (tV 0) :: Ele kA EA :: Γ)) by (exact (rgc_cond _ _ _ _ eq_refl)).
-    assert (HBg : tty (Elc kA (twk EA) (tV 0) :: Ele kA EA :: Γ) (tren rgc EB) (codeTy (kG j))).
-    { rewrite <- (codeTy_ren rgc). eapply ty_ren; [exact HG2 | exact Hr | exact HB]. }
-    assert (QBg : teq (Elc kA (twk EA) (tV 0) :: Ele kA EA :: Γ) (tren rgc EB) (tren rgc EB') (codeTy (kG j)))
-      by (eapply eq_ren'; [exact HG2 | exact Hr | exact QB | apply codeTy_ren]).
-    apply eq_mkG; [exact HG | | |].
-    + apply (T_piU _ _ _ (lvl kA) (max (lvl kA) j)); [exact HAs | | lia | lia].
-      apply (T_piU _ _ _ (lvl kA) j); [exact HAc | | lia | lia].
-      apply ty_Elc; [exact HG2 | exact HBg | apply T_tt; exact HG2].
-    + eapply eq_lift; [apply (C_pi _ _ _ _ _ (TU (lvl kA)) (TU (max (lvl kA) j))) | cbn; lia].
-      * exact HAs.
-      * apply eq_Ele; auto.
-      * apply (C_pi _ _ _ _ _ (TU (lvl kA)) (TU j)); [exact HAc | |].
-        -- apply eq_Elc; [exact HG1 | eapply E_wk'; [exact QA | exact HAs | apply codeTy_ren] | apply E_refl, ty_v0E; auto].
-        -- apply eq_Elc; [exact HG2 | exact QBg | apply E_refl, T_tt; exact HG2].
-    + eapply C_lam; [exact HAs |]. eapply C_lam; [exact HAc |].
-      apply eq_errc; [exact HG2 | exact QBg | apply E_refl, T_tt; exact HG2].
   - apply E_refl, T_tt, HG.
 Qed.
 
@@ -270,7 +248,7 @@ Lemma eq_piC Γ kA kB EcA EcA' CA CA' EB CB CB' : twf Γ ->
   teq (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) CB CB' (PredTy kB (tren rgc EB)) ->
   teq Γ (piC kA kB EcA CA CB) (piC kA kB EcA' CA' CB') (PredTy (kpi kA kB) (piE kA kB EcA EB)).
 Proof.
-  intros. destruct kB as [j|j|]; [eapply eq_piC_T | eapply eq_piC_G | eapply eq_piC_P]; eauto.
+  intros. destruct kB as [j|j|]; [eapply eq_piC_T | eapply eq_piC_G | eapply eq_piC_P]; eauto.  (* DROPG-MANUAL *)
 Qed.
 
 (** ** Context conversion *)

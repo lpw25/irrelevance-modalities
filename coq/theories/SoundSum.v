@@ -489,11 +489,11 @@ End SumG.
 (** ** Both sorts *)
 
 Lemma su_ty_sumE Δ k X Y : sumsort k -> twf Δ -> tty Δ X (codeTy k) -> tty Δ Y (codeTy k) -> tty Δ (sumE k X Y) (codeTy k).
-Proof. destruct k as [i|i|]; intros Hk; [apply su_ty_sumE_T | apply su_ty_sumE_G | destruct Hk]. Qed.
+Proof. destruct k as [i|i|]; intros Hk; [apply su_ty_sumE_T | apply su_ty_sumE_G | destruct Hk]. Qed.  (* DROPG-MANUAL *)
 
 Lemma su_ty_sumC Δ k X Y P Q : sumsort k -> twf Δ -> tty Δ X (codeTy k) -> tty Δ Y (codeTy k) ->
   tty Δ P (PredTy k X) -> tty Δ Q (PredTy k Y) -> tty Δ (sumC k X Y P Q) (PredTy k (sumE k X Y)).
-Proof. destruct k as [i|i|]; intros Hk; [apply su_ty_sumC_T | apply su_ty_sumC_G | destruct Hk]. Qed.
+Proof. destruct k as [i|i|]; intros Hk; [apply su_ty_sumC_T | apply su_ty_sumC_G | destruct Hk]. Qed.  (* DROPG-MANUAL *)
 
 Lemma su_eq_sumE Δ k X X' Y Y' : sumsort k -> twf Δ -> tty Δ X (codeTy k) -> tty Δ X' (codeTy k) ->
   tty Δ Y (codeTy k) -> tty Δ Y' (codeTy k) -> teq Δ X X' (codeTy k) -> teq Δ Y Y' (codeTy k) ->
@@ -583,7 +583,7 @@ Proof.
   intros Hk IHB IHa q Hq HW. destruct (IHa q Hq HW) as (VA & Ea & Ca & Va). pose proof (IHB q Hq HW) as VB.
   split; [apply su_Vty; auto |]. pose proof VA as [EA CA]. pose proof VB as [EB CB].
   pose proof HW as (HwE & HwC & HwV & _).
-  destruct k as [i|i|]; [| | destruct Hk]; split; [| split | | split].
+  destruct k as [i|i|]; [| | destruct Hk]; split; [| split | | split].  (* DROPG-MANUAL *)
   - cbn [E isT]. eapply T_conv; [eapply T_inl; [exact Ea | eapply ty_cE; exact EB] | apply E_sym, su_EleT; auto].
   - intros Hq1. specialize (HwC Hq1). cbn [C isT]. rewrite su_Ec_sum. change (Ec (tinl (kT i) a)) with (tInl (Ec a)).
     eapply T_conv; [exact (Ca Hq1) |]. apply E_sym, su_ElcT_inl; [exact HwC | apply (eC_code G A (kT i)); auto |
@@ -611,7 +611,7 @@ Proof.
   intros Hk IHA IHb q Hq HW. destruct (IHb q Hq HW) as (VB & Eb & Cb & Vb). pose proof (IHA q Hq HW) as VA.
   split; [apply su_Vty; auto |]. pose proof VA as [EA CA]. pose proof VB as [EB CB].
   pose proof HW as (HwE & HwC & HwV & _).
-  destruct k as [i|i|]; [| | destruct Hk]; split; [| split | | split].
+  destruct k as [i|i|]; [| | destruct Hk]; split; [| split | | split].  (* DROPG-MANUAL *)
   - cbn [E isT]. eapply T_conv; [eapply T_inr; [exact Eb | eapply ty_cE; exact EA] | apply E_sym, su_EleT; auto].
   - intros Hq1. specialize (HwC Hq1). cbn [C isT]. rewrite su_Ec_sum. change (Ec (tinr (kT i) b)) with (tInr (Ec b)).
     eapply T_conv; [exact (Cb Hq1) |]. apply E_sym, su_ElcT_inr; [exact HwC | apply (eC_code G A (kT i)); auto |
@@ -660,12 +660,12 @@ Proof.
   apply mk_Ptmeq; [| exact HL | exact HR | |].
   - intros q Hq HW. destruct (IHa q Hq HW) as (VA & _). apply su_Vty; auto.
   - intros q Hq HW. destruct (IHa q Hq HW) as ([EA _] & (Ea & Ea' & Eaa) & _). destruct (IHB q Hq HW) as [EB _].
-    pose proof HW as (HwE & _). destruct k as [i|i|]; [| | destruct Hk]; cbn [E isT].
+    pose proof HW as (HwE & _). destruct k as [i|i|]; [| | destruct Hk]; cbn [E isT].  (* DROPG-MANUAL *)
     + eapply E_conv; [eapply C_inl; [exact Eaa | eapply ty_cE; exact EB] | apply E_sym, su_EleT; auto].
     + apply E_refl, T_tt, HwE.
   - intros q Hq HW Hq1. destruct (IHa q Hq HW) as ([EA _] & (Ea & Ea' & Eaa) & Cs). destruct (Cs Hq1) as (Ca & Ca' & Caa).
     destruct (IHB q Hq HW) as [EB _]. pose proof HW as (HwE & HwC & _). specialize (HwC Hq1).
-    destruct k as [i|i|]; [| | destruct Hk]; cbn [C isT]; rewrite su_Ec_sum.
+    destruct k as [i|i|]; [| | destruct Hk]; cbn [C isT]; rewrite su_Ec_sum.  (* DROPG-MANUAL *)
     + change (Ec (tinl (kT i) a)) with (tInl (Ec a)).
       eapply E_conv; [exact Caa |]. apply E_sym, su_ElcT_inl; [exact HwC | apply (eC_code G A (kT i)); auto |
         apply (eC_code G B (kT i)); auto | apply (eC_ty G a A (kT i)); auto].
@@ -683,12 +683,12 @@ Proof.
   apply mk_Ptmeq; [| exact HL | exact HR | |].
   - intros q Hq HW. destruct (IHb q Hq HW) as (VB & _). apply su_Vty; auto.
   - intros q Hq HW. destruct (IHb q Hq HW) as ([EB _] & (Eb & Eb' & Ebb) & _). destruct (IHA q Hq HW) as [EA _].
-    pose proof HW as (HwE & _). destruct k as [i|i|]; [| | destruct Hk]; cbn [E isT].
+    pose proof HW as (HwE & _). destruct k as [i|i|]; [| | destruct Hk]; cbn [E isT].  (* DROPG-MANUAL *)
     + eapply E_conv; [eapply C_inr; [exact Ebb | eapply ty_cE; exact EA] | apply E_sym, su_EleT; auto].
     + apply E_refl, T_tt, HwE.
   - intros q Hq HW Hq1. destruct (IHb q Hq HW) as ([EB _] & (Eb & Eb' & Ebb) & Cs). destruct (Cs Hq1) as (Cb & Cb' & Cbb).
     destruct (IHA q Hq HW) as [EA _]. pose proof HW as (HwE & HwC & _). specialize (HwC Hq1).
-    destruct k as [i|i|]; [| | destruct Hk]; cbn [C isT]; rewrite su_Ec_sum.
+    destruct k as [i|i|]; [| | destruct Hk]; cbn [C isT]; rewrite su_Ec_sum.  (* DROPG-MANUAL *)
     + change (Ec (tinr (kT i) b)) with (tInr (Ec b)).
       eapply E_conv; [exact Cbb |]. apply E_sym, su_ElcT_inr; [exact HwC | apply (eC_code G A (kT i)); auto |
         apply (eC_code G B (kT i)); auto | apply (eC_ty G b B (kT i)); auto].

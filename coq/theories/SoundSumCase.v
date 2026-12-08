@@ -1745,7 +1745,7 @@ Proof.
   pose proof (IHl q Hq (Pwfq_ext _ _ _ _ HW VA)) as Tl. pose proof (IHr q Hq (Pwfq_ext _ _ _ _ HW VB)) as Tr.
   pose proof HW as (HwE & _).
   split; [eapply Vty_inst1; [exact HW | exact VS | exact VC | exact Es | exact Cs] |].
-  destruct k as [i|i|]; [| | destruct Hk].
+  destruct k as [i|i|]; [| | destruct Hk].  (* DROPG-MANUAL *)
   - split; [| split].
     + destruct (sc_kT_dec kC) as [[j EkC] | EkC].
       * pose proof (sc_ra_ED G A B C' l r i kC q HW VA VB VC Tl Tr j EkC) as D0. rewrite EkC in *.
@@ -1811,7 +1811,7 @@ Proof.
   pose proof (IHl q Hq (Pwfq_ext _ _ _ _ HW VA)) as Tl. pose proof (IHr q Hq (Pwfq_ext _ _ _ _ HW VB)) as Tr.
   pose proof (IHa q Hq HW) as (_ & Ea & Ca & _). pose proof HW as (HwE & HwC & _).
   split; [exact VT |]. split; [split; [exact EL | split; [exact ER |]] |].
-  - destruct k as [i|i|]; [| | destruct Hk].
+  - destruct k as [i|i|]; [| | destruct Hk].  (* DROPG-MANUAL *)
     + destruct (sc_kT_dec kC) as [[j EkC] | EkC].
       * pose proof (sc_ra_ED G A B C' l r i kC q HW VA VB VC Tl Tr j EkC) as D0. rewrite EkC in *.
         cbn [E isT]. rewrite !E_inst1. cbn [E isT]. apply (sc_case_E_inl _ i j _ _ _ _ _ D0). exact Ea.
@@ -1822,7 +1822,7 @@ Proof.
     specialize (HwC Hq1). specialize (CR Hq1). specialize (Ca Hq1).
     destruct (sc_kP_dec kC) as [EkP | EkP].
     { rewrite EkP in CR |- *. cbn [C isP]. unfold Elc in CR |- *. apply unit_eq; [apply T_tt, HwC | exact CR]. }
-    destruct k as [i|i|]; [| | destruct Hk].
+    destruct k as [i|i|]; [| | destruct Hk].  (* DROPG-MANUAL *)
     + pose proof (sc_ra_CD G A B C' l r i kC q HW VA VB VC Tl Tr Hq1) as D.
       cbn [C]. rewrite EkP. cbn [isT].
       rewrite <- (sc_T0_inst (kT i) kC A B C' l r (tinl (kT i) a)). rewrite C_inst1, !Ec_inst1.
@@ -1859,7 +1859,7 @@ Proof.
   pose proof (IHl q Hq (Pwfq_ext _ _ _ _ HW VA)) as Tl. pose proof (IHr q Hq (Pwfq_ext _ _ _ _ HW VB)) as Tr.
   pose proof (IHa q Hq HW) as (_ & Ea & Ca & _). pose proof HW as (HwE & HwC & _).
   split; [exact VT |]. split; [split; [exact EL | split; [exact ER |]] |].
-  - destruct k as [i|i|]; [| | destruct Hk].
+  - destruct k as [i|i|]; [| | destruct Hk].  (* DROPG-MANUAL *)
     + destruct (sc_kT_dec kC) as [[j EkC] | EkC].
       * pose proof (sc_ra_ED G A B C' l r i kC q HW VA VB VC Tl Tr j EkC) as D0. rewrite EkC in *.
         cbn [E isT]. rewrite !E_inst1. cbn [E isT]. apply (sc_case_E_inr _ i j _ _ _ _ _ D0). exact Ea.
@@ -1870,7 +1870,7 @@ Proof.
     specialize (HwC Hq1). specialize (CR Hq1). specialize (Ca Hq1).
     destruct (sc_kP_dec kC) as [EkP | EkP].
     { rewrite EkP in CR |- *. cbn [C isP]. unfold Elc in CR |- *. apply unit_eq; [apply T_tt, HwC | exact CR]. }
-    destruct k as [i|i|]; [| | destruct Hk].
+    destruct k as [i|i|]; [| | destruct Hk].  (* DROPG-MANUAL *)
     + pose proof (sc_ra_CD G A B C' l r i kC q HW VA VB VC Tl Tr Hq1) as D.
       cbn [C]. rewrite EkP. cbn [isT].
       rewrite <- (sc_T0_inst (kT i) kC A B C' l r (tinr (kT i) a)). rewrite C_inst1, !Ec_inst1.
@@ -2625,7 +2625,7 @@ Lemma sc_case_EC G A B C' l r s k kC q : sumsort k -> elimok k kC -> Pwfq q G ->
   (1 <= q -> tty (ctxC G) (C (tcase k kC A B C' l r s)) (Elc kC (Ec (inst1 C' s)) (Ec (tcase k kC A B C' l r s)))).
 Proof.
   intros Hk Hel HW VA VB VC Tl Tr Ts. pose proof Ts as (VS & Es & Cs & _). pose proof HW as (HwE & _).
-  destruct k as [i|i|]; [| | destruct Hk].
+  destruct k as [i|i|]; [| | destruct Hk].  (* DROPG-MANUAL *)
   - split.
     + destruct (sc_kT_dec kC) as [[j EkC] | EkC].
       * pose proof (sc_ra_ED G A B C' l r i kC q HW VA VB VC Tl Tr j EkC) as D0. rewrite EkC in *.
@@ -2671,7 +2671,7 @@ Proof.
   clear Cs Cl Cr Csq Esq VCq.
   destruct (sc_case_EC G A B C' l r s k kC q1 Hk Hel HW1 VA VB VC Tl Tr Ts) as [EL CL].
   split; [exact VT |].
-  destruct k as [i|i|]; [| | destruct Hk].
+  destruct k as [i|i|]; [| | destruct Hk].  (* DROPG-MANUAL *)
   - destruct (sc_rc_E G A B A' B' C' C'' l l' r r' s s' i kC q1) as [ER EQ]; try eassumption.
     split; [split; [exact EL | split; [exact ER | exact EQ]] |].
     intros h. assert (h1 : 1 <= q1) by (apply Hqq; exact h).

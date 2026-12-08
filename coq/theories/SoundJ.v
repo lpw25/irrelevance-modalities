@@ -165,7 +165,7 @@ Lemma ty_JE_parts kA kB :
   Proof.
     pose proof (wfDE kA kB) as H6.
     assert (HX : tty (DE kA kB) (tV 5) (codeTy kA)) by (eapply T_var'; [exact H6 | sj]).
-    unfold JEP, JEL, JER. destruct kA as [i|i|] ; cbn [isT EIdA].
+    unfold JEP, JEL, JER. destruct kA as [i|] ; cbn [isT EIdA].
     - (* relevant [A] *)
       set (IdT := tId (Ele (kT i) (tV 5)) (tV 2) (tV 1)).
       assert (HIdT : tty (DE (kT i) kB) IdT (tSort (TU i))).
@@ -193,20 +193,6 @@ Lemma ty_JE_parts kA kB :
         * sj.
       + replace (tsubst sinr (Ele kB (tApp3 (tV 5) (tV 3) (tV 2) (tV 0)))) with (Ele kB (tApp3 (tV 5) (tV 3) (tV 2) (tInr (tV 0)))) by sj.
         apply ty_erre; [exact GR |]. eapply (ty_motE _ _ _ _ (tV 6)); [exact GR | sj | eapply T_var'; [exact GR | sj] | eapply T_var'; [exact GR | sj] |]. eapply (T_inr _ _ _ _ i); [eapply T_var'; [exact GR | sj] | exact (TTyping.T_wk _ _ _ _ _ HIdT (T_unit _ H6))].
-    - (* ghost or propositional [A]: the erased identity is [unit + unit] *)
-      all: assert (G7 : twf (tSum tUnit tUnit :: DE _ kB)) by (eapply twf_cons; [exact H6 | apply T_sumU; apply T_unitU, H6]).
-      all: assert (GR : twf (tUnit :: DE _ kB)) by (eapply twf_cons; [exact H6 | apply T_unit, H6]).
-      all: split; [apply T_unitU, H6 | split; [| split]].
-      all: try (apply ty_Ele; [exact G7 |]; eapply (ty_motE _ _ _ _ (tV 6)); [exact G7 | sj | eapply T_var'; [exact G7 | sj] |
-                 eapply T_var'; [exact G7 | sj] | eapply T_var'; [exact G7 | sj]]).
-      all: try (replace (tsubst sinr (Ele kB (tApp3 (tV 5) (tV 3) (tV 2) (tV 0)))) with (Ele kB (tApp3 (tV 5) (tV 3) (tV 2) (tInr (tV 0)))) by sj;
-        apply ty_erre; [exact GR |]; eapply (ty_motE _ _ _ _ (tV 6)); [exact GR | sj | eapply T_var'; [exact GR | sj] |
-          eapply T_var'; [exact GR | sj] | eapply (T_inr _ _ _ _ 0); [eapply T_var'; [exact GR | sj] | apply T_unit, GR]]).
-      all: sj; eapply T_conv; [eapply T_app'; [eapply T_var'; [exact GR | sj] | eapply T_var'; [exact GR | sj] | sj] |].
-      all: apply eq_Ele; [exact GR |]; eapply eq_app3; [eapply T_var'; [exact GR | sj] | apply E_refl; eapply T_var'; [exact GR | sj] | | | sj].
-      all: sj.
-      all: try (unfold Ele at 1; apply unit_eq; (eapply T_var'; [exact GR | sj])).
-      all: try (eapply (C_inl _ _ _ _ _ 0); [apply unit_eq; [apply T_tt, GR | eapply T_var'; [exact GR | sj]] | apply T_unit, GR]).
     - (* propositional [A] *)
       all: assert (G7 : twf (tSum tUnit tUnit :: DE _ kB)) by (eapply twf_cons; [exact H6 | apply T_sumU; apply T_unitU, H6]).
       all: assert (GR : twf (tUnit :: DE _ kB)) by (eapply twf_cons; [exact H6 | apply T_unit, H6]).
@@ -327,7 +313,7 @@ Proof.
   { eapply T_app'; [exact Hg | exact Ha | sjx]. }
   eapply E_trans; [eapply JE_inl; [exact HG | exact HX | exact Hf | exact Hg | exact Ha | exact Ha |] |].
   { destruct kA; cbn [EIdA REFL isT]; [apply T_refl, Ha | apply T_tt, HG | apply T_tt, HG]. }
-  destruct kA as [i|i|]; unfold JEL; cbn [isT REFL]; sjx; [| apply E_refl, Hd | apply E_refl, Hd].
+  destruct kA as [i|i|]; unfold JEL; cbn [isT REFL]; sjx; [| apply E_refl, Hd | apply E_refl, Hd].  (* DROPG-MANUAL *)
   assert (HA : tty Γ (Ele (kT i) X) (tSort (TU i))) by (apply (ty_Ele _ (kT i)); auto).
   assert (G1 : twf (Ele (kT i) X :: Γ)) by (eapply twf_cons; eauto).
   assert (HId : tty (Ele (kT i) X :: Γ) (tId (twk (Ele (kT i) X)) (twk a) (tV 0)) (tSort (TU i))).
@@ -411,7 +397,7 @@ Proof.
     assert (Hh : tty (EIdA kA (tV 7) (tV 4) (tV 3) :: DC kA kB) (tApp2 (tV 1) (tV 5) (tV 2))
                    (Elc kB (tApp3 (tV 7) (tV 5) (tV 5) (tInl (REFL kA))) (tApp (tV 6) (tV 5)))).
     { eapply T_app2; [eapply T_var'; [exact GL | sj] | exact Ha | eapply T_var'; [exact GL | sj] | sj]. }
-    unfold JCL, JCP. destruct kA as [i|i|]; cbn [isT REFL] in *.
+    unfold JCL, JCP. destruct kA as [i|]; cbn [isT REFL] in *.
     + (* relevant [A]: J on the erased path *)
       assert (HA1 : tty (EIdA (kT i) (tV 7) (tV 4) (tV 3) :: DC (kT i) kB) (Ele (kT i) (tV 8)) (tSort (TU i))).
       { apply (ty_Ele _ (kT i)); [exact GL | exact HX]. }
@@ -431,16 +417,6 @@ Proof.
         apply E_sym. exact (JE_beta (kT i) kB _ _ _ _ _ GL HX Hf Hg Ha).
       * eapply T_var'; [exact GL | sj].
       * sj.
-    + sj. eapply T_conv; [exact Hh |].
-      assert (Hu : tty (EIdA _ (tV 7) (tV 4) (tV 3) :: DC _ kB) (tV 0) tUnit) by (eapply T_var'; [exact GL | sj]).
-      lazymatch type of Hu with tty ?G0 _ _ =>
-        assert (Hc : teq G0 (tApp3 (tV 7) (tV 5) (tV 5) (tInl tTt)) (tApp3 (tV 7) (tV 5) (tV 4) (tInl (tV 0))) (codeTy kB)) end.
-      { eapply eq_app3; [exact Hf | apply E_refl, Ha | | | sj].
-        - sj. apply unit_eq; [exact Ha | exact Hb].
-        - sj. eapply (C_inl _ _ _ _ _ 0); [apply unit_eq; [apply T_tt, GL | exact Hu] | apply T_unit, GL]. }
-      apply eq_Elc; [exact GL | exact Hc |].
-      pose proof (JE_inl _ kB _ _ _ _ _ _ (tV 0) GL HX Hf Hg Ha Hb Hu) as Hi. unfold JEL in Hi. cbn [isT] in Hi. revert Hi. sjx. intros Hi.
-      apply E_sym. eapply E_conv; [exact Hi | apply E_sym, eq_Ele; [exact GL | exact Hc]].
     + sj. eapply T_conv; [exact Hh |].
       assert (Hu : tty (EIdA _ (tV 7) (tV 4) (tV 3) :: DC _ kB) (tV 0) tUnit) by (eapply T_var'; [exact GL | sj]).
       lazymatch type of Hu with tty ?G0 _ _ =>
@@ -528,7 +504,7 @@ Proof.
   { eapply T_conv; [exact Hd0 | apply eq_Elc; [exact HG | apply E_refl, Hcode | apply E_sym, (JE_beta kA kB Γ X f g a HG HX Hf Hg Ha)]]. }
   eapply E_trans; [eapply JC_inl; [exact HG | exact HX | exact Hf | exact Hg | exact Ha | exact Ha | exact Hca | exact Hh |] |].
   { destruct kA; cbn [EIdA REFL isT]; [apply T_refl, Ha | apply T_tt, HG | apply T_tt, HG]. }
-  destruct kA as [i|i|]; unfold JCL; cbn [isT REFL] in *; sjx; [| apply E_refl, Hd | apply E_refl, Hd].
+  destruct kA as [i|i|]; unfold JCL; cbn [isT REFL] in *; sjx; [| apply E_refl, Hd | apply E_refl, Hd].  (* DROPG-MANUAL *)
   assert (HA : tty Γ (Ele (kT i) X) (tSort (TU i))) by (apply (ty_Ele _ (kT i)); auto).
   assert (G1 : twf (Ele (kT i) X :: Γ)) by (eapply twf_cons; eauto).
   assert (HId : tty (Ele (kT i) X :: Γ) (tId (twk (Ele (kT i) X)) (twk a) (tV 0)) (tSort (TU i))).
@@ -903,9 +879,8 @@ Qed.
 Lemma ty_okI Γ kA X a b ca cb q : twf Γ -> tty Γ X (codeTy kA) -> tty Γ a (Ele kA X) -> tty Γ b (Ele kA X) ->
   tty Γ ca (Elc kA X a) -> tty Γ cb (Elc kA X b) -> tty Γ q (EIdA kA X a b) -> tty Γ (okI kA X b ca cb q) (tSort TS).
 Proof.
-  intros HG HX Ha Hb Hca Hcb Hq. destruct kA as [i|i|]; cbn [okI EIdA] in *.
+  intros HG HX Ha Hb Hca Hcb Hq. destruct kA as [i|]; cbn [okI EIdA] in *.
   - eapply (T_sq _ _ i). eapply T_id; [apply (ty_Elc _ (kT i)); auto | eapply ty_transp; [exact HG | exact HX | exact Ha | exact Hb | exact Hq | exact Hca] | exact Hcb].
-  - eapply (T_sq _ _ i). eapply T_id; [apply (ty_Elc _ (kG i)); [auto | auto | apply T_tt, HG] | exact Hca | exact Hcb].
   - apply T_top, HG.
 Qed.
 
@@ -1108,11 +1083,10 @@ Section GenTypes.
   Proof.
     intros HG HX Ha Hca. eapply T_conv; [| apply E_sym, idC_inl; auto; [apply T_tt, HG |]].
     2: { destruct kA; cbn; [apply T_refl, Ha | apply T_tt, HG | apply T_tt, HG]. }
-    destruct kA as [i|i|]; cbn [REFLV okI REFL isT].
+    destruct kA as [i|]; cbn [REFLV okI REFL isT].
     - eapply T_sqI with (i := i); [| eapply T_id; [apply (ty_Elc _ (kT i)); auto | eapply ty_transp; eauto; apply T_refl, Ha | exact Hca]].
       eapply T_conv; [apply T_refl, Hca |]. apply (C_id _ _ _ _ _ _ _ i); [apply E_refl, (ty_Elc _ (kT i)); auto | | apply E_refl, Hca].
       apply E_sym. apply transp_refl; auto.
-    - eapply T_sqI with (i := i); [apply T_refl, Hca | eapply T_id; [apply (ty_Elc _ (kG i)); [auto | auto | apply T_tt, HG] | exact Hca | exact Hca]].
     - apply T_ttS, HG.
   Qed.
 End GenTypes.
@@ -1700,7 +1674,7 @@ Proof.
 Qed.
 
 Lemma ty_JVL kA kB : tty (EIdA kA (tV 15) (tV 11) (tV 10) :: DV kA kB) (JVL kA kB) (tsubst sinl (JVM kA kB)).
-Proof. destruct kA as [i|i|]; [apply ty_JVL_T | apply ty_JVL_G | apply ty_JVL_P]. Qed.
+Proof. destruct kA as [i|i|]; [apply ty_JVL_T | apply ty_JVL_G | apply ty_JVL_P]. Qed.  (* DROPG-MANUAL *)
 
 Lemma ty_JVgen kA kB : tty (DV kA kB) (JVgen kA kB)
   (Elv kB (tApp9 (tV 1) (tV 11) (tV 8) (tV 4) (tV 10) (tV 7) (tV 3) (tV 9) (tV 6) (tV 2))

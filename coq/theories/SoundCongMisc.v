@@ -204,11 +204,10 @@ Proof. intros _ _ _ IH q Hq HW. exact (IH q Hq HW). Qed.
 Lemma eq_EIdTy_downE Γ k X x y : twf Γ -> tty Γ X (codeTy k) -> tty Γ x (Ele k X) -> tty Γ y (Ele k X) ->
   teq Γ (EIdTy k (downE k X) x y) (EIdTy k X x y) (tSort (TU (lvl k))).
 Proof.
-  intros HG HX Hx Hy. destruct k as [i|i|]; cbn [EIdTy].
+  intros HG HX Hx Hy. destruct k as [i|]; cbn [EIdTy].
   - apply C_sum; [| apply E_refl, T_unitU, HG]. apply C_id; [exact (eq_Ele_downE Γ (kT i) X HG HX) | |].
     + apply E_refl. eapply T_conv; [exact Hx | apply E_sym; exact (eq_Ele_downE Γ (kT i) X HG HX)].
     + apply E_refl. eapply T_conv; [exact Hy | apply E_sym; exact (eq_Ele_downE Γ (kT i) X HG HX)].
-  - apply E_refl. apply T_sumU; apply T_unitU, HG.
   - apply E_refl. apply T_sumU; apply T_unitU, HG.
 Qed.
 

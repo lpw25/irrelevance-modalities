@@ -72,7 +72,7 @@ Proof. induction 1 as [|m Hm IH]; intros HA; [exact HA | exact (s_cumul G A (kG 
 Lemma s_cumul_kpi G X kA k : Ptyp G X (Syntax.tsort k) (usort k) ->
   Ptyp G X (Syntax.tsort (kpi kA k)) (usort (kpi kA k)).
 Proof.
-  destruct k as [j|j|]; cbn [kpi]; intros H; [apply (s_cumul_T _ _ j) | apply (s_cumul_G _ _ j) | exact H];
+  destruct k as [j|j|]; cbn [kpi]; intros H; [apply (s_cumul_T _ _ j) | apply (s_cumul_G _ _ j) | exact H];  (* DROPG-MANUAL *)
     first [lia | exact H].
 Qed.
 

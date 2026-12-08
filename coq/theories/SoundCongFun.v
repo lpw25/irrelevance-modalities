@@ -12,9 +12,8 @@ Lemma lam_E_eq G A b b' B kA kB : twf (ctxE G) -> tty (ctxE G) (E A) (codeTy kA)
   teq (ctxE (evar A kA :: G)) (E b) (E b') (Ele kB (E B)) ->
   teq (ctxE G) (E (tlam kB A b)) (E (tlam kB A b')) (Ele (kpi kA kB) (E (tpi kA kB A B))).
 Proof.
-  intros HwE EA EB Hbb. cbn [ctxE] in *. destruct kB as [j|j|]; cbn [E isT kpi].
+  intros HwE EA EB Hbb. cbn [ctxE] in *. destruct kB as [j|]; cbn [E isT kpi].
   - eapply E_conv; [eapply C_lam; [apply ty_Ele; [exact HwE | exact EA] | exact Hbb] | apply E_sym, eq_Ele_piT; [exact HwE | exact EA | exact EB]].
-  - unfold Ele. apply E_refl, T_tt; auto.
   - unfold Ele. apply E_refl, T_tt; auto.
 Qed.
 
@@ -30,7 +29,7 @@ Proof.
   pose proof (proj1 (twf_inv _ _ HwC1)) as HG1.
   assert (EcA : tty (ctxC G) (Ec A) (codeTy kA)) by (apply eC_code; auto).
   assert (EB' : tty (Ele kA (Ec A) :: ctxC G) (tren (upr ece) (E B)) (codeTy kB)) by (apply ty_EB_C; auto).
-  rewrite Ec_pi. destruct kB as [j|j|]; cbn [C isP].
+  rewrite Ec_pi. destruct kB as [j|]; cbn [C isP].
   - rewrite Ec_lam_T.
     assert (Hx : tty (ctxC G) (tLam (tren (upr ece) (E b))) (E0 kA (kT j) (Ec A) (tren (upr ece) (E B)))).
     { eapply T_lam; [apply ty_Ele; auto | apply ty_Eb_C; auto]. }
@@ -56,9 +55,6 @@ Proof.
     apply (C_pi _ _ _ _ _ (TU (lvl kA)) (TU (max (lvl kA) j))); [exact HAs | apply E_refl, HAs |].
     eapply eq_lift; [apply (C_pi _ _ _ _ _ (TU (lvl kA)) (TU j)); [exact HAc | apply E_refl, HAc |] | cbn; lia].
     apply eq_Elc; [auto | apply E_refl; unfold EB''; rewrite <- Ec_rgc; apply (eC_code (evar A kA :: G)); [exact HwC1 | exact EB] | apply E_sym, Hbeta].
-  - cbn [kpi]. eapply E_conv; [| apply E_sym, eq_Elc_piG; auto]. unfold G0.
-    eapply C_lam; [apply ty_Ele; auto |]. eapply C_lam; [apply ty_Elc; [auto | eapply ty_wkcode; [exact EcA | apply ty_Ele; auto] | apply ty_v0E; auto] |].
-    cbn in Hb2. rewrite (Ec_rgc B) in Hb2. unfold Elc in Hb2 |- *. exact Hb2.
   - cbn [kpi]. unfold Elc. apply E_refl, T_tt; auto.
 Qed.
 
