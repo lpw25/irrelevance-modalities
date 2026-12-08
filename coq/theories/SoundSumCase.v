@@ -34,7 +34,7 @@ Ltac scq1 := first
           | symmetry; apply tsubst_id_ext; intros [|[|[|[|?]]]]; reflexivity ] ].
 Ltac scq := first [ scq1 | f_equal; first [ scq1 | f_equal; first [ scq1 | f_equal; first [ scq1 | f_equal; scq1 ] ] ] ].
 
-Ltac scvv G := eapply T_var'; [exact G | cbn [tnth option_map]; unfold Elv, Elc, twk; cbn [tren tsubst sg3 scons]; f_equal; scq].
+Ltac scvv G := eapply T_var'; [exact G | cbn [tnth option_map]; unfold Elv, Elc, twk; cbn [tren tsubst scons]; f_equal; scq].
 
 Ltac scv := eapply T_var'; [solve [auto] | first
   [ cbn; unfold twk; rewrite ?Ele_ren, ?Elc_ren, ?tren_tren; reflexivity
@@ -427,101 +427,6 @@ Section SumCT.
   Qed.
 End SumCT.
 
-(** ** The code and validity predicate of a ghost sum *)
-
-Section SumG.
-  Context (Γ : list ttm) (i : nat) (EA EB : ttm) (HG : twf Γ)
-    (HA : tty Γ EA (GCodeTy i)) (HB : tty Γ EB (GCodeTy i)).
-
-  Lemma sc_fA : tty Γ (tFst EA) (tSort (TU i)). Proof. eapply T_fst'; [exact HA | reflexivity]. Qed.
-  Lemma sc_fB : tty Γ (tFst EB) (tSort (TU i)). Proof. eapply T_fst'; [exact HB | reflexivity]. Qed.
-  Lemma sc_S0g : tty Γ (tSum (tFst EA) (tFst EB)) (tSort (TU i)). Proof. apply T_sum; [exact sc_fA | exact sc_fB]. Qed.
-
-  Lemma sc_sumEG_parts : tty Γ (tSum (Elc (kG i) EA tTt) (Elc (kG i) EB tTt)) (tSort (TU i)) /\
-    tty Γ (tInl (errc (kG i) EA tTt)) (tSum (Elc (kG i) EA tTt) (Elc (kG i) EB tTt)).
-  Proof.
-    split; [exact sc_S0g |]. eapply T_inl; [| exact sc_fB].
-    apply (ty_errc _ (kG i)); [exact HG | exact HA | apply T_tt, HG].
-  Qed.
-
-  Lemma sc_sumEG_ty : tty Γ (sumE (kG i) EA EB) (codeTy (kG i)).
-  Proof. destruct sc_sumEG_parts as [H1 H2]. unfold sumE. apply ty_mkG; auto. Qed.
-
-  Lemma sc_fst_sumG : teq Γ (tFst (sumE (kG i) EA EB)) (tSum (tFst EA) (tFst EB)) (tSort (TU i)).
-  Proof. destruct sc_sumEG_parts as [H1 H2]. unfold sumE. apply eq_fst_mkG; auto. Qed.
-
-  Context (CA CB : ttm) (HCA : tty Γ CA (PredTy (kG i) EA)) (HCB : tty Γ CB (PredTy (kG i) EB)).
-
-  Lemma sc_sumCG_body : tty (tSum (tFst EA) (tFst EB) :: Γ)
-    (tCase (tSort TS) (Elv (kG i) (tren (plus 2) CA) tTt (tV 0)) (Elv (kG i) (tren (plus 2) CB) tTt (tV 0)) (tV 0)) (tSort TS).
-  Proof.
-    assert (G1 : twf (tSum (tFst EA) (tFst EB) :: Γ)) by (eapply twf_cons; [exact HG | exact sc_S0g]).
-    assert (A1 : tty (tSum (tFst EA) (tFst EB) :: Γ) (tFst (twk EA)) (tSort (TU i)))
-      by (eapply T_fst'; [apply (sc_wk1 _ _ _ (GCodeTy i)); auto | reflexivity]).
-    assert (B1 : tty (tSum (tFst EA) (tFst EB) :: Γ) (tFst (twk EB)) (tSort (TU i)))
-      by (eapply T_fst'; [apply (sc_wk1 _ _ _ (GCodeTy i)); auto | reflexivity]).
-    assert (GA : twf (tFst (twk EA) :: tSum (tFst EA) (tFst EB) :: Γ)) by (eapply twf_cons; eauto).
-    assert (GB : twf (tFst (twk EB) :: tSum (tFst EA) (tFst EB) :: Γ)) by (eapply twf_cons; eauto).
-    assert (GS : twf (tSum (tFst (twk EA)) (tFst (twk EB)) :: tSum (tFst EA) (tFst EB) :: Γ))
-      by (eapply twf_cons; [exact G1 | apply T_sum; eauto]).
-    change (tSort TS) with (tinst (tSort TS) (tV 0)) at 2.
-    eapply (T_case _ (tFst (twk EA)) (tFst (twk EB)) _ _ _ _ (TU 0) i); [exact A1 | exact B1 | apply T_sortS; exact GS | | | scv].
-    - cbn [tsubst]. apply (ty_Elv _ _ (tren (plus 2) EA)); [exact GA | eapply sc_ren'; [exact GA | apply rok_plus2 | exact HA | reflexivity] | | apply T_tt, GA | scv].
-      rewrite <- PredTy_ren. eapply sc_ren; [exact GA | apply rok_plus2 | exact HCA].
-    - cbn [tsubst]. apply (ty_Elv _ _ (tren (plus 2) EB)); [exact GB | eapply sc_ren'; [exact GB | apply rok_plus2 | exact HB | reflexivity] | | apply T_tt, GB | scv].
-      rewrite <- PredTy_ren. eapply sc_ren; [exact GB | apply rok_plus2 | exact HCB].
-  Qed.
-
-  Lemma sc_sumCG_ty : tty Γ (sumC (kG i) EA EB CA CB) (PredTy (kG i) (sumE (kG i) EA EB)).
-  Proof.
-    assert (G1 : twf (tSum (tFst EA) (tFst EB) :: Γ)) by (eapply twf_cons; [exact HG | exact sc_S0g]).
-    eapply T_conv; [eapply T_lam; [exact sc_S0g | exact sc_sumCG_body] |]. cbn [PredTy].
-    eapply (C_pi _ _ _ _ _ (TU i)); [exact sc_S0g | apply E_sym, sc_fst_sumG | apply E_refl, T_sortS, G1].
-  Qed.
-
-  Lemma sc_sumCG_inl c : tty Γ c (tFst EA) ->
-    teq Γ (tApp (sumC (kG i) EA EB CA CB) (tInl c)) (Elv (kG i) CA tTt c) (tSort TS).
-  Proof.
-    intros Hc. assert (G1 : twf (tSum (tFst EA) (tFst EB) :: Γ)) by (eapply twf_cons; [exact HG | exact sc_S0g]).
-    assert (GA : twf (tFst EA :: Γ)) by (eapply twf_cons; [exact HG | exact sc_fA]).
-    assert (GB : twf (tFst EB :: Γ)) by (eapply twf_cons; [exact HG | exact sc_fB]).
-    unfold sumC. eapply E_trans.
-    - change (tSort TS) with (tinst (tSort TS) (tInl c)) at 2.
-      eapply (E_beta _ _ _ _ _ (TU i)); [exact sc_S0g | exact sc_sumCG_body | eapply T_inl; [exact Hc | exact sc_fB]].
-    - replace (tinst (tCase (tSort TS) (Elv (kG i) (tren (plus 2) CA) tTt (tV 0)) (Elv (kG i) (tren (plus 2) CB) tTt (tV 0)) (tV 0)) (tInl c))
-        with (tCase (tSort TS) (Elv (kG i) (twk CA) tTt (tV 0)) (Elv (kG i) (twk CB) tTt (tV 0)) (tInl c))
-        by (unfold tinst; cbn [tsubst]; rewrite !Elv_sub; scq).
-      replace (Elv (kG i) CA tTt c) with (tinst (Elv (kG i) (twk CA) tTt (tV 0)) c) by (unfold tinst; rewrite Elv_sub; scq).
-      change (tSort TS) with (tinst (tSort TS) (tInl c)) at 2.
-      eapply (E_case_inl _ (tFst EA) (tFst EB) _ _ _ _ (TU 0) i); [exact sc_fA | apply T_sortS, G1 | | | exact Hc | exact sc_fB].
-      + cbn [tsubst]. apply (ty_Elv _ _ (twk EA)); [exact GA | apply (sc_wk1 _ _ _ (GCodeTy i)); auto | | apply T_tt, GA | scv].
-        unfold twk. rewrite <- PredTy_ren. apply sc_wk1; auto.
-      + cbn [tsubst]. apply (ty_Elv _ _ (twk EB)); [exact GB | apply (sc_wk1 _ _ _ (GCodeTy i)); auto | | apply T_tt, GB | scv].
-        unfold twk. rewrite <- PredTy_ren. apply sc_wk1; auto.
-  Qed.
-
-  Lemma sc_sumCG_inr c : tty Γ c (tFst EB) ->
-    teq Γ (tApp (sumC (kG i) EA EB CA CB) (tInr c)) (Elv (kG i) CB tTt c) (tSort TS).
-  Proof.
-    intros Hc. assert (G1 : twf (tSum (tFst EA) (tFst EB) :: Γ)) by (eapply twf_cons; [exact HG | exact sc_S0g]).
-    assert (GA : twf (tFst EA :: Γ)) by (eapply twf_cons; [exact HG | exact sc_fA]).
-    assert (GB : twf (tFst EB :: Γ)) by (eapply twf_cons; [exact HG | exact sc_fB]).
-    unfold sumC. eapply E_trans.
-    - change (tSort TS) with (tinst (tSort TS) (tInr c)) at 2.
-      eapply (E_beta _ _ _ _ _ (TU i)); [exact sc_S0g | exact sc_sumCG_body | eapply T_inr; [exact Hc | exact sc_fA]].
-    - replace (tinst (tCase (tSort TS) (Elv (kG i) (tren (plus 2) CA) tTt (tV 0)) (Elv (kG i) (tren (plus 2) CB) tTt (tV 0)) (tV 0)) (tInr c))
-        with (tCase (tSort TS) (Elv (kG i) (twk CA) tTt (tV 0)) (Elv (kG i) (twk CB) tTt (tV 0)) (tInr c))
-        by (unfold tinst; cbn [tsubst]; rewrite !Elv_sub; scq).
-      replace (Elv (kG i) CB tTt c) with (tinst (Elv (kG i) (twk CB) tTt (tV 0)) c) by (unfold tinst; rewrite Elv_sub; scq).
-      change (tSort TS) with (tinst (tSort TS) (tInr c)) at 2.
-      eapply (E_case_inr _ (tFst EA) (tFst EB) _ _ _ _ (TU 0) i); [exact sc_fB | apply T_sortS, G1 | | | exact Hc | exact sc_fA].
-      + cbn [tsubst]. apply (ty_Elv _ _ (twk EA)); [exact GA | apply (sc_wk1 _ _ _ (GCodeTy i)); auto | | apply T_tt, GA | scv].
-        unfold twk. rewrite <- PredTy_ren. apply sc_wk1; auto.
-      + cbn [tsubst]. apply (ty_Elv _ _ (twk EB)); [exact GB | apply (sc_wk1 _ _ _ (GCodeTy i)); auto | | apply T_tt, GB | scv].
-        unfold twk. rewrite <- PredTy_ren. apply sc_wk1; auto.
-  Qed.
-End SumG.
-
 (** ** The erased layer of [case] *)
 
 Lemma sc_sinl_ren r X : tren (upr r) (tsubst sinl X) = tsubst sinl (tren (upr r) X).
@@ -752,128 +657,6 @@ Section CaseC.
   Qed.
 End CaseC.
 
-(** ** The contracted layer of [case] on a ghost sum *)
-
-Definition sc_sgl : nat -> ttm := scons (tInl (tV 0)) (scons tTt (fun n => tV (S (S n)))).
-Definition sc_sgr : nat -> ttm := scons (tInr (tV 0)) (scons tTt (fun n => tV (S (S n)))).
-
-Definition sc_Gzg (i : nat) (EcA EcB : ttm) (Γ : list ttm) : list ttm :=
-  Elc (kG i) (twk (sumE (kG i) EcA EcB)) (tV 0) :: Ele (kG i) (sumE (kG i) EcA EcB) :: Γ.
-
-Definition sc_CDg (Γ : list ttm) (i j : nat) (EcA EcB EcC Cl Cr : ttm) : Prop :=
-  twf Γ /\ tty Γ EcA (GCodeTy i) /\ tty Γ EcB (GCodeTy i) /\
-  tty (sc_Gzg i EcA EcB Γ) EcC (codeTy (kG j)) /\
-  tty (Elc (kG i) (twk EcA) (tV 0) :: Ele (kG i) EcA :: Γ) Cl (Elc (kG j) (tsubst sc_sgl EcC) tTt) /\
-  tty (Elc (kG i) (twk EcB) (tV 0) :: Ele (kG i) EcB :: Γ) Cr (Elc (kG j) (tsubst sc_sgr EcC) tTt).
-
-Lemma sc_sbs_sg1 Γ X Y : twf (X :: Γ) -> tty (X :: Γ) (tV 0) (tsubst sg1 (twk Y)) -> sbs sg1 (X :: Γ) (Y :: tUnit :: Γ).
-Proof.
-  intros HG H0 [|[|n]] B E'; cbn in E'.
-  - injection E' as <-. exact H0.
-  - injection E' as <-. cbn. apply T_tt, HG.
-  - destruct (tnth Γ n) eqn:En; cbn in E'; [| discriminate]. injection E' as <-.
-    replace (tsubst sg1 (twk (twk t))) with (twk t) by (unfold twk; rewrite !tsubst_tren, tren_as_tsubst; reflexivity).
-    apply T_var; [exact HG | cbn; rewrite En; reflexivity].
-Qed.
-
-Lemma sc_sgl_ren r X : tren (upr (upr r)) (tsubst sc_sgl X) = tsubst sc_sgl (tren (upr (upr r)) X).
-Proof. rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|[|n]]; reflexivity. Qed.
-Lemma sc_sgr_ren r X : tren (upr (upr r)) (tsubst sc_sgr X) = tsubst sc_sgr (tren (upr (upr r)) X).
-Proof. rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|[|n]]; reflexivity. Qed.
-
-Lemma sc_Gzg_wf Γ i EcA EcB : twf Γ -> tty Γ EcA (GCodeTy i) -> tty Γ EcB (GCodeTy i) -> twf (sc_Gzg i EcA EcB Γ).
-Proof. intros. unfold sc_Gzg. apply twf_extC; [auto | apply (sc_sumEG_ty _ i); auto]. Qed.
-
-Lemma sc_CDg_ren Γ Δ r i j EcA EcB EcC Cl Cr : sc_CDg Γ i j EcA EcB EcC Cl Cr -> twf Δ -> rok r Γ Δ ->
-  sc_CDg Δ i j (tren r EcA) (tren r EcB) (tren (upr (upr r)) EcC) (tren (upr (upr r)) Cl) (tren (upr (upr r)) Cr).
-Proof.
-  intros (HG & HA & HB & HC & Hl & Hr) HD Hrk.
-  assert (HA' : tty Δ (tren r EcA) (GCodeTy i)) by (eapply sc_ren'; [exact HD | exact Hrk | exact HA | reflexivity]).
-  assert (HB' : tty Δ (tren r EcB) (GCodeTy i)) by (eapply sc_ren'; [exact HD | exact Hrk | exact HB | reflexivity]).
-  split; [exact HD | split; [exact HA' | split; [exact HB' | split; [| split]]]].
-  - eapply sc_ren'; [apply sc_Gzg_wf; auto | | exact HC | apply codeTy_ren]. unfold sc_Gzg.
-    apply rok_up'; [| apply rok_up'; [| exact Hrk]]; [rewrite Elc_ren, sh_wk, sumE_ren | rewrite Ele_ren, sumE_ren]; reflexivity.
-  - eapply sc_ren'; [apply (twf_extC _ (kG i)); [exact HD | exact HA'] | | exact Hl |].
-    + apply rok_up'; [| apply rok_up'; [| exact Hrk]]; [rewrite Elc_ren, sh_wk; reflexivity | rewrite Ele_ren; reflexivity].
-    + rewrite Elc_ren, sc_sgl_ren. reflexivity.
-  - eapply sc_ren'; [apply (twf_extC _ (kG i)); [exact HD | exact HB'] | | exact Hr |].
-    + apply rok_up'; [| apply rok_up'; [| exact Hrk]]; [rewrite Elc_ren, sh_wk; reflexivity | rewrite Ele_ren; reflexivity].
-    + rewrite Elc_ren, sc_sgr_ren. reflexivity.
-Qed.
-
-Section CaseCg.
-  Context (Γ : list ttm) (i j : nat) (EcA EcB EcC Cl Cr : ttm) (D : sc_CDg Γ i j EcA EcB EcC Cl Cr).
-
-  Lemma sc_CDg_mot : tty (tSum (tFst EcA) (tFst EcB) :: Γ) (tsubst sg1 (Elc (kG j) EcC tTt)) (tSort (TU j)).
-  Proof.
-    destruct D as (HG & HA & HB & HC & Hl & Hr).
-    assert (G1 : twf (tSum (tFst EcA) (tFst EcB) :: Γ)) by (eapply twf_cons; [exact HG | exact (sc_S0g Γ i EcA EcB HA HB)]).
-    change (tSort (TU j)) with (tsubst sg1 (tSort (TU j))).
-    eapply subst_ty; [exact G1 | | apply ty_Elc; [apply sc_Gzg_wf; auto | exact HC | apply T_tt, sc_Gzg_wf; auto]].
-    apply sc_sbs_sg1; [exact G1 |].
-    eapply T_conv; [eapply T_var'; [exact G1 | reflexivity] |].
-    assert (Heq : tsubst sg1 (twk (Elc (kG i) (twk (sumE (kG i) EcA EcB)) (tV 0))) = twk (tFst (sumE (kG i) EcA EcB))).
-    { unfold Elc, twk. cbn [tren tsubst]. rewrite ?tsubst_tren, ?tren_tren, ?tren_as_tsubst. reflexivity. }
-    rewrite Heq.
-    apply E_sym. eapply E_wk'; [exact (sc_fst_sumG Γ i EcA EcB HG HA HB) | exact (sc_S0g Γ i EcA EcB HA HB) | reflexivity]. all: auto.
-  Qed.
-
-  Lemma sc_CDg_l : tty (tFst EcA :: Γ) (tsubst sg1 Cl) (tsubst sinl (tsubst sg1 (Elc (kG j) EcC tTt))).
-  Proof.
-    destruct D as (HG & HA & HB & HC & Hl & Hr).
-    assert (GA : twf (tFst EcA :: Γ)) by (eapply twf_cons; [exact HG | exact (sc_fA Γ i EcA HA)]).
-    replace (tsubst sinl (tsubst sg1 (Elc (kG j) EcC tTt))) with (tsubst sg1 (Elc (kG j) (tsubst sc_sgl EcC) tTt))
-      by (unfold Elc; cbn [tsubst]; rewrite !tsubst_tsubst; f_equal; apply tsubst_ext; intros [|[|n]]; reflexivity).
-    eapply subst_ty; [exact GA | | exact Hl]. apply sc_sbs_sg1; [exact GA |].
-    eapply T_var'; [exact GA | unfold Elc, twk; cbn; rewrite ?tsubst_tren, ?tren_tren, ?tren_as_tsubst; reflexivity].
-  Qed.
-
-  Lemma sc_CDg_r : tty (tFst EcB :: Γ) (tsubst sg1 Cr) (tsubst sinr (tsubst sg1 (Elc (kG j) EcC tTt))).
-  Proof.
-    destruct D as (HG & HA & HB & HC & Hl & Hr).
-    assert (GB : twf (tFst EcB :: Γ)) by (eapply twf_cons; [exact HG | exact (sc_fB Γ i EcB HB)]).
-    replace (tsubst sinr (tsubst sg1 (Elc (kG j) EcC tTt))) with (tsubst sg1 (Elc (kG j) (tsubst sc_sgr EcC) tTt))
-      by (unfold Elc; cbn [tsubst]; rewrite !tsubst_tsubst; f_equal; apply tsubst_ext; intros [|[|n]]; reflexivity).
-    eapply subst_ty; [exact GB | | exact Hr]. apply sc_sbs_sg1; [exact GB |].
-    eapply T_var'; [exact GB | unfold Elc, twk; cbn; rewrite ?tsubst_tren, ?tren_tren, ?tren_as_tsubst; reflexivity].
-  Qed.
-
-  Lemma sc_case_Cg Cs : tty Γ Cs (tFst (sumE (kG i) EcA EcB)) ->
-    tty Γ (caseCghost (kG j) EcC Cl Cr Cs) (Elc (kG j) (tinst2 EcC tTt Cs) tTt).
-  Proof.
-    intros Hc. pose proof D as (HG & HA & HB & _).
-    replace (Elc (kG j) (tinst2 EcC tTt Cs) tTt) with (tinst (tsubst sg1 (Elc (kG j) EcC tTt)) Cs)
-      by (unfold Elc, tinst, tinst2; cbn [tsubst]; rewrite tsubst_tsubst; f_equal; apply tsubst_ext; intros [|[|n]]; reflexivity).
-    eapply (T_case _ (tFst EcA) (tFst EcB) _ _ _ _ (TU j) i);
-      [exact (sc_fA Γ i EcA HA) | exact (sc_fB Γ i EcB HB) | exact sc_CDg_mot | exact sc_CDg_l | exact sc_CDg_r |].
-    eapply T_conv; [exact Hc | exact (sc_fst_sumG Γ i EcA EcB HG HA HB)].
-  Qed.
-
-  Lemma sc_case_Cg_inl c : tty Γ c (tFst EcA) ->
-    teq Γ (caseCghost (kG j) EcC Cl Cr (tInl c)) (tinst2 Cl tTt c) (Elc (kG j) (tinst2 EcC tTt (tInl c)) tTt).
-  Proof.
-    intros Hc. pose proof D as (HG & HA & HB & _).
-    replace (Elc (kG j) (tinst2 EcC tTt (tInl c)) tTt) with (tinst (tsubst sg1 (Elc (kG j) EcC tTt)) (tInl c))
-      by (unfold Elc, tinst, tinst2; cbn [tsubst]; rewrite tsubst_tsubst; f_equal; apply tsubst_ext; intros [|[|n]]; reflexivity).
-    replace (tinst2 Cl tTt c) with (tinst (tsubst sg1 Cl) c)
-      by (unfold tinst, tinst2; rewrite tsubst_tsubst; apply tsubst_ext; intros [|[|n]]; reflexivity).
-    eapply (E_case_inl _ (tFst EcA) (tFst EcB) _ _ _ _ (TU j) i);
-      [exact (sc_fA Γ i EcA HA) | exact sc_CDg_mot | exact sc_CDg_l | exact sc_CDg_r | exact Hc | exact (sc_fB Γ i EcB HB)].
-  Qed.
-
-  Lemma sc_case_Cg_inr c : tty Γ c (tFst EcB) ->
-    teq Γ (caseCghost (kG j) EcC Cl Cr (tInr c)) (tinst2 Cr tTt c) (Elc (kG j) (tinst2 EcC tTt (tInr c)) tTt).
-  Proof.
-    intros Hc. pose proof D as (HG & HA & HB & _).
-    replace (Elc (kG j) (tinst2 EcC tTt (tInr c)) tTt) with (tinst (tsubst sg1 (Elc (kG j) EcC tTt)) (tInr c))
-      by (unfold Elc, tinst, tinst2; cbn [tsubst]; rewrite tsubst_tsubst; f_equal; apply tsubst_ext; intros [|[|n]]; reflexivity).
-    replace (tinst2 Cr tTt c) with (tinst (tsubst sg1 Cr) c)
-      by (unfold tinst, tinst2; rewrite tsubst_tsubst; apply tsubst_ext; intros [|[|n]]; reflexivity).
-    eapply (E_case_inr _ (tFst EcA) (tFst EcB) _ _ _ _ (TU j) i);
-      [exact (sc_fB Γ i EcB HB) | exact sc_CDg_mot | exact sc_CDg_l | exact sc_CDg_r | exact Hc | exact (sc_fA Γ i EcA HA)].
-  Qed.
-End CaseCg.
-
 (** ** The validity layer of [case] on a relevant sum *)
 
 Lemma sc_p2tw X : tren (plus 2) X = twk (twk X).
@@ -1016,130 +799,6 @@ Section CaseV.
   Qed.
 End CaseV.
 
-(** ** The validity layer of [case] on a ghost sum *)
-
-Definition sc_sgl3 : nat -> ttm := scons (tV 0) (scons (tInl (tV 1)) (scons tTt (fun n => tV (S (S (S n)))))).
-Definition sc_sgr3 : nat -> ttm := scons (tV 0) (scons (tInr (tV 1)) (scons tTt (fun n => tV (S (S (S n)))))).
-
-Definition sc_Gz3g (i : nat) (EvA EvB CvS : ttm) (Γ : list ttm) : list ttm :=
-  Elv (kG i) (twk (twk CvS)) (tV 1) (tV 0) :: sc_Gzg i EvA EvB Γ.
-
-Definition sc_VDg (Γ : list ttm) (i : nat) (EvA EvB CvA CvB TyT0 Vl Vr : ttm) : Prop :=
-  twf Γ /\ tty Γ EvA (GCodeTy i) /\ tty Γ EvB (GCodeTy i) /\
-  tty Γ CvA (PredTy (kG i) EvA) /\ tty Γ CvB (PredTy (kG i) EvB) /\
-  tty (sc_Gz3g i EvA EvB (sumC (kG i) EvA EvB CvA CvB) Γ) TyT0 (tSort TS) /\
-  tty (sc_Gl3 (kG i) EvA CvA Γ) Vl (tsubst sc_sgl3 TyT0) /\
-  tty (sc_Gl3 (kG i) EvB CvB Γ) Vr (tsubst sc_sgr3 TyT0).
-
-Lemma sc_sbs_sg3 Γ X Y Z W : twf (X :: Y :: Γ) -> tty (X :: Y :: Γ) (tV 0) (tsubst sg3 (twk Z)) ->
-  tty (X :: Y :: Γ) (tV 1) (tsubst sg3 (twk (twk W))) -> sbs sg3 (X :: Y :: Γ) (Z :: W :: tUnit :: Γ).
-Proof.
-  intros HG H0 H1 [|[|[|n]]] B E'; cbn in E'.
-  - injection E' as <-. exact H0.
-  - injection E' as <-. exact H1.
-  - injection E' as <-. cbn. apply T_tt, HG.
-  - destruct (tnth Γ n) eqn:En; cbn in E'; [| discriminate]. injection E' as <-.
-    replace (tsubst sg3 (twk (twk (twk t)))) with (twk (twk t)) by (unfold twk; rewrite !tsubst_tren, !tren_tren, tren_as_tsubst; reflexivity).
-    apply T_var; [exact HG | cbn; rewrite En; reflexivity].
-Qed.
-
-Section CaseVg.
-  Context (Γ : list ttm) (i : nat) (EvA EvB CvA CvB TyT0 Vl Vr : ttm) (D : sc_VDg Γ i EvA EvB CvA CvB TyT0 Vl Vr).
-
-  Local Notation CvS := (sumC (kG i) EvA EvB CvA CvB).
-  Local Notation S0g := (tSum (tFst EvA) (tFst EvB)).
-
-  Lemma sc_VDg_mot : tty (S0g :: Γ) (tPi (tApp (twk CvS) (tV 0)) (tsubst sg3 TyT0)) (tSort TS).
-  Proof.
-    destruct D as (HG & HA & HB & HCA & HCB & HT & Hl & Hr).
-    pose proof (sc_S0g Γ i EvA EvB HA HB) as HS0.
-    assert (G1 : twf (S0g :: Γ)) by (eapply twf_cons; eauto).
-    assert (HS : tty Γ CvS (PredTy (kG i) (sumE (kG i) EvA EvB))) by (apply sc_sumCG_ty; auto).
-    pose proof (sc_fst_sumG Γ i EvA EvB HG HA HB) as Qf.
-    assert (H0 : tty (S0g :: Γ) (tV 0) (twk (tFst (sumE (kG i) EvA EvB)))).
-    { eapply T_conv; [eapply T_var'; [exact G1 | reflexivity] |]. apply E_sym. eapply E_wk'; [exact Qf | exact HS0 | reflexivity]. }
-    assert (HD : tty (S0g :: Γ) (tApp (twk CvS) (tV 0)) (tSort TS)).
-    { eapply T_appS; [| exact H0]. apply (sc_wk1 _ _ _ (PredTy (kG i) (sumE (kG i) EvA EvB))); [exact G1 | exact HS]. }
-    assert (G2 : twf (tApp (twk CvS) (tV 0) :: S0g :: Γ)) by (eapply twf_cons; eauto).
-    eapply T_piS; [exact HD |].
-    change (tSort TS) with (tsubst sg3 (tSort TS)). eapply subst_ty; [exact G2 | | exact HT].
-    apply sc_sbs_sg3; [exact G2 | |].
-    - scvv G2.
-    - eapply T_conv; [eapply T_var'; [exact G2 | reflexivity] |].
-      replace (tsubst sg3 (twk (twk (Elc (kG i) (twk (sumE (kG i) EvA EvB)) (tV 0))))) with (twk (twk (tFst (sumE (kG i) EvA EvB))))
-        by (unfold Elc, twk; cbn [tren tsubst]; rewrite ?tsubst_tren, ?tren_tren, ?tren_as_tsubst; reflexivity).
-      apply E_sym. eapply E_wk'; [eapply E_wk'; [exact Qf | exact HS0 | reflexivity] | exact HD | reflexivity].
-  Qed.
-
-  Lemma sc_VDg_l : tty (tFst EvA :: Γ) (tLam (tsubst sg3 Vl)) (tsubst sinl (tPi (tApp (twk CvS) (tV 0)) (tsubst sg3 TyT0))).
-  Proof.
-    destruct D as (HG & HA & HB & HCA & HCB & HT & Hl & Hr).
-    assert (GA : twf (tFst EvA :: Γ)) by (eapply twf_cons; [exact HG | exact (sc_fA Γ i EvA HA)]).
-    assert (A1 : tty (tFst EvA :: Γ) (twk EvA) (GCodeTy i)) by (apply (sc_wk1 _ _ _ (GCodeTy i)); auto).
-    assert (B1 : tty (tFst EvA :: Γ) (twk EvB) (GCodeTy i)) by (apply (sc_wk1 _ _ _ (GCodeTy i)); auto).
-    assert (CA1 : tty (tFst EvA :: Γ) (twk CvA) (PredTy (kG i) (twk EvA))) by (unfold twk; rewrite <- PredTy_ren; apply sc_wk1; auto).
-    assert (CB1 : tty (tFst EvA :: Γ) (twk CvB) (PredTy (kG i) (twk EvB))) by (unfold twk; rewrite <- PredTy_ren; apply sc_wk1; auto).
-    assert (Hv : tty (tFst EvA :: Γ) (tV 0) (tFst (twk EvA))) by (eapply T_var'; [exact GA | reflexivity]).
-    pose proof (sc_sumCG_inl _ i _ _ GA A1 B1 _ _ CA1 CB1 _ Hv) as Hβ.
-    replace (sumC (kG i) (twk EvA) (twk EvB) (twk CvA) (twk CvB)) with (twk CvS) in Hβ by (unfold twk; rewrite sumC_ren; reflexivity).
-    cbn [tsubst]. rewrite sc_sinl_twk. cbn [sinl scons].
-    assert (HDl : tty (tFst EvA :: Γ) (tApp (twk CvS) (tInl (tV 0))) (tSort TS)).
-    { eapply T_appS; [apply (sc_wk1 _ _ _ (PredTy (kG i) (sumE (kG i) EvA EvB))); [exact GA | apply sc_sumCG_ty; auto] |].
-      cbn [PredTy]. eapply T_conv; [eapply T_inl; [exact Hv | exact (sc_fB _ i _ B1)] |].
-      unfold twk at 1. rewrite sumE_ren. apply E_sym, (sc_fst_sumG _ i); auto. }
-    assert (HDa : tty (tFst EvA :: Γ) (tApp (twk CvA) (tV 0)) (tSort TS)) by (eapply T_appS; [exact CA1 | exact Hv]).
-    eapply T_lam; [exact HDl |].
-    eapply ctx_conv1 with (X := tApp (twk CvA) (tV 0)); [eapply twf_cons; [exact GA | exact HDl] | exact HDl | exact Hβ |].
-    assert (G2 : twf (tApp (twk CvA) (tV 0) :: tFst EvA :: Γ)) by (eapply twf_cons; eauto).
-    replace (tsubst (ups sinl) (tsubst sg3 TyT0)) with (tsubst sg3 (tsubst sc_sgl3 TyT0))
-      by (rewrite !tsubst_tsubst; apply tsubst_ext; intros [|[|[|n]]]; reflexivity).
-    eapply subst_ty; [exact G2 | | exact Hl]. apply sc_sbs_sg3; [exact G2 | |].
-    - scvv G2.
-    - scvv G2.
-  Qed.
-  Lemma sc_VDg_r : tty (tFst EvB :: Γ) (tLam (tsubst sg3 Vr)) (tsubst sinr (tPi (tApp (twk CvS) (tV 0)) (tsubst sg3 TyT0))).
-  Proof.
-    destruct D as (HG & HA & HB & HCA & HCB & HT & Hl & Hr).
-    assert (GA : twf (tFst EvB :: Γ)) by (eapply twf_cons; [exact HG | exact (sc_fB Γ i EvB HB)]).
-    assert (A1 : tty (tFst EvB :: Γ) (twk EvA) (GCodeTy i)) by (apply (sc_wk1 _ _ _ (GCodeTy i)); auto).
-    assert (B1 : tty (tFst EvB :: Γ) (twk EvB) (GCodeTy i)) by (apply (sc_wk1 _ _ _ (GCodeTy i)); auto).
-    assert (CA1 : tty (tFst EvB :: Γ) (twk CvA) (PredTy (kG i) (twk EvA))) by (unfold twk; rewrite <- PredTy_ren; apply sc_wk1; auto).
-    assert (CB1 : tty (tFst EvB :: Γ) (twk CvB) (PredTy (kG i) (twk EvB))) by (unfold twk; rewrite <- PredTy_ren; apply sc_wk1; auto).
-    assert (Hv : tty (tFst EvB :: Γ) (tV 0) (tFst (twk EvB))) by (eapply T_var'; [exact GA | reflexivity]).
-    pose proof (sc_sumCG_inr _ i _ _ GA A1 B1 _ _ CA1 CB1 _ Hv) as Hβ.
-    replace (sumC (kG i) (twk EvA) (twk EvB) (twk CvA) (twk CvB)) with (twk CvS) in Hβ by (unfold twk; rewrite sumC_ren; reflexivity).
-    cbn [tsubst]. rewrite sc_sinr_twk. cbn [sinr scons].
-    assert (HDl : tty (tFst EvB :: Γ) (tApp (twk CvS) (tInr (tV 0))) (tSort TS)).
-    { eapply T_appS; [apply (sc_wk1 _ _ _ (PredTy (kG i) (sumE (kG i) EvA EvB))); [exact GA | apply sc_sumCG_ty; auto] |].
-      cbn [PredTy]. eapply T_conv; [eapply T_inr; [exact Hv | exact (sc_fA _ i _ A1)] |].
-      unfold twk at 1. rewrite sumE_ren. apply E_sym, (sc_fst_sumG _ i); auto. }
-    assert (HDa : tty (tFst EvB :: Γ) (tApp (twk CvB) (tV 0)) (tSort TS)) by (eapply T_appS; [exact CB1 | exact Hv]).
-    eapply T_lam; [exact HDl |].
-    eapply ctx_conv1 with (X := tApp (twk CvB) (tV 0)); [eapply twf_cons; [exact GA | exact HDl] | exact HDl | exact Hβ |].
-    assert (G2 : twf (tApp (twk CvB) (tV 0) :: tFst EvB :: Γ)) by (eapply twf_cons; eauto).
-    replace (tsubst (ups sinr) (tsubst sg3 TyT0)) with (tsubst sg3 (tsubst sc_sgr3 TyT0))
-      by (rewrite !tsubst_tsubst; apply tsubst_ext; intros [|[|[|n]]]; reflexivity).
-    eapply subst_ty; [exact G2 | | exact Hr]. apply sc_sbs_sg3; [exact G2 | |].
-    - scvv G2.
-    - scvv G2.
-  Qed.
-
-  Lemma sc_case_Vg Cvs Vs : tty Γ Cvs (tFst (sumE (kG i) EvA EvB)) -> tty Γ Vs (tApp CvS Cvs) ->
-    tty Γ (caseVghost CvS TyT0 Vl Vr Cvs Vs) (tsubst (scons Vs (scons Cvs (scons tTt tV))) TyT0).
-  Proof.
-    intros Hc Hv. pose proof D as (HG & HA & HB & _).
-    unfold caseVghost. change (tren (plus 1) CvS) with (twk CvS).
-    assert (H : tty Γ (tCase (tPi (tApp (twk CvS) (tV 0)) (tsubst sg3 TyT0)) (tLam (tsubst sg3 Vl)) (tLam (tsubst sg3 Vr)) Cvs)
-                  (tinst (tPi (tApp (twk CvS) (tV 0)) (tsubst sg3 TyT0)) Cvs)).
-    { eapply (T_case _ (tFst EvA) (tFst EvB) _ _ _ _ TS i); [exact (sc_fA Γ i EvA HA) | exact (sc_fB Γ i EvB HB) | exact sc_VDg_mot | exact sc_VDg_l | exact sc_VDg_r |].
-      eapply T_conv; [exact Hc | exact (sc_fst_sumG Γ i EvA EvB HG HA HB)]. }
-    eapply T_app'; [exact H | |].
-    - unfold tinst. cbn [tsubst]. rewrite sc_wk. exact Hv.
-    - unfold tinst. cbn [tsubst]. rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|[|n]]]; cbn; try reflexivity.
-      all: unfold twk; rewrite ?tsubst_tren; cbn; rewrite ?tsubst_tren, ?tsubst_id; try reflexivity; apply tsubst_id_ext; reflexivity.
-  Qed.
-End CaseVg.
-
 (** ** Translation facts about [case] *)
 
 Lemma sc_ren_subst t : forall r, ren r t = subst (fun n => tvar (r n)) t.
@@ -1186,18 +845,10 @@ Lemma sc_Ec_sinl i X : Ec (subst (sinlI (kT i)) X) = tsubst (ups sinl) (Ec X).
 Proof. rewrite Ec_subst. apply tsubst_ext. intros [|[|n]]; [reflexivity | reflexivity |]. rewrite s2_SS. apply s2_shift. Qed.
 Lemma sc_Ec_sinr i X : Ec (subst (sinrI (kT i)) X) = tsubst (ups sinr) (Ec X).
 Proof. rewrite Ec_subst. apply tsubst_ext. intros [|[|n]]; [reflexivity | reflexivity |]. rewrite s2_SS. apply s2_shift. Qed.
-Lemma sc_Ec_sinlG i X : Ec (subst (sinlI (kG i)) X) = tsubst sc_sgl (Ec X).
-Proof. rewrite Ec_subst. apply tsubst_ext. intros [|[|n]]; [reflexivity | reflexivity |]. rewrite s2_SS. apply s2_shift. Qed.
-Lemma sc_Ec_sinrG i X : Ec (subst (sinrI (kG i)) X) = tsubst sc_sgr (Ec X).
-Proof. rewrite Ec_subst. apply tsubst_ext. intros [|[|n]]; [reflexivity | reflexivity |]. rewrite s2_SS. apply s2_shift. Qed.
 
 Lemma sc_s3_sinl i n : s3 (sinlI (kT i)) n = ups (ups sinl) n.
 Proof. destruct n as [|[|[|n]]]; [reflexivity .. |]. rewrite s3_SSS. apply s3_shift. Qed.
 Lemma sc_s3_sinr i n : s3 (sinrI (kT i)) n = ups (ups sinr) n.
-Proof. destruct n as [|[|[|n]]]; [reflexivity .. |]. rewrite s3_SSS. apply s3_shift. Qed.
-Lemma sc_s3_sinlG i n : s3 (sinlI (kG i)) n = sc_sgl3 n.
-Proof. destruct n as [|[|[|n]]]; [reflexivity .. |]. rewrite s3_SSS. apply s3_shift. Qed.
-Lemma sc_s3_sinrG i n : s3 (sinrI (kG i)) n = sc_sgr3 n.
 Proof. destruct n as [|[|[|n]]]; [reflexivity .. |]. rewrite s3_SSS. apply s3_shift. Qed.
 
 Lemma sc_Ec_ren2 X : Ec (ren (Syntax.upr S) X) = tren (upr (upr (fun n => S (S n)))) (Ec X).
@@ -1210,13 +861,13 @@ Proof. rewrite Ec_wk. unfold twk. rewrite tren_tren. reflexivity. Qed.
 (** ** Assembly: a relevant sum *)
 
 Lemma sc_kT_dec k : (exists j, k = kT j) \/ isT k = false.
-Proof. destruct k; [left; eexists; reflexivity | right; reflexivity | right; reflexivity]. Qed.
+Proof. destruct k; [left; eexists; reflexivity | right; reflexivity]. Qed.
 Lemma sc_Ele_nT k a : isT k = false -> Ele k a = tUnit.
-Proof. destruct k; [discriminate | reflexivity | reflexivity]. Qed.
+Proof. destruct k; [discriminate | reflexivity]. Qed.
 Lemma sc_Elc_nT k a x y : isT k = false -> Elc k a x = Elc k a y.
-Proof. destruct k; [discriminate | reflexivity | reflexivity]. Qed.
+Proof. destruct k; [discriminate | reflexivity]. Qed.
 Lemma sc_kP_dec k : k = kP \/ isP k = false.
-Proof. destruct k; [right | right | left]; reflexivity. Qed.
+Proof. destruct k; [right | left]; reflexivity. Qed.
 Lemma sc_Ec_renS X : Ec (ren S X) = tren (fun n => S (S n)) (Ec X).
 Proof. exact (sc_Ec_wk X). Qed.
 Lemma sc_inst2_r2 X : tinst2 (tren (upr (upr (fun n => S (S n)))) X) (tV 1) (tV 0) = X.
@@ -1234,24 +885,11 @@ Lemma sc_Ev_sinl i X : Ev (subst (sinlI (kT i)) X) = tsubst (ups (ups sinl)) (Ev
 Proof. rewrite Ev_subst. apply tsubst_ext. apply sc_s3_sinl. Qed.
 Lemma sc_Ev_sinr i X : Ev (subst (sinrI (kT i)) X) = tsubst (ups (ups sinr)) (Ev X).
 Proof. rewrite Ev_subst. apply tsubst_ext. apply sc_s3_sinr. Qed.
-Lemma sc_Cv_sinlG i X : Cv (subst (sinlI (kG i)) X) = tsubst sc_sgl3 (Cv X).
-Proof. rewrite Cv_subst. apply tsubst_ext. apply sc_s3_sinlG. Qed.
-Lemma sc_Cv_sinrG i X : Cv (subst (sinrI (kG i)) X) = tsubst sc_sgr3 (Cv X).
-Proof. rewrite Cv_subst. apply tsubst_ext. apply sc_s3_sinrG. Qed.
-Lemma sc_Ev_sinlG i X : Ev (subst (sinlI (kG i)) X) = tsubst sc_sgl3 (Ev X).
-Proof. rewrite Ev_subst. apply tsubst_ext. apply sc_s3_sinlG. Qed.
-Lemma sc_Ev_sinrG i X : Ev (subst (sinrI (kG i)) X) = tsubst sc_sgr3 (Ev X).
-Proof. rewrite Ev_subst. apply tsubst_ext. apply sc_s3_sinrG. Qed.
 
 Lemma sc_ctxC_z i A B G : ctxC (evar (tsum (kT i) A B) (kT i) :: G) = sc_Gz i (Ec A) (Ec B) (ctxC G).
 Proof. cbn [ctxC]. rewrite su_Ec_sum. reflexivity. Qed.
-Lemma sc_ctxC_zg i A B G : ctxC (evar (tsum (kG i) A B) (kG i) :: G) = sc_Gzg i (Ec A) (Ec B) (ctxC G).
-Proof. cbn [ctxC]. rewrite su_Ec_sum. reflexivity. Qed.
 Lemma sc_ctxV_z i A B G : ctxV (evar (tsum (kT i) A B) (kT i) :: G) =
   sc_Gz3 i (Ev A) (Ev B) (sumC (kT i) (Ev A) (Ev B) (Cv A) (Cv B)) (ctxV G).
-Proof. cbn [ctxV]. rewrite su_Ev_sum, su_Cv_sum. reflexivity. Qed.
-Lemma sc_ctxV_zg i A B G : ctxV (evar (tsum (kG i) A B) (kG i) :: G) =
-  sc_Gz3g i (Ev A) (Ev B) (sumC (kG i) (Ev A) (Ev B) (Cv A) (Cv B)) (ctxV G).
 Proof. cbn [ctxV]. rewrite su_Ev_sum, su_Cv_sum. reflexivity. Qed.
 
 Section RelCase.
@@ -1500,252 +1138,21 @@ Section RelCase.
   Qed.
 End RelCase.
 
-(** ** Assembly: a ghost sum *)
-
-Lemma sc_kG_dec k : isT k = false -> isP k = false -> exists j, k = kG j.
-Proof. destruct k; try discriminate. intros. eexists; reflexivity. Qed.
-
-Definition sc_sg1' : nat -> ttm := scons (tV 0) (scons tTt (fun n => tV (S (S n)))).
-
-(** The erased part of a ghost variable can be replaced by [tt]. *)
-Lemma sc_unit1 Γ Y t T : twf (tFst (twk Y) :: tUnit :: Γ) -> tty (tFst (twk Y) :: tUnit :: Γ) t T ->
-  teq (tFst (twk Y) :: tUnit :: Γ) (tsubst sc_sg1' t) t (tsubst sc_sg1' T).
-Proof.
-  intros HG H. pose proof (sbs_id _ HG) as Hid.
-  assert (Hs : sbs sc_sg1' (tFst (twk Y) :: tUnit :: Γ) (tFst (twk Y) :: tUnit :: Γ)).
-  { intros [|[|n]] B E'; cbn in E'.
-    - injection E' as <-. eapply T_var'; [exact HG | cbn; f_equal; unfold twk; cbn [tren tsubst]; scq].
-    - injection E' as <-. cbn. apply T_tt, HG.
-    - destruct (tnth Γ n) eqn:En; cbn in E'; [| discriminate]. injection E' as <-.
-      replace (tsubst sc_sg1' (twk (twk t0))) with (twk (twk t0)) by (unfold twk; rewrite !tsubst_tren, tren_tren, tren_as_tsubst; reflexivity).
-      apply T_var; [exact HG | cbn; rewrite En; reflexivity]. }
-  assert (Hq : seqs sc_sg1' tV (tFst (twk Y) :: tUnit :: Γ) (tFst (twk Y) :: tUnit :: Γ)).
-  { intros [|[|n]] B E'.
-    - apply E_refl. apply (Hs 0 B E').
-    - cbn in E'. injection E' as <-. cbn. apply unit_eq; [apply T_tt, HG | eapply T_var'; [exact HG | reflexivity]].
-    - apply E_refl. apply (Hs (S (S n)) B E'). }
-  pose proof (func_ty _ _ _ _ _ _ HG Hs Hid Hq H) as R. rewrite tsubst_id in R. exact R.
-Qed.
-
-Section GhostCase.
-  Context (G : ctx) (A B C' l r : tm) (i : nat) (kC : kind) (q : nat) (HkC : isT kC = false)
-    (HW : Pwfq q G) (VA : Vty q G A (kG i)) (VB : Vty q G B (kG i))
-    (VC : Vty q (evar (tsum (kG i) A B) (kG i) :: G) C' kC)
-    (Tl : Tbody q (evar A (kG i) :: G) l (subst (sinlI (kG i)) C') kC)
-    (Tr : Tbody q (evar B (kG i) :: G) r (subst (sinrI (kG i)) C') kC).
-
-  Local Notation k := (kG i).
-  Local Notation SS := (tsum (kG i) A B).
-  Local Notation T0 := (caseT0 (kG i) kC A B C' l r).
-
-  Lemma sc_rg_VS : Vty q G SS k. Proof. apply su_Vty; [exact I | exact HW | exact VA | exact VB]. Qed.
-  Lemma sc_rg_Wz : Pwfq q (evar SS k :: G). Proof. apply Pwfq_ext; [exact HW | exact sc_rg_VS]. Qed.
-  Lemma sc_rg_Wa : Pwfq q (evar A k :: G). Proof. apply Pwfq_ext; [exact HW | exact VA]. Qed.
-  Lemma sc_rg_Wb : Pwfq q (evar B k :: G). Proof. apply Pwfq_ext; [exact HW | exact VB]. Qed.
-
-  Lemma sc_rg_CD j : kC = kG j -> 1 <= q -> sc_CDg (ctxC G) i j (Ec A) (Ec B) (Ec C') (C l) (C r).
-  Proof.
-    intros EkC Hq1. pose proof HW as (_ & HwC & _). specialize (HwC Hq1).
-    pose proof sc_rg_Wz as (_ & HwZ & _). specialize (HwZ Hq1).
-    pose proof (eC_code _ _ _ HwZ (proj1 VC)) as EcC. rewrite sc_ctxC_zg in EcC. rewrite EkC in EcC.
-    destruct Tl as (_ & _ & Cl & _). destruct Tr as (_ & _ & Cr & _). specialize (Cl Hq1). specialize (Cr Hq1).
-    rewrite EkC in Cl, Cr. cbn [ctxC] in Cl, Cr. rewrite sc_Ec_sinlG in Cl. rewrite sc_Ec_sinrG in Cr.
-    split; [exact HwC | split; [apply (eC_code G A (kG i)); [exact HwC | exact (proj1 VA)] |
-      split; [apply (eC_code G B (kG i)); [exact HwC | exact (proj1 VB)] | split; [exact EcC | split]]]];
-      [exact Cl | exact Cr].
-  Qed.
-
-  Lemma sc_rg_ET0 : tty (ctxE (evar SS k :: G)) (E T0) (Ele kC (E C')).
-  Proof.
-    pose proof sc_rg_Wz as (HwZ & _). unfold caseT0. cbn [E]. rewrite HkC, sc_Ele_nT by exact HkC. apply T_tt, HwZ.
-  Qed.
-
-  Lemma sc_rg_C s : Tbody q G s SS k -> 1 <= q ->
-    tty (ctxC G) (C (tcase k kC A B C' l r s)) (Elc kC (Ec (inst1 C' s)) (Ec (tcase k kC A B C' l r s))).
-  Proof.
-    intros Ts Hq1. pose proof HW as (_ & HwC & _). specialize (HwC Hq1).
-    pose proof sc_rg_Wz as (_ & HwZ & _). specialize (HwZ Hq1). rewrite sc_ctxC_zg in HwZ.
-    destruct Ts as (_ & Es & Cs & _). specialize (Cs Hq1).
-    destruct (sc_kP_dec kC) as [EkP | EkP].
-    - rewrite EkP. cbn [C isP]. unfold Elc. apply T_tt, HwC.
-    - destruct (sc_kG_dec kC HkC EkP) as [j EkC]. rewrite EkC. cbn [C isP isT].
-      pose proof (sc_rg_CD j EkC Hq1) as D. pose proof D as (_ & HA & HB & HC & _).
-      rewrite su_Ec_sum in Cs. unfold Elc in Cs.
-      eapply T_conv; [apply (sc_case_Cg _ i j _ _ _ _ _ D); exact Cs |].
-      rewrite Ec_inst1. unfold Elc. eapply C_fst'; [| reflexivity].
-      assert (He : tty (ctxC G) (Ec s) tUnit) by (change tUnit with (Ele k (Ec SS)); apply eC_ty; [exact HwC | exact Es]).
-      unfold sc_Gzg in HC.
-      eapply (func2 _ _ _ _ _ _ _ _ _ HwC HC); [apply T_tt, HwC | exact He | apply unit_eq; [apply T_tt, HwC | exact He] | | |].
-      + rewrite inst_Elc_wk. exact Cs.
-      + rewrite inst_Elc_wk. exact Cs.
-      + rewrite inst_Elc_wk. apply E_refl. exact Cs.
-  Qed.
-
-  Lemma sc_rg_CT0 : 1 <= q -> tty (ctxC (evar SS k :: G)) (C T0) (Elc kC (Ec C') (Ec T0)).
-  Proof.
-    intros Hq1. pose proof sc_rg_Wz as (_ & HwZ & _). specialize (HwZ Hq1).
-    destruct (sc_kP_dec kC) as [EkP | EkP].
-    - unfold caseT0 at 1. rewrite EkP. cbn [C isP]. unfold Elc. apply T_tt, HwZ.
-    - destruct (sc_kG_dec kC HkC EkP) as [j EkC].
-      unfold caseT0 at 1. rewrite EkC. cbn [C isP isT]. rewrite !sc_Ec_ren2, !sc_C_ren2. change (C (tvar 0)) with (tV 0).
-      rewrite sc_ctxC_zg in HwZ |- *.
-      pose proof (sc_CDg_ren _ _ (fun n => S (S n)) _ _ _ _ _ _ _ (sc_rg_CD j EkC Hq1) HwZ (rok_plus2 _ _ _)) as D1.
-      pose proof (sc_rg_CD j EkC Hq1) as (_ & _ & _ & HC & _).
-      eapply T_conv; [apply (sc_case_Cg _ i j _ _ _ _ _ D1) |].
-      + change (tV (0 + 0)) with (tV 0). eapply T_var'; [exact HwZ | unfold sc_Gzg; cbn [tnth option_map]; unfold Elc, twk; cbn [tren]; rewrite !sumE_ren, !tren_tren; reflexivity].
-      + unfold Elc. eapply (C_fst' _ _ _ (tSort (TU j)) (tV 0)); [| reflexivity].
-        change (tV (0 + 0)) with (tV 0).
-        replace (tinst2 (tren (upr (upr (fun n => S (S n)))) (Ec C')) tTt (tV 0)) with (tsubst sc_sg1' (Ec C'))
-          by (unfold tinst2; rewrite tsubst_tren; apply tsubst_ext; intros [|[|n]]; reflexivity).
-        change (GCodeTy j) with (tsubst sc_sg1' (codeTy (kG j))).
-        exact (sc_unit1 (ctxC G) (sumE (kG i) (Ec A) (Ec B)) _ _ HwZ HC).
-  Qed.
-
-  Lemma sc_rg_Cbl j : kC = kG j -> 1 <= q ->
-    teq (ctxC (evar A k :: G)) (C (subst (sinlI k) T0)) (C l) (Elc kC (Ec (subst (sinlI k) C')) (Ec l)).
-  Proof.
-    intros EkC Hq1. pose proof sc_rg_Wa as (_ & HwA & _). specialize (HwA Hq1). cbn [ctxC] in HwA |- *.
-    pose proof (sc_rg_CD j EkC Hq1) as D0. pose proof Tl as (_ & _ & Cl & _). specialize (Cl Hq1). cbn [ctxC] in Cl.
-    rewrite sc_T0_sinl. rewrite EkC in Cl |- *. cbn [C isP isT]. rewrite !sc_Ec_ren2, !sc_C_ren2.
-    change (C (tinl (kG i) (tvar 0))) with (tInl (tV 0)).
-    pose proof (sc_CDg_ren _ _ (fun n => S (S n)) _ _ _ _ _ _ _ D0 HwA (rok_plus2 _ _ _)) as D1.
-    assert (H1 := sc_case_Cg_inl _ i j _ _ _ _ _ D1 (tV 0)).
-    replace (tinst2 (tren (upr (upr (fun n => S (S n)))) (C l)) tTt (tV 0)) with (tsubst sc_sg1' (C l)) in H1
-      by (unfold tinst2; rewrite tsubst_tren; apply tsubst_ext; intros [|[|n]]; reflexivity).
-    replace (tinst2 (tren (upr (upr (fun n => S (S n)))) (Ec C')) tTt (tInl (tV 0))) with (tsubst sc_sgl (Ec C')) in H1
-      by (unfold tinst2; rewrite tsubst_tren; apply tsubst_ext; intros [|[|n]]; reflexivity).
-    assert (H2 := sc_unit1 (ctxC G) (Ec A) _ _ HwA Cl).
-    rewrite Elc_sub, sc_Ec_sinlG, tsubst_tsubst in H2. rewrite sc_Ec_sinlG.
-    replace (tsubst (fun n => tsubst sc_sg1' (sc_sgl n)) (Ec C')) with (tsubst sc_sgl (Ec C')) in H2
-      by (apply tsubst_ext; intros [|[|n]]; reflexivity).
-    unfold Elc in H1, H2 |- *. eapply E_trans; [apply H1 | exact H2].
-    eapply T_var'; [exact HwA | cbn [tnth option_map]; unfold Elc, twk; cbn [tren]; rewrite !tren_tren; reflexivity].
-  Qed.
-  Lemma sc_rg_Cbr j : kC = kG j -> 1 <= q ->
-    teq (ctxC (evar B k :: G)) (C (subst (sinrI k) T0)) (C r) (Elc kC (Ec (subst (sinrI k) C')) (Ec r)).
-  Proof.
-    intros EkC Hq1. pose proof sc_rg_Wb as (_ & HwA & _). specialize (HwA Hq1). cbn [ctxC] in HwA |- *.
-    pose proof (sc_rg_CD j EkC Hq1) as D0. pose proof Tr as (_ & _ & Cr & _). specialize (Cr Hq1). cbn [ctxC] in Cr.
-    rewrite sc_T0_sinr. rewrite EkC in Cr |- *. cbn [C isP isT]. rewrite !sc_Ec_ren2, !sc_C_ren2.
-    change (C (tinr (kG i) (tvar 0))) with (tInr (tV 0)).
-    pose proof (sc_CDg_ren _ _ (fun n => S (S n)) _ _ _ _ _ _ _ D0 HwA (rok_plus2 _ _ _)) as D1.
-    assert (H1 := sc_case_Cg_inr _ i j _ _ _ _ _ D1 (tV 0)).
-    replace (tinst2 (tren (upr (upr (fun n => S (S n)))) (C r)) tTt (tV 0)) with (tsubst sc_sg1' (C r)) in H1
-      by (unfold tinst2; rewrite tsubst_tren; apply tsubst_ext; intros [|[|n]]; reflexivity).
-    replace (tinst2 (tren (upr (upr (fun n => S (S n)))) (Ec C')) tTt (tInr (tV 0))) with (tsubst sc_sgr (Ec C')) in H1
-      by (unfold tinst2; rewrite tsubst_tren; apply tsubst_ext; intros [|[|n]]; reflexivity).
-    assert (H2 := sc_unit1 (ctxC G) (Ec B) _ _ HwA Cr).
-    rewrite Elc_sub, sc_Ec_sinrG, tsubst_tsubst in H2. rewrite sc_Ec_sinrG.
-    replace (tsubst (fun n => tsubst sc_sg1' (sc_sgr n)) (Ec C')) with (tsubst sc_sgr (Ec C')) in H2
-      by (apply tsubst_ext; intros [|[|n]]; reflexivity).
-    unfold Elc in H1, H2 |- *. eapply E_trans; [apply H1 | exact H2].
-    eapply T_var'; [exact HwA | cbn [tnth option_map]; unfold Elc, twk; cbn [tren]; rewrite !tren_tren; reflexivity].
-  Qed.
-
-  Lemma sc_rg_Vty0 : 2 <= q -> tty (ctxV (evar SS k :: G)) (Elv kC (Cv C') (Ev T0) (Cv T0)) (tSort TS).
-  Proof.
-    intros Hq2. pose proof sc_rg_Wz as (_ & _ & HwZ & _). specialize (HwZ Hq2).
-    destruct VC as [EC CC].
-    apply (ty_Elv _ _ (Ev C')); [exact HwZ | apply eV_code; auto | apply vC_pred; [exact HwZ | apply CC; exact Hq2] |
-      apply eV_ty; [exact HwZ | exact sc_rg_ET0] | apply vC_ty; [exact HwZ | apply sc_rg_CT0; lia]].
-  Qed.
-
-  Lemma sc_rg_Vl : 2 <= q -> tty (ctxV (evar A k :: G)) (V l) (tsubst sc_sgl3 (Elv kC (Cv C') (Ev T0) (Cv T0))).
-  Proof.
-    intros Hq2. pose proof sc_rg_Wa as (HwAE & HwAC & HwA & _). specialize (HwA Hq2). specialize (HwAC ltac:(lia)).
-    rewrite Elv_sub, <- !(sc_Cv_sinlG i), <- (sc_Ev_sinlG i).
-    destruct Tl as ([ECl CCl] & El & Cl & Vl). specialize (Vl Hq2). specialize (Cl ltac:(lia)).
-    eapply (T_conv _ _ _ _ TS); [exact Vl |].
-    apply (eq_Elv _ _ (Ev (subst (sinlI k) C'))).
-    - apply E_refl, vC_pred; [exact HwA | apply CCl; exact Hq2].
-    - rewrite sc_Ele_nT by exact HkC. apply unit_eq.
-      + rewrite <- (sc_Ele_nT kC (Ev (subst (sinlI k) C'))) by exact HkC. apply eV_ty; [exact HwA | exact El].
-      + rewrite sc_T0_sinl. unfold Ev. cbn [E]. rewrite HkC. apply T_tt, HwA.
-    - destruct (sc_kP_dec kC) as [EkP | EkP].
-      + rewrite EkP. unfold Elc. apply unit_eq.
-        * change tUnit with (Elc kP (Ev (subst (sinlI k) C')) (Ev l)). rewrite <- EkP. apply vC_ty; [exact HwA | exact Cl].
-        * rewrite sc_T0_sinl. unfold Cv. cbn [C isP]. apply T_tt, HwA.
-      + destruct (sc_kG_dec kC HkC EkP) as [j EkC].
-        apply vC_eq; [exact HwA |]. apply E_sym. exact (sc_rg_Cbl j EkC ltac:(lia)).
-  Qed.
-
-  Lemma sc_rg_Vr : 2 <= q -> tty (ctxV (evar B k :: G)) (V r) (tsubst sc_sgr3 (Elv kC (Cv C') (Ev T0) (Cv T0))).
-  Proof.
-    intros Hq2. pose proof sc_rg_Wb as (HwAE & HwAC & HwA & _). specialize (HwA Hq2). specialize (HwAC ltac:(lia)).
-    rewrite Elv_sub, <- !(sc_Cv_sinrG i), <- (sc_Ev_sinrG i).
-    destruct Tr as ([ECl CCl] & El & Cl & Vl). specialize (Vl Hq2). specialize (Cl ltac:(lia)).
-    eapply (T_conv _ _ _ _ TS); [exact Vl |].
-    apply (eq_Elv _ _ (Ev (subst (sinrI k) C'))).
-    - apply E_refl, vC_pred; [exact HwA | apply CCl; exact Hq2].
-    - rewrite sc_Ele_nT by exact HkC. apply unit_eq.
-      + rewrite <- (sc_Ele_nT kC (Ev (subst (sinrI k) C'))) by exact HkC. apply eV_ty; [exact HwA | exact El].
-      + rewrite sc_T0_sinr. unfold Ev. cbn [E]. rewrite HkC. apply T_tt, HwA.
-    - destruct (sc_kP_dec kC) as [EkP | EkP].
-      + rewrite EkP. unfold Elc. apply unit_eq.
-        * change tUnit with (Elc kP (Ev (subst (sinrI k) C')) (Ev r)). rewrite <- EkP. apply vC_ty; [exact HwA | exact Cl].
-        * rewrite sc_T0_sinr. unfold Cv. cbn [C isP]. apply T_tt, HwA.
-      + destruct (sc_kG_dec kC HkC EkP) as [j EkC].
-        apply vC_eq; [exact HwA |]. apply E_sym. exact (sc_rg_Cbr j EkC ltac:(lia)).
-  Qed.
-
-  Lemma sc_rg_V s : Tbody q G s SS k -> 2 <= q ->
-    tty (ctxV G) (V (tcase k kC A B C' l r s)) (Elv kC (Cv (inst1 C' s)) (Ev (tcase k kC A B C' l r s)) (Cv (tcase k kC A B C' l r s))).
-  Proof.
-    intros Ts Hq2. pose proof HW as (_ & HwC & HwV & _). specialize (HwV Hq2). specialize (HwC ltac:(lia)).
-    destruct Ts as (_ & Es & Cs & Vs). specialize (Vs Hq2). specialize (Cs ltac:(lia)).
-    pose proof (eV_ty _ _ _ _ HwV Es) as Evs. pose proof (vC_ty _ _ _ _ HwV Cs) as Cvs.
-    cbn [V isT]. rewrite su_Cv_sum. rewrite <- !(sc_T0_inst k kC A B C' l r s). rewrite Cv_inst1, !Ev_inst1, Cv_inst1.
-    replace (Elv kC (tinst3 (Cv C') (Ev s) (Cv s) (V s)) (tinst3 (Ev T0) (Ev s) (Cv s) (V s)) (tinst3 (Cv T0) (Ev s) (Cv s) (V s)))
-      with (tsubst (scons (V s) (scons (Cv s) (scons (Ev s) tV))) (Elv kC (Cv C') (Ev T0) (Cv T0))) by (rewrite Elv_sub; reflexivity).
-    destruct VA as [EA CA]. destruct VB as [EB CB].
-    assert (D : sc_VDg (ctxV G) i (Ev A) (Ev B) (Cv A) (Cv B) (Elv kC (Cv C') (Ev T0) (Cv T0)) (V l) (V r)).
-    { split; [exact HwV | split; [apply (eV_code G A (kG i)); auto | split; [apply (eV_code G B (kG i)); auto | split; [apply vC_pred; [exact HwV | apply CA; exact Hq2] |
-        split; [apply vC_pred; [exact HwV | apply CB; exact Hq2] | split; [| split]]]]]].
-      - rewrite <- sc_ctxV_zg. exact (sc_rg_Vty0 Hq2).
-      - exact (sc_rg_Vl Hq2).
-      - exact (sc_rg_Vr Hq2). }
-    rewrite su_Ev_sum in Evs, Cvs. rewrite su_Cv_sum in Vs.
-    eapply (T_conv _ _ _ _ TS); [apply (sc_case_Vg _ i _ _ _ _ _ _ _ D); [exact Cvs | exact Vs] |].
-    pose proof (sc_rg_Vty0 Hq2) as HT. rewrite sc_ctxV_zg in HT.
-    change (tSort TS) with (tsubst (scons (V s) (scons (Cv s) (scons tTt tV))) (tSort TS)).
-    assert (Hc : forall e, tty (ctxV G) (Cv s) (tsubst (scons e tV) (Elc k (twk (sumE k (Ev A) (Ev B))) (tV 0)))).
-    { intros e. rewrite Elc_sub, sc_wk. exact Cvs. }
-    assert (Hv : forall e, tty (ctxV G) (V s) (tsubst (scons (Cv s) (scons e tV)) (Elv k (twk (twk (sumC k (Ev A) (Ev B) (Cv A) (Cv B)))) (tV 1) (tV 0)))).
-    { intros e. rewrite Elv_sub. unfold twk. rewrite !tsubst_tren. rewrite (tsubst_id_ext (fun n => _)) by reflexivity. exact Vs. }
-    eapply func_ty; [exact HwV | | | | exact HT]; unfold sc_Gz3g, sc_Gzg.
-    - apply sbs_scons; [exact HwV | apply sbs_scons; [exact HwV | apply sbs_scons; [exact HwV | apply sbs_id, HwV |] |] |].
-      + unfold Ele. apply T_tt, HwV.
-      + apply Hc.
-      + apply Hv.
-    - apply sbs_scons; [exact HwV | apply sbs_scons; [exact HwV | apply sbs_scons; [exact HwV | apply sbs_id, HwV |] |] |].
-      + rewrite tsubst_id. exact Evs.
-      + apply Hc.
-      + apply Hv.
-    - apply seqs_scons; [apply seqs_scons; [apply seqs_scons; [apply seqs_id, HwV |] |] |].
-      + rewrite tsubst_id. unfold Ele. apply unit_eq; [apply T_tt, HwV | exact Evs].
-      + apply E_refl, Hc.
-      + apply E_refl, Hv.
-  Qed.
-End GhostCase.
-
 (** ** Typing of [case] *)
 
-Lemma sc_elim_G i kC : elimok (kG i) kC -> isT kC = false.
-Proof. destruct kC; cbn; tauto. Qed.
-
-Lemma sr_case G A B C' l r s k kC : sumsort k -> elimok k kC -> Pisty G A k -> Pisty G B k ->
+Lemma sr_case G A B C' l r s k kC : sumsort k -> Pisty G A k -> Pisty G B k ->
   Pisty (evar (tsum k A B) k :: G) C' kC ->
   Ptyp (evar A k :: G) l (subst (sinlI k) C') kC -> Ptyp (evar B k :: G) r (subst (sinrI k) C') kC ->
   Ptyp G s (tsum k A B) k -> Ptyp G (tcase k kC A B C' l r s) (inst1 C' s) kC.
 Proof.
-  intros Hk Hel IHA IHB IHC IHl IHr IHs q Hq HW.
+  intros Hk IHA IHB IHC IHl IHr IHs q Hq HW.
   pose proof (IHs q Hq HW) as Ts. pose proof Ts as (VS & Es & Cs & _).
   pose proof (IHA q Hq HW) as VA. pose proof (IHB q Hq HW) as VB.
   pose proof (Pwfq_ext _ _ _ _ HW VS) as HWz. pose proof (IHC q Hq HWz) as VC.
   pose proof (IHl q Hq (Pwfq_ext _ _ _ _ HW VA)) as Tl. pose proof (IHr q Hq (Pwfq_ext _ _ _ _ HW VB)) as Tr.
   pose proof HW as (HwE & _).
   split; [eapply Vty_inst1; [exact HW | exact VS | exact VC | exact Es | exact Cs] |].
-  destruct k as [i|i|]; [| | destruct Hk].  (* DROPG-MANUAL *)
+  destruct k as [i|]; [| destruct Hk].
   - split; [| split].
     + destruct (sc_kT_dec kC) as [[j EkC] | EkC].
       * pose proof (sc_ra_ED G A B C' l r i kC q HW VA VB VC Tl Tr j EkC) as D0. rewrite EkC in *.
@@ -1753,10 +1160,6 @@ Proof.
       * cbn [E]. rewrite EkC, sc_Ele_nT by exact EkC. apply T_tt, HwE.
     + intros Hq1. exact (sc_ra_C G A B C' l r i kC q HW VA VB VC Tl Tr s Ts Hq1).
     + intros Hq2. exact (sc_ra_V G A B C' l r i kC q HW VA VB VC Tl Tr s Ts Hq2).
-  - pose proof (sc_elim_G i kC Hel) as HkC. split; [| split].
-    + cbn [E]. rewrite HkC, sc_Ele_nT by exact HkC. apply T_tt, HwE.
-    + intros Hq1. exact (sc_rg_C G A B C' l r i kC q HkC HW VA VB VC Tl Tr s Ts Hq1).
-    + intros Hq2. exact (sc_rg_V G A B C' l r i kC q HkC HW VA VB VC Tl Tr s Ts Hq2).
 Qed.
 
 (** ** Computation rules *)
@@ -1790,19 +1193,15 @@ Proof. unfold inst1. rewrite sc_subst_subst. apply subst_ext. intros [|n]; refle
 Lemma sc_inst_sinr k C' a : inst1 (subst (sinrI k) C') a = inst1 C' (tinr k a).
 Proof. unfold inst1. rewrite sc_subst_subst. apply subst_ext. intros [|n]; reflexivity. Qed.
 
-Lemma sc_tinst2_sgl X a c : tinst2 (tsubst sc_sgl X) a c = tinst2 X tTt (tInl c).
-Proof. unfold tinst2. rewrite tsubst_tsubst. apply tsubst_ext. intros [|[|n]]; reflexivity. Qed.
-Lemma sc_tinst2_sgr X a c : tinst2 (tsubst sc_sgr X) a c = tinst2 X tTt (tInr c).
-Proof. unfold tinst2. rewrite tsubst_tsubst. apply tsubst_ext. intros [|[|n]]; reflexivity. Qed.
 
-Lemma sr_sum_beta_inl G A B C' l r a k kC : sumsort k -> elimok k kC -> Pisty G A k -> Pisty G B k ->
+Lemma sr_sum_beta_inl G A B C' l r a k kC : sumsort k -> Pisty G A k -> Pisty G B k ->
   Pisty (evar (tsum k A B) k :: G) C' kC ->
   Ptyp (evar A k :: G) l (subst (sinlI k) C') kC -> Ptyp (evar B k :: G) r (subst (sinrI k) C') kC -> Ptyp G a A k ->
   Ptmeq G (tcase k kC A B C' l r (tinl k a)) (inst1 l a) (inst1 C' (tinl k a)) kC.
 Proof.
-  intros Hk Hel IHA IHB IHC IHl IHr IHa.
+  intros Hk IHA IHB IHC IHl IHr IHa.
   pose proof (sr_inl G A B a k Hk IHB IHa) as IHs.
-  pose proof (sr_case G A B C' l r (tinl k a) k kC Hk Hel IHA IHB IHC IHl IHr IHs) as TL.
+  pose proof (sr_case G A B C' l r (tinl k a) k kC Hk IHA IHB IHC IHl IHr IHs) as TL.
   pose proof (sr_ty_subst G A k l (subst (sinlI k) C') kC a IHl IHa) as TR. rewrite sc_inst_sinl in TR.
   intros q Hq HW.
   destruct (TL q Hq HW) as (VT & EL & CL & _). destruct (TR q Hq HW) as (_ & ER & CR & _).
@@ -1811,46 +1210,32 @@ Proof.
   pose proof (IHl q Hq (Pwfq_ext _ _ _ _ HW VA)) as Tl. pose proof (IHr q Hq (Pwfq_ext _ _ _ _ HW VB)) as Tr.
   pose proof (IHa q Hq HW) as (_ & Ea & Ca & _). pose proof HW as (HwE & HwC & _).
   split; [exact VT |]. split; [split; [exact EL | split; [exact ER |]] |].
-  - destruct k as [i|i|]; [| | destruct Hk].  (* DROPG-MANUAL *)
+  - destruct k as [i|]; [| destruct Hk].
     + destruct (sc_kT_dec kC) as [[j EkC] | EkC].
       * pose proof (sc_ra_ED G A B C' l r i kC q HW VA VB VC Tl Tr j EkC) as D0. rewrite EkC in *.
         cbn [E isT]. rewrite !E_inst1. cbn [E isT]. apply (sc_case_E_inl _ i j _ _ _ _ _ D0). exact Ea.
       * cbn [E]. rewrite EkC. rewrite sc_Ele_nT in ER |- * by exact EkC. apply unit_eq; [apply T_tt, HwE | exact ER].
-    + pose proof (sc_elim_G i kC Hel) as EkC.
-      cbn [E]. rewrite EkC. rewrite sc_Ele_nT in ER |- * by exact EkC. apply unit_eq; [apply T_tt, HwE | exact ER].
   - intros Hq1. split; [exact (CL Hq1) | split; [exact (CR Hq1) |]].
     specialize (HwC Hq1). specialize (CR Hq1). specialize (Ca Hq1).
     destruct (sc_kP_dec kC) as [EkP | EkP].
     { rewrite EkP in CR |- *. cbn [C isP]. unfold Elc in CR |- *. apply unit_eq; [apply T_tt, HwC | exact CR]. }
-    destruct k as [i|i|]; [| | destruct Hk].  (* DROPG-MANUAL *)
+    destruct k as [i|]; [| destruct Hk].
     + pose proof (sc_ra_CD G A B C' l r i kC q HW VA VB VC Tl Tr Hq1) as D.
       cbn [C]. rewrite EkP. cbn [isT].
       rewrite <- (sc_T0_inst (kT i) kC A B C' l r (tinl (kT i) a)). rewrite C_inst1, !Ec_inst1.
       change (Ec (tinl (kT i) a)) with (tInl (Ec a)). change (C (tinl (kT i) a)) with (C a).
       apply (sc_case_C_inl _ i kC _ _ _ _ _ _ D); [apply (eC_ty G a A (kT i)); auto | exact Ca].
-    + pose proof (sc_elim_G i kC Hel) as HkC. destruct (sc_kG_dec kC HkC EkP) as [j EkC].
-      pose proof (sc_rg_CD G A B C' l r i kC q HW VA VB VC Tl Tr j EkC Hq1) as D.
-      cbn [C]. rewrite EkC. cbn [isP isT]. rewrite C_inst1, Ec_inst1.
-      change (Ec (tinl (kG i) a)) with tTt. change (C (tinl (kG i) a)) with (tInl (C a)).
-      assert (H1 := sc_case_Cg_inl _ i j _ _ _ _ _ D (C a) Ca).
-      pose proof Tl as (_ & _ & Cl & _). specialize (Cl Hq1). cbn [ctxC] in Cl. rewrite EkC in Cl.
-      assert (He : tty (ctxC G) (Ec a) (Ele (kG i) (Ec A))) by (apply eC_ty; auto).
-      assert (H2 := func2 _ _ _ _ _ tTt (Ec a) (C a) (C a) HwC Cl).
-      rewrite !inst_Elc_wk in H2. rewrite (sc_Elc_nT (kG i) (Ec A) tTt (Ec a)) in H2 by reflexivity.
-      specialize (H2 ltac:(apply T_tt, HwC) He ltac:(apply unit_eq; [apply T_tt, HwC | exact He]) Ca Ca (E_refl _ _ _ Ca)).
-      unfold tinst2 at 3 in H2. rewrite Elc_sub, sc_Ec_sinlG in H2. fold (tinst2 (tsubst sc_sgl (Ec C')) tTt (C a)) in H2.
-      rewrite sc_tinst2_sgl in H2. unfold Elc in H1, H2 |- *. eapply E_trans; [exact H1 | exact H2].
 Qed.
 
-Lemma sr_sum_beta_inr G A B C' l r b k kC : sumsort k -> elimok k kC -> Pisty G A k -> Pisty G B k ->
+Lemma sr_sum_beta_inr G A B C' l r b k kC : sumsort k -> Pisty G A k -> Pisty G B k ->
   Pisty (evar (tsum k A B) k :: G) C' kC ->
   Ptyp (evar A k :: G) l (subst (sinlI k) C') kC -> Ptyp (evar B k :: G) r (subst (sinrI k) C') kC -> Ptyp G b B k ->
   Ptmeq G (tcase k kC A B C' l r (tinr k b)) (inst1 r b) (inst1 C' (tinr k b)) kC.
 Proof.
   rename b into a.
-  intros Hk Hel IHA IHB IHC IHl IHr IHa.
+  intros Hk IHA IHB IHC IHl IHr IHa.
   pose proof (sr_inr G A B a k Hk IHA IHa) as IHs.
-  pose proof (sr_case G A B C' l r (tinr k a) k kC Hk Hel IHA IHB IHC IHl IHr IHs) as TL.
+  pose proof (sr_case G A B C' l r (tinr k a) k kC Hk IHA IHB IHC IHl IHr IHs) as TL.
   pose proof (sr_ty_subst G B k r (subst (sinrI k) C') kC a IHr IHa) as TR. rewrite sc_inst_sinr in TR.
   intros q Hq HW.
   destruct (TL q Hq HW) as (VT & EL & CL & _). destruct (TR q Hq HW) as (_ & ER & CR & _).
@@ -1859,35 +1244,21 @@ Proof.
   pose proof (IHl q Hq (Pwfq_ext _ _ _ _ HW VA)) as Tl. pose proof (IHr q Hq (Pwfq_ext _ _ _ _ HW VB)) as Tr.
   pose proof (IHa q Hq HW) as (_ & Ea & Ca & _). pose proof HW as (HwE & HwC & _).
   split; [exact VT |]. split; [split; [exact EL | split; [exact ER |]] |].
-  - destruct k as [i|i|]; [| | destruct Hk].  (* DROPG-MANUAL *)
+  - destruct k as [i|]; [| destruct Hk].
     + destruct (sc_kT_dec kC) as [[j EkC] | EkC].
       * pose proof (sc_ra_ED G A B C' l r i kC q HW VA VB VC Tl Tr j EkC) as D0. rewrite EkC in *.
         cbn [E isT]. rewrite !E_inst1. cbn [E isT]. apply (sc_case_E_inr _ i j _ _ _ _ _ D0). exact Ea.
       * cbn [E]. rewrite EkC. rewrite sc_Ele_nT in ER |- * by exact EkC. apply unit_eq; [apply T_tt, HwE | exact ER].
-    + pose proof (sc_elim_G i kC Hel) as EkC.
-      cbn [E]. rewrite EkC. rewrite sc_Ele_nT in ER |- * by exact EkC. apply unit_eq; [apply T_tt, HwE | exact ER].
   - intros Hq1. split; [exact (CL Hq1) | split; [exact (CR Hq1) |]].
     specialize (HwC Hq1). specialize (CR Hq1). specialize (Ca Hq1).
     destruct (sc_kP_dec kC) as [EkP | EkP].
     { rewrite EkP in CR |- *. cbn [C isP]. unfold Elc in CR |- *. apply unit_eq; [apply T_tt, HwC | exact CR]. }
-    destruct k as [i|i|]; [| | destruct Hk].  (* DROPG-MANUAL *)
+    destruct k as [i|]; [| destruct Hk].
     + pose proof (sc_ra_CD G A B C' l r i kC q HW VA VB VC Tl Tr Hq1) as D.
       cbn [C]. rewrite EkP. cbn [isT].
       rewrite <- (sc_T0_inst (kT i) kC A B C' l r (tinr (kT i) a)). rewrite C_inst1, !Ec_inst1.
       change (Ec (tinr (kT i) a)) with (tInr (Ec a)). change (C (tinr (kT i) a)) with (C a).
       apply (sc_case_C_inr _ i kC _ _ _ _ _ _ D); [apply (eC_ty G a B (kT i)); auto | exact Ca].
-    + pose proof (sc_elim_G i kC Hel) as HkC. destruct (sc_kG_dec kC HkC EkP) as [j EkC].
-      pose proof (sc_rg_CD G A B C' l r i kC q HW VA VB VC Tl Tr j EkC Hq1) as D.
-      cbn [C]. rewrite EkC. cbn [isP isT]. rewrite C_inst1, Ec_inst1.
-      change (Ec (tinr (kG i) a)) with tTt. change (C (tinr (kG i) a)) with (tInr (C a)).
-      assert (H1 := sc_case_Cg_inr _ i j _ _ _ _ _ D (C a) Ca).
-      pose proof Tr as (_ & _ & Cl & _). specialize (Cl Hq1). cbn [ctxC] in Cl. rewrite EkC in Cl.
-      assert (He : tty (ctxC G) (Ec a) (Ele (kG i) (Ec B))) by (apply eC_ty; auto).
-      assert (H2 := func2 _ _ _ _ _ tTt (Ec a) (C a) (C a) HwC Cl).
-      rewrite !inst_Elc_wk in H2. rewrite (sc_Elc_nT (kG i) (Ec B) tTt (Ec a)) in H2 by reflexivity.
-      specialize (H2 ltac:(apply T_tt, HwC) He ltac:(apply unit_eq; [apply T_tt, HwC | exact He]) Ca Ca (E_refl _ _ _ Ca)).
-      unfold tinst2 at 3 in H2. rewrite Elc_sub, sc_Ec_sinrG in H2. fold (tinst2 (tsubst sc_sgr (Ec C')) tTt (C a)) in H2.
-      rewrite sc_tinst2_sgr in H2. unfold Elc in H1, H2 |- *. eapply E_trans; [exact H1 | exact H2].
 Qed.
 
 (** ** Tools for the congruence rule *)
@@ -2207,63 +1578,6 @@ Section CaseC2.
   Qed.
 End CaseC2.
 
-Section CaseCgCong.
-  Context (Γ : list ttm) (i j : nat) (EcA EcB EcC Cl Cr : ttm) (D : sc_CDg Γ i j EcA EcB EcC Cl Cr).
-
-  Lemma sc_CDg_sbsz : sbs sg1 (tSum (tFst EcA) (tFst EcB) :: Γ) (sc_Gzg i EcA EcB Γ).
-  Proof.
-    destruct D as (HG & HA & HB & HC & Hl & Hr).
-    assert (G1 : twf (tSum (tFst EcA) (tFst EcB) :: Γ)) by (eapply twf_cons; [exact HG | exact (sc_S0g Γ i EcA EcB HA HB)]).
-    apply sc_sbs_sg1; [exact G1 |].
-    eapply T_conv; [eapply T_var'; [exact G1 | reflexivity] |].
-    assert (Heq : tsubst sg1 (twk (Elc (kG i) (twk (sumE (kG i) EcA EcB)) (tV 0))) = twk (tFst (sumE (kG i) EcA EcB))).
-    { unfold Elc, twk. cbn [tren tsubst]. rewrite ?tsubst_tren, ?tren_tren, ?tren_as_tsubst. reflexivity. }
-    rewrite Heq. apply E_sym. eapply E_wk'; [exact (sc_fst_sumG Γ i EcA EcB HG HA HB) | exact (sc_S0g Γ i EcA EcB HA HB) | reflexivity].
-  Qed.
-
-  Lemma sc_CDg_sbsl : sbs sg1 (tFst EcA :: Γ) (Elc (kG i) (twk EcA) (tV 0) :: Ele (kG i) EcA :: Γ).
-  Proof.
-    destruct D as (HG & HA & HB & HC & Hl & Hr).
-    assert (GA : twf (tFst EcA :: Γ)) by (eapply twf_cons; [exact HG | exact (sc_fA Γ i EcA HA)]).
-    apply sc_sbs_sg1; [exact GA |].
-    eapply T_var'; [exact GA | unfold Elc, twk; cbn; rewrite ?tsubst_tren, ?tren_tren, ?tren_as_tsubst; reflexivity].
-  Qed.
-
-  Lemma sc_CDg_sbsr : sbs sg1 (tFst EcB :: Γ) (Elc (kG i) (twk EcB) (tV 0) :: Ele (kG i) EcB :: Γ).
-  Proof.
-    destruct D as (HG & HA & HB & HC & Hl & Hr).
-    assert (GB : twf (tFst EcB :: Γ)) by (eapply twf_cons; [exact HG | exact (sc_fB Γ i EcB HB)]).
-    apply sc_sbs_sg1; [exact GB |].
-    eapply T_var'; [exact GB | unfold Elc, twk; cbn; rewrite ?tsubst_tren, ?tren_tren, ?tren_as_tsubst; reflexivity].
-  Qed.
-
-  Lemma sc_case_Cg_cong EcC' Cl' Cr' Cs Cs' :
-    teq (sc_Gzg i EcA EcB Γ) EcC EcC' (codeTy (kG j)) ->
-    teq (Elc (kG i) (twk EcA) (tV 0) :: Ele (kG i) EcA :: Γ) Cl Cl' (Elc (kG j) (tsubst sc_sgl EcC) tTt) ->
-    teq (Elc (kG i) (twk EcB) (tV 0) :: Ele (kG i) EcB :: Γ) Cr Cr' (Elc (kG j) (tsubst sc_sgr EcC) tTt) ->
-    teq Γ Cs Cs' (tFst (sumE (kG i) EcA EcB)) ->
-    teq Γ (caseCghost (kG j) EcC Cl Cr Cs) (caseCghost (kG j) EcC' Cl' Cr' Cs') (Elc (kG j) (tinst2 EcC tTt Cs) tTt).
-  Proof.
-    intros QC QL QR Qc. pose proof D as (HG & HA & HB & _).
-    assert (G1 : twf (tSum (tFst EcA) (tFst EcB) :: Γ)) by (eapply twf_cons; [exact HG | exact (sc_S0g Γ i EcA EcB HA HB)]).
-    assert (GA : twf (tFst EcA :: Γ)) by (eapply twf_cons; [exact HG | exact (sc_fA Γ i EcA HA)]).
-    assert (GB : twf (tFst EcB :: Γ)) by (eapply twf_cons; [exact HG | exact (sc_fB Γ i EcB HB)]).
-    replace (Elc (kG j) (tinst2 EcC tTt Cs) tTt) with (tinst (tsubst sg1 (Elc (kG j) EcC tTt)) Cs)
-      by (unfold Elc, tinst, tinst2; cbn [tsubst]; rewrite tsubst_tsubst; f_equal; apply tsubst_ext; intros [|[|n]]; reflexivity).
-    unfold caseCghost.
-    eapply (C_case _ (tFst EcA) (tFst EcB) _ _ _ _ _ _ _ _ (TU j) i); [exact (sc_fA Γ i EcA HA) | exact (sc_fB Γ i EcB HB) | | | |].
-    - change (tSort (TU j)) with (tsubst sg1 (tSort (TU j))). eapply subst_eq; [exact G1 | exact sc_CDg_sbsz |].
-      unfold Elc. eapply (C_fst' _ _ _ (tSort (TU j)) (tV 0)); [exact QC | reflexivity].
-    - replace (tsubst sinl (tsubst sg1 (Elc (kG j) EcC tTt))) with (tsubst sg1 (Elc (kG j) (tsubst sc_sgl EcC) tTt))
-        by (unfold Elc; cbn [tsubst]; rewrite !tsubst_tsubst; f_equal; apply tsubst_ext; intros [|[|n]]; reflexivity).
-      eapply subst_eq; [exact GA | exact sc_CDg_sbsl | exact QL].
-    - replace (tsubst sinr (tsubst sg1 (Elc (kG j) EcC tTt))) with (tsubst sg1 (Elc (kG j) (tsubst sc_sgr EcC) tTt))
-        by (unfold Elc; cbn [tsubst]; rewrite !tsubst_tsubst; f_equal; apply tsubst_ext; intros [|[|n]]; reflexivity).
-      eapply subst_eq; [exact GB | exact sc_CDg_sbsr | exact QR].
-    - eapply E_conv; [exact Qc | exact (sc_fst_sumG Γ i EcA EcB HG HA HB)].
-  Qed.
-End CaseCgCong.
-
 (** ** Assembly of the congruence rule *)
 
 Lemma sc_inst2_code Γ X Y M M' kk a a' c c' : twf Γ ->
@@ -2440,210 +1754,31 @@ Section RelCong.
   Qed.
 End RelCong.
 
-Section SglSbs.
-  Context (Γ : list ttm) (i : nat) (EA EB : ttm) (HG : twf Γ)
-    (HA : tty Γ EA (GCodeTy i)) (HB : tty Γ EB (GCodeTy i)).
-
-  Lemma sc_sbs_sgl : sbs sc_sgl (Elc (kG i) (twk EA) (tV 0) :: Ele (kG i) EA :: Γ) (sc_Gzg i EA EB Γ).
-  Proof.
-    pose proof (twf_extC Γ (kG i) EA HG HA) as GL.
-    assert (A2 : tty (Elc (kG i) (twk EA) (tV 0) :: Ele (kG i) EA :: Γ) (twk (twk EA)) (GCodeTy i)) by (apply (wk2_ty _ _ _ _ (GCodeTy i)); auto).
-    assert (B2 : tty (Elc (kG i) (twk EA) (tV 0) :: Ele (kG i) EA :: Γ) (twk (twk EB)) (GCodeTy i)) by (apply (wk2_ty _ _ _ _ (GCodeTy i)); auto).
-    intros [|[|n]] X E'; cbn [tnth option_map sc_Gzg] in E'.
-    - injection E' as <-.
-      assert (Hq : teq (Elc (kG i) (twk EA) (tV 0) :: Ele (kG i) EA :: Γ) (tSum (tFst (twk (twk EA))) (tFst (twk (twk EB))))
-                     (tsubst sc_sgl (twk (Elc (kG i) (twk (sumE (kG i) EA EB)) (tV 0)))) (tSort (TU i))).
-      { replace (tsubst sc_sgl (twk (Elc (kG i) (twk (sumE (kG i) EA EB)) (tV 0)))) with (tFst (sumE (kG i) (twk (twk EA)) (twk (twk EB))))
-          by (unfold Elc, twk; cbn [tren tsubst]; rewrite <- !sumE_ren; f_equal; rewrite ?tsubst_tren, ?tren_tren, ?tren_as_tsubst; reflexivity).
-        apply E_sym, (sc_fst_sumG _ i); auto. }
-      apply (T_conv _ _ (tSum (tFst (twk (twk EA))) (tFst (twk (twk EB)))) _ (TU i)); [| exact Hq].
-      cbn [sc_sgl scons]. eapply T_inl; [| exact (sc_fB _ i _ B2)].
-      eapply T_var'; [exact GL | cbn [tnth option_map]; unfold Elc, twk; cbn [tren]; rewrite tren_tren; reflexivity].
-    - injection E' as <-. cbn. apply T_tt, GL.
-    - destruct (tnth Γ n) eqn:En; cbn in E'; [| discriminate]. injection E' as <-.
-      replace (tsubst sc_sgl (twk (twk t))) with (twk (twk t)) by (unfold twk; rewrite !tsubst_tren, !tren_tren, tren_as_tsubst; reflexivity).
-      eapply T_var; [exact GL | cbn; rewrite En; reflexivity].
-  Qed.
-  Lemma sc_sbs_sgr : sbs sc_sgr (Elc (kG i) (twk EB) (tV 0) :: Ele (kG i) EB :: Γ) (sc_Gzg i EA EB Γ).
-  Proof.
-    pose proof (twf_extC Γ (kG i) EB HG HB) as GL.
-    assert (A2 : tty (Elc (kG i) (twk EB) (tV 0) :: Ele (kG i) EB :: Γ) (twk (twk EA)) (GCodeTy i)) by (apply (wk2_ty _ _ _ _ (GCodeTy i)); auto).
-    assert (B2 : tty (Elc (kG i) (twk EB) (tV 0) :: Ele (kG i) EB :: Γ) (twk (twk EB)) (GCodeTy i)) by (apply (wk2_ty _ _ _ _ (GCodeTy i)); auto).
-    intros [|[|n]] X E'; cbn [tnth option_map sc_Gzg] in E'.
-    - injection E' as <-.
-      assert (Hq : teq (Elc (kG i) (twk EB) (tV 0) :: Ele (kG i) EB :: Γ) (tSum (tFst (twk (twk EA))) (tFst (twk (twk EB))))
-                     (tsubst sc_sgr (twk (Elc (kG i) (twk (sumE (kG i) EA EB)) (tV 0)))) (tSort (TU i))).
-      { replace (tsubst sc_sgr (twk (Elc (kG i) (twk (sumE (kG i) EA EB)) (tV 0)))) with (tFst (sumE (kG i) (twk (twk EA)) (twk (twk EB))))
-          by (unfold Elc, twk; cbn [tren tsubst]; rewrite <- !sumE_ren; f_equal; rewrite ?tsubst_tren, ?tren_tren, ?tren_as_tsubst; reflexivity).
-        apply E_sym, (sc_fst_sumG _ i); auto. }
-      apply (T_conv _ _ (tSum (tFst (twk (twk EA))) (tFst (twk (twk EB)))) _ (TU i)); [| exact Hq].
-      cbn [sc_sgr scons]. eapply T_inr; [| exact (sc_fA _ i _ A2)].
-      eapply T_var'; [exact GL | cbn [tnth option_map]; unfold Elc, twk; cbn [tren]; rewrite tren_tren; reflexivity].
-    - injection E' as <-. cbn. apply T_tt, GL.
-    - destruct (tnth Γ n) eqn:En; cbn in E'; [| discriminate]. injection E' as <-.
-      replace (tsubst sc_sgr (twk (twk t))) with (twk (twk t)) by (unfold twk; rewrite !tsubst_tren, !tren_tren, tren_as_tsubst; reflexivity).
-      eapply T_var; [exact GL | cbn; rewrite En; reflexivity].
-  Qed.
-End SglSbs.
-
-Definition sc_sg0 : nat -> ttm := scons tTt (fun n => tV (S n)).
-
-Lemma sc_E_sinlG i X : E (subst (sinlI (kG i)) X) = tsubst sc_sg0 (E X).
-Proof. rewrite E_subst. apply tsubst_ext. intros [|n]; reflexivity. Qed.
-Lemma sc_E_sinrG i X : E (subst (sinrI (kG i)) X) = tsubst sc_sg0 (E X).
-Proof. rewrite E_subst. apply tsubst_ext. intros [|n]; reflexivity. Qed.
-
-Lemma sc_sbs_sg0 Γ i X Y : twf (Ele (kG i) X :: Γ) -> sbs sc_sg0 (Ele (kG i) X :: Γ) (Ele (kG i) Y :: Γ).
-Proof.
-  intros HG [|n] Z E'; cbn [tnth option_map] in E'.
-  - injection E' as <-. cbn. apply T_tt, HG.
-  - destruct (tnth Γ n) eqn:En; cbn in E'; [| discriminate]. injection E' as <-.
-    replace (tsubst sc_sg0 (twk t)) with (twk t) by (unfold twk; rewrite tsubst_tren, tren_as_tsubst; reflexivity).
-    eapply T_var; [exact HG | cbn; rewrite En; reflexivity].
-Qed.
-
-Section GhostCong.
-  Context (G : ctx) (A B A' B' C' C'' l l' r r' s s' : tm) (i : nat) (kC : kind) (q : nat) (Hq : q <= 1) (HkC : isT kC = false)
-    (HW : Pwfq q G) (VA : Vty q G A (kG i)) (VB : Vty q G B (kG i))
-    (VC : Vty q (evar (tsum (kG i) A B) (kG i) :: G) C' kC) (VC2 : Vty q (evar (tsum (kG i) A B) (kG i) :: G) C'' kC)
-    (QC : teq (ctxE (evar (tsum (kG i) A B) (kG i) :: G)) (E C') (E C'') (codeTy kC))
-    (Tl : Tbody q (evar A (kG i) :: G) l (subst (sinlI (kG i)) C') kC)
-    (Tl' : Tbody q (evar A (kG i) :: G) l' (subst (sinlI (kG i)) C') kC)
-    (QlC : 1 <= q -> teq (ctxC (evar A (kG i) :: G)) (C l) (C l') (Elc kC (Ec (subst (sinlI (kG i)) C')) (Ec l)))
-    (Tr : Tbody q (evar B (kG i) :: G) r (subst (sinrI (kG i)) C') kC)
-    (Tr' : Tbody q (evar B (kG i) :: G) r' (subst (sinrI (kG i)) C') kC)
-    (QrC : 1 <= q -> teq (ctxC (evar B (kG i) :: G)) (C r) (C r') (Elc kC (Ec (subst (sinrI (kG i)) C')) (Ec r)))
-    (Ts : Tbody q G s (tsum (kG i) A B) (kG i)) (Ts' : Tbody q G s' (tsum (kG i) A B) (kG i))
-    (QsC : 1 <= q -> teq (ctxC G) (C s) (C s') (Elc (kG i) (Ec (tsum (kG i) A B)) (Ec s))).
-
-  Local Notation k := (kG i).
-  Local Notation SS := (tsum (kG i) A B).
-
-  Lemma sc_rgc_QCc : 1 <= q -> teq (sc_Gzg i (Ec A) (Ec B) (ctxC G)) (Ec C') (Ec C'') (codeTy kC).
-  Proof.
-    intros Hq1. pose proof (Pwfq_ext _ _ _ _ HW (sc_rg_VS G A B i q HW VA VB)) as (_ & HwZ & _). specialize (HwZ Hq1).
-    rewrite <- sc_ctxC_zg. apply eC_eqcode; [exact HwZ | exact QC].
-  Qed.
-
-  Lemma sc_rgc_Tl2 : Tbody q (evar A k :: G) l' (subst (sinlI k) C'') kC.
-  Proof.
-    pose proof HW as (HwE & HwC & _). pose proof (Pwfq_ext _ _ _ _ HW VA) as (HwAE & HwAC & _).
-    destruct Tl' as (_ & El' & Cl' & _).
-    split; [split | split; [| split]].
-    - rewrite sc_E_sinlG. rewrite <- (codeTy_sub sc_sg0). eapply subst_ty; [exact HwAE | apply sc_sbs_sg0, HwAE | exact (proj1 VC2)].
-    - intros; lia.
-    - rewrite sc_Ele_nT in El' |- * by exact HkC. exact El'.
-    - intros Hq1. specialize (Cl' Hq1). specialize (HwAC Hq1). specialize (HwC Hq1).
-      destruct (sc_kP_dec kC) as [EkP | EkP].
-      + rewrite EkP in Cl' |- *. exact Cl'.
-      + destruct (sc_kG_dec kC HkC EkP) as [j EkC]. rewrite EkC in Cl' |- *.
-        rewrite (sc_Ec_sinlG i) in Cl' |- *. unfold Elc in Cl' |- *.
-        eapply T_conv; [exact Cl' |]. eapply (C_fst' _ _ _ (tSort (TU j)) (tV 0)); [| reflexivity].
-        change (tSig (tSort (TU j)) (tV 0)) with (tsubst sc_sgl (codeTy (kG j))). cbn [ctxC] in HwAC |- *.
-        eapply subst_eq; [exact HwAC | apply (sc_sbs_sgl _ i _ (Ec B)); [exact HwC | apply (eC_code G A k); [exact HwC | exact (proj1 VA)] | apply (eC_code G B k); [exact HwC | exact (proj1 VB)]] |].
-        pose proof (sc_rgc_QCc Hq1) as H. rewrite EkC in H. exact H.
-    - intros; lia.
-  Qed.
-
-  Lemma sc_rgc_Tr2 : Tbody q (evar B k :: G) r' (subst (sinrI k) C'') kC.
-  Proof.
-    pose proof HW as (HwE & HwC & _). pose proof (Pwfq_ext _ _ _ _ HW VB) as (HwAE & HwAC & _).
-    destruct Tr' as (_ & El' & Cl' & _).
-    split; [split | split; [| split]].
-    - rewrite sc_E_sinrG. rewrite <- (codeTy_sub sc_sg0). eapply subst_ty; [exact HwAE | apply sc_sbs_sg0, HwAE | exact (proj1 VC2)].
-    - intros; lia.
-    - rewrite sc_Ele_nT in El' |- * by exact HkC. exact El'.
-    - intros Hq1. specialize (Cl' Hq1). specialize (HwAC Hq1). specialize (HwC Hq1).
-      destruct (sc_kP_dec kC) as [EkP | EkP].
-      + rewrite EkP in Cl' |- *. exact Cl'.
-      + destruct (sc_kG_dec kC HkC EkP) as [j EkC]. rewrite EkC in Cl' |- *.
-        rewrite (sc_Ec_sinrG i) in Cl' |- *. unfold Elc in Cl' |- *.
-        eapply T_conv; [exact Cl' |]. eapply (C_fst' _ _ _ (tSort (TU j)) (tV 0)); [| reflexivity].
-        change (tSig (tSort (TU j)) (tV 0)) with (tsubst sc_sgr (codeTy (kG j))). cbn [ctxC] in HwAC |- *.
-        eapply subst_eq; [exact HwAC | apply (sc_sbs_sgr _ i (Ec A) (Ec B)); [exact HwC | apply (eC_code G A k); [exact HwC | exact (proj1 VA)] | apply (eC_code G B k); [exact HwC | exact (proj1 VB)]] |].
-        pose proof (sc_rgc_QCc Hq1) as H. rewrite EkC in H. exact H.
-    - intros; lia.
-  Qed.
-
-  Lemma sc_rgc_E : tty (ctxE G) (E (tcase k kC A' B' C'' l' r' s')) (Ele kC (E (inst1 C' s))) /\
-    teq (ctxE G) (E (tcase k kC A B C' l r s)) (E (tcase k kC A' B' C'' l' r' s')) (Ele kC (E (inst1 C' s))).
-  Proof.
-    pose proof HW as (HwE & _). cbn [E]. rewrite HkC, sc_Ele_nT by exact HkC.
-    split; [apply T_tt | apply E_refl, T_tt]; exact HwE.
-  Qed.
-
-  Lemma sc_rgc_C : 1 <= q ->
-    tty (ctxC G) (C (tcase k kC A' B' C'' l' r' s')) (Elc kC (Ec (inst1 C' s)) (Ec (tcase k kC A' B' C'' l' r' s'))) /\
-    teq (ctxC G) (C (tcase k kC A B C' l r s)) (C (tcase k kC A' B' C'' l' r' s')) (Elc kC (Ec (inst1 C' s)) (Ec (tcase k kC A B C' l r s))).
-  Proof.
-    intros Hq1. pose proof HW as (HwE & HwC & _). specialize (HwC Hq1).
-    destruct Ts as (_ & Es & Cs & _). destruct Ts' as (_ & Es' & Cs' & _). specialize (Cs Hq1). specialize (Cs' Hq1).
-    pose proof (QsC Hq1) as Qcs.
-    destruct (sc_kP_dec kC) as [EkP | EkP].
-    - rewrite EkP. cbn [C isP]. unfold Elc. split; [apply T_tt | apply E_refl, T_tt]; exact HwC.
-    - destruct (sc_kG_dec kC HkC EkP) as [j EkC].
-      pose proof (sc_rg_CD G A B C' l r i kC q HW VA VB VC Tl Tr j EkC Hq1) as D0.
-      pose proof (sc_rg_CD G A B C'' l' r' i kC q HW VA VB VC2 sc_rgc_Tl2 sc_rgc_Tr2 j EkC Hq1) as D2.
-      pose proof D0 as (_ & HcA & HcB & HcC & _).
-      pose proof (sc_rgc_QCc Hq1) as QCc. rewrite EkC in QCc.
-      pose proof (eC_ty G s SS k HwC Es) as Ecs. unfold Ele in Ecs.
-      rewrite su_Ec_sum in Cs, Cs', Qcs. unfold Elc in Cs, Cs', Qcs.
-      rewrite EkC. cbn [C isP isT]. rewrite !Ec_inst1. unfold Elc.
-      assert (Hcode : forall a a' c c', tty (ctxC G) a tUnit -> tty (ctxC G) a' tUnit ->
-                tty (ctxC G) c (tFst (sumE k (Ec A) (Ec B))) -> tty (ctxC G) c' (tFst (sumE k (Ec A) (Ec B))) ->
-                teq (ctxC G) c c' (tFst (sumE k (Ec A) (Ec B))) -> forall M M', tty (sc_Gzg i (Ec A) (Ec B) (ctxC G)) M (codeTy (kG j)) ->
-                teq (sc_Gzg i (Ec A) (Ec B) (ctxC G)) M M' (codeTy (kG j)) ->
-                teq (ctxC G) (tFst (tinst2 M a c)) (tFst (tinst2 M' a' c')) (tSort (TU j))).
-      { intros a a' c c' Ha Ha' Hc Hc' Qc M M' HM QM. eapply (C_fst' _ _ _ (tSort (TU j)) (tV 0)); [| reflexivity].
-        unfold sc_Gzg in HM, QM.
-        apply (sc_inst2_code _ _ _ _ _ _ _ _ _ _ HwC HM QM); [exact Ha | exact Ha' | apply unit_eq; auto | rewrite inst_Elc_wk; exact Hc | rewrite inst_Elc_wk; exact Hc' | rewrite inst_Elc_wk; exact Qc]. }
-      idtac.
-      split.
-      + eapply T_conv; [apply (sc_case_Cg _ i j _ _ _ _ _ D2); exact Cs' |]. unfold Elc.
-        apply E_sym. apply Hcode; [exact Ecs | apply T_tt, HwC | exact Cs | exact Cs' | exact Qcs | exact HcC | exact QCc].
-      + eapply E_conv; [apply (sc_case_Cg_cong _ i j _ _ _ _ _ D0); [exact QCc | | | exact Qcs] |].
-        * cbn [ctxC] in QlC. eapply E_conv; [exact (QlC Hq1) |]. rewrite EkC, (sc_Ec_sinlG i). unfold Elc.
-          apply E_refl. eapply T_fst'; [| reflexivity].
-          pose proof D0 as (_ & _ & _ & _ & Hl & _). unfold Elc in Hl. pose proof Tl as ([ECl _] & _).
-          pose proof (Pwfq_ext _ _ _ _ HW VA) as (_ & HwAC & _). specialize (HwAC Hq1).
-          pose proof (eC_code (evar A k :: G) _ _ HwAC ECl) as H. rewrite EkC, (sc_Ec_sinlG i) in H. exact H.
-        * cbn [ctxC] in QrC. eapply E_conv; [exact (QrC Hq1) |]. rewrite EkC, (sc_Ec_sinrG i). unfold Elc.
-          apply E_refl. eapply T_fst'; [| reflexivity].
-          pose proof Tr as ([ECr _] & _).
-          pose proof (Pwfq_ext _ _ _ _ HW VB) as (_ & HwBC & _). specialize (HwBC Hq1).
-          pose proof (eC_code (evar B k :: G) _ _ HwBC ECr) as H. rewrite EkC, (sc_Ec_sinrG i) in H. exact H.
-        * unfold Elc. apply Hcode; [apply T_tt, HwC | exact Ecs | exact Cs | exact Cs | apply E_refl, Cs | exact HcC | apply E_refl, HcC].
-  Qed.
-End GhostCong.
-
 (** The erased and contracted typings of [case] from bodies at a fixed phase. *)
-Lemma sc_case_EC G A B C' l r s k kC q : sumsort k -> elimok k kC -> Pwfq q G -> Vty q G A k -> Vty q G B k ->
+Lemma sc_case_EC G A B C' l r s k kC q : sumsort k -> Pwfq q G -> Vty q G A k -> Vty q G B k ->
   Vty q (evar (tsum k A B) k :: G) C' kC ->
   Tbody q (evar A k :: G) l (subst (sinlI k) C') kC -> Tbody q (evar B k :: G) r (subst (sinrI k) C') kC ->
   Tbody q G s (tsum k A B) k ->
   tty (ctxE G) (E (tcase k kC A B C' l r s)) (Ele kC (E (inst1 C' s))) /\
   (1 <= q -> tty (ctxC G) (C (tcase k kC A B C' l r s)) (Elc kC (Ec (inst1 C' s)) (Ec (tcase k kC A B C' l r s)))).
 Proof.
-  intros Hk Hel HW VA VB VC Tl Tr Ts. pose proof Ts as (VS & Es & Cs & _). pose proof HW as (HwE & _).
-  destruct k as [i|i|]; [| | destruct Hk].  (* DROPG-MANUAL *)
+  intros Hk HW VA VB VC Tl Tr Ts. pose proof Ts as (VS & Es & Cs & _). pose proof HW as (HwE & _).
+  destruct k as [i|]; [| destruct Hk].
   - split.
     + destruct (sc_kT_dec kC) as [[j EkC] | EkC].
       * pose proof (sc_ra_ED G A B C' l r i kC q HW VA VB VC Tl Tr j EkC) as D0. rewrite EkC in *.
         cbn [E isT]. rewrite E_inst1. apply (sc_case_E _ i j _ _ _ _ _ D0). exact Es.
       * cbn [E]. rewrite EkC, sc_Ele_nT by exact EkC. apply T_tt, HwE.
     + intros Hq1. exact (sc_ra_C G A B C' l r i kC q HW VA VB VC Tl Tr s Ts Hq1).
-  - pose proof (sc_elim_G i kC Hel) as HkC. split.
-    + cbn [E]. rewrite HkC, sc_Ele_nT by exact HkC. apply T_tt, HwE.
-    + intros Hq1. exact (sc_rg_C G A B C' l r i kC q HkC HW VA VB VC Tl Tr s Ts Hq1).
 Qed.
 
-Lemma sr_cong_case G A A' B B' C' C'' l l' r r' s s' k kC : sumsort k -> elimok k kC -> Ptyeq G A A' k -> Ptyeq G B B' k ->
+Lemma sr_cong_case G A A' B B' C' C'' l l' r r' s s' k kC : sumsort k -> Ptyeq G A A' k -> Ptyeq G B B' k ->
   Ptyeq (evar (tsum k A B) k :: G) C' C'' kC ->
   Ptmeq (evar A k :: G) l l' (subst (sinlI k) C') kC -> Ptmeq (evar B k :: G) r r' (subst (sinrI k) C') kC ->
   Ptmeq G s s' (tsum k A B) k ->
   Ptmeq G (tcase k kC A B C' l r s) (tcase k kC A' B' C'' l' r' s') (inst1 C' s) kC.
 Proof.
-  intros Hk Hel IHA IHB IHC IHl IHr IHs q Hq HW.
+  intros Hk IHA IHB IHC IHl IHr IHs q Hq HW.
   (* the phase-[q] validity of the type *)
   destruct (IHA q Hq HW) as (VAq & _). destruct (IHB q Hq HW) as (VBq & _).
   destruct (IHs q Hq HW) as (VSq & (Esq & _) & Csq).
@@ -2669,19 +1804,13 @@ Proof.
   assert (Tr' : Tbody q1 (evar B k :: G) r' (subst (sinrI k) C') kC) by (split; [exact Vr | split; [exact Er' | split; [intros h; exact (proj1 (proj2 (Cr h))) | intros; lia]]]).
   assert (QrC : 1 <= q1 -> teq (ctxC (evar B k :: G)) (C r) (C r') (Elc kC (Ec (subst (sinrI k) C')) (Ec r))) by (intros h; exact (proj2 (proj2 (Cr h)))).
   clear Cs Cl Cr Csq Esq VCq.
-  destruct (sc_case_EC G A B C' l r s k kC q1 Hk Hel HW1 VA VB VC Tl Tr Ts) as [EL CL].
+  destruct (sc_case_EC G A B C' l r s k kC q1 Hk HW1 VA VB VC Tl Tr Ts) as [EL CL].
   split; [exact VT |].
-  destruct k as [i|i|]; [| | destruct Hk].  (* DROPG-MANUAL *)
+  destruct k as [i|]; [| destruct Hk].
   - destruct (sc_rc_E G A B A' B' C' C'' l l' r r' s s' i kC q1) as [ER EQ]; try eassumption.
     split; [split; [exact EL | split; [exact ER | exact EQ]] |].
     intros h. assert (h1 : 1 <= q1) by (apply Hqq; exact h).
     destruct (sc_rc_C G A B A' B' C' C'' l l' r r' s s' i kC q1) as [CR CQ]; try eassumption.
-    split; [exact (CL h1) | split; [exact CR | exact CQ]].
-  - pose proof (sc_elim_G i kC Hel) as HkC.
-    destruct (sc_rgc_E G A B A' B' C' C'' l l' r r' s s' i kC q1) as [ER EQ]; try eassumption.
-    split; [split; [exact EL | split; [exact ER | exact EQ]] |].
-    intros h. assert (h1 : 1 <= q1) by (apply Hqq; exact h).
-    destruct (sc_rgc_C G A B A' B' C' C'' l l' r r' s s' i kC q1) as [CR CQ]; try eassumption.
     split; [exact (CL h1) | split; [exact CR | exact CQ]].
 Qed.
 
