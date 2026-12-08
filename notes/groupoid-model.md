@@ -346,3 +346,51 @@ Three things follow.
 5. **The ghost extension in this setting** (§6): decide what the
    erased phase should mean when paths carry data. This is the design
    question the model raises.
+
+## 8. Is it the ghost extension? Is it excluded middle?
+
+**Specific to the ghost rules.** Every known derivation of UIP for `ℙ`
+(§24) or of SProp-separation (§26) uses Ghost-Irr under `¶ₑ`, together
+with Decode-Eq-Erased. The core collapses propositions only in type
+positions (Prop-Collapse), and §6 shows that this never affects
+transport. The groupoid model refutes separation for the core, subject
+to the sketched rows of §4. It does not refute UIP for `ℙ` (§5), but no
+core derivation of it is known: the core family `k ↦ Id_ℙ(P, k)` is not
+shape-constant, because codes are not collapsed.
+
+**Relation to excluded middle**, over MLTT + SProp + funext. Write:
+- **weak LEM** for `Π(P:Ω). P ∨ ¬P`, an SProp;
+- **strong LEM** for `Π(P:Ω). El P + ¬El P`, a relevant sum
+  (equivalently a decision map `χ : Ω → Bool`).
+
+1. UIP ⇒ separation (trivially).
+2. Separation + strong LEM ⇒ UIP. For `u, v : Id_A(a, b)`, put
+   `h z := if χ z then u else v`. Separation gives `h ⊤ = h ⊥`, that is,
+   `u = v`.
+3. Separation does not refute strong LEM: the classical set model
+   satisfies UIP, hence separation, and strong LEM.
+4. Weak LEM is irrelevant. It is a proposition, it cannot be eliminated
+   into relevant types, and it is compatible with erasure.
+
+So separation is not equivalent to incompatibility with LEM.
+- What SepTT + funext is incompatible with is **strong LEM together
+  with any type that is not a set**, for instance a univalent universe.
+- MLTT + SProp + funext is compatible with that combination (classical
+  simplicial sets).
+- In models where strong LEM holds externally (`Ω` is the two-element
+  set and every function out of it is allowed), separation is
+  equivalent to UIP. That is why the classical groupoid model refutes
+  it.
+- Constructive models in which `Ω` is connected, such as presheaves
+  over a connected category with a terminal object, may validate
+  separation alongside univalence. Not checked.
+
+**A sharper worry.** Every layered model of SepTT (the structural
+model, `M_set`) refutes strong LEM outright: there `χ : ℙ → Bool` is
+raw-constant in its ghost argument, so it cannot be `true` at `1` and
+`false` at `0`. If SepTT *proves* `¬ strong LEM`, that is a statement
+about MLTT types which MLTT + SProp + funext does not prove, and
+conservativity fails whatever the base's identity principles are. The
+known escape route from `¶ₑ` (J's motive, §6) needs a path whose
+transport varies, and by (2) strong LEM makes all paths trivial. So no
+derivation is known. Open.
