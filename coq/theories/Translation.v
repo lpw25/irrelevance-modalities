@@ -10,10 +10,11 @@
       variable [n] has parts at [3n+2] (erased), [3n+1] (contracted) and
       [3n] (validity).
 
-    Every SepTT variable has a component in every layer. Ghost variables
-    have an erased component of type [unit], and propositional variables
-    erased and contracted components of type [unit]. This uniformity is
-    what the target's unit-η pays for. *)
+    Every SepTT variable has a component in every layer. Propositional
+    variables have erased and contracted components of type [unit]. This
+    uniformity is what the target's unit-η pays for. The code of [ℙ] is a
+    relevant code with erased carrier [unit] and contracted fibre [SProp]:
+    a proposition is data (its code) only in the contracted layer. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -31,37 +32,32 @@ Definition ce0 a := tFst (tSnd a).
 Definition cC a := tFst (tSnd (tSnd a)).
 Definition cc0 a := tSnd (tSnd (tSnd a)).
 
-(** Codes of ghost types: [⟨C, c₀⟩]. *)
-Definition mkG C c0 := tPair C c0.
-
 Definition TCodeTy (i : nat) : ttm :=
   tSig (tSort (TU i)) (tSig (tV 0) (tSig (tPi (tV 1) (tSort (TU i))) (tPi (tV 2) (tApp (tV 1) (tV 0))))).
-Definition GCodeTy (i : nat) : ttm := tSig (tSort (TU i)) (tV 0).
 
 Definition codeTy (k : kind) : ttm :=
-  match k with kT i => TCodeTy i | kG i => GCodeTy i | kP => tUnit end.
+  match k with kT i => TCodeTy i | kP => tUnit end.
 
 (** The type of validity predicates for a code [a] of sort [k]. *)
 Definition PredTy (k : kind) (a : ttm) : ttm :=
   match k with
   | kT _ => tPi (cE a) (tPi (tApp (cC (twk a)) (tV 0)) (tSort TS))
-  | kG _ => tPi (tFst a) (tSort TS)
   | kP => tSort TS
   end.
 
 (** Decoding, by sort. *)
 Definition Ele (k : kind) (a : ttm) : ttm := match k with kT _ => cE a | _ => tUnit end.
 Definition Elc (k : kind) (a x : ttm) : ttm :=
-  match k with kT _ => tApp (cC a) x | kG _ => tFst a | kP => tUnit end.
+  match k with kT _ => tApp (cC a) x | kP => tUnit end.
 Definition erre (k : kind) (a : ttm) : ttm := match k with kT _ => ce0 a | _ => tTt end.
 Definition errc (k : kind) (a x : ttm) : ttm :=
-  match k with kT _ => tApp (cc0 a) x | kG _ => tSnd a | kP => tTt end.
+  match k with kT _ => tApp (cc0 a) x | kP => tTt end.
 Definition Elv (k : kind) (p x y : ttm) : ttm :=
-  match k with kT _ => tApp2 p x y | kG _ => tApp p y | kP => p end.
+  match k with kT _ => tApp2 p x y | kP => p end.
 
 (** The trivial validity predicate, by sort. *)
 Definition truePred (k : kind) : ttm :=
-  match k with kT _ => tLam (tLam tTop) | kG _ => tLam tTop | kP => tTop end.
+  match k with kT _ => tLam (tLam tTop) | kP => tTop end.
 
 Definition isT (k : kind) : bool := match k with kT _ => true | _ => false end.
 Definition isP (k : kind) : bool := match k with kP => true | _ => false end.
@@ -93,9 +89,6 @@ Definition piE (kA kB : kind) (EA EB : ttm) : ttm :=
                      (tPi (Elc kA (tren (plus 2) EA) (tV 0))
                           (Elc kB (tren rfac EB) (tApp (tV 2) (tV 1))))))
           (tLam (tLam (tLam (errc kB (tren rfac EB) (tApp (tV 2) (tV 1))))))
-  | kG _ =>
-      mkG (tPi (Ele kA EA) (tPi (Elc kA (twk EA) (tV 0)) (Elc kB (tren rgc EB) tTt)))
-          (tLam (tLam (errc kB (tren rgc EB) tTt)))
   | kP => tTt
   end.
 
@@ -107,12 +100,15 @@ Definition fallE (kA : kind) (EA EB : ttm) : ttm := tinst EB (erre kA EA).
 Definition EIdTy (kA : kind) (EA Ea Eb : ttm) : ttm :=
   match kA with kT _ => tSum (tId (Ele kA EA) Ea Eb) tUnit | _ => tSum tUnit tUnit end.
 
-Definition downE (kA : kind) (EA : ttm) : ttm :=
-  match kA with
-  | kT _ => mkT (cE EA) (ce0 EA) (tLam tUnit) (tLam tTt)
-  | kG _ => mkG tUnit tTt
-  | kP => tTt
-  end.
+(** [Param(I)] into [tsort k]: its elements have a single erased code (the
+    common shape) and, over the erased and contracted parts of the index, a
+    validity predicate for it. *)
+Definition codeErr (k : kind) : ttm := match k with kT i => errT i | kP => tTt end.
+Definition predErr (k : kind) : ttm := match k with kT _ => tLam (tLam tTop) | kP => tTop end.
+Definition paramE (kI k : kind) (EI : ttm) : ttm :=
+  mkT (codeTy k) (codeErr k)
+      (tLam (tPi (Ele kI (twk EI)) (tPi (Elc kI (tren (plus 2) EI) (tV 0)) (PredTy k (tV 2)))))
+      (tLam (tLam (tLam (predErr k)))).
 
 (** ** [J]
 
@@ -155,9 +151,6 @@ Definition sigE (kA kB : kind) (EA EB : ttm) : ttm :=
                       (Elc kB (tsubst (scons (tFst (tV 1)) (fun n => tV (S (S n)))) EB) (tSnd (tV 1)))))
           (tLam (tPair (errc kA (twk EA) (tFst (tV 0)))
                        (errc kB (tsubst (scons (tFst (tV 0)) (fun n => tV (S n))) EB) (tSnd (tV 0)))))
-  | kG _ =>
-      mkG (tSig (Elc kA EA tTt) (Elc kB (tsubst (scons tTt (fun n => tV (S n))) EB) tTt))
-          (tPair (errc kA EA tTt) (errc kB (tinst EB tTt) tTt))
   | kP => tTt
   end.
 
@@ -171,7 +164,6 @@ Definition sumE (k : kind) (EA EB : ttm) : ttm :=
       mkT (tSum (Ele k EA) (Ele k EB)) (tInl (erre k EA)) (sumCF k EA EB)
           (tLam (tCase (tApp (tren (plus 2) (sumCF k EA EB)) (tV 0))
                        (errc k (tren (plus 2) EA) (tV 0)) (errc k (tren (plus 2) EB) (tV 0)) (tV 0)))
-  | kG _ => mkG (tSum (Elc k EA tTt) (Elc k EB tTt)) (tInl (errc k EA tTt))
   | kP => tTt
   end.
 
@@ -179,8 +171,7 @@ Fixpoint E (t : tm) : ttm :=
   match t with
   | tvar n => tV n
   | tsort (kT i) => mkT (TCodeTy i) (errT i) (tLam (PredTy (kT i) (tV 0))) (tLam (tLam (tLam tTop)))
-  | tsort (kG i) => mkT (GCodeTy i) (mkG tUnit tTt) (tLam (PredTy (kG i) (tV 0))) (tLam (tLam tTop))
-  | tsort kP => mkG (tSort TS) tTop
+  | tsort kP => mkT tUnit tTt (tLam (tSort TS)) (tLam tTop)
   | tpi kA kB A B => piE kA kB (E A) (E B)
   | tlam kB A b => if isT kB then tLam (E b) else tTt
   | tapp kB f a => if isT kB then tApp (E f) (E a) else tTt
@@ -189,19 +180,14 @@ Fixpoint E (t : tm) : ttm :=
   | tid kA A a b => mkT (EIdTy kA (E A) (E a) (E b)) (tInr tTt) (tLam tUnit) (tLam tTt)
   | trefl kA a => tInl (if isT kA then tRefl else tTt)
   | Syntax.tJ kA kB A B d a b e => JE kA kB (tLam (tLam (tLam (E B)))) (tLam (E d)) (E a) (E b) (E e)
-  | tH P _ _ e => E e
-  | topen Pc kA A => E A
-  | topen Pe kA A => downE kA (E A)
-  | tbox P a => E a
-  | tunbox P a => E a
-  | tclosed Pc kA A => tTt
-  | tclosed Pe kA A =>
-      mkG (tSig (Ele kA (E A)) (Elc kA (twk (E A)) (tV 0)))
-          (tPair (erre kA (E A)) (errc kA (E A) (erre kA (E A))))
-  | tcbox P a => tTt
+  | tH _ _ e => E e
+  | topen kA A => E A
+  | tbox a => E a
+  | tunbox a => E a
+  | tclosed kA A => tTt
+  | tcbox a => tTt
   (* [letbox] is its body at the error point of the annotation *)
-  | tletbox _ kA _ A _ _ b => tsubst (scons (erre kA (E A)) tV) (E b)
-  | tdummy B => tTt
+  | tletbox kA _ A _ _ b => tsubst (scons (erre kA (E A)) tV) (E b)
   | tfall kA _ A B => fallE kA (E A) (E B)
   | Syntax.tLam kA _ A b => fallE kA (E A) (E b)
   | Syntax.tinst _ f a => E f
@@ -228,6 +214,11 @@ Fixpoint E (t : tm) : ttm :=
   | texists kA _ A B => fallE kA (E A) (E B)
   | tpack _ _ _ t => E t
   | tunpack kA _ _ A _ _ c s => tsubst (scons (E s) (scons (erre kA (E A)) tV)) (E c)
+  (* [Param(I)]: one erased code; [λᵖi.T] is [T] at the error point of [I],
+     like [Λ]; application keeps the erased code *)
+  | tparam kI k X => paramE kI k (E X)
+  | tplam kI _ X T => fallE kI (E X) (E T)
+  | tpapp _ _ F _ => E F
   end.
 
 (** ** The contracted layer *)
@@ -246,11 +237,6 @@ Definition piC (kA kB : kind) (EcA CA CB : ttm) : ttm :=
         (tPi (Elc kA (tren (plus 3) EcA) (tV 0))
           (tPi (Elv kA (tren (plus 4) CA) (tV 1) (tV 0))
             (Elv kB (tren (rC 5) CB) (tApp (tV 4) (tV 2)) (tApp2 (tV 3) (tV 2) (tV 1)))))))
-  | kG _ =>
-      tLam (tPi (Ele kA (twk EcA))
-        (tPi (Elc kA (tren (plus 2) EcA) (tV 0))
-          (tPi (Elv kA (tren (plus 3) CA) (tV 1) (tV 0))
-            (Elv kB (tren (rC 4) CB) tTt (tApp2 (tV 3) (tV 2) (tV 1))))))
   | kP =>
       tPi (Ele kA EcA)
         (tPi (Elc kA (twk EcA) (tV 0))
@@ -267,11 +253,6 @@ Definition fallC (kA kB : kind) (EcA CA CB : ttm) : ttm :=
         (tPi (Elc kA (tren (plus 3) EcA) (tV 0))
           (tPi (Elv kA (tren (plus 4) CA) (tV 1) (tV 0))
             (Elv kB (tren (rC 5) CB) (tV 4) (tV 3))))))
-  | kG _ =>
-      tLam (tPi (Ele kA (twk EcA))
-        (tPi (Elc kA (tren (plus 2) EcA) (tV 0))
-          (tPi (Elv kA (tren (plus 3) CA) (tV 1) (tV 0))
-            (Elv kB (tren (rC 4) CB) tTt (tV 3)))))
   | kP =>
       tPi (Ele kA EcA)
         (tPi (Elc kA (twk EcA) (tV 0))
@@ -290,7 +271,6 @@ Definition idC (kA : kind) (EcA Eca Ecb Ca Cb : ttm) : ttm :=
         tSq (tId (Elc kA (tren (plus 3) EcA) (tren (plus 3) Ecb))
                  (transp (Elc kA (tren (plus 4) EcA) (tV 0)) (tV 0) (tren (plus 3) Ca))
                  (tren (plus 3) Cb))
-    | kG _ => tSq (tId (Elc kA (tren (plus 3) EcA) tTt) (tren (plus 3) Ca) (tren (plus 3) Cb))
     | kP => tTop
     end in
   tLam (tLam (tCase (tSort TS) ok tBot (tV 1))).
@@ -299,10 +279,6 @@ Definition idC (kA : kind) (EcA Eca Ecb Ca Cb : ttm) : ttm :=
     [1]) with the error point of its type; used for [Λ]. *)
 Definition errsub (kA : kind) (EcA : ttm) : nat -> ttm :=
   scons (errc kA EcA (erre kA EcA)) (scons (erre kA EcA) tV).
-
-(** [letbox] in the contracted layer: the body with the bound variable's
-    erased and contracted parts taken from the pair [C a]. *)
-Definition lbC (Cb Ca : ttm) : ttm := tsubst (scons (tSnd Ca) (scons (tFst Ca) tV)) Cb.
 
 (** The contracted layer, over [h, ca, e, b, a, g, f, X]. *)
 Definition JCgen (kA kB : kind) : ttm :=
@@ -323,9 +299,6 @@ Definition sigC (kA kB : kind) (CA CB : ttm) : ttm :=
   | kT _ =>
       tLam (tLam (tSig (Elv kA (tren (plus 2) CA) (tFst (tV 1)) (tFst (tV 0)))
         (Elv kB (tsubst (scons (tFst (tV 1)) (scons (tFst (tV 2)) (fun n => tV (3 + n)))) CB) (tSnd (tV 2)) (tSnd (tV 1)))))
-  | kG _ =>
-      tLam (tSig (Elv kA (tren (plus 1) CA) tTt (tFst (tV 0)))
-        (Elv kB (tsubst (scons (tFst (tV 1)) (scons tTt (fun n => tV (2 + n)))) CB) tTt (tSnd (tV 1))))
   | kP => tSig (Elv kA CA tTt tTt) (Elv kB (tsubst (scons tTt (scons tTt (fun n => tV (S n)))) CB) tTt tTt)
   end.
 
@@ -335,7 +308,6 @@ Definition sumC (k : kind) (EcA EcB CA CB : ttm) : ttm :=
       tLam (tLam (tApp (tCase (tPi (tApp (tren (plus 3) (sumCF k EcA EcB)) (tV 0)) (tSort TS))
                               (tLam (Elv k (tren (plus 4) CA) (tV 1) (tV 0)))
                               (tLam (Elv k (tren (plus 4) CB) (tV 1) (tV 0))) (tV 1)) (tV 0)))
-  | kG _ => tLam (tCase (tSort TS) (Elv k (tren (plus 2) CA) tTt (tV 0)) (Elv k (tren (plus 2) CB) tTt (tV 0)) (tV 0))
   | kP => tTop
   end.
 
@@ -349,11 +321,6 @@ Definition caseT0 (k kC : kind) (A B C' l r : tm) : tm :=
 Definition caseCrel (k kC : kind) (EcA EcB EcC EcT0 Cl Cr Ecs Cs : ttm) : ttm :=
   tApp (tCase (tPi (tApp (tren (plus 1) (sumCF k EcA EcB)) (tV 0)) (Elc kC EcC EcT0)) (tLam Cl) (tLam Cr) Ecs) Cs.
 
-(** On a ghost sum, by cases on the scrutinee's contracted part. *)
-Definition sg1 : nat -> ttm := scons (tV 0) (scons tTt (fun n => tV (S n))).
-Definition caseCghost (kC : kind) (EcC Cl Cr Cs : ttm) : ttm :=
-  tCase (tsubst sg1 (Elc kC EcC tTt)) (tsubst sg1 Cl) (tsubst sg1 Cr) Cs.
-
 (** The validity predicate of an [∃]-code: an element is valid when it
     satisfies the predicate of [B] at some valid point of [A] (truncated). *)
 Definition existsC (kA kB : kind) (EcA CA CB : ttm) : ttm :=
@@ -363,11 +330,6 @@ Definition existsC (kA kB : kind) (EcA CA CB : ttm) : ttm :=
         (tSig (Elc kA (tren (plus 3) EcA) (tV 0))
           (tSig (Elv kA (tren (plus 4) CA) (tV 1) (tV 0))
             (Elv kB (tren (rC 5) CB) (tV 4) (tV 3)))))))
-  | kG _ =>
-      tLam (tSq (tSig (Ele kA (twk EcA))
-        (tSig (Elc kA (tren (plus 2) EcA) (tV 0))
-          (tSig (Elv kA (tren (plus 3) CA) (tV 1) (tV 0))
-            (Elv kB (tren (rC 4) CB) tTt (tV 3))))))
   | kP =>
       tSq (tSig (Ele kA EcA)
         (tSig (Elc kA (twk EcA) (tV 0))
@@ -383,7 +345,6 @@ Definition unpackCsub (kA : kind) (EcA Ecs Cs : ttm) : nat -> ttm :=
 Fixpoint C (t : tm) : ttm :=
   match t with
   | tvar n => tV (n + n)
-  | tsort kP => tLam tTop
   | tsort _ => tLam (tLam tTop)
   | tpi kA kB A B => piC kA kB (Ec A) (C A) (C B)
   | tlam kB A b => if isP kB then tTt else tLam (tLam (C b))
@@ -396,20 +357,14 @@ Fixpoint C (t : tm) : ttm :=
   | trefl kA a => tTt
   | Syntax.tJ kA kB A B d a b e =>
       JC kA kB (tren ece (tLam (tLam (tLam (E B))))) (tren ece (tLam (E d))) (Ec a) (Ec b) (Ec e) (C a) (tLam (tLam (C d)))
-  | tH P _ _ e => C e
-  | topen P kA A => truePred kA
-  | tbox Pc a => C a
-  | tbox Pe a => tTt
-  | tunbox Pc a => C a
-  | tunbox Pe a => tTt
-  | tclosed Pc kA A =>
+  | tH _ _ e => C e
+  | topen kA A => truePred kA
+  | tbox a => C a
+  | tunbox a => C a
+  | tclosed kA A =>
       tSq (tSig (Ele kA (Ec A)) (tSig (Elc kA (twk (Ec A)) (tV 0)) (Elv kA (tren (plus 2) (C A)) (tV 1) (tV 0))))
-  | tclosed Pe kA A => tLam (Elv kA (twk (C A)) (tFst (tV 0)) (tSnd (tV 0)))
-  | tcbox Pc a => tTt
-  | tcbox Pe a => tPair (Ec a) (C a)
-  | tletbox Pc kA _ A B a b => tsubst (errsub kA (Ec A)) (C b)
-  | tletbox Pe _ _ _ B a b => lbC (C b) (C a)
-  | tdummy B => tTt
+  | tcbox a => tTt
+  | tletbox kA _ A B a b => tsubst (errsub kA (Ec A)) (C b)
   | tfall kA kB A B => fallC kA kB (Ec A) (C A) (C B)
   | Syntax.tLam kA _ A b => tsubst (errsub kA (Ec A)) (C b)
   | Syntax.tinst _ f a => C f
@@ -424,8 +379,7 @@ Fixpoint C (t : tm) : ttm :=
   | tinr k b => if isT k then C b else tInr (C b)
   | tcase k kC A B C' l r s =>
       if isP kC then tTt
-      else if isT k then caseCrel k kC (Ec A) (Ec B) (Ec C') (Ec (caseT0 k kC A B C' l r)) (C l) (C r) (Ec s) (C s)
-      else caseCghost kC (Ec C') (C l) (C r) (C s)
+      else caseCrel k kC (Ec A) (Ec B) (Ec C') (Ec (caseT0 k kC A B C' l r)) (C l) (C r) (Ec s) (C s)
   | tflat _ A => C A
   | tfint a => C a
   | tflet _ _ _ _ M N => tsubst (scons (C M) (scons (Ec M) tV)) (C N)
@@ -436,6 +390,9 @@ Fixpoint C (t : tm) : ttm :=
   | texists kA kB A B => existsC kA kB (Ec A) (C A) (C B)
   | tpack _ _ _ t => C t
   | tunpack kA _ _ A _ _ c s => tsubst (unpackCsub kA (Ec A) (Ec s) (C s)) (C c)
+  | tparam _ _ _ => tLam (tLam tTop)
+  | tplam _ _ _ T => tLam (tLam (C T))
+  | tpapp _ _ F a => tApp2 (C F) (Ec a) (C a)
   end.
 
 (** ** The validity layer *)
@@ -446,11 +403,9 @@ Definition Cv (t : tm) : ttm := tren evc (C t).
 (** [letbox] in the validity layer. For the closed proposition [●A] the
     witness [⟨a_e, a_c, a_v⟩] is extracted from the truncation, and the
     body's validity is used at the witness (retyped at the error point by
-    the constancy premise); for the erased ghost [●ₑA], the witness is the
-    pair itself. *)
+    the constancy premise). *)
 Definition lbVsub : nat -> ttm :=
   scons (tSnd (tSnd (tV 0))) (scons (tFst (tSnd (tV 0))) (scons (tFst (tV 0)) (fun n => tV (S n)))).
-Definition lbVe (Vb Va Cva : ttm) : ttm := tsubst (scons Va (scons (tSnd Cva) (scons (tFst Cva) tV))) Vb.
 
 (** The validity layer, over
     [k, F, ve, vb, va, h, ce, cb, ca, e, b, a, g, f, PA, X]. *)
@@ -484,20 +439,6 @@ Definition JVgen (kA kB : kind) : ttm :=
                    (tV 2))
                (tV 10) (tV 0) (tV 6))
             (tV 0))
-        | kG _ =>
-          tLam (tSqE
-            (Elv kB (tApp9 (tV 3) (tV 13) (tV 10) (tV 6) (tV 12) (tV 9) (tV 5) (tInl (tV 1)) (tV 8) (tV 0))
-                    (JE kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInl (tV 1)))
-                    (JC kA kB (tV 15) (tV 14) (tV 13) (tV 12) (tInl (tV 1)) (tV 10) (tV 7)))
-            (tApp
-               (tJ (tPi (Elv kA (tV 19) (tV 15) (tV 1))
-                     (Elv kB (tApp9 (tV 7) (tV 17) (tV 14) (tV 10) (tV 16) (tV 2) (tV 0) (tInl (tV 5)) (tV 12) (tSqI (tV 1)))
-                             (JE kA kB (tV 19) (tV 18) (tV 17) (tV 16) (tInl (tV 5)))
-                             (JC kA kB (tV 19) (tV 18) (tV 17) (tV 16) (tInl (tV 5)) (tV 14) (tV 11))))
-                   (tLam (tApp3 (tV 4) (tV 15) (tV 12) (tV 0)))
-                   (tV 0))
-               (tV 6))
-            (tV 0))
         | kP => tLam (tApp3 (tV 2) (tV 13) (tV 10) (tV 6))
         end)
        (tLam (tBotE
@@ -510,17 +451,12 @@ Definition JVgen (kA kB : kind) : ttm :=
 Definition JV kA kB X PA f g a b e ca cb ce h va vb ve F k :=
   tsubst (sl [k; F; ve; vb; va; h; ce; cb; ca; e; b; a; g; f; PA; X]) (JVgen kA kB).
 
-(** The validity layer of [case]: on a relevant sum, by cases on the
-    scrutinee's erased part, taking its contracted and validity parts; on a
-    ghost sum, by cases on its contracted part. [TyT0] is the validity
+(** The validity layer of [case]: by cases on the scrutinee's erased
+    part, taking its contracted and validity parts. [TyT0] is the validity
     type of the result for a variable scrutinee [z]. *)
 Definition caseVrel (k : kind) (EvA EvB CvS TyT0 Vl Vr Evs Cvs Vs : ttm) : ttm :=
   tApp2 (tCase (tPi (tApp (tren (plus 1) (sumCF k EvA EvB)) (tV 0)) (tPi (tApp2 (tren (plus 2) CvS) (tV 1) (tV 0)) TyT0))
                (tLam (tLam Vl)) (tLam (tLam Vr)) Evs) Cvs Vs.
-
-Definition sg3 : nat -> ttm := scons (tV 0) (scons (tV 1) (scons tTt (fun n => tV (2 + n)))).
-Definition caseVghost (CvS TyT0 Vl Vr Cvs Vs : ttm) : ttm :=
-  tApp (tCase (tPi (tApp (tren (plus 1) CvS) (tV 0)) (tsubst sg3 TyT0)) (tLam (tsubst sg3 Vl)) (tLam (tsubst sg3 Vr)) Cvs) Vs.
 
 (** [coe] in the validity layer: transport of the validity [w : F xe xc]
     of the element along the validity [ve] of the identity proof (whose
@@ -541,10 +477,6 @@ Definition coeL (kA : kind) (X F xe xc ye yc w : ttm) : ttm :=
                (tLam (tLam (tJ (tApp2 (tren (plus 7) F) (tren (plus 7) xe) (tV 1)) (tren (plus 5) w) (tV 0))))
                (tV 2))
            (tren (plus 3) yc) (tV 0))
-        (tV 0)
-  | kG _ =>
-      tSqE (tren (plus 2) (tApp2 F ye yc))
-        (tJ (tApp2 (tren (plus 5) F) (tren (plus 5) ye) (tV 1)) (tren (plus 3) w) (tV 0))
         (tV 0)
   | kP => tren (plus 2) w
   end.
@@ -589,13 +521,11 @@ Fixpoint V (t : tm) : ttm :=
          (Ev a) (Ev b) (Ev e) (Cv a) (Cv b) (Cv e) (tren evc (tLam (tLam (C d)))) (V a) (V b) (V e)
          (tLam (tLam (tLam (tLam (tLam (tLam (tLam (tLam (tLam (Cv B))))))))))
          (tLam (tLam (tLam (V d))))
-  | tH P _ _ e => V e
-  | tcbox Pc a => tSqI (tPair (Ev a) (tPair (Cv a) (V a)))
-  | tcbox Pe a => V a
-  | tletbox Pc kA kC A B a b =>
-      tSqE (Elv kC (Cv (inst1 B a)) (Ev (tletbox Pc kA kC A B a b)) (Cv (tletbox Pc kA kC A B a b)))
+  | tH _ _ e => V e
+  | tcbox a => tSqI (tPair (Ev a) (tPair (Cv a) (V a)))
+  | tletbox kA kC A B a b =>
+      tSqE (Elv kC (Cv (inst1 B a)) (Ev (tletbox kA kC A B a b)) (Cv (tletbox kA kC A B a b)))
            (tsubst lbVsub (V b)) (V a)
-  | tletbox Pe _ _ _ B a b => lbVe (V b) (V a) (Cv a)
   | Syntax.tLam _ _ A b => tLam (tLam (tLam (V b)))
   | Syntax.tinst kB f a => tApp3 (V f) (Ev a) (Cv a) (V a)
   | tpair kA kB a b => tPair (V a) (V b)
@@ -604,12 +534,8 @@ Fixpoint V (t : tm) : ttm :=
   | tinl k a => V a
   | tinr k b => V b
   | tcase k kC A B C' l r s =>
-      if isT k then
-        caseVrel k (Ev A) (Ev B) (Cv (tsum k A B)) (Elv kC (Cv C') (Ev (caseT0 k kC A B C' l r)) (Cv (caseT0 k kC A B C' l r)))
-                 (V l) (V r) (Ev s) (Cv s) (V s)
-      else
-        caseVghost (Cv (tsum k A B)) (Elv kC (Cv C') (Ev (caseT0 k kC A B C' l r)) (Cv (caseT0 k kC A B C' l r)))
-                   (V l) (V r) (Cv s) (V s)
+      caseVrel k (Ev A) (Ev B) (Cv (tsum k A B)) (Elv kC (Cv C') (Ev (caseT0 k kC A B C' l r)) (Cv (caseT0 k kC A B C' l r)))
+               (V l) (V r) (Ev s) (Cv s) (V s)
   | tfint a => V a
   | tflet _ _ _ _ M N => tsubst (scons (V M) (scons (Cv M) (scons (Ev M) tV))) (V N)
   | tsint a => V a
@@ -623,3 +549,5 @@ Fixpoint V (t : tm) : ttm :=
            (tsubst (unpackVsub (Ev s) (Cv s)) (V c)) (V s)
   | _ => tTtS
   end.
+
+(* degho-done *)
