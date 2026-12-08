@@ -3270,7 +3270,16 @@ that both sides have the same type), and by $\JJname$ coercion agrees
 with transport; so a loop used only through ghost data cannot be
 detected (\texttt{coeK\_eq\_refl} in \texttt{GhostLoops.v}). The
 restriction concerns ghost types only: relevant types may still have
-higher identity types.
+higher identity types. In particular $\closedm{\erase}{I}$ is a ghost
+type, so it is a set even when $I$ is not: in a univalent reading it is
+a set-truncated closed modality, and the erased witness of
+$\tyex{i}{I}{T}$ likewise does not remember loops in $I$. Unions,
+$\tyfallname$ and coercion add no other way of ignoring a loop in a
+relevant type: instantiation and packing are judgementally constant in
+their index once the types agree, and a relevant index reaches a
+shape-constant family only through ghost data or through whether the
+domain of a $\tyfallname$ or $\tyexname$ is inhabited, which is a
+proposition.
 
 \paragraph{Shape transparency in the extension.} The type-level rules of
 shape transparency (Fig.~\ref{fig:st}) become derivable in the same
