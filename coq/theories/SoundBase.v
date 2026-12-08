@@ -10,7 +10,11 @@ From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TLemmas Translation TransSubst.
 
-(** ** Phases: 2 = valid, 1 = contracted, 0 = erased *)
+(** ** Phases: 2 = valid, 1 = contracted, 0 = erased
+
+    A context without [¶] has phase 2 and one with [¶] phase 1. No context
+    has phase 0 (the erased layer alone): it survives only as the lowest
+    value of the layer index [q ≤ ph Γ] in the soundness statement. *)
 
 Fixpoint ph (G : ctx) : nat :=
   match G with
@@ -18,34 +22,28 @@ Fixpoint ph (G : ctx) : nat :=
   | evar _ _ :: G => ph G
   | ecrisp _ _ :: G => ph G
   | elock _ :: G => ph G
-  | erestr Pc :: G => min 1 (ph G)
-  | erestr Pe :: G => 0
+  | erestr :: G => min 1 (ph G)
   end.
 
-Definition pbound (P : pred) : nat := match P with Pc => 1 | Pe => 0 end.
-
-Lemma ph_bound G P : haspred G P -> ph G <= pbound P.
+Lemma ph_bound G : haspred G -> ph G <= 1.
 Proof.
-  induction 1; cbn.
-  - destruct P; cbn; [destruct (ph G); lia | lia].
-  - exact IHhaspred.
-  - destruct Q; cbn; [destruct (ph G); cbn in *; lia | lia].
-  - cbn in IHhaspred. lia.
-  - exact IHhaspred.
-  - exact IHhaspred.
+  induction 1; cbn; try assumption; destruct (ph G); cbn in *; lia.
 Qed.
 
-Lemma ph_haspred G P : haspred G P -> ph (erestr P :: G) = ph G.
+Lemma ph_haspred G : haspred G -> ph (erestr :: G) = ph G.
 Proof.
-  intros H. pose proof (ph_bound G P H). destruct P; cbn in *; [|lia].
+  intros H. pose proof (ph_bound G H). cbn.
   destruct (ph G) as [|[|]]; cbn; lia.
 Qed.
 
-Lemma ph_restr_le P G : ph (erestr P :: G) <= ph G.
-Proof. destruct P; cbn; [destruct (ph G); lia | lia]. Qed.
+Lemma ph_restr_le G : ph (erestr :: G) <= ph G.
+Proof. cbn; destruct (ph G); lia. Qed.
 
-Lemma ph_restr_not2 P G : ph (erestr P :: G) <> 2.
-Proof. destruct P; cbn; [destruct (ph G); lia | lia]. Qed.
+Lemma ph_restr_not2 G : ph (erestr :: G) <> 2.
+Proof. cbn; destruct (ph G); lia. Qed.
+
+Lemma ph_pos G : 1 <= ph G.
+Proof. induction G as [|[] G IH]; cbn; try lia. destruct (ph G); lia. Qed.
 
 (** ** Translation of contexts *)
 
@@ -54,7 +52,7 @@ Fixpoint ctxE (G : ctx) : list ttm :=
   | [] => []
   | evar A k :: G => Ele k (E A) :: ctxE G
   | ecrisp A k :: G => Ele k (E A) :: ctxE G
-  | erestr _ :: G => ctxE G
+  | erestr :: G => ctxE G
   | elock _ :: G => ctxE G
   end.
 
@@ -63,7 +61,7 @@ Fixpoint ctxC (G : ctx) : list ttm :=
   | [] => []
   | evar A k :: G => Elc k (twk (Ec A)) (tV 0) :: Ele k (Ec A) :: ctxC G
   | ecrisp A k :: G => Elc k (twk (Ec A)) (tV 0) :: Ele k (Ec A) :: ctxC G
-  | erestr _ :: G => ctxC G
+  | erestr :: G => ctxC G
   | elock _ :: G => ctxC G
   end.
 
@@ -74,7 +72,7 @@ Fixpoint ctxV (G : ctx) : list ttm :=
       Elv k (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc k (twk (Ev A)) (tV 0) :: Ele k (Ev A) :: ctxV G
   | ecrisp A k :: G =>
       Elv k (twk (twk (Cv A))) (tV 1) (tV 0) :: Elc k (twk (Ev A)) (tV 0) :: Ele k (Ev A) :: ctxV G
-  | erestr _ :: G => ctxV G
+  | erestr :: G => ctxV G
   | elock _ :: G => ctxV G
   end.
 
@@ -159,7 +157,7 @@ Lemma eve_S n : eve (S n) = S (S (S (eve n))). Proof. unfold eve. lia. Qed.
 
 Lemma nthC_ece G n : tnth (ctxC G) (ece n) = option_map (tren ece) (tnth (ctxE G) n).
 Proof.
-  revert n. induction G as [|[A k|P|A k|m] G IH]; intros n; cbn.
+  revert n. induction G as [|[A k| |A k|m] G IH]; intros n; cbn.
   - destruct n; reflexivity.
   - destruct n as [|m].
     + change (ece 0) with 1. cbn. f_equal. unfold twk, Ec. rewrite !Ele_ren, !tren_tren. f_equal.
@@ -177,7 +175,7 @@ Qed.
 
 Lemma nthV_evc G m : tnth (ctxV G) (evc m) = option_map (tren evc) (tnth (ctxC G) m).
 Proof.
-  revert m. induction G as [|[A k|P|A k|mm] G IH]; intros m; cbn.
+  revert m. induction G as [|[A k| |A k|mm] G IH]; intros m; cbn.
   - destruct m as [|[|m]]; reflexivity.
   - destruct m as [|[|m]].
     + change (evc 0) with 1. cbn. f_equal. unfold twk, Ev, Ec. rewrite !Elc_ren, !tren_tren. cbn.

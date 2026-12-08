@@ -37,18 +37,10 @@ Proof.
   - eapply S_trans; [exact IHle | apply sub_TCodeTy, HG].
 Qed.
 
-Lemma sub_GCodeTy_le G i j : twf G -> i <= j -> tsub G (GCodeTy i) (GCodeTy j).
-Proof.
-  intros HG H. induction H.
-  - apply (S_conv _ _ _ (TU (S i))). apply E_refl, ty_GCodeTy, HG.
-  - eapply S_trans; [exact IHle | apply sub_GCodeTy, HG].
-Qed.
-
 Lemma sub_codeTy_kpi G kA k : twf G -> tsub G (codeTy k) (codeTy (kpi kA k)).
 Proof.
-  intros HG. destruct k as [j|j|]; cbn [kpi codeTy].
+  intros HG. destruct k as [j|]; cbn [kpi codeTy].
   - apply sub_TCodeTy_le; [exact HG | lia].
-  - apply sub_GCodeTy_le; [exact HG | lia].
   - apply (S_conv _ _ _ (TU 0)). apply E_refl, T_unit, HG.
 Qed.
 
@@ -144,12 +136,12 @@ Qed.
 (** ** The premises at the error point *)
 
 Definition fctx (G : ctx) (A : tm) (kA : kind) : ctx :=
-  erestr Pc :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: G.
+  erestr :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: G.
 
 Lemma Pwfq_fctx q G A kA : Pwfq q G -> Vty q G A kA -> Pwfq q (fctx G A kA).
 Proof.
   intros HW VA. pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1. unfold fctx.
-  apply (proj2 (Pwfq_restr _ _ _)), (proj2 (Pwfq_lock _ _ _)).
+  apply (proj2 (Pwfq_restr _ _)), (proj2 (Pwfq_lock _ _ _)).
   apply Pwfq_ext; [exact HW1 | exact (Vty_wk _ _ _ _ _ _ HW1 VA)].
 Qed.
 
@@ -328,10 +320,6 @@ Definition fallBodyT kA kB EcA CA CB :=
   tPi (Ele kA (tren (plus 2) EcA)) (tPi (Elc kA (tren (plus 3) EcA) (tV 0))
     (tPi (Elv kA (tren (plus 4) CA) (tV 1) (tV 0)) (Elv kB (tren (rC 5) CB) (tV 4) (tV 3)))).
 
-Definition fallBodyG kA kB EcA CA CB :=
-  tPi (Ele kA (twk EcA)) (tPi (Elc kA (tren (plus 2) EcA) (tV 0))
-    (tPi (Elv kA (tren (plus 3) CA) (tV 1) (tV 0)) (Elv kB (tren (rC 4) CB) tTt (tV 3)))).
-
 Section FallC.
   Context (Γ : list ttm) (kA : kind) (EcA CA F EB CB : ttm) (HG : twf Γ)
     (HA : tty Γ EcA (codeTy kA)) (HCA : tty Γ CA (PredTy kA EcA)).
@@ -354,21 +342,6 @@ Section FallC.
              (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))).
   Qed.
 
-  Lemma ty_fallBodyG j :
-    tty Γ F (codeTy (kG j)) ->
-    tty (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) EB (codeTy (kG j)) ->
-    tty (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) CB (PredTy (kG j) EB) ->
-    teq (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) EB (twk (twk F)) (codeTy (kG j)) ->
-    tty (tFst F :: Γ) (fallBodyG kA (kG j) EcA CA CB) (tSort TS).
-  Proof.
-    intros HF HB HCB Hc.
-    assert (HF1 : tty Γ (tFst F) (tSort (TU j))) by (eapply T_fst'; [exact HF | reflexivity]).
-    assert (HD : twf (tFst F :: Γ)) by (eapply twf_cons; eauto).
-    exact (fb_body Γ kA (kG j) EcA CA F EB CB HA HCA HB HCB Hc _ 1 HD (rok_wk _ _) tTt (tV 3)
-             (fun H5 => T_tt _ H5)
-             (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))).
-  Qed.
-
   Lemma ty_fallC k :
     tty Γ F (codeTy k) ->
     tty (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) EB (codeTy k) ->
@@ -376,15 +349,13 @@ Section FallC.
     teq (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) EB (twk (twk F)) (codeTy k) ->
     tty Γ (fallC kA k EcA CA CB) (PredTy k F).
   Proof.
-    intros HF HB HCB Hc. destruct k as [j|j|]; cbn [fallC PredTy].
+    intros HF HB HCB Hc. destruct k as [j|]; cbn [fallC PredTy].
     - assert (HF1 : tty Γ (cE F) (tSort (TU j))) by (eapply ty_cE; exact HF).
       assert (HG1 : twf (cE F :: Γ)) by (eapply twf_cons; eauto).
       assert (HF2 : tty (cE F :: Γ) (tApp (cC (twk F)) (tV 0)) (tSort (TU j))).
       { apply (ty_appC _ j); [eapply T_wk'; [exact HF | exact HF1 | reflexivity] | eapply T_var'; [exact HG1 | reflexivity]]. }
       eapply T_lam; [exact HF1 |]. eapply T_lam; [exact HF2 |].
       exact (ty_fallBodyT j HF HB HCB Hc).
-    - assert (HF1 : tty Γ (tFst F) (tSort (TU j))) by (eapply T_fst'; [exact HF | reflexivity]).
-      eapply T_lam; [exact HF1 |]. exact (ty_fallBodyG j HF HB HCB Hc).
     - pose proof (fb_body Γ kA kP EcA CA F EB CB HA HCA HB HCB Hc Γ 0 HG
                     (fun n T E' => ltac:(rewrite tren_plus0; exact E')) tTt tTt
                     (fun H5 => T_tt _ H5) (fun H5 => T_tt _ H5)) as H.
@@ -399,7 +370,7 @@ Section FallC.
     teq (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) CB CB' (PredTy k EB) ->
     teq Γ (fallC kA k EcA CA CB) (fallC kA k EcA' CA' CB') (PredTy k F).
   Proof.
-    intros HF HB HCB Hc QA QCA QCB. destruct k as [j|j|]; cbn [fallC PredTy].
+    intros HF HB HCB Hc QA QCA QCB. destruct k as [j|]; cbn [fallC PredTy].
     - assert (HF1 : tty Γ (cE F) (tSort (TU j))) by (eapply ty_cE; exact HF).
       assert (HG1 : twf (cE F :: Γ)) by (eapply twf_cons; eauto).
       assert (HF2 : tty (cE F :: Γ) (tApp (cC (twk F)) (tV 0)) (tSort (TU j))).
@@ -409,12 +380,6 @@ Section FallC.
       exact (fb_body_eq Γ kA (kT j) EcA CA F EB CB HA HCA Hc _ 2 HD (rok_plus2 _ _ _) EcA' CA' CB' (tV 4) (tV 3)
                QA QCA QCB
                (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))
-               (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))).
-    - assert (HF1 : tty Γ (tFst F) (tSort (TU j))) by (eapply T_fst'; [exact HF | reflexivity]).
-      assert (HD : twf (tFst F :: Γ)) by (eapply twf_cons; eauto).
-      eapply C_lam; [exact HF1 |].
-      exact (fb_body_eq Γ kA (kG j) EcA CA F EB CB HA HCA Hc _ 1 HD (rok_wk _ _) EcA' CA' CB' tTt (tV 3)
-               QA QCA QCB (fun H5 => T_tt _ H5)
                (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))).
     - pose proof (fb_body_eq Γ kA kP EcA CA F EB CB HA HCA Hc Γ 0 HG
                     (fun n T E' => ltac:(rewrite tren_plus0; exact E')) EcA' CA' CB' tTt tTt QA QCA QCB
@@ -498,7 +463,7 @@ Proof.
   assert (Hc' : teq (Elc kA (twk (Ev A)) (tV 0) :: Ele kA (Ev A) :: Γ) EB3 (twk (twk F)) (codeTy k)).
   { pose proof (eq_ren _ _ _ _ _ _ HGx (rok_V_bind G A kA) (cst_C q G A kA B k ltac:(lia) HW VA Hcst)) as R.
     rewrite codeTy_ren, !sh_wk, Cv_Ec in R. exact R. }
-  rewrite Cv_fall. fold CB3. destruct k as [j|j|].
+  rewrite Cv_fall. fold CB3. destruct k as [j|].
   - change (Elv (kT j) (fallC kA (kT j) (Ev A) (Cv A) CB3) X Y)
       with (tApp2 (tLam (tLam (fallBodyT kA (kT j) (Ev A) (Cv A) CB3))) X Y).
     pose proof (ty_fallBodyT Γ kA (Ev A) (Cv A) F EB3 CB3 HwV HEvA HCvA j HF HB' HCB' Hc') as Hb.
@@ -513,19 +478,6 @@ Proof.
       tPi (Ele kA (Ev A)) (tPi (Elc kA (twk (Ev A)) (tV 0)) (tPi (Elv kA (twk (twk (Cv A))) (tV 1) (tV 0))
          (Elv (kT j) (Cv B) (tren (fun n => S (S (S n))) X) (tren (fun n => S (S (S n))) Y))))).
     { clear. unfold fallBodyT, CB3, Cv. unfold rC. sn. }
-    rewrite Heq in Hbeta, Ht. eapply E_trans; [exact Hbeta | apply E_refl; exact Ht].
-  - change (Elv (kG j) (fallC kA (kG j) (Ev A) (Cv A) CB3) X Y)
-      with (tApp (tLam (fallBodyG kA (kG j) (Ev A) (Cv A) CB3)) Y).
-    pose proof (ty_fallBodyG Γ kA (Ev A) (Cv A) F EB3 CB3 HwV HEvA HCvA j HF HB' HCB' Hc') as Hb.
-    assert (HF1 : tty Γ (tFst F) (tSort (TU j))) by (eapply T_fst'; [exact HF | reflexivity]).
-    pose proof (E_beta Γ (tFst F) _ (tSort TS) Y (TU j) HF1 Hb HY) as Hbeta.
-    pose proof (T_subst Γ (tFst F) _ (tSort TS) Y (TU j) HF1 Hb HY) as Ht.
-    assert (Heq : tinst (fallBodyG kA (kG j) (Ev A) (Cv A) CB3) Y =
-      tPi (Ele kA (Ev A)) (tPi (Elc kA (twk (Ev A)) (tV 0)) (tPi (Elv kA (twk (twk (Cv A))) (tV 1) (tV 0))
-         (Elv (kG j) (Cv B) tTt (tren (fun n => S (S (S n))) Y))))).
-    { clear. unfold fallBodyG, CB3, Cv. unfold rC. sn. }
-    change (Elv (kG j) (Cv B) (tren (fun n => S (S (S n))) X) (tren (fun n => S (S (S n))) Y))
-      with (Elv (kG j) (Cv B) tTt (tren (fun n => S (S (S n))) Y)).
     rewrite Heq in Hbeta, Ht. eapply E_trans; [exact Hbeta | apply E_refl; exact Ht].
   - pose proof (ty_fallC Γ kA (Ev A) (Cv A) F EB3 CB3 HwV HEvA HCvA kP HF HB' HCB' Hc') as Ht.
     assert (Heq : fallC kA kP (Ev A) (Cv A) CB3 =
@@ -715,7 +667,7 @@ Qed.
 
 (** ** ∀-irrelevance *)
 
-Lemma s_fall_irr G A B f a b kA k : haspred G Pc ->
+Lemma s_fall_irr G A B f a b kA k : haspred G ->
   Ptyp G f (tfall kA k A B) (kpi kA k) -> Pisty (evar A kA :: G) B k ->
   Ptyeq (fctx G A kA) (Syntax.wk B) (ren (Syntax.upr S) B) k ->
   Ptyp G a A kA -> Ptyp G b A kA ->

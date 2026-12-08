@@ -549,5 +549,3 @@ Fixpoint V (t : tm) : ttm :=
            (tsubst (unpackVsub (Ev s) (Cv s)) (V c)) (V s)
   | _ => tTtS
   end.
-
-(* degho-done *)

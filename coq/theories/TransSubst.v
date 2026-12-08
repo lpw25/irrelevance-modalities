@@ -180,12 +180,11 @@ Qed.
 (** ** Tactics *)
 
 Ltac kdestr :=
-  repeat match goal with k : kind |- _ => destruct k end;
-  repeat match goal with P : pred |- _ => destruct P end.
+  repeat match goal with k : kind |- _ => destruct k end.
 
 Ltac unf :=
-  unfold piE, fallE, EIdTy, downE, mkT, mkG, Ele, Elc, erre, errc, Elv, cE, ce0, cC, cc0,
-         PredTy, TCodeTy, GCodeTy, errT, truePred, piC, fallC, idC, transp, tApp2, tApp3, isT, isP, twk in *.
+  unfold piE, fallE, EIdTy, paramE, codeTy, codeErr, predErr, mkT, Ele, Elc, erre, errc, Elv, cE, ce0, cC, cc0,
+         PredTy, TCodeTy, errT, truePred, piC, fallC, idC, transp, tApp2, tApp3, isT, isP, twk in *.
 
 Ltac pw_nat := intros [|[|[|[|[|[|n]]]]]]; reflexivity.
 
@@ -245,6 +244,11 @@ Proof.
     rewrite ?tsubst_tren, ?tren_tsubst, ?tren_tren; tsolve pwg.
 Qed.
 
+Lemma paramE_ren kI k EI r : tren r (paramE kI k EI) = paramE kI k (tren r EI).
+Proof. destruct kI, k; unfold paramE; unf; cbn [tren]; rewrite ?tren_tren; tsolve pwg. Qed.
+Lemma paramE_sub kI k EI s : tsubst s (paramE kI k EI) = paramE kI k (tsubst s EI).
+Proof. destruct kI, k; unfold paramE; unf; cbn [tsubst]; rewrite ?tsubst_tren, ?tren_tsubst; tsolve pwg. Qed.
+
 Lemma tren_Supr r X : tren (Syntax.upr r) X = tren (upr r) X.
 Proof. reflexivity. Qed.
 
@@ -284,7 +288,11 @@ Proof.
   | |- E (ren _ (texists _ _ _ _)) = _ =>
       cbn [ren E]; rewrite fallE_ren', IHt1, IHt2, tren_Supr; reflexivity
   | |- E (ren _ (tpack _ _ _ _)) = _ => cbn [ren E]; apply IHt2
-  | |- E (ren _ (tletbox ?P ?kA _ _ _ _ _)) = _ =>
+  | |- E (ren _ (tparam _ _ _)) = _ => cbn [ren E]; rewrite paramE_ren, IHt; reflexivity
+  | |- E (ren _ (tplam _ _ _ _)) = _ =>
+      cbn [ren E]; rewrite fallE_ren', IHt1, IHt2, tren_Supr; reflexivity
+  | |- E (ren _ (tpapp _ _ _ _)) = _ => cbn [ren E]; apply IHt1
+  | |- E (ren _ (tletbox ?kA _ _ _ _ _)) = _ =>
       cbn [ren E];
       rewrite IHt4, IHt1, tsubst_tren, tren_tsubst; apply tsubst_ext;
       intros [|n]; cbn; [destruct kA; reflexivity | reflexivity]
@@ -337,7 +345,11 @@ Proof.
   | |- E (subst _ (texists _ _ _ _)) = _ =>
       cbn [subst E]; rewrite fallE_sub', IHt1, IHt2, tsubst_E_ups; reflexivity
   | |- E (subst _ (tpack _ _ _ _)) = _ => cbn [subst E]; apply IHt2
-  | |- E (subst _ (tletbox ?P ?kA _ _ _ _ _)) = _ =>
+  | |- E (subst _ (tparam _ _ _)) = _ => cbn [subst E]; rewrite paramE_sub, IHt; reflexivity
+  | |- E (subst _ (tplam _ _ _ _)) = _ =>
+      cbn [subst E]; rewrite fallE_sub', IHt1, IHt2, tsubst_E_ups; reflexivity
+  | |- E (subst _ (tpapp _ _ _ _)) = _ => cbn [subst E]; apply IHt1
+  | |- E (subst _ (tletbox ?kA _ _ _ _ _)) = _ =>
       cbn [subst E];
       rewrite IHt4, IHt1, !tsubst_tsubst; apply tsubst_ext;
       intros [|n]; [destruct kA; reflexivity |];
@@ -510,25 +522,6 @@ Lemma caseCrel_sub k kC EcA EcB EcC EcT0 Cl Cr Ecs Cs s :
       (tsubst (ups (ups s)) Cl) (tsubst (ups (ups s)) Cr) (tsubst s Ecs) (tsubst s Cs).
 Proof. unfold caseCrel; cbn [tsubst]; elsb; rewrite ss_p1, sumCF_sub; reflexivity. Qed.
 
-Lemma sg1_ren r X : tren (upr r) (tsubst sg1 X) = tsubst sg1 (tren (upr (upr r)) X).
-Proof. rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|[|n]]; reflexivity. Qed.
-
-Lemma sg1_sub s X : tsubst (ups s) (tsubst sg1 X) = tsubst sg1 (tsubst (ups (ups s)) X).
-Proof.
-  rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|n]]; cbn; try reflexivity.
-  unfold twk. rewrite !tsubst_tren, tren_as_tsubst. reflexivity.
-Qed.
-
-Lemma caseCghost_ren kC EcC Cl Cr Cs r :
-  tren r (caseCghost kC EcC Cl Cr Cs) =
-    caseCghost kC (tren (upr (upr r)) EcC) (tren (upr (upr r)) Cl) (tren (upr (upr r)) Cr) (tren r Cs).
-Proof. unfold caseCghost; cbn [tren]; rewrite !sg1_ren; elrw; reflexivity. Qed.
-
-Lemma caseCghost_sub kC EcC Cl Cr Cs s :
-  tsubst s (caseCghost kC EcC Cl Cr Cs) =
-    caseCghost kC (tsubst (ups (ups s)) EcC) (tsubst (ups (ups s)) Cl) (tsubst (ups (ups s)) Cr) (tsubst s Cs).
-Proof. unfold caseCghost; cbn [tsubst]; rewrite !sg1_sub; elsb; reflexivity. Qed.
-
 Lemma caseVrel_ren k EvA EvB CvS TyT0 Vl Vr Evs Cvs Vs r :
   tren r (caseVrel k EvA EvB CvS TyT0 Vl Vr Evs Cvs Vs) =
     caseVrel k (tren r EvA) (tren r EvB) (tren r CvS) (tren (upr (upr (upr r))) TyT0)
@@ -540,27 +533,6 @@ Lemma caseVrel_sub k EvA EvB CvS TyT0 Vl Vr Evs Cvs Vs s :
     caseVrel k (tsubst s EvA) (tsubst s EvB) (tsubst s CvS) (tsubst (ups (ups (ups s))) TyT0)
       (tsubst (ups (ups (ups s))) Vl) (tsubst (ups (ups (ups s))) Vr) (tsubst s Evs) (tsubst s Cvs) (tsubst s Vs).
 Proof. unfold caseVrel, tApp2; cbn [tsubst]; rewrite ss_p1, ss_p2, sumCF_sub; reflexivity. Qed.
-
-Lemma sg3_ren r X : tren (upr (upr r)) (tsubst sg3 X) = tsubst sg3 (tren (upr (upr (upr r))) X).
-Proof. rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|[|[|n]]]; reflexivity. Qed.
-
-Lemma sg3_sub s X : tsubst (ups (ups s)) (tsubst sg3 X) = tsubst sg3 (tsubst (ups (ups (ups s))) X).
-Proof.
-  rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|[|n]]]; cbn; try reflexivity.
-  unfold twk. rewrite !tsubst_tren, !tren_tren, tren_as_tsubst. reflexivity.
-Qed.
-
-Lemma caseVghost_ren CvS TyT0 Vl Vr Cvs Vs r :
-  tren r (caseVghost CvS TyT0 Vl Vr Cvs Vs) =
-    caseVghost (tren r CvS) (tren (upr (upr (upr r))) TyT0) (tren (upr (upr (upr r))) Vl)
-      (tren (upr (upr (upr r))) Vr) (tren r Cvs) (tren r Vs).
-Proof. unfold caseVghost; cbn [tren]; rewrite sh_p1, !sg3_ren; reflexivity. Qed.
-
-Lemma caseVghost_sub CvS TyT0 Vl Vr Cvs Vs s :
-  tsubst s (caseVghost CvS TyT0 Vl Vr Cvs Vs) =
-    caseVghost (tsubst s CvS) (tsubst (ups (ups (ups s))) TyT0) (tsubst (ups (ups (ups s))) Vl)
-      (tsubst (ups (ups (ups s))) Vr) (tsubst s Cvs) (tsubst s Vs).
-Proof. unfold caseVghost; cbn [tsubst]; rewrite ss_p1, !sg3_sub; reflexivity. Qed.
 
 (** ** The contracted layer *)
 
@@ -578,24 +550,6 @@ Arguments r3 : simpl never.
 Lemma tren_r2_upr r X : tren (r2 (Syntax.upr r)) X = tren (upr (upr (r2 r))) X.
 Proof. apply tren_ext. apply r2_upr. Qed.
 
-Lemma lbC_ren Cb Ca r : tren r (lbC Cb Ca) = lbC (tren (upr (upr r)) Cb) (tren r Ca).
-Proof. unfold lbC. rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|[|n]]; reflexivity. Qed.
-
-Lemma lbC_sub Cb Ca s : tsubst s (lbC Cb Ca) = lbC (tsubst (ups (ups s)) Cb) (tsubst s Ca).
-Proof.
-  unfold lbC. rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|n]]; cbn; try reflexivity.
-  unfold twk. rewrite !tsubst_tren. cbn. rewrite tsubst_id. reflexivity.
-Qed.
-
-Lemma lbVe_ren Vb Va Cva r : tren r (lbVe Vb Va Cva) = lbVe (tren (upr (upr (upr r))) Vb) (tren r Va) (tren r Cva).
-Proof. unfold lbVe. rewrite tren_tsubst, tsubst_tren. apply tsubst_ext. intros [|[|[|n]]]; reflexivity. Qed.
-
-Lemma lbVe_sub Vb Va Cva s : tsubst s (lbVe Vb Va Cva) = lbVe (tsubst (ups (ups (ups s))) Vb) (tsubst s Va) (tsubst s Cva).
-Proof.
-  unfold lbVe. rewrite !tsubst_tsubst. apply tsubst_ext. intros [|[|[|n]]]; cbn; try reflexivity.
-  unfold twk. rewrite !tsubst_tren. cbn. rewrite tsubst_id. reflexivity.
-Qed.
-
 Lemma lbVsub_ren r X :
   tren (upr r) (tsubst lbVsub X) = tsubst lbVsub (tren (upr (upr (upr r))) X).
 Proof.
@@ -610,8 +564,8 @@ Proof.
 Qed.
 
 Lemma V_letboxc kA kC A B a b :
-  V (tletbox Pc kA kC A B a b) =
-  tSqE (Elv kC (Cv (inst1 B a)) (Ev (tletbox Pc kA kC A B a b)) (Cv (tletbox Pc kA kC A B a b)))
+  V (tletbox kA kC A B a b) =
+  tSqE (Elv kC (Cv (inst1 B a)) (Ev (tletbox kA kC A B a b)) (Cv (tletbox kA kC A B a b)))
        (tsubst lbVsub (V b)) (V a).
 Proof. reflexivity. Qed.
 
@@ -697,7 +651,7 @@ Lemma inst1_subst_syn sg C' s : inst1 (subst (Syntax.ups sg) C') (subst sg s) = 
 Proof. symmetry. apply NSubst.subst_inst1. Qed.
 
 Ltac crw :=
-  rewrite ?piC_ren, ?fallC_ren, ?idC_ren, ?errsub_ren, ?lbC_ren, ?Ele_ren, ?Elc_ren, ?erre_ren, ?errc_ren,
+  rewrite ?piC_ren, ?fallC_ren, ?idC_ren, ?errsub_ren, ?Ele_ren, ?Elc_ren, ?erre_ren, ?errc_ren,
           ?Elv_ren, ?truePred_ren.
 
 (** The erased bodies of [J] moved into the contracted layer. *)
@@ -766,7 +720,7 @@ Proof.
       destruct m as [|[|[|[|m]]]]; cbn [upr]; try reflexivity; rewrite r2_upr; reflexivity
   | |- C (ren _ (tcase ?k ?kC _ _ _ _ _ _)) = _ =>
       cbn [ren C]; rewrite caseT0_ren; destruct (isP kC); [reflexivity|]; destruct (isT k);
-      rewrite ?caseCrel_ren, ?caseCghost_ren, ?Ec_ren, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6, ?tren_r2_upr;
+      rewrite ?caseCrel_ren, ?Ec_ren, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6, ?tren_r2_upr;
       reflexivity
   | _ =>
     kdestr; cbn [ren C]; rewrite ?JC_ren, ?lamE3_C_ren, ?lamE1_C_ren;
@@ -827,7 +781,7 @@ Proof.
   unfold ece. rewrite s2_odd. reflexivity.
 Qed.
 
-Ltac csb := rewrite ?piC_sub, ?fallC_sub, ?idC_sub, ?errsub_sub, ?lbC_sub.
+Ltac csb := rewrite ?piC_sub, ?fallC_sub, ?idC_sub, ?errsub_sub.
 
 Lemma lamE1_C_sub sg d : tsubst (s2 sg) (tren ece (tLam (E d))) = tren ece (tLam (E (subst (Syntax.ups sg) d))).
 Proof.
@@ -868,7 +822,7 @@ Proof.
       rewrite s2_ups; reflexivity
   | |- C (subst _ (tcase ?k ?kC _ _ _ _ _ _)) = _ =>
       cbn [subst C]; rewrite caseT0_subst; destruct (isP kC); [reflexivity|]; destruct (isT k);
-      rewrite ?caseCrel_sub, ?caseCghost_sub, ?Ec_subst, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6,
+      rewrite ?caseCrel_sub, ?Ec_subst, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6,
         ?tsubst_s2_ups;
       reflexivity
   | _ =>
@@ -962,23 +916,23 @@ Proof.
       f_equal; apply tren_ext; intros m; cbn [upr_n]; rewrite !r3_upr;
       do 3 (destruct m as [|m]; [reflexivity|]); cbn [upr]; rewrite r3_upr;
       do 3 (destruct m as [|m]; [reflexivity|]); reflexivity
-  | |- V (ren ?r (tletbox Pc ?kA ?kC ?A ?B ?a ?b)) = _ =>
-      change (ren r (tletbox Pc kA kC A B a b))
-        with (tletbox Pc kA kC (ren r A) (ren (Syntax.upr r) B) (ren r a) (ren (Syntax.upr r) b));
+  | |- V (ren ?r (tletbox ?kA ?kC ?A ?B ?a ?b)) = _ =>
+      change (ren r (tletbox kA kC A B a b))
+        with (tletbox kA kC (ren r A) (ren (Syntax.upr r) B) (ren r a) (ren (Syntax.upr r) b));
       rewrite !V_letboxc;
-      change (tletbox Pc kA kC (ren r A) (ren (Syntax.upr r) B) (ren r a) (ren (Syntax.upr r) b))
-        with (ren r (tletbox Pc kA kC A B a b));
+      change (tletbox kA kC (ren r A) (ren (Syntax.upr r) B) (ren r a) (ren (Syntax.upr r) b))
+        with (ren r (tletbox kA kC A B a b));
       rewrite inst1_ren_syn; cbn [tren]; elrw; rewrite !Ev_ren, !Cv_ren, IHt3, IHt4, lbVsub_ren; f_equal;
       f_equal; apply tren_ext; intros m; rewrite !r3_upr; reflexivity
   | |- V (ren _ (tcase ?k ?kC _ _ _ _ _ _)) = _ =>
       cbn [ren V]; rewrite !caseT0_ren, Cv_sum_ren; destruct (isT k);
-      rewrite ?caseVrel_ren, ?caseVghost_ren; elrw;
+      rewrite ?caseVrel_ren; elrw;
       rewrite ?Ev_ren, ?Cv_ren, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6, ?tren_r3_upr;
       reflexivity
   | _ =>
     kdestr; cbn [ren V]; rewrite ?JV_ren, ?lamE3_V_ren, ?lamE1_V_ren, ?lamC2_V_ren, ?lamCv9_ren;
     rewrite ?Ev_ren, ?Cv_ren, ?IHt, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6;
-    cbn [tren]; elrw; rewrite ?lbVe_ren, ?tren_r3_upr, ?r3_0; try reflexivity
+    cbn [tren]; elrw; rewrite ?tren_r3_upr, ?r3_0; try reflexivity
   end.
 Qed.
 
@@ -1113,23 +1067,23 @@ Proof.
       rewrite inst1_subst_syn; cbn [tsubst]; elsb; rewrite !Ev_subst, !Cv_subst, IHt4, IHt5, unpackVsub_sub; f_equal;
       f_equal; apply tsubst_ext; intros m; cbn [ups_n]; rewrite s3_ups; destruct m as [|[|[|m]]]; cbn [ups]; try reflexivity;
       rewrite s3_ups; reflexivity
-  | |- V (subst ?sg (tletbox Pc ?kA ?kC ?A ?B ?a ?b)) = _ =>
-      change (subst sg (tletbox Pc kA kC A B a b))
-        with (tletbox Pc kA kC (subst sg A) (subst (Syntax.ups sg) B) (subst sg a) (subst (Syntax.ups sg) b));
+  | |- V (subst ?sg (tletbox ?kA ?kC ?A ?B ?a ?b)) = _ =>
+      change (subst sg (tletbox kA kC A B a b))
+        with (tletbox kA kC (subst sg A) (subst (Syntax.ups sg) B) (subst sg a) (subst (Syntax.ups sg) b));
       rewrite !V_letboxc;
-      change (tletbox Pc kA kC (subst sg A) (subst (Syntax.ups sg) B) (subst sg a) (subst (Syntax.ups sg) b))
-        with (subst sg (tletbox Pc kA kC A B a b));
+      change (tletbox kA kC (subst sg A) (subst (Syntax.ups sg) B) (subst sg a) (subst (Syntax.ups sg) b))
+        with (subst sg (tletbox kA kC A B a b));
       rewrite inst1_subst_syn; cbn [tsubst]; elsb; rewrite !Ev_subst, !Cv_subst, IHt3, IHt4, lbVsub_sub; f_equal;
       f_equal; apply tsubst_ext; intros m; rewrite s3_ups; reflexivity
   | |- V (subst _ (tcase ?k ?kC _ _ _ _ _ _)) = _ =>
       cbn [subst V]; rewrite !caseT0_subst, Cv_sum_subst; destruct (isT k);
-      rewrite ?caseVrel_sub, ?caseVghost_sub; elsb;
+      rewrite ?caseVrel_sub; elsb;
       rewrite ?Ev_subst, ?Cv_subst, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6, ?tsubst_s3_ups;
       reflexivity
   | _ =>
     kdestr; cbn [subst V]; rewrite ?JV_sub, ?lamE3_V_sub, ?lamE1_V_sub, ?lamC2_V_sub, ?lamCv9_sub;
     rewrite ?Ev_subst, ?Cv_subst, ?IHt, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6;
-    cbn [tsubst]; elsb; rewrite ?lbVe_sub, ?tsubst_s3_ups; try reflexivity;
+    cbn [tsubst]; elsb; rewrite ?tsubst_s3_ups; try reflexivity;
     rewrite s3_0; reflexivity
   end.
 Qed.

@@ -17,7 +17,7 @@ From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TFunc TLemmas Trans
 #[local] Hint Extern 1 (twf _) => tw : core.
 
 Definition bctx (G : ctx) (A B : tm) (kA k : kind) : ctx :=
-  erestr Pc :: elock Msharp :: evar (Syntax.wk B) k :: evar (Syntax.wk A) kA :: evar A kA :: G.
+  erestr :: elock Msharp :: evar (Syntax.wk B) k :: evar (Syntax.wk A) kA :: evar A kA :: G.
 
 (** ** The validity predicate of [∃] *)
 
@@ -117,7 +117,7 @@ Section ExistsC.
     teq (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) EB (twk (twk F)) (codeTy k) ->
     tty Γ (existsC kA k EcA CA CB) (PredTy k F).
   Proof.
-    intros HF HB HCB Hc. destruct k as [j|j|]; cbn [existsC PredTy].
+    intros HF HB HCB Hc. destruct k as [j|]; cbn [existsC PredTy].
     - assert (HF1 : tty Γ (cE F) (tSort (TU j))) by (eapply ty_cE; exact HF).
       assert (HG1 : twf (cE F :: Γ)) by (eapply twf_cons; eauto).
       assert (HF2 : tty (cE F :: Γ) (tApp (cC (twk F)) (tV 0)) (tSort (TU j))).
@@ -126,12 +126,6 @@ Section ExistsC.
       eapply T_lam; [exact HF1 |]. eapply T_lam; [exact HF2 |].
       exact (eb_body Γ kA (kT j) EcA CA F EB CB HA HCA HB HCB Hc _ 2 HD (rok_plus2 _ _ _) (tV 4) (tV 3)
                (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))
-               (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))).
-    - assert (HF1 : tty Γ (tFst F) (tSort (TU j))) by (eapply T_fst'; [exact HF | reflexivity]).
-      assert (HD : twf (tFst F :: Γ)) by (eapply twf_cons; eauto).
-      eapply T_lam; [exact HF1 |].
-      exact (eb_body Γ kA (kG j) EcA CA F EB CB HA HCA HB HCB Hc _ 1 HD (rok_wk _ _) tTt (tV 3)
-               (fun H5 => T_tt _ H5)
                (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))).
     - pose proof (eb_body Γ kA kP EcA CA F EB CB HA HCA HB HCB Hc Γ 0 HG
                     (fun n T E' => ltac:(rewrite tren_plus0; exact E')) tTt tTt
@@ -148,7 +142,7 @@ Section ExistsC.
     teq (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) CB CB' (PredTy k EB) ->
     teq Γ (existsC kA k EcA CA CB) (existsC kA k EcA' CA' CB') (PredTy k F).
   Proof.
-    intros HF HB HCB Hc QA QCA QCB. destruct k as [j|j|]; cbn [existsC PredTy].
+    intros HF HB HCB Hc QA QCA QCB. destruct k as [j|]; cbn [existsC PredTy].
     - assert (HF1 : tty Γ (cE F) (tSort (TU j))) by (eapply ty_cE; exact HF).
       assert (HG1 : twf (cE F :: Γ)) by (eapply twf_cons; eauto).
       assert (HF2 : tty (cE F :: Γ) (tApp (cC (twk F)) (tV 0)) (tSort (TU j))).
@@ -158,12 +152,6 @@ Section ExistsC.
       exact (eb_body_eq Γ kA (kT j) EcA CA F EB CB HA HCA Hc _ 2 HD (rok_plus2 _ _ _) EcA' CA' CB' (tV 4) (tV 3)
                QA QCA QCB
                (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))
-               (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))).
-    - assert (HF1 : tty Γ (tFst F) (tSort (TU j))) by (eapply T_fst'; [exact HF | reflexivity]).
-      assert (HD : twf (tFst F :: Γ)) by (eapply twf_cons; eauto).
-      eapply C_lam; [exact HF1 |].
-      exact (eb_body_eq Γ kA (kG j) EcA CA F EB CB HA HCA Hc _ 1 HD (rok_wk _ _) EcA' CA' CB' tTt (tV 3)
-               QA QCA QCB (fun H5 => T_tt _ H5)
                (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))).
     - pose proof (eb_body_eq Γ kA kP EcA CA F EB CB HA HCA Hc Γ 0 HG
                     (fun n T E' => ltac:(rewrite tren_plus0; exact E')) EcA' CA' CB' tTt tTt QA QCA QCB
@@ -406,7 +394,7 @@ Section ExUnfold.
       by (eapply (xv_sq Γ kA k (Ev A) (Cv A) F EB3 CB3); first [exact HwV | exact xu_EA | exact xu_CA | exact xu_F | exact xu_B | exact xu_CB | exact xu_c | exact HX | exact HY]).
     pose proof xu_F as HF0. pose proof xu_B as HB0. pose proof xu_CB as HCB0. pose proof xu_c as Hc0.
     pose proof xu_EA as HEA. pose proof xu_CA as HCA.
-    rewrite Cv_exists. fold CB3. clearbody F CB3 EB3. destruct k as [j|j|].
+    rewrite Cv_exists. fold CB3. clearbody F CB3 EB3. destruct k as [j|].
     - change (Elv (kT j) (existsC kA (kT j) (Ev A) (Cv A) CB3) X Y)
         with (tApp2 (tLam (tLam (tSq (tSig (Ele kA (tren (plus 2) (Ev A)))
           (tSig (Elc kA (tren (plus 3) (Ev A)) (tV 0))
@@ -423,19 +411,6 @@ Section ExUnfold.
       assert (HY' : tty Γ Y (tinst (tApp (cC (twk F)) (tV 0)) X)) by (rewrite inst_cC; exact HY).
       pose proof (eq_beta2 Γ (cE F) (tApp (cC (twk F)) (tV 0)) _ (tSort TS) X Y (TU j) (TU j) HwV HF1 HF2 Hb HX HY') as Hbeta.
       match type of Hbeta with teq _ _ ?t _ => replace t with (tSq (exSig kA (kT j) (Ev A) (Cv A) CB3 X Y)) in Hbeta; [exact Hbeta |] end.
-      clear. unfold exSig, rC. sn.
-    - change (Elv (kG j) (existsC kA (kG j) (Ev A) (Cv A) CB3) X Y)
-        with (tApp (tLam (tSq (tSig (Ele kA (twk (Ev A)))
-          (tSig (Elc kA (tren (plus 2) (Ev A)) (tV 0))
-            (tSig (Elv kA (tren (plus 3) (Cv A)) (tV 1) (tV 0))
-              (Elv (kG j) (tren (rC 4) CB3) tTt (tV 3))))))) Y).
-      assert (HF1 : tty Γ (tFst F) (tSort (TU j))) by (eapply T_fst'; [exact HF0 | reflexivity]).
-      assert (HD : twf (tFst F :: Γ)) by (eapply twf_cons; eauto).
-      pose proof (eb_body Γ kA (kG j) (Ev A) (Cv A) F EB3 CB3 HEA HCA HB0 HCB0 Hc0 _ 1 HD (rok_wk _ _) tTt (tV 3)
-               (fun H5 => T_tt _ H5)
-               (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))) as Hb.
-      pose proof (E_beta Γ (tFst F) _ (tSort TS) Y (TU j) HF1 Hb HY) as Hbeta.
-      match type of Hbeta with teq _ _ ?t _ => replace t with (tSq (exSig kA (kG j) (Ev A) (Cv A) CB3 tTt Y)) in Hbeta; [exact Hbeta |] end.
       clear. unfold exSig, rC. sn.
     - change (Elv kP (existsC kA kP (Ev A) (Cv A) CB3) X Y) with (existsC kA kP (Ev A) (Cv A) CB3).
       replace (existsC kA kP (Ev A) (Cv A) CB3) with (tSq (exSig kA kP (Ev A) (Cv A) CB3 tTt tTt)); [apply E_refl; exact Ht |].
@@ -492,11 +467,11 @@ Proof.
 Qed.
 
 Lemma s_exists_irr G A B a b t kA k :
-  Pisty (erestr Pc :: elock Msharp :: G) A kA -> Pisty (evar A kA :: erestr Pc :: elock Msharp :: G) B k ->
-  Ptyeq (fctx (erestr Pc :: elock Msharp :: G) A kA) (Syntax.wk B) (ren (Syntax.upr S) B) k ->
-  Ptyp (erestr Pc :: elock Msharp :: G) a A kA -> Ptyp (erestr Pc :: elock Msharp :: G) b A kA ->
-  Ptyp (erestr Pc :: elock Msharp :: G) t (inst1 B a) k ->
-  Ptmeq (erestr Pc :: elock Msharp :: G) (tpack kA k a t) (tpack kA k b t) (texists kA k A B) (kpi kA k).
+  Pisty (erestr :: elock Msharp :: G) A kA -> Pisty (evar A kA :: erestr :: elock Msharp :: G) B k ->
+  Ptyeq (fctx (erestr :: elock Msharp :: G) A kA) (Syntax.wk B) (ren (Syntax.upr S) B) k ->
+  Ptyp (erestr :: elock Msharp :: G) a A kA -> Ptyp (erestr :: elock Msharp :: G) b A kA ->
+  Ptyp (erestr :: elock Msharp :: G) t (inst1 B a) k ->
+  Ptmeq (erestr :: elock Msharp :: G) (tpack kA k a t) (tpack kA k b t) (texists kA k A B) (kpi kA k).
 Proof.
   intros IHA IHB IHc IHa IHb IHt q Hq HW.
   destruct (s_pack _ _ _ _ _ _ _ IHA IHB IHc IHa IHt q Hq HW) as (VP & E1 & C1 & _).
@@ -627,7 +602,7 @@ Lemma Pwfq_bctx q G A B kA k : Pwfq q G -> Vty q G A kA -> Vty q (evar A kA :: G
 Proof.
   intros HW VA VB. pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1.
   pose proof (Pwfq_ext _ _ _ _ HW1 (Vty_wk _ _ _ _ _ _ HW1 VA)) as HW2.
-  unfold bctx. apply (proj2 (Pwfq_restr _ _ _)), (proj2 (Pwfq_lock _ _ _)).
+  unfold bctx. apply (proj2 (Pwfq_restr _ _)), (proj2 (Pwfq_lock _ _ _)).
   apply Pwfq_ext; [exact HW2 | exact (Vty_wk _ _ _ _ _ _ HW2 VB)].
 Qed.
 
@@ -1221,4 +1196,33 @@ Proof.
     { pose proof (eC_ty _ _ _ _ HwCx Ec2) as H. pose proof (subst_ty _ _ _ _ _ HwC Hs2 H) as H'.
       rewrite Ele_sub in H'. unfold σ' in H'. rewrite Ec_packI_sub in H'. exact H'. }
     split; [exact R1 | split; [eapply T_conv; [exact R2 | apply eq_Elc; [exact HwC | apply E_sym, HCq | apply E_refl, HEc2]] | exact Q]].
+Qed.
+
+(** ** The type-level congruence, given the constancy of the family (see
+    [s_tyeq_fall_cst]: the predicate [existsC] is typed only through it) *)
+
+Lemma s_tyeq_exists_cst G A A' B B' kA k : Ptyeq G A A' kA -> Ptyeq (evar A kA :: G) B B' k ->
+  Ptyeq (fctx G A kA) (Syntax.wk B) (ren (Syntax.upr S) B) k ->
+  Pisty G (texists kA k A B) (kpi kA k) -> Pisty G (texists kA k A' B') (kpi kA k) ->
+  Ptyeq G (texists kA k A B) (texists kA k A' B') (kpi kA k).
+Proof.
+  intros IHA IHB IHc P1 P2 q Hq HW.
+  destruct (IHA q Hq HW) as (VA & _ & EAq & CAq). pose proof VA as [EA CA].
+  pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1.
+  destruct (IHB q Hq HW1) as ([EB CB] & [EB' _] & EBq & CBq).
+  pose proof HW as (HwE & HwC & _). pose proof HW1 as (HwE1 & HwC1 & _).
+  split; [exact (P1 q Hq HW) | split; [exact (P2 q Hq HW) | split]].
+  - cbn [E]. cbn [ctxE] in EB, EB', EBq, HwE1.
+    eapply E_sub; [apply (eq_fallE _ kA k); auto | apply sub_codeTy_kpi, HwE].
+  - intros Hq2. specialize (HwC ltac:(lia)). specialize (HwC1 ltac:(lia)).
+    specialize (CA Hq2). specialize (CAq Hq2). specialize (CB Hq2). specialize (CBq Hq2).
+    assert (EcA : tty (ctxC G) (Ec A) (codeTy kA)) by (apply eC_code; auto).
+    assert (EcAq : teq (ctxC G) (Ec A) (Ec A') (codeTy kA)) by (apply eC_eqcode; auto).
+    assert (HwC1c : twf (ctxC (evar A kA :: G))) by exact HwC1.
+    cbn [ctxC] in CB, CBq, HwC1.
+    rewrite PredTy_kpi. cbn [C].
+    apply (eq_existsC _ _ _ _ _ (Ec B)); [exact HwC | exact EcA | exact CA | | | exact CB | | exact EcAq | exact CAq | exact CBq].
+    + apply eC_code; [exact HwC | cbn [E]; apply ty_fallE; auto].
+    + exact (eC_code (evar A kA :: G) B k HwC1c EB).
+    + exact (cst_C q G A kA B k ltac:(lia) HW VA IHc).
 Qed.

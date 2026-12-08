@@ -11,13 +11,12 @@ Import ListNotations.
 From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TLemmas Translation TransSubst SoundBase SoundCodes Sound.
 
 (** The next level of a sort. *)
-Definition kup (k : kind) : kind := match k with kT i => kT (S i) | kG i => kG (S i) | kP => kP end.
+Definition kup (k : kind) : kind := match k with kT i => kT (S i) | kP => kP end.
 
 Lemma sub_codeTy G k : twf G -> tsub G (codeTy k) (codeTy (kup k)).
 Proof.
-  intros HG. destruct k as [i|i|]; cbn [codeTy kup].
+  intros HG. destruct k as [i|]; cbn [codeTy kup].
   - apply sub_TCodeTy, HG.
-  - apply sub_GCodeTy, HG.
   - eapply (S_conv _ _ _ (TU 0)), E_refl, T_unit, HG.
 Qed.
 
@@ -46,6 +45,15 @@ Lemma s_eq_lift G a b A k : Ptmeq G a b A k -> Ptmeq G a b A (kup k).
 Proof.
   intros IH q Hq HW. destruct (IH q Hq HW) as (VA & H1 & H2).
   split; [apply Vty_up; auto |]. rewrite !Ele_up, !Elc_up. split; [exact H1 | exact H2].
+Qed.
+
+(** Lifting the recorded sort of a type equality. *)
+Lemma s_tyeq_lift G A B k : Ptyeq G A B k -> Ptyeq G A B (kup k).
+Proof.
+  intros IH q Hq HW. destruct (IH q Hq HW) as (VA & VB & H1 & H2). pose proof HW as (HwE & _).
+  split; [apply Vty_up; auto | split; [apply Vty_up; auto | split]].
+  - eapply E_sub; [exact H1 | apply sub_codeTy, HwE].
+  - intros Hq2. rewrite PredTy_up. auto.
 Qed.
 
 (** Codes: a code of sort [k] is a code of sort [kup k]. *)

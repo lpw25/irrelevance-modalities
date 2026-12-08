@@ -87,7 +87,7 @@ Definition CM (kA : kind) : ttm :=
 Lemma COEgen_eq kA : kA <> kP ->
   COEgen kA = tApp (tCase (CM kA) (tLam (coeL kA (tV 9) (tV 8) (tV 7) (tV 6) (tV 5) (tV 4) (tV 0)))
                          (tLam (tBotE (tApp2 (tV 10) (tV 7) (tV 6)) (tV 0))) (tV 3)) (tV 1).
-Proof. destruct kA; [reflexivity | reflexivity | congruence]. Qed.
+Proof. destruct kA; [reflexivity | congruence]. Qed.
 
 Lemma ty_CM kA : tty (EIdTy kA (tV 9) (tV 7) (tV 5) :: D10 kA) (CM kA) (tSort TS).
 Proof.
@@ -125,37 +125,6 @@ Proof.
   assert (G1 : twf (EIdA kA (tV 9) (tV 7) (tV 5) :: D10 kA)) by (eapply twf_cons; eauto).
   split; [exact G1 |]. apply ty_idV; [exact G1 | vt G1 | vt G1 | vt G1 | vt G1 | vt G1 | | vt G1].
   rewrite EIdTy_A. eapply (T_inl _ _ _ _ (lvl kA)); [vt G1 | apply T_unitU, G1].
-Qed.
-
-Lemma coeL_G i : coeL (kG i) (tV 9) (tV 8) (tV 7) (tV 6) (tV 5) (tV 4) (tV 0) =
-  tSqE (tApp2 (tV 10) (tV 7) (tV 6)) (tJ (tApp2 (tV 13) (tV 10) (tV 1)) (tV 3) (tV 0)) (tV 0).
-Proof. reflexivity. Qed.
-
-Lemma ty_coeL_G i : tty (EIdA (kG i) (tV 9) (tV 7) (tV 5) :: D10 (kG i))
-  (tLam (coeL (kG i) (tV 9) (tV 8) (tV 7) (tV 6) (tV 5) (tV 4) (tV 0))) (tsubst sinl (CM (kG i))).
-Proof.
-  destruct (wf_coeL (kG i)) as [G1 HD]. rewrite CM_inl, coeL_G.
-  eapply T_lam; [exact HD |]. ext G1 G2.
-  set (Asq := tId (Elc (kG i) (tV 11) tTt) (tV 8) (tV 6)).
-  assert (HAt : tty (Elv (kT (lvl (kG i))) (idC (kG i) (tV 10) (tV 8) (tV 6) (tV 7) (tV 5)) (tInl (tV 0)) (tV 3)
-                     :: EIdA (kG i) (tV 9) (tV 7) (tV 5) :: D10 (kG i)) Asq (tSort (TU i))).
-  { eapply T_id; [apply (ty_Elc _ (kG i)); [exact G2 | vt G2 | apply T_tt, G2] | vt G2 | vt G2]. }
-  assert (Hpv : tty (Elv (kT (lvl (kG i))) (idC (kG i) (tV 10) (tV 8) (tV 6) (tV 7) (tV 5)) (tInl (tV 0)) (tV 3)
-                     :: EIdA (kG i) (tV 9) (tV 7) (tV 5) :: D10 (kG i)) (tV 0) (tSq Asq)).
-  { eapply T_conv; [vt G2 |]. sj. change (tSq Asq) with (okI (kG i) (tV 11) (tV 7) (tV 8) (tV 6) (tV 1)).
-    apply (idC_inl _ (kG i) (tV 11) (tV 9) (tV 7) (tV 8) (tV 6) (tV 4)); [exact G2 | vt G2 ..]. }
-  eapply T_sqE with (A := Asq) (i := i); [exact HAt | apply (ty_F2 _ (kG i) (tV 11)); vt G2 | | exact Hpv].
-  ext G2 G3. sj.
-  assert (HAJ : tty (Asq :: Elv (kT (lvl (kG i))) (idC (kG i) (tV 10) (tV 8) (tV 6) (tV 7) (tV 5)) (tInl (tV 0)) (tV 3)
-                     :: EIdA (kG i) (tV 9) (tV 7) (tV 5) :: D10 (kG i)) (Elc (kG i) (tV 12) tTt) (tSort (TU i))).
-  { apply (ty_Elc _ (kG i)); [exact G3 | vt G3 | apply T_tt, G3]. }
-  eapply T_J' with (A := Elc (kG i) (tV 12) tTt) (a := tV 9) (b := tV 7) (s := TS) (i := i);
-    [exact HAJ | vt G3 | | | unfold Asq; vt G3 | sj].
-  - pose proof (twf_cons _ _ _ G3 HAJ) as G4. assert (HId : tty (Elc (kG i) (tV 12) tTt :: Asq :: Elv (kT (lvl (kG i))) (idC (kG i) (tV 10) (tV 8) (tV 6) (tV 7) (tV 5)) (tInl (tV 0)) (tV 3)
-                     :: EIdA (kG i) (tV 9) (tV 7) (tV 5) :: D10 (kG i)) (tId (twk (Elc (kG i) (tV 12) tTt)) (twk (tV 9)) (tV 0)) (tSort (TU i))).
-    { eapply T_id; [eapply T_wk'; [exact HAJ | exact HAJ | reflexivity] | eapply T_wk'; [vt G3 | exact HAJ | reflexivity] | vt G4]. }
-    ext G4 G5. apply (ty_F2 _ (kG i) (tV 14)); vt G5.
-  - sj. eapply T_conv; [vt G3 |]. apply (eq_F2 _ (kG i) (tV 12)); [vt G3 | apply unit_eq; vt G3 | apply E_refl; vt G3].
 Qed.
 
 Lemma coeL_T i : coeL (kT i) (tV 9) (tV 8) (tV 7) (tV 6) (tV 5) (tV 4) (tV 0) =
@@ -251,15 +220,14 @@ Qed.
 Lemma ty_COEgen kA : tty (D10 kA) (COEgen kA) (tApp2 (tV 8) (tV 5) (tV 4)).
 Proof.
   pose proof (wfD10 kA) as H10.
-  destruct kA as [i|i|].
-  1-2: rewrite COEgen_eq by congruence;
+  destruct kA as [i|].
+  1: rewrite COEgen_eq by congruence;
     eapply T_app' with (A := Elv (kT (lvl _)) (idC _ (tV 9) (tV 7) (tV 5) (tV 6) (tV 4)) (tV 3) (tV 2))
                        (B := tApp2 (tV 9) (tV 6) (tV 5)); [| vt H10 | sj];
     (eapply T_case' with (A := EIdA _ (tV 9) (tV 7) (tV 5)) (B := tUnit) (s := TS) (i := lvl _);
       [ apply ty_EIdA; [exact H10 | vt H10 ..] | apply T_unitU, H10 | rewrite <- EIdTy_A; apply ty_CM | | apply ty_CR
       | rewrite <- EIdTy_A; vt H10 | unfold CM; sj ]).
   - apply ty_coeL_T.
-  - apply ty_coeL_G.
   - cbn [COEgen coeV]. eapply T_conv; [vt H10 |].
     apply (eq_F2 _ kP (tV 9)); [vt H10 | apply unit_eq; vt H10 | apply unit_eq; vt H10].
 Qed.
@@ -424,7 +392,7 @@ Qed.
 
 Lemma s_coe G A P x y e v kA k :
   Pisty G A kA -> Pisty (evar A kA :: G) P k ->
-  Ptyeq (erestr Pc :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: G) (Syntax.wk P) (ren (Syntax.upr S) P) k ->
+  Ptyeq (erestr :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: G) (Syntax.wk P) (ren (Syntax.upr S) P) k ->
   Ptyp G x A kA -> Ptyp G y A kA -> Ptyp G e (tid kA A x y) (kT (lvl kA)) -> Ptyp G v (inst1 P x) k ->
   Ptyp G (tcoe kA k A P x y e v) (inst1 P y) k.
 Proof.
@@ -434,13 +402,13 @@ Proof.
 Qed.
 
 Lemma s_coe_irr G A P x y e v kA k :
-  Pisty (erestr Pc :: elock Msharp :: G) A kA -> Pisty (evar A kA :: erestr Pc :: elock Msharp :: G) P k ->
-  Ptyeq (erestr Pc :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: erestr Pc :: elock Msharp :: G)
+  Pisty (erestr :: elock Msharp :: G) A kA -> Pisty (evar A kA :: erestr :: elock Msharp :: G) P k ->
+  Ptyeq (erestr :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: erestr :: elock Msharp :: G)
     (Syntax.wk P) (ren (Syntax.upr S) P) k ->
-  Ptyp (erestr Pc :: elock Msharp :: G) x A kA -> Ptyp (erestr Pc :: elock Msharp :: G) y A kA ->
-  Ptyp (erestr Pc :: elock Msharp :: G) e (tid kA A x y) (kT (lvl kA)) ->
-  Ptyp (erestr Pc :: elock Msharp :: G) v (inst1 P x) k ->
-  Ptmeq (erestr Pc :: elock Msharp :: G) (tcoe kA k A P x y e v) v (inst1 P y) k.
+  Ptyp (erestr :: elock Msharp :: G) x A kA -> Ptyp (erestr :: elock Msharp :: G) y A kA ->
+  Ptyp (erestr :: elock Msharp :: G) e (tid kA A x y) (kT (lvl kA)) ->
+  Ptyp (erestr :: elock Msharp :: G) v (inst1 P x) k ->
+  Ptmeq (erestr :: elock Msharp :: G) (tcoe kA k A P x y e v) v (inst1 P y) k.
 Proof.
   intros IHA IHP IHc IHx IHy IHe IHv q Hq HW.
   destruct (s_coe _ _ _ _ _ _ _ _ _ IHA IHP IHc IHx IHy IHe IHv q Hq HW) as (VPy & E1 & C1 & _).
@@ -451,8 +419,8 @@ Qed.
 
 Lemma s_cong_coe G A A' P P' x x' y y' e e' v v' kA k :
   Ptyeq G A A' kA -> Ptyeq (evar A kA :: G) P P' k ->
-  Ptyeq (erestr Pc :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: G) (Syntax.wk P) (ren (Syntax.upr S) P) k ->
-  Ptyeq (erestr Pc :: elock Msharp :: evar (Syntax.wk A') kA :: evar A' kA :: G) (Syntax.wk P') (ren (Syntax.upr S) P') k ->
+  Ptyeq (erestr :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: G) (Syntax.wk P) (ren (Syntax.upr S) P) k ->
+  Ptyeq (erestr :: elock Msharp :: evar (Syntax.wk A') kA :: evar A' kA :: G) (Syntax.wk P') (ren (Syntax.upr S) P') k ->
   Ptmeq G x x' A kA -> Ptmeq G y y' A kA -> Ptmeq G e e' (tid kA A x y) (kT (lvl kA)) ->
   Ptmeq G v v' (inst1 P x) k ->
   Ptmeq G (tcoe kA k A P x y e v) (tcoe kA k A' P' x' y' e' v') (inst1 P y) k.

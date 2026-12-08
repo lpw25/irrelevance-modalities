@@ -158,3 +158,35 @@ Proof.
   - apply ty_idC_pred; auto; eapply T_conv; eauto.
   - apply eq_idC; auto; eapply T_conv; eauto.
 Qed.
+
+(** The type-level congruence. *)
+Lemma s_tyeq_id G A A' a a' b b' k : Ptyeq G A A' k -> Ptmeq G a a' A k -> Ptmeq G b b' A k ->
+  Pisty G (tid k A a b) (kT (lvl k)) -> Pisty G (tid k A' a' b') (kT (lvl k)) ->
+  Ptyeq G (tid k A a b) (tid k A' a' b') (kT (lvl k)).
+Proof.
+  intros IHA IHa IHb P1 P2 q Hq HW.
+  destruct (IHA q Hq HW) as ([EA CA] & [EA' CA'] & EAq & CAq).
+  destruct (IHa q Hq HW) as (_ & (Ea & Ea' & Eae) & Cas).
+  destruct (IHb q Hq HW) as (_ & (Eb & Eb' & Ebe) & Cbs).
+  pose proof HW as (HwE & HwC & _).
+  assert (HEl : teq (ctxE G) (Ele k (E A)) (Ele k (E A')) (tSort (TU (lvl k)))) by (apply eq_Ele; auto).
+  split; [exact (P1 q Hq HW) | split; [exact (P2 q Hq HW) | split]].
+  - rewrite !E_id. apply eq_idE; auto; eapply T_conv; eauto.
+  - intros Hq2. specialize (HwC ltac:(lia)). destruct (Cas ltac:(lia)) as (Ca & Ca' & Cae). destruct (Cbs ltac:(lia)) as (Cb & Cb' & Cbe).
+    assert (EcA : tty (ctxC G) (Ec A) (codeTy k)) by (apply eC_code; auto).
+    assert (EcA' : tty (ctxC G) (Ec A') (codeTy k)) by (apply eC_code; auto).
+    assert (EcAq : teq (ctxC G) (Ec A) (Ec A') (codeTy k)) by (apply eC_eqcode; auto).
+    assert (HEc : teq (ctxC G) (Ele k (Ec A)) (Ele k (Ec A')) (tSort (TU (lvl k)))) by (apply eq_Ele; auto).
+    assert (Eca' : tty (ctxC G) (Ec a') (Ele k (Ec A))) by (apply eC_ty; auto).
+    assert (Ecb' : tty (ctxC G) (Ec b') (Ele k (Ec A))) by (apply eC_ty; auto).
+    cbn [C]. rewrite !Ec_id.
+    apply eq_idC; auto.
+    + apply eC_ty; auto.
+    + eapply T_conv; [exact Eca' | exact HEc].
+    + apply eC_eq; auto.
+    + apply eC_ty; auto.
+    + eapply T_conv; [exact Ecb' | exact HEc].
+    + apply eC_eq; auto.
+    + eapply T_conv; [exact Ca' | apply eq_Elc; [auto | exact EcAq | apply E_refl, Eca']].
+    + eapply T_conv; [exact Cb' | apply eq_Elc; [auto | exact EcAq | apply E_refl, Ecb']].
+Qed.

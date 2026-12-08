@@ -377,123 +377,14 @@ Section SumT.
   Qed.
 End SumT.
 
-(** ** The erased code of a ghost sum *)
-
-Section SumG.
-  Context (i : nat).
-  Local Notation k := (kG i).
-
-  Definition su_G P Q := tCase (tSort TS) (tApp (tren (plus 2) P) (tV 0)) (tApp (tren (plus 2) Q) (tV 0)) (tV 0).
-  Lemma su_sumE_G X Y : sumE k X Y = mkG (tSum (tFst X) (tFst Y)) (tInl (tSnd X)). Proof. reflexivity. Qed.
-  Lemma su_sumC_G X Y P Q : sumC k X Y P Q = tLam (su_G P Q). Proof. reflexivity. Qed.
-
-  Lemma su_ty_SG Δ X Y : tty Δ X (GCodeTy i) -> tty Δ Y (GCodeTy i) -> tty Δ (tSum (tFst X) (tFst Y)) (tSort (TU i)).
-  Proof. intros HX HY. apply T_sum; (eapply T_fst'; [eassumption | reflexivity]). Qed.
-
-  Lemma su_ty_sumE_G Δ X Y : twf Δ -> tty Δ X (GCodeTy i) -> tty Δ Y (GCodeTy i) -> tty Δ (sumE k X Y) (GCodeTy i).
-  Proof.
-    intros HD HX HY. rewrite su_sumE_G. apply ty_mkG; [exact HD | apply su_ty_SG; auto |].
-    eapply T_inl; [eapply T_snd'; [exact HX | reflexivity] | eapply T_fst'; [exact HY | reflexivity]].
-  Qed.
-
-  Lemma su_fstG Δ X Y : twf Δ -> tty Δ X (GCodeTy i) -> tty Δ Y (GCodeTy i) ->
-    teq Δ (tFst (sumE k X Y)) (tSum (tFst X) (tFst Y)) (tSort (TU i)).
-  Proof.
-    intros HD HX HY. rewrite su_sumE_G. apply eq_fst_mkG; [exact HD | apply su_ty_SG; auto |].
-    eapply T_inl; [eapply T_snd'; [exact HX | reflexivity] | eapply T_fst'; [exact HY | reflexivity]].
-  Qed.
-
-  Lemma su_brG Δ X P : twf Δ -> tty Δ X (GCodeTy i) -> tty Δ P (PredTy k X) ->
-    tty (tFst X :: Δ) (tApp (tren (plus 1) P) (tV 0)) (tSort TS).
-  Proof.
-    intros HD HX HP. assert (H1 : twf (tFst X :: Δ)) by (eapply twf_cons; [exact HD | eapply T_fst'; [exact HX | reflexivity]]).
-    eapply (T_appS _ _ _ (tFst (tren (plus 1) X))); [eapply su_wkp; [exact H1 | rokp | exact HP | reflexivity] | su_v].
-  Qed.
-
-  Lemma su_ty_GB Δ X Y P Q : twf Δ -> tty Δ X (GCodeTy i) -> tty Δ Y (GCodeTy i) ->
-    tty Δ P (PredTy k X) -> tty Δ Q (PredTy k Y) -> tty (tSum (tFst X) (tFst Y) :: Δ) (su_G P Q) (tSort TS).
-  Proof.
-    intros HD HX HY HP HQ. pose proof (su_ty_SG Δ X Y HX HY) as HS.
-    assert (H1 : twf (tSum (tFst X) (tFst Y) :: Δ)) by (eapply twf_cons; eauto).
-    assert (X1 : tty (tSum (tFst X) (tFst Y) :: Δ) (tren (plus 1) X) (GCodeTy i)) by (eapply su_wkp; [exact H1 | rokp | exact HX | reflexivity]).
-    assert (Y1 : tty (tSum (tFst X) (tFst Y) :: Δ) (tren (plus 1) Y) (GCodeTy i)) by (eapply su_wkp; [exact H1 | rokp | exact HY | reflexivity]).
-    assert (P1 : tty (tSum (tFst X) (tFst Y) :: Δ) (tren (plus 1) P) (PredTy k (tren (plus 1) X)))
-      by (eapply su_wkp; [exact H1 | rokp | exact HP | apply PredTy_ren]).
-    assert (Q1 : tty (tSum (tFst X) (tFst Y) :: Δ) (tren (plus 1) Q) (PredTy k (tren (plus 1) Y)))
-      by (eapply su_wkp; [exact H1 | rokp | exact HQ | apply PredTy_ren]).
-    unfold su_G. eapply (su_case _ (tFst (tren (plus 1) X)) (tFst (tren (plus 1) Y)) _ _ _ _ (TU 0) i).
-    - eapply T_fst'; [exact X1 | reflexivity].
-    - eapply T_fst'; [exact Y1 | reflexivity].
-    - apply T_sortS. eapply twf_cons; [exact H1 | apply su_ty_SG; eauto].
-    - pose proof (su_brG _ _ _ H1 X1 P1) as H. rewrite tren_tren in H. exact H.
-    - pose proof (su_brG _ _ _ H1 Y1 Q1) as H. rewrite tren_tren in H. exact H.
-    - su_v.
-    - reflexivity.
-  Qed.
-
-  Lemma su_ty_sumC_G Δ X Y P Q : twf Δ -> tty Δ X (GCodeTy i) -> tty Δ Y (GCodeTy i) ->
-    tty Δ P (PredTy k X) -> tty Δ Q (PredTy k Y) -> tty Δ (sumC k X Y P Q) (PredTy k (sumE k X Y)).
-  Proof.
-    intros HD HX HY HP HQ. pose proof (su_ty_SG Δ X Y HX HY) as HS.
-    assert (H1 : twf (tSum (tFst X) (tFst Y) :: Δ)) by (eapply twf_cons; eauto).
-    rewrite su_sumC_G. cbn [PredTy].
-    eapply T_conv; [eapply T_lam; [exact HS | apply su_ty_GB; auto] |].
-    eapply (C_pi _ _ _ _ _ (TU i) (TU 0)); [exact HS | apply E_sym, su_fstG; auto | apply E_refl, T_sortS, H1].
-  Qed.
-
-  Lemma su_C_inlG Δ X Y P Q c : twf Δ -> tty Δ X (GCodeTy i) -> tty Δ Y (GCodeTy i) ->
-    tty Δ P (PredTy k X) -> tty Δ Q (PredTy k Y) -> tty Δ c (tFst X) ->
-    teq Δ (tApp (sumC k X Y P Q) (tInl c)) (tApp P c) (tSort TS).
-  Proof.
-    intros HD HX HY HP HQ Hc. pose proof (su_ty_SG Δ X Y HX HY) as HS.
-    rewrite su_sumC_G. eapply E_trans.
-    - eapply (su_beta _ (tSum (tFst X) (tFst Y)) _ (tSort TS) _ (TU i)
-               (tCase (tSort TS) (tApp (tren (plus 1) P) (tV 0)) (tApp (tren (plus 1) Q) (tV 0)) (tInl c)));
-        [exact HS | apply su_ty_GB; auto | | | reflexivity].
-      + eapply T_inl; [exact Hc | eapply T_fst'; [exact HY | reflexivity]].
-      + unfold su_G, tinst. cbn [tsubst]. rewrite !su_s1. reflexivity.
-    - eapply (su_case_inl _ (tFst X) (tFst Y) _ _ _ _ (TU 0) i).
-      + eapply T_fst'; [exact HX | reflexivity].
-      + eapply T_fst'; [exact HY | reflexivity].
-      + apply T_sortS. eapply twf_cons; [exact HD | exact HS].
-      + apply su_brG; auto.
-      + apply su_brG; auto.
-      + exact Hc.
-      + unfold tinst. cbn [tsubst]. rewrite su_s0, su_p0. reflexivity.
-      + reflexivity.
-  Qed.
-
-  Lemma su_C_inrG Δ X Y P Q c : twf Δ -> tty Δ X (GCodeTy i) -> tty Δ Y (GCodeTy i) ->
-    tty Δ P (PredTy k X) -> tty Δ Q (PredTy k Y) -> tty Δ c (tFst Y) ->
-    teq Δ (tApp (sumC k X Y P Q) (tInr c)) (tApp Q c) (tSort TS).
-  Proof.
-    intros HD HX HY HP HQ Hc. pose proof (su_ty_SG Δ X Y HX HY) as HS.
-    rewrite su_sumC_G. eapply E_trans.
-    - eapply (su_beta _ (tSum (tFst X) (tFst Y)) _ (tSort TS) _ (TU i)
-               (tCase (tSort TS) (tApp (tren (plus 1) P) (tV 0)) (tApp (tren (plus 1) Q) (tV 0)) (tInr c)));
-        [exact HS | apply su_ty_GB; auto | | | reflexivity].
-      + eapply T_inr; [exact Hc | eapply T_fst'; [exact HX | reflexivity]].
-      + unfold su_G, tinst. cbn [tsubst]. rewrite !su_s1. reflexivity.
-    - eapply (su_case_inr _ (tFst X) (tFst Y) _ _ _ _ (TU 0) i).
-      + eapply T_fst'; [exact HX | reflexivity].
-      + eapply T_fst'; [exact HY | reflexivity].
-      + apply T_sortS. eapply twf_cons; [exact HD | exact HS].
-      + apply su_brG; auto.
-      + apply su_brG; auto.
-      + exact Hc.
-      + unfold tinst. cbn [tsubst]. rewrite su_s0, su_p0. reflexivity.
-      + reflexivity.
-  Qed.
-End SumG.
-
-(** ** Both sorts *)
+(** ** Sums of relevant types *)
 
 Lemma su_ty_sumE Δ k X Y : sumsort k -> twf Δ -> tty Δ X (codeTy k) -> tty Δ Y (codeTy k) -> tty Δ (sumE k X Y) (codeTy k).
-Proof. destruct k as [i|i|]; intros Hk; [apply su_ty_sumE_T | apply su_ty_sumE_G | destruct Hk]. Qed.
+Proof. destruct k as [i|]; intros Hk; [apply su_ty_sumE_T | destruct Hk]. Qed.
 
 Lemma su_ty_sumC Δ k X Y P Q : sumsort k -> twf Δ -> tty Δ X (codeTy k) -> tty Δ Y (codeTy k) ->
   tty Δ P (PredTy k X) -> tty Δ Q (PredTy k Y) -> tty Δ (sumC k X Y P Q) (PredTy k (sumE k X Y)).
-Proof. destruct k as [i|i|]; intros Hk; [apply su_ty_sumC_T | apply su_ty_sumC_G | destruct Hk]. Qed.
+Proof. destruct k as [i|]; intros Hk; [apply su_ty_sumC_T | destruct Hk]. Qed.
 
 Lemma su_eq_sumE Δ k X X' Y Y' : sumsort k -> twf Δ -> tty Δ X (codeTy k) -> tty Δ X' (codeTy k) ->
   tty Δ Y (codeTy k) -> tty Δ Y' (codeTy k) -> teq Δ X X' (codeTy k) -> teq Δ Y Y' (codeTy k) ->
@@ -583,7 +474,7 @@ Proof.
   intros Hk IHB IHa q Hq HW. destruct (IHa q Hq HW) as (VA & Ea & Ca & Va). pose proof (IHB q Hq HW) as VB.
   split; [apply su_Vty; auto |]. pose proof VA as [EA CA]. pose proof VB as [EB CB].
   pose proof HW as (HwE & HwC & HwV & _).
-  destruct k as [i|i|]; [| | destruct Hk]; split; [| split | | split].
+  destruct k as [i|]; [| destruct Hk]; split; [| split].
   - cbn [E isT]. eapply T_conv; [eapply T_inl; [exact Ea | eapply ty_cE; exact EB] | apply E_sym, su_EleT; auto].
   - intros Hq1. specialize (HwC Hq1). cbn [C isT]. rewrite su_Ec_sum. change (Ec (tinl (kT i) a)) with (tInl (Ec a)).
     eapply T_conv; [exact (Ca Hq1) |]. apply E_sym, su_ElcT_inl; [exact HwC | apply (eC_code G A (kT i)); auto |
@@ -593,17 +484,6 @@ Proof.
     eapply T_conv; [exact (Va Hq2) |]. apply E_sym, su_C_inl; [exact HwV | apply (eV_code G A (kT i)); auto |
       apply (eV_code G B (kT i)); auto | apply (vC_pred G A (kT i)); auto | apply (vC_pred G B (kT i)); auto |
       apply (eV_ty G a A (kT i)); auto | apply (vC_ty G a A (kT i)); [exact HwV | apply Ca; lia]].
-  - cbn [E isT]. apply T_tt, HwE.
-  - intros Hq1. specialize (HwC Hq1). cbn [C isT]. rewrite su_Ec_sum.
-    assert (EcB : tty (ctxC G) (Ec B) (GCodeTy i)) by (apply (eC_code G B (kG i)); auto).
-    assert (EcA : tty (ctxC G) (Ec A) (GCodeTy i)) by (apply (eC_code G A (kG i)); auto).
-    eapply T_conv; [eapply T_inl; [exact (Ca Hq1) | eapply T_fst'; [exact EcB | reflexivity]] |].
-    apply E_sym, su_fstG; auto.
-  - intros Hq2. specialize (HwV Hq2). assert (HC : twf (ctxC G)) by (apply HwC; lia). cbn [V]. rewrite su_Cv_sum.
-    change (Cv (tinl (kG i) a)) with (tInl (Cv a)).
-    eapply T_conv; [exact (Va Hq2) |]. apply E_sym, su_C_inlG; [exact HwV | apply (eV_code G A (kG i)); auto |
-      apply (eV_code G B (kG i)); auto | apply (vC_pred G A (kG i)); auto | apply (vC_pred G B (kG i)); auto |
-      apply (vC_ty G a A (kG i)); [exact HwV | apply Ca; lia]].
 Qed.
 
 Lemma sr_inr G A B b k : sumsort k -> Pisty G A k -> Ptyp G b B k -> Ptyp G (tinr k b) (tsum k A B) k.
@@ -611,7 +491,7 @@ Proof.
   intros Hk IHA IHb q Hq HW. destruct (IHb q Hq HW) as (VB & Eb & Cb & Vb). pose proof (IHA q Hq HW) as VA.
   split; [apply su_Vty; auto |]. pose proof VA as [EA CA]. pose proof VB as [EB CB].
   pose proof HW as (HwE & HwC & HwV & _).
-  destruct k as [i|i|]; [| | destruct Hk]; split; [| split | | split].
+  destruct k as [i|]; [| destruct Hk]; split; [| split].
   - cbn [E isT]. eapply T_conv; [eapply T_inr; [exact Eb | eapply ty_cE; exact EA] | apply E_sym, su_EleT; auto].
   - intros Hq1. specialize (HwC Hq1). cbn [C isT]. rewrite su_Ec_sum. change (Ec (tinr (kT i) b)) with (tInr (Ec b)).
     eapply T_conv; [exact (Cb Hq1) |]. apply E_sym, su_ElcT_inr; [exact HwC | apply (eC_code G A (kT i)); auto |
@@ -621,17 +501,6 @@ Proof.
     eapply T_conv; [exact (Vb Hq2) |]. apply E_sym, su_C_inr; [exact HwV | apply (eV_code G A (kT i)); auto |
       apply (eV_code G B (kT i)); auto | apply (vC_pred G A (kT i)); auto | apply (vC_pred G B (kT i)); auto |
       apply (eV_ty G b B (kT i)); auto | apply (vC_ty G b B (kT i)); [exact HwV | apply Cb; lia]].
-  - cbn [E isT]. apply T_tt, HwE.
-  - intros Hq1. specialize (HwC Hq1). cbn [C isT]. rewrite su_Ec_sum.
-    assert (EcB : tty (ctxC G) (Ec B) (GCodeTy i)) by (apply (eC_code G B (kG i)); auto).
-    assert (EcA : tty (ctxC G) (Ec A) (GCodeTy i)) by (apply (eC_code G A (kG i)); auto).
-    eapply T_conv; [eapply T_inr; [exact (Cb Hq1) | eapply T_fst'; [exact EcA | reflexivity]] |].
-    apply E_sym, su_fstG; auto.
-  - intros Hq2. specialize (HwV Hq2). assert (HC : twf (ctxC G)) by (apply HwC; lia). cbn [V]. rewrite su_Cv_sum.
-    change (Cv (tinr (kG i) b)) with (tInr (Cv b)).
-    eapply T_conv; [exact (Vb Hq2) |]. apply E_sym, su_C_inrG; [exact HwV | apply (eV_code G A (kG i)); auto |
-      apply (eV_code G B (kG i)); auto | apply (vC_pred G A (kG i)); auto | apply (vC_pred G B (kG i)); auto |
-      apply (vC_ty G b B (kG i)); [exact HwV | apply Cb; lia]].
 Qed.
 
 Lemma sr_cong_sum G A A' B B' k : sumsort k -> Ptmeq G A A' (tsort k) (usort k) -> Ptmeq G B B' (tsort k) (usort k) ->
@@ -655,45 +524,51 @@ Qed.
 Lemma sr_cong_inl G A B a a' k : sumsort k -> Pisty G B k -> Ptmeq G a a' A k -> Ptmeq G (tinl k a) (tinl k a') (tsum k A B) k.
 Proof.
   intros Hk IHB IHa. destruct (lowT [] G a a' A k IHa) as [La La'].
-  pose proof (sr_inl (erestr Pc :: G) A B a k Hk (lowI [] G B k IHB) La) as HL.
-  pose proof (sr_inl (erestr Pc :: G) A B a' k Hk (lowI [] G B k IHB) La') as HR.
+  pose proof (sr_inl (erestr :: G) A B a k Hk (lowI [] G B k IHB) La) as HL.
+  pose proof (sr_inl (erestr :: G) A B a' k Hk (lowI [] G B k IHB) La') as HR.
   apply mk_Ptmeq; [| exact HL | exact HR | |].
   - intros q Hq HW. destruct (IHa q Hq HW) as (VA & _). apply su_Vty; auto.
   - intros q Hq HW. destruct (IHa q Hq HW) as ([EA _] & (Ea & Ea' & Eaa) & _). destruct (IHB q Hq HW) as [EB _].
-    pose proof HW as (HwE & _). destruct k as [i|i|]; [| | destruct Hk]; cbn [E isT].
+    pose proof HW as (HwE & _). destruct k as [i|]; [| destruct Hk]; cbn [E isT].
     + eapply E_conv; [eapply C_inl; [exact Eaa | eapply ty_cE; exact EB] | apply E_sym, su_EleT; auto].
-    + apply E_refl, T_tt, HwE.
   - intros q Hq HW Hq1. destruct (IHa q Hq HW) as ([EA _] & (Ea & Ea' & Eaa) & Cs). destruct (Cs Hq1) as (Ca & Ca' & Caa).
     destruct (IHB q Hq HW) as [EB _]. pose proof HW as (HwE & HwC & _). specialize (HwC Hq1).
-    destruct k as [i|i|]; [| | destruct Hk]; cbn [C isT]; rewrite su_Ec_sum.
+    destruct k as [i|]; [| destruct Hk]; cbn [C isT]; rewrite su_Ec_sum.
     + change (Ec (tinl (kT i) a)) with (tInl (Ec a)).
       eapply E_conv; [exact Caa |]. apply E_sym, su_ElcT_inl; [exact HwC | apply (eC_code G A (kT i)); auto |
         apply (eC_code G B (kT i)); auto | apply (eC_ty G a A (kT i)); auto].
-    + assert (EcB : tty (ctxC G) (Ec B) (GCodeTy i)) by (apply (eC_code G B (kG i)); auto).
-      assert (EcA : tty (ctxC G) (Ec A) (GCodeTy i)) by (apply (eC_code G A (kG i)); auto).
-      eapply E_conv; [eapply C_inl; [exact Caa | eapply T_fst'; [exact EcB | reflexivity]] |].
-      apply E_sym, su_fstG; auto.
 Qed.
 
 Lemma sr_cong_inr G A B b b' k : sumsort k -> Pisty G A k -> Ptmeq G b b' B k -> Ptmeq G (tinr k b) (tinr k b') (tsum k A B) k.
 Proof.
   intros Hk IHA IHb. destruct (lowT [] G b b' B k IHb) as [Lb Lb'].
-  pose proof (sr_inr (erestr Pc :: G) A B b k Hk (lowI [] G A k IHA) Lb) as HL.
-  pose proof (sr_inr (erestr Pc :: G) A B b' k Hk (lowI [] G A k IHA) Lb') as HR.
+  pose proof (sr_inr (erestr :: G) A B b k Hk (lowI [] G A k IHA) Lb) as HL.
+  pose proof (sr_inr (erestr :: G) A B b' k Hk (lowI [] G A k IHA) Lb') as HR.
   apply mk_Ptmeq; [| exact HL | exact HR | |].
   - intros q Hq HW. destruct (IHb q Hq HW) as (VB & _). apply su_Vty; auto.
   - intros q Hq HW. destruct (IHb q Hq HW) as ([EB _] & (Eb & Eb' & Ebb) & _). destruct (IHA q Hq HW) as [EA _].
-    pose proof HW as (HwE & _). destruct k as [i|i|]; [| | destruct Hk]; cbn [E isT].
+    pose proof HW as (HwE & _). destruct k as [i|]; [| destruct Hk]; cbn [E isT].
     + eapply E_conv; [eapply C_inr; [exact Ebb | eapply ty_cE; exact EA] | apply E_sym, su_EleT; auto].
-    + apply E_refl, T_tt, HwE.
   - intros q Hq HW Hq1. destruct (IHb q Hq HW) as ([EB _] & (Eb & Eb' & Ebb) & Cs). destruct (Cs Hq1) as (Cb & Cb' & Cbb).
     destruct (IHA q Hq HW) as [EA _]. pose proof HW as (HwE & HwC & _). specialize (HwC Hq1).
-    destruct k as [i|i|]; [| | destruct Hk]; cbn [C isT]; rewrite su_Ec_sum.
+    destruct k as [i|]; [| destruct Hk]; cbn [C isT]; rewrite su_Ec_sum.
     + change (Ec (tinr (kT i) b)) with (tInr (Ec b)).
       eapply E_conv; [exact Cbb |]. apply E_sym, su_ElcT_inr; [exact HwC | apply (eC_code G A (kT i)); auto |
         apply (eC_code G B (kT i)); auto | apply (eC_ty G b B (kT i)); auto].
-    + assert (EcB : tty (ctxC G) (Ec B) (GCodeTy i)) by (apply (eC_code G B (kG i)); auto).
-      assert (EcA : tty (ctxC G) (Ec A) (GCodeTy i)) by (apply (eC_code G A (kG i)); auto).
-      eapply E_conv; [eapply C_inr; [exact Cbb | eapply T_fst'; [exact EcA | reflexivity]] |].
-      apply E_sym, su_fstG; auto.
+Qed.
+
+(** The type-level congruence. A sum of propositions is not well formed,
+    but its translation is trivial anyway. *)
+Lemma s_tyeq_sum G A A' B B' k : Ptyeq G A A' k -> Ptyeq G B B' k ->
+  Pisty G (tsum k A B) k -> Pisty G (tsum k A' B') k -> Ptyeq G (tsum k A B) (tsum k A' B') k.
+Proof.
+  intros IHA IHB P1 P2 q Hq HW.
+  destruct (IHA q Hq HW) as ([EA CA] & [EA' CA'] & EAq & CAq).
+  destruct (IHB q Hq HW) as ([EB CB] & [EB' CB'] & EBq & CBq).
+  pose proof HW as (HwE & HwC & _).
+  split; [exact (P1 q Hq HW) | split; [exact (P2 q Hq HW) | split]].
+  - cbn [E]. destruct k as [i|]; [apply su_eq_sumE; auto; exact I | apply E_refl, T_tt, HwE].
+  - intros Hq2. specialize (HwC ltac:(lia)). cbn [C]. rewrite !su_Ec_sum.
+    destruct k as [i|]; [| apply E_refl, T_top, HwC].
+    apply su_eq_sumC; auto; first [exact I | apply eC_code; auto | apply eC_eqcode; auto].
 Qed.

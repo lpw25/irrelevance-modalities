@@ -17,7 +17,6 @@ Definition okC (kA : kind) (EcA Ecb Ca Cb : ttm) : ttm :=
       tSq (tId (Elc kA (tren (plus 3) EcA) (tren (plus 3) Ecb))
                (transp (Elc kA (tren (plus 4) EcA) (tV 0)) (tV 0) (tren (plus 3) Ca))
                (tren (plus 3) Cb))
-  | kG _ => tSq (tId (Elc kA (tren (plus 3) EcA) tTt) (tren (plus 3) Ca) (tren (plus 3) Cb))
   | kP => tTop
   end.
 
@@ -51,9 +50,8 @@ Section IdE.
     tty Γ (tLam tTt) (tPi (EIdTy kA EA Ea Eb) (tApp (twk (tLam tUnit)) (tV 0))).
   Proof.
     split; [| split].
-    - destruct kA as [i|i|]; cbn [EIdTy].
+    - destruct kA as [i|]; cbn [EIdTy].
       + eapply (T_inr _ _ _ _ i); [apply T_tt, HG |]. eapply T_id; [apply ty_Ele; auto | exact Ha | exact Hb].
-      + eapply (T_inr _ _ _ _ 0); [apply T_tt, HG | apply T_unit, HG].
       + eapply (T_inr _ _ _ _ 0); [apply T_tt, HG | apply T_unit, HG].
     - eapply T_lam; [exact ty_EIdTy | apply T_unitU, id_G1].
     - eapply (ty_code_c0 _ _ _ _ (TU (lvl kA)) (TU 0)); [exact HG | exact ty_EIdTy | apply T_unit, id_G1 | apply T_tt, id_G1].
@@ -141,19 +139,13 @@ Lemma ty_idC_body Γ kA EcA Eca Ecb Ca Cb : twf Γ -> tty Γ EcA (codeTy kA) ->
   tty Γ Eca (Ele kA EcA) -> tty Γ Ecb (Ele kA EcA) -> tty Γ Ca (Elc kA EcA Eca) -> tty Γ Cb (Elc kA EcA Ecb) ->
   tty (tUnit :: EIdTy kA EcA Eca Ecb :: Γ) (tCase (tSort TS) (okC kA EcA Ecb Ca Cb) tBot (tV 1)) (tSort TS).
 Proof.
-  intros HG HA Ha Hb HCa HCb. destruct kA as [i|i|]; [apply ty_idC_body_T; auto | |].
+  intros HG HA Ha Hb HCa HCb. destruct kA as [i|]; [apply ty_idC_body_T; auto |].
   all: pose proof (id_G1 Γ _ EcA Eca Ecb HG HA Ha Hb) as G1.
   all: assert (G2 : twf (tUnit :: EIdTy _ EcA Eca Ecb :: Γ)) by (eapply twf_cons; [exact G1 | apply T_unit, G1]).
   all: change (tSort TS) with (tinst (tSort TS) (tV 1)).
   all: eapply T_case with (A := tUnit) (B := tUnit) (s := TU 0) (i := 0);
          [apply T_unit, G2 | apply T_unit, G2 | apply T_sortS; eapply twf_cons; [exact G2 | apply T_sumU; apply T_unit, G2] | |
           cbn; apply T_bot; eapply twf_cons; [exact G2 | apply T_unit, G2] | eapply T_var'; [exact G2 | reflexivity]].
-  - cbn. assert (G3 : twf (tUnit :: tUnit :: EIdTy (kG i) EcA Eca Ecb :: Γ)) by (eapply twf_cons; [exact G2 | apply T_unit, G2]).
-    assert (Hr3 : rok (plus 3) Γ (tUnit :: tUnit :: EIdTy (kG i) EcA Eca Ecb :: Γ)) by (unfold rok; cond0).
-    eapply T_sq with (i := i). eapply T_id.
-    + apply ty_Elc; [exact G3 | eapply ty_ren'; [exact G3 | exact Hr3 | exact HA | apply codeTy_ren] | apply T_tt, G3].
-    + eapply ty_ren'; [exact G3 | exact Hr3 | exact HCa | rewrite Elc_ren; unfold Elc; reflexivity].
-    + eapply ty_ren'; [exact G3 | exact Hr3 | exact HCb | rewrite Elc_ren; unfold Elc; reflexivity].
   - cbn. apply T_top. eapply twf_cons; [exact G2 | apply T_unit, G2].
 Qed.
 
@@ -201,9 +193,8 @@ Lemma E_refl_k k a : E (trefl k a) = tInl (if isT k then tRefl else tTt). Proof.
 Lemma ty_refl_E Γ k EA Ea : twf Γ -> tty Γ EA (codeTy k) -> tty Γ Ea (Ele k EA) ->
   tty Γ (tInl (if isT k then tRefl else tTt)) (EIdTy k EA Ea Ea).
 Proof.
-  intros HG HA Ha. destruct k as [i|i|]; cbn [isT EIdTy].
+  intros HG HA Ha. destruct k as [i|]; cbn [isT EIdTy].
   - eapply (T_inl _ _ _ _ i); [apply T_refl, Ha | apply T_unitU, HG].
-  - eapply (T_inl _ _ _ _ 0); [apply T_tt, HG | apply T_unit, HG].
   - eapply (T_inl _ _ _ _ 0); [apply T_tt, HG | apply T_unit, HG].
 Qed.
 
@@ -236,7 +227,7 @@ Proof.
     cbn [tinst2 tsubst ups scons]. cbn [tsubst].
     assert (HQ : forall i, k = kT i -> tty (ctxV G) (tId (Ele k (Ev A)) (Ev a) (Ev a)) (tSort (TU i))).
     { intros i ->. eapply T_id; [apply ty_Ele; auto | exact Eva | exact Eva]. }
-    destruct k as [i|i|]; cbn [isT okC].
+    destruct k as [i|]; cbn [isT okC].
     + (* relevant: case-β, then J-β *)
       set (Q := tId (Ele (kT i) (Ev A)) (Ev a) (Ev a)). specialize (HQ i eq_refl).
       assert (GQ : twf (Q :: ctxV G)) by (eapply twf_cons; eauto).
@@ -288,25 +279,6 @@ Proof.
       * cbn. apply T_bot, GU.
       * apply T_refl, Eva.
       * apply T_unitU, HwV.
-    + (* ghost *)
-      assert (GU : twf (tUnit :: ctxV G)) by (eapply twf_cons; [exact HwV | apply T_unit, HwV]).
-      assert (Hr1 : rok S (ctxV G) (tUnit :: ctxV G)) by apply rok_wk.
-      eapply (T_conv _ _ _ _ TS); [| apply E_sym; change (tSort TS) with (tinst (tSort TS) (tInl tTt));
-        eapply E_case_inl with (A := tUnit) (B := tUnit) (s := TU 0) (i := 0)].
-      * replace (tinst (tsubst (ups (scons tTt (scons (tInl tTt) tV))) (tSq (tId (Elc (kG i) (tren (plus 3) (Ev A)) tTt) (tren (plus 3) (Cv a)) (tren (plus 3) (Cv a))))) tTt)
-          with (tSq (tId (Elc (kG i) (Ev A) tTt) (Cv a) (Cv a))) by sn.
-        eapply T_sqI with (i := i); [apply T_refl; exact Cva | eapply T_id; [apply ty_Elc; [auto | auto | apply T_tt, HwV] | exact Cva | exact Cva]].
-      * apply T_unit, HwV.
-      * apply T_sortS. eapply twf_cons; [exact HwV | apply T_sumU; apply T_unit, HwV].
-      * replace (tsubst (ups (scons tTt (scons (tInl tTt) tV))) (tSq (tId (Elc (kG i) (tren (plus 3) (Ev A)) tTt) (tren (plus 3) (Cv a)) (tren (plus 3) (Cv a)))))
-          with (tSq (tId (Elc (kG i) (twk (Ev A)) tTt) (twk (Cv a)) (twk (Cv a)))) by sn.
-        cbn. eapply T_sq with (i := i). eapply T_id.
-        -- apply ty_Elc; [exact GU | eapply ty_ren'; [exact GU | apply rok_wk | exact EvA | apply codeTy_ren] | apply T_tt, GU].
-        -- eapply ty_ren'; [exact GU | apply rok_wk | exact Cva | unfold Elc; reflexivity].
-        -- eapply ty_ren'; [exact GU | apply rok_wk | exact Cva | unfold Elc; reflexivity].
-      * cbn. apply T_bot, GU.
-      * apply T_tt, HwV.
-      * apply T_unit, HwV.
     + (* proposition *)
       assert (GU : twf (tUnit :: ctxV G)) by (eapply twf_cons; [exact HwV | apply T_unit, HwV]).
       eapply (T_conv _ _ _ _ TS); [| apply E_sym; change (tSort TS) with (tinst (tSort TS) (tInl tTt));
@@ -322,65 +294,24 @@ Qed.
 
 (** ** The rules [H] *)
 
-Lemma s_Hc G A a b e k : Ptyp G a A k -> Ptyp G b A k ->
-  Ptyp G e (tid k (topen Pc k A) (tbox Pc a) (tbox Pc b)) (kT (lvl k)) ->
-  Ptyp G (tH Pc k a e) (tid k A a b) (kT (lvl k)).
+Lemma s_H G A a b e k : Ptyp G a A k -> Ptyp G b A k ->
+  Ptyp G e (tid k (topen k A) (tbox a) (tbox b)) (kT (lvl k)) ->
+  Ptyp G (tH k a e) (tid k A a b) (kT (lvl k)).
 Proof. intros _ _ IH q Hq HW. exact (IH q Hq HW). Qed.
 
-Lemma s_He G A a b e k : haspred G Pc -> Ptyp G a A k -> Ptyp G b A k ->
-  Ptyp G e (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)) (kT (lvl k)) ->
-  Ptyp G (tH Pe k a e) (tid k A a b) (kT (lvl k)).
-Proof.
-  intros Hp IHa IHb IHe q Hq HW. pose proof (ph_bound _ _ Hp) as Hph. cbn in Hph.
-  destruct (IHa q Hq HW) as (VA & Ea & Ca & _). destruct (IHb q Hq HW) as (_ & Eb & Cb & _).
-  destruct (IHe q Hq HW) as (_ & Ee & Ce & _). pose proof VA as [EA _]. pose proof HW as (HwE & HwC & _).
-  assert (HdA : tty (ctxE G) (downE k (E A)) (codeTy k)) by (apply ty_downE; auto).
-  assert (Hd : forall Γ X x y, twf Γ -> tty Γ X (codeTy k) -> tty Γ x (Ele k X) -> tty Γ y (Ele k X) ->
-            teq Γ (EIdTy k (downE k X) x y) (EIdTy k X x y) (tSort (TU (lvl k)))).
-  { intros Γ X x y HG HX Hx Hy. destruct k as [i|i|]; cbn [EIdTy].
-    - apply C_sum; [| apply E_refl, T_unitU, HG]. apply C_id; [exact (eq_Ele_downE Γ (kT i) X HG HX) | |].
-      + apply E_refl. eapply T_conv; [exact Hx | apply E_sym; exact (eq_Ele_downE Γ (kT i) X HG HX)].
-      + apply E_refl. eapply T_conv; [exact Hy | apply E_sym; exact (eq_Ele_downE Γ (kT i) X HG HX)].
-    - apply E_refl. apply T_sumU; apply T_unitU, HG.
-    - apply E_refl. apply T_sumU; apply T_unitU, HG. }
-  split; [apply Vty_id; auto; intros; lia | split; [| split; [| intros; lia]]].
-  - cbn [E]. rewrite E_id in *. cbn [E] in Ee.
-    assert (Ea' : tty (ctxE G) (E a) (Ele k (downE k (E A)))) by (eapply T_conv; [exact Ea | apply E_sym, eq_Ele_downE; auto]).
-    assert (Eb' : tty (ctxE G) (E b) (Ele k (downE k (E A)))) by (eapply T_conv; [exact Eb | apply E_sym, eq_Ele_downE; auto]).
-    eapply T_conv; [exact Ee |]. eapply E_trans; [apply (eq_Ele_idE (ctxE G) k (downE k (E A)) (E a) (E b)); auto |].
-    eapply E_trans; [apply Hd; auto | apply E_sym, (eq_Ele_idE (ctxE G) k (E A) (E a) (E b)); auto].
-  - intros Hq1. specialize (HwC Hq1). specialize (Ce Hq1). cbn [C]. rewrite Ec_id in *. cbn [E] in Ce.
-    change (Ec (tbox Pe a)) with (Ec a) in Ce. change (Ec (tbox Pe b)) with (Ec b) in Ce.
-    replace (Ec (topen Pe k A)) with (downE k (Ec A)) in Ce by (unfold Ec; cbn [E]; rewrite downE_ren; reflexivity).
-    assert (EcA : tty (ctxC G) (Ec A) (codeTy k)) by (apply eC_code; auto).
-    assert (Eca : tty (ctxC G) (Ec a) (Ele k (Ec A))) by (apply eC_ty; auto).
-    assert (Ecb : tty (ctxC G) (Ec b) (Ele k (Ec A))) by (apply eC_ty; auto).
-    assert (HdcA : tty (ctxC G) (downE k (Ec A)) (codeTy k)) by (apply ty_downE; auto).
-    assert (Eca' : tty (ctxC G) (Ec a) (Ele k (downE k (Ec A)))) by (eapply T_conv; [exact Eca | apply E_sym, eq_Ele_downE; auto]).
-    assert (Ecb' : tty (ctxC G) (Ec b) (Ele k (downE k (Ec A)))) by (eapply T_conv; [exact Ecb | apply E_sym, eq_Ele_downE; auto]).
-    assert (Ece : tty (ctxC G) (Ec e) (EIdTy k (downE k (Ec A)) (Ec a) (Ec b))).
-    { eapply T_conv; [| apply (eq_Ele_idE (ctxC G) k (downE k (Ec A)) (Ec a) (Ec b)); auto].
-      replace (idE k (downE k (Ec A)) (Ec a) (Ec b)) with (Ec (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)))
-        by (rewrite Ec_id; unfold Ec at 1; cbn [E]; rewrite downE_ren; reflexivity).
-      apply eC_ty; auto. }
-    eapply T_conv; [exact Ce |]. eapply E_trans; [apply (eq_Elc_idE (ctxC G) k (downE k (Ec A)) (Ec a) (Ec b)); auto |].
-    apply E_sym, (eq_Elc_idE (ctxC G) k (Ec A) (Ec a) (Ec b)); auto.
-    eapply T_conv; [exact Ece | apply Hd; auto].
-Qed.
-
-Lemma s_H_beta G P A a k : Ptyp G a A k -> Ptyp G (tH P k a (trefl k (tbox P a))) (tid k A a a) (kT (lvl k)) ->
-  Ptmeq G (tH P k a (trefl k (tbox P a))) (trefl k a) (tid k A a a) (kT (lvl k)).
+Lemma s_H_beta G A a k : Ptyp G a A k -> Ptyp G (tH k a (trefl k (tbox a))) (tid k A a a) (kT (lvl k)) ->
+  Ptmeq G (tH k a (trefl k (tbox a))) (trefl k a) (tid k A a a) (kT (lvl k)).
 Proof.
   intros _ IH q Hq HW. destruct (IH q Hq HW) as (V0 & E0' & C0' & _).
   split; [exact V0 | split; [split; [exact E0' | split; [exact E0' | apply E_refl, E0']] |]].
   intros Hq1. specialize (C0' Hq1). split; [exact C0' | split; [exact C0' | apply E_refl, C0']].
 Qed.
 
-(** [H] on a [refl] whose endpoints agree only at [¶ₑ]: the
+(** [H] on a [refl] whose endpoints need not agree: the
     interpretations of [refl] ignore the argument. *)
-Lemma s_H_beta_refl G P A a b x k : Ptyp G a A k -> Ptyp G (tH P k a (trefl k x)) (tid k A a b) (kT (lvl k)) ->
+Lemma s_H_beta_refl G A a b x k : Ptyp G a A k -> Ptyp G (tH k a (trefl k x)) (tid k A a b) (kT (lvl k)) ->
   Ptyp G (trefl k a) (tid k A a b) (kT (lvl k)) ->
-  Ptmeq G (tH P k a (trefl k x)) (trefl k a) (tid k A a b) (kT (lvl k)).
+  Ptmeq G (tH k a (trefl k x)) (trefl k a) (tid k A a b) (kT (lvl k)).
 Proof.
   intros _ IH _ q Hq HW. destruct (IH q Hq HW) as (V0 & E0' & C0' & _).
   split; [exact V0 | split; [split; [exact E0' | split; [exact E0' | apply E_refl, E0']] |]].
