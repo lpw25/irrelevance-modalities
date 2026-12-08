@@ -8,15 +8,15 @@ From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TLemmas Translation
 
 (** ** Restricting the phase *)
 
-Lemma Pwfq_restr0 q P G : Pwfq q G -> Pwfq 0 (erestr P :: G).
+Lemma Pwfq_restr0 q G : Pwfq q G -> Pwfq 0 (erestr :: G).
 Proof. intros HW. apply Pwfq_restr. eapply Pwfq_mono; [| exact HW]. lia. Qed.
 
-Lemma ph_restr_0 P G : 0 <= ph (erestr P :: G). Proof. lia. Qed.
+Lemma ph_restr_0 G : 0 <= ph (erestr :: G). Proof. lia. Qed.
 
-Lemma Pwfq_restrc q G : 1 <= q -> Pwfq q G -> Pwfq 1 (erestr Pc :: G).
+Lemma Pwfq_restrc q G : 1 <= q -> Pwfq q G -> Pwfq 1 (erestr :: G).
 Proof. intros Hq HW. apply Pwfq_restr. eapply Pwfq_mono; [| exact HW]. lia. Qed.
 
-Lemma ph_restrc G q : 1 <= q -> q <= ph G -> 1 <= ph (erestr Pc :: G).
+Lemma ph_restrc G q : 1 <= q -> q <= ph G -> 1 <= ph (erestr :: G).
 Proof. intros. cbn. destruct (ph G); lia. Qed.
 
 (** Typing of a code from the typing of a term of the universe. *)
@@ -81,48 +81,48 @@ Lemma downE_ren k X r : tren r (downE k X) = downE k (tren r X). Proof. destruct
 
 (** ** Open modalities *)
 
-Lemma C_open P k A : C (topen P k A) = truePred k. Proof. destruct P; reflexivity. Qed.
+Lemma C_open P k A : C (topen k A) = truePred k. Proof. destruct P; reflexivity. Qed.
 
-Lemma E_open_ty q G P k A : Pwfq q G -> tty (ctxE G) (E A) (codeTy k) -> tty (ctxE G) (E (topen P k A)) (codeTy k).
+Lemma E_open_ty q G k A : Pwfq q G -> tty (ctxE G) (E A) (codeTy k) -> tty (ctxE G) (E (topen k A)) (codeTy k).
 Proof. intros HW H. destruct P; cbn [E]; [exact H | apply ty_downE; [destruct HW; auto | exact H]]. Qed.
 
-Lemma Vty_open q G P k A : Pwfq q G -> tty (ctxE G) (E A) (codeTy k) -> Vty q G (topen P k A) k.
+Lemma Vty_open q G k A : Pwfq q G -> tty (ctxE G) (E A) (codeTy k) -> Vty q G (topen k A) k.
 Proof.
   intros HW H. split; [eapply E_open_ty; eauto |]. intros Hq2. rewrite C_open. apply ty_truePred.
   - destruct HW as (_ & H1 & _). apply H1; lia.
   - apply eC_code; [destruct HW as (_ & H1 & _); apply H1; lia | eapply E_open_ty; eauto].
 Qed.
 
-Lemma s_openform G P A k : Ptyp (erestr P :: G) A (Syntax.tsort k) (usort k) ->
-  Ptyp G (topen P k A) (Syntax.tsort k) (usort k).
+Lemma s_openform G A k : Ptyp (erestr :: G) A (Syntax.tsort k) (usort k) ->
+  Ptyp G (topen k A) (Syntax.tsort k) (usort k).
 Proof.
-  intros IH q Hq HW. destruct (IH 0 (ph_restr_0 P G) (Pwfq_restr0 q P G HW)) as (_ & HA & _ & _).
+  intros IH q Hq HW. destruct (IH 0 (ph_restr_0 G) (Pwfq_restr0 q P G HW)) as (_ & HA & _ & _).
   pose proof (code_of q G A k HW HA) as EA. pose proof HW as HW'. destruct HW' as (HwE & HwC & _).
   apply s_code; [exact HW | eapply E_open_ty; eauto | | destruct P; reflexivity].
   intros Hq1. rewrite C_open. apply ty_truePred; [auto | apply eC_code; [auto | eapply E_open_ty; eauto]].
 Qed.
 
-Lemma s_box G P a A k : Ptyp (erestr P :: G) a A k -> Ptyp G (tbox P a) (topen P k A) k.
+Lemma s_box G a A k : Ptyp (erestr :: G) a A k -> Ptyp G (tbox a) (topen k A) k.
 Proof.
-  intros IH q Hq HW. destruct (IH 0 (ph_restr_0 P G) (Pwfq_restr0 q P G HW)) as ([EA _] & Ea & _ & _).
+  intros IH q Hq HW. destruct (IH 0 (ph_restr_0 G) (Pwfq_restr0 q P G HW)) as ([EA _] & Ea & _ & _).
   pose proof HW as HW'. destruct HW' as (HwE & HwC & HwV & _).
-  assert (HEo : tty (ctxE G) (E (tbox P a)) (Ele k (E (topen P k A)))).
+  assert (HEo : tty (ctxE G) (E (tbox a)) (Ele k (E (topen k A)))).
   { destruct P; cbn [E]; [exact Ea | eapply T_conv; [exact Ea | apply E_sym, eq_Ele_downE; auto]]. }
-  assert (HCo : 1 <= q -> tty (ctxC G) (C (tbox P a)) (Elc k (Ec (topen P k A)) (Ec (tbox P a)))).
+  assert (HCo : 1 <= q -> tty (ctxC G) (C (tbox a)) (Elc k (Ec (topen k A)) (Ec (tbox a)))).
   { intros Hq1. destruct P; cbn [C].
     - destruct (IH 1 (ph_restrc G q Hq1 Hq) (Pwfq_restrc q G Hq1 HW)) as (_ & _ & Ca & _). exact (Ca (le_n 1)).
     - eapply T_conv; [apply T_tt; auto | apply E_sym]. unfold Ec at 1. cbn [E]. rewrite downE_ren.
-      apply eq_Elc_downE; [auto | apply eC_code; auto |]. rewrite <- downE_ren. change (tren ece (downE k (E A))) with (Ec (topen Pe k A)).
+      apply eq_Elc_downE; [auto | apply eC_code; auto |]. rewrite <- downE_ren. change (tren ece (downE k (E A))) with (Ec (topen k A)).
       apply eC_ty; [auto | exact HEo]. }
   split; [apply Vty_open; auto | split; [exact HEo | split; [exact HCo |]]].
   intros Hq2. specialize (HwV Hq2). specialize (HCo ltac:(lia)).
-  assert (Hcode : tty (ctxV G) (Ev (topen P k A)) (codeTy k)) by (apply eV_code; [auto | eapply E_open_ty; eauto]).
-  change (V (tbox P a)) with tTtS. unfold Cv at 1. rewrite C_open, truePred_ren.
+  assert (Hcode : tty (ctxV G) (Ev (topen k A)) (codeTy k)) by (apply eV_code; [auto | eapply E_open_ty; eauto]).
+  change (V (tbox a)) with tTtS. unfold Cv at 1. rewrite C_open, truePred_ren.
   eapply T_conv; [apply T_ttS, HwV | apply E_sym].
   eapply eq_Elv_true; [exact HwV | exact Hcode | apply eV_ty; [exact HwV | exact HEo] | apply vC_ty; [exact HwV | exact HCo]].
 Qed.
 
-Lemma s_unbox G P a A k : Ptyp G a (topen P k A) k -> haspred G P -> Pisty G A k -> Ptyp G (tunbox P a) A k.
+Lemma s_unbox G a A k : Ptyp G a (topen k A) k -> haspred G -> Pisty G A k -> Ptyp G (tunbox a) A k.
 Proof.
   intros IH Hp IHA q Hq HW. pose proof (ph_bound _ _ Hp) as Hph.
   destruct (IH q Hq HW) as (_ & Ea & Ca & _). pose proof (IHA q Hq HW) as VA.
@@ -133,7 +133,7 @@ Proof.
   - intros Hq2. destruct P; cbn in Hph; lia.
 Qed.
 
-Lemma s_open_beta G P a A k : Ptyp G a A k -> haspred G P -> Ptmeq G (tunbox P (tbox P a)) a A k.
+Lemma s_open_beta G a A k : Ptyp G a A k -> haspred G -> Ptmeq G (tunbox (tbox a)) a A k.
 Proof.
   intros IH Hp q Hq HW. pose proof (ph_bound _ _ Hp) as Hph.
   destruct (IH q Hq HW) as (VA & Ea & Ca & _).
@@ -141,11 +141,11 @@ Proof.
   intros Hq1. destruct P; cbn in Hph; [| lia]. cbn [C]. specialize (Ca Hq1). split; [exact Ca | split; [exact Ca | apply E_refl, Ca]].
 Qed.
 
-Lemma s_open_eta G P a b A k : Ptyp G a (topen P k A) k -> Ptyp G b (topen P k A) k ->
-  Ptmeq (erestr P :: G) (tunbox P a) (tunbox P b) A k -> Ptmeq G a b (topen P k A) k.
+Lemma s_open_eta G a b A k : Ptyp G a (topen k A) k -> Ptyp G b (topen k A) k ->
+  Ptmeq (erestr :: G) (tunbox a) (tunbox b) A k -> Ptmeq G a b (topen k A) k.
 Proof.
   intros IHa IHb IHe q Hq HW. destruct (IHa q Hq HW) as (Vo & Ea & Ca & _). destruct (IHb q Hq HW) as (_ & Eb & Cb & _).
-  destruct (IHe 0 (ph_restr_0 P G) (Pwfq_restr0 q P G HW)) as ([EA _] & (_ & _ & Hab) & _).
+  destruct (IHe 0 (ph_restr_0 G) (Pwfq_restr0 q P G HW)) as ([EA _] & (_ & _ & Hab) & _).
   pose proof HW as HW'. destruct HW' as (HwE & HwC & HwV & _).
   split; [exact Vo | split; [split; [exact Ea | split; [exact Eb |]] |]].
   - destruct P; cbn [E] in *; [exact Hab | eapply E_conv; [exact Hab | apply E_sym, eq_Ele_downE; auto]].
@@ -158,9 +158,9 @@ Proof.
       assert (Hx : forall x, tty (ctxC G) x (Ele k (downE k (Ec A))) -> teq (ctxC G) (Elc k (downE k (Ec A)) x) tUnit (tSort (TU (lvl k)))).
       { intros x Hx. apply eq_Elc_downE; auto. }
       assert (Ecat : tty (ctxC G) (Ec a) (Ele k (downE k (Ec A)))).
-      { replace (downE k (Ec A)) with (Ec (topen Pe k A)) by (unfold Ec; cbn [E]; rewrite downE_ren; reflexivity). apply eC_ty; auto. }
+      { replace (downE k (Ec A)) with (Ec (topen k A)) by (unfold Ec; cbn [E]; rewrite downE_ren; reflexivity). apply eC_ty; auto. }
       assert (Ecbt : tty (ctxC G) (Ec b) (Ele k (downE k (Ec A)))).
-      { replace (downE k (Ec A)) with (Ec (topen Pe k A)) by (unfold Ec; cbn [E]; rewrite downE_ren; reflexivity). apply eC_ty; auto. }
+      { replace (downE k (Ec A)) with (Ec (topen k A)) by (unfold Ec; cbn [E]; rewrite downE_ren; reflexivity). apply eC_ty; auto. }
       eapply E_conv; [apply unit_eq; [eapply T_conv; [exact Ca | apply Hx, Ecat] | eapply T_conv; [exact Cb | apply Hx, Ecbt]] |].
       apply E_sym, Hx, Ecat.
 Qed.
@@ -171,14 +171,14 @@ Definition SigEC k EA := tSig (Ele k EA) (Elc k (twk EA) (tV 0)).
 Definition closedE k EA := mkG (SigEC k EA) (tPair (erre k EA) (errc k EA (erre k EA))).
 Definition closedCc k EcA CA := tSq (tSig (Ele k EcA) (tSig (Elc k (twk EcA) (tV 0)) (Elv k (tren (plus 2) CA) (tV 1) (tV 0)))).
 
-Lemma E_closed_e k A : E (tclosed Pe k A) = closedE k (E A). Proof. reflexivity. Qed.
+Lemma E_closed_e k A : E (tclosed k A) = closedE k (E A). Proof. reflexivity. Qed.
 Lemma closedE_ren k X r : tren r (closedE k X) = closedE k (tren r X).
 Proof. unfold closedE, SigEC, mkG. cbn [tren]. rewrite ?Ele_ren, ?Elc_ren, ?erre_ren, ?errc_ren, ?erre_ren, sh_wk. reflexivity. Qed.
-Lemma Ec_closed_e k A : Ec (tclosed Pe k A) = closedE k (Ec A). Proof. unfold Ec. cbn [E]. apply closedE_ren. Qed.
-Lemma Ev_closed_e k A : Ev (tclosed Pe k A) = closedE k (Ev A). Proof. unfold Ev. cbn [E]. apply closedE_ren. Qed.
+Lemma Ec_closed_e k A : Ec (tclosed k A) = closedE k (Ec A). Proof. unfold Ec. cbn [E]. apply closedE_ren. Qed.
+Lemma Ev_closed_e k A : Ev (tclosed k A) = closedE k (Ev A). Proof. unfold Ev. cbn [E]. apply closedE_ren. Qed.
 Lemma closedCc_ren k X Y r : tren r (closedCc k X Y) = closedCc k (tren r X) (tren r Y).
 Proof. unfold closedCc. cbn [tren]. rewrite ?Ele_ren, ?Elc_ren, ?Elv_ren, sh_wk, sh_p2. reflexivity. Qed.
-Lemma Cv_closed_c k A : Cv (tclosed Pc k A) = closedCc k (Ev A) (Cv A).
+Lemma Cv_closed_c k A : Cv (tclosed k A) = closedCc k (Ev A) (Cv A).
 Proof. unfold Cv. cbn [C]. fold (closedCc k (Ec A) (C A)). rewrite closedCc_ren, Cv_Ec. reflexivity. Qed.
 
 Section Closed.
@@ -247,26 +247,26 @@ Section Closed.
   End WithC.
 End Closed.
 
-Lemma closed_E_ty G P k A : twf (ctxE G) -> tty (ctxE G) (E A) (codeTy k) ->
-  tty (ctxE G) (E (tclosed P k A)) (codeTy (kpred P (lvl k))).
+Lemma closed_E_ty G k A : twf (ctxE G) -> tty (ctxE G) (E A) (codeTy k) ->
+  tty (ctxE G) (E (tclosed k A)) (codeTy kP).
 Proof. intros HG EA. destruct P; cbn [E kpred codeTy]; [apply T_tt, HG | fold (closedE k (E A)); apply ty_closedE; auto]. Qed.
 
-Lemma closed_C_ty G P k A : twf (ctxC G) -> tty (ctxE G) (E A) (codeTy k) -> tty (ctxC G) (C A) (PredTy k (Ec A)) ->
-  tty (ctxC G) (C (tclosed P k A)) (PredTy (kpred P (lvl k)) (Ec (tclosed P k A))).
+Lemma closed_C_ty G k A : twf (ctxC G) -> tty (ctxE G) (E A) (codeTy k) -> tty (ctxC G) (C A) (PredTy k (Ec A)) ->
+  tty (ctxC G) (C (tclosed k A)) (PredTy kP (Ec (tclosed k A))).
 Proof.
   intros HG EA CA. destruct P.
   - cbn [C kpred PredTy]. fold (closedCc k (Ec A) (C A)). apply ty_closedCc; [auto | apply eC_code; auto | exact CA].
   - cbn [C kpred]. rewrite Ec_closed_e. apply ty_closedCe; [auto | apply eC_code; auto | exact CA].
 Qed.
 
-Lemma Vty_closed q G P k A : Pwfq q G -> Vty q G A k -> Vty q G (tclosed P k A) (kpred P (lvl k)).
+Lemma Vty_closed q G k A : Pwfq q G -> Vty q G A k -> Vty q G (tclosed k A) kP.
 Proof.
   intros HW [EA CA]. pose proof HW as (HwE & HwC & _). split; [apply closed_E_ty; auto |].
   intros Hq2. apply closed_C_ty; [apply HwC; lia | exact EA | apply CA; lia].
 Qed.
 
-Lemma s_closedform G P A k : Ptyp G A (Syntax.tsort k) (usort k) ->
-  Ptyp G (tclosed P k A) (Syntax.tsort (kpred P (lvl k))) (usort (kpred P (lvl k))).
+Lemma s_closedform G A k : Ptyp G A (Syntax.tsort k) (usort k) ->
+  Ptyp G (tclosed k A) (Syntax.tsort kP) (usort kP).
 Proof.
   intros IH q Hq HW. destruct (IH q Hq HW) as (_ & HA & HC & _).
   pose proof (code_of q G A k HW HA) as EA. pose proof HW as (HwE & HwC & _).
@@ -274,7 +274,7 @@ Proof.
   intros Hq1. apply closed_C_ty; [apply HwC; lia | exact EA | apply (pred_of q); auto].
 Qed.
 
-Lemma s_cbox G P a A k : Ptyp G a A k -> Ptyp G (tcbox P a) (tclosed P k A) (kpred P (lvl k)).
+Lemma s_cbox G a A k : Ptyp G a A k -> Ptyp G (tcbox a) (tclosed k A) kP.
 Proof.
   intros IH q Hq HW. destruct (IH q Hq HW) as (VA & Ea & Ca & Va). pose proof VA as [EA CA].
   pose proof HW as (HwE & HwC & HwV & _).
@@ -315,9 +315,9 @@ Proof.
               ** eapply T_var'; [exact HG1 | cbn; rn].
            ++ replace (tinst (Elv k (twk (Cv A)) (twk (Ev a)) (tV 0)) (Cv a)) with (Elv k (Cv A) (Ev a) (Cv a)) by sn. exact Va.
       * apply ty_closedSig; auto.
-    + unfold Elv at 1. replace (Cv (tclosed Pe k A)) with (tLam (Elv k (twk (Cv A)) (tFst (tV 0)) (tSnd (tV 0)))).
+    + unfold Elv at 1. replace (Cv (tclosed k A)) with (tLam (Elv k (twk (Cv A)) (tFst (tV 0)) (tSnd (tV 0)))).
       2: { unfold Cv. cbn [C]. cbn [tren]. rewrite Elv_ren, sh_wk. reflexivity. }
-      replace (Cv (tcbox Pe a)) with (tPair (Ev a) (Cv a)) by (change (Cv (tcbox Pe a)) with (tPair (tren evc (Ec a)) (Cv a)); rewrite Cv_Ec; reflexivity).
+      replace (Cv (tcbox a)) with (tPair (Ev a) (Cv a)) by (change (Cv (tcbox a)) with (tPair (tren evc (Ec a)) (Cv a)); rewrite Cv_Ec; reflexivity).
       assert (HS : tty (ctxV G) (SigEC k (Ev A)) (tSort (TU (lvl k)))) by (apply ty_SigEC; auto).
       assert (Hp : tty (ctxV G) (tPair (Ev a) (Cv a)) (SigEC k (Ev A))).
       { unfold SigEC. eapply T_pair with (i := lvl k) (s := TU (lvl k)); [apply ty_Ele; [exact HwV | exact EvA] | | exact Eva | rewrite inst_Elc_wk; exact Cva].
@@ -336,10 +336,12 @@ Proof.
         rewrite inst_Elc_wk. apply eq_Elc; [exact HwV | apply E_refl, EvA | apply E_sym, Hf].
 Qed.
 
-Lemma s_dummy G B i : haspred G Pe -> Pisty G B (kG i) -> Ptyp G (tdummy B) B (kG i).
+Lemma s_dummy G B i : haspred G -> Pisty G B (kG i) -> Ptyp G (tdummy B) B (kG i).
 Proof.
   intros Hp IH q Hq HW. pose proof (ph_bound _ _ Hp) as Hph. cbn in Hph.
   pose proof (IH q Hq HW) as VB. pose proof HW as (HwE & _).
   split; [exact VB | split; [cbn [E]; unfold Ele; apply T_tt, HwE | split; intros; lia]].
 Qed.
 
+
+(* degho-done *)

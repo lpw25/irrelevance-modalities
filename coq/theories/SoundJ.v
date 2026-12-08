@@ -2197,3 +2197,5 @@ Proof.
         rewrite <- Ec_inst1_reflinst. apply eC_ty; [exact HwC |]. rewrite E_inst1_reflinst. exact Ed1.
     + apply E_sym. apply eC_eq; [exact HwC | exact HEq].
 Qed.
+
+(* degho-done *)

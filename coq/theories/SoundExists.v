@@ -17,7 +17,7 @@ From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TFunc TLemmas Trans
 #[local] Hint Extern 1 (twf _) => tw : core.
 
 Definition bctx (G : ctx) (A B : tm) (kA k : kind) : ctx :=
-  erestr Pc :: elock Msharp :: evar (Syntax.wk B) k :: evar (Syntax.wk A) kA :: evar A kA :: G.
+  erestr :: elock Msharp :: evar (Syntax.wk B) k :: evar (Syntax.wk A) kA :: evar A kA :: G.
 
 (** ** The validity predicate of [∃] *)
 
@@ -492,11 +492,11 @@ Proof.
 Qed.
 
 Lemma s_exists_irr G A B a b t kA k :
-  Pisty (erestr Pc :: elock Msharp :: G) A kA -> Pisty (evar A kA :: erestr Pc :: elock Msharp :: G) B k ->
-  Ptyeq (fctx (erestr Pc :: elock Msharp :: G) A kA) (Syntax.wk B) (ren (Syntax.upr S) B) k ->
-  Ptyp (erestr Pc :: elock Msharp :: G) a A kA -> Ptyp (erestr Pc :: elock Msharp :: G) b A kA ->
-  Ptyp (erestr Pc :: elock Msharp :: G) t (inst1 B a) k ->
-  Ptmeq (erestr Pc :: elock Msharp :: G) (tpack kA k a t) (tpack kA k b t) (texists kA k A B) (kpi kA k).
+  Pisty (erestr :: elock Msharp :: G) A kA -> Pisty (evar A kA :: erestr :: elock Msharp :: G) B k ->
+  Ptyeq (fctx (erestr :: elock Msharp :: G) A kA) (Syntax.wk B) (ren (Syntax.upr S) B) k ->
+  Ptyp (erestr :: elock Msharp :: G) a A kA -> Ptyp (erestr :: elock Msharp :: G) b A kA ->
+  Ptyp (erestr :: elock Msharp :: G) t (inst1 B a) k ->
+  Ptmeq (erestr :: elock Msharp :: G) (tpack kA k a t) (tpack kA k b t) (texists kA k A B) (kpi kA k).
 Proof.
   intros IHA IHB IHc IHa IHb IHt q Hq HW.
   destruct (s_pack _ _ _ _ _ _ _ IHA IHB IHc IHa IHt q Hq HW) as (VP & E1 & C1 & _).
@@ -627,7 +627,7 @@ Lemma Pwfq_bctx q G A B kA k : Pwfq q G -> Vty q G A kA -> Vty q (evar A kA :: G
 Proof.
   intros HW VA VB. pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1.
   pose proof (Pwfq_ext _ _ _ _ HW1 (Vty_wk _ _ _ _ _ _ HW1 VA)) as HW2.
-  unfold bctx. apply (proj2 (Pwfq_restr _ _ _)), (proj2 (Pwfq_lock _ _ _)).
+  unfold bctx. apply (proj2 (Pwfq_restr _ _)), (proj2 (Pwfq_lock _ _ _)).
   apply Pwfq_ext; [exact HW2 | exact (Vty_wk _ _ _ _ _ _ HW2 VB)].
 Qed.
 
@@ -1222,3 +1222,5 @@ Proof.
       rewrite Ele_sub in H'. unfold σ' in H'. rewrite Ec_packI_sub in H'. exact H'. }
     split; [exact R1 | split; [eapply T_conv; [exact R2 | apply eq_Elc; [exact HwC | apply E_sym, HCq | apply E_refl, HEc2]] | exact Q]].
 Qed.
+
+(* degho-done *)

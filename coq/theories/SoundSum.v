@@ -655,8 +655,8 @@ Qed.
 Lemma sr_cong_inl G A B a a' k : sumsort k -> Pisty G B k -> Ptmeq G a a' A k -> Ptmeq G (tinl k a) (tinl k a') (tsum k A B) k.
 Proof.
   intros Hk IHB IHa. destruct (lowT [] G a a' A k IHa) as [La La'].
-  pose proof (sr_inl (erestr Pc :: G) A B a k Hk (lowI [] G B k IHB) La) as HL.
-  pose proof (sr_inl (erestr Pc :: G) A B a' k Hk (lowI [] G B k IHB) La') as HR.
+  pose proof (sr_inl (erestr :: G) A B a k Hk (lowI [] G B k IHB) La) as HL.
+  pose proof (sr_inl (erestr :: G) A B a' k Hk (lowI [] G B k IHB) La') as HR.
   apply mk_Ptmeq; [| exact HL | exact HR | |].
   - intros q Hq HW. destruct (IHa q Hq HW) as (VA & _). apply su_Vty; auto.
   - intros q Hq HW. destruct (IHa q Hq HW) as ([EA _] & (Ea & Ea' & Eaa) & _). destruct (IHB q Hq HW) as [EB _].
@@ -678,8 +678,8 @@ Qed.
 Lemma sr_cong_inr G A B b b' k : sumsort k -> Pisty G A k -> Ptmeq G b b' B k -> Ptmeq G (tinr k b) (tinr k b') (tsum k A B) k.
 Proof.
   intros Hk IHA IHb. destruct (lowT [] G b b' B k IHb) as [Lb Lb'].
-  pose proof (sr_inr (erestr Pc :: G) A B b k Hk (lowI [] G A k IHA) Lb) as HL.
-  pose proof (sr_inr (erestr Pc :: G) A B b' k Hk (lowI [] G A k IHA) Lb') as HR.
+  pose proof (sr_inr (erestr :: G) A B b k Hk (lowI [] G A k IHA) Lb) as HL.
+  pose proof (sr_inr (erestr :: G) A B b' k Hk (lowI [] G A k IHA) Lb') as HR.
   apply mk_Ptmeq; [| exact HL | exact HR | |].
   - intros q Hq HW. destruct (IHb q Hq HW) as (VB & _). apply su_Vty; auto.
   - intros q Hq HW. destruct (IHb q Hq HW) as ([EB _] & (Eb & Eb' & Ebb) & _). destruct (IHA q Hq HW) as [EA _].
@@ -697,3 +697,5 @@ Proof.
       eapply E_conv; [eapply C_inr; [exact Cbb | eapply T_fst'; [exact EcA | reflexivity]] |].
       apply E_sym, su_fstG; auto.
 Qed.
+
+(* degho-done *)

@@ -19,7 +19,7 @@ From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TLemmas Translation
 
 (** ** Code-level rules under [¶ₑ]: only the erased layer *)
 
-Lemma s_st_code G X Y k : haspred G Pe ->
+Lemma s_st_code G X Y k : haspred G ->
   Ptyp G X (Syntax.tsort k) (usort k) -> Ptyp G Y (Syntax.tsort k) (usort k) ->
   (forall q, q <= ph G -> Pwfq q G -> teq (ctxE G) (E X) (E Y) (codeTy k)) ->
   Ptmeq G X Y (Syntax.tsort k) (usort k).
@@ -31,7 +31,7 @@ Proof.
   eapply E_conv; [exact (Heq q Hq HW) | apply E_sym, eq_Ele_sort; exact HwE].
 Qed.
 
-Lemma s_st_refl G X Y k : haspred G Pe -> E X = E Y ->
+Lemma s_st_refl G X Y k : haspred G -> E X = E Y ->
   Ptyp G X (Syntax.tsort k) (usort k) -> Ptyp G Y (Syntax.tsort k) (usort k) ->
   Ptmeq G X Y (Syntax.tsort k) (usort k).
 Proof.
@@ -40,21 +40,21 @@ Proof.
   apply E_refl. eapply T_conv; [exact H2 | apply eq_Ele_sort; exact HwE].
 Qed.
 
-Lemma s_st_open G A k : haspred G Pe -> Ptyp G A (Syntax.tsort k) (usort k) ->
-  Ptmeq G (topen Pc k A) A (Syntax.tsort k) (usort k).
+Lemma s_st_open G A k : haspred G -> Ptyp G A (Syntax.tsort k) (usort k) ->
+  Ptmeq G (topen k A) A (Syntax.tsort k) (usort k).
 Proof.
   intros Hp IH. apply s_st_refl; [exact Hp | reflexivity | | exact IH].
   apply s_openform. apply s_wkr. exact IH.
 Qed.
 
-Lemma s_st_flat G A k : haspred G Pe -> Ptyp G A (Syntax.tsort k) (usort k) ->
+Lemma s_st_flat G A k : haspred G -> Ptyp G A (Syntax.tsort k) (usort k) ->
   Ptmeq G (tflat k A) A (Syntax.tsort k) (usort k).
 Proof.
   intros Hp IH. apply s_st_refl; [exact Hp | reflexivity | | exact IH].
   apply s_flatform. intros q Hq HW. exact (IH q Hq (proj1 (Pwfq_lock q Mflat G) HW)).
 Qed.
 
-Lemma s_st_sharp G A k : haspred G Pe -> Ptyp G A (Syntax.tsort k) (usort k) ->
+Lemma s_st_sharp G A k : haspred G -> Ptyp G A (Syntax.tsort k) (usort k) ->
   Ptmeq G (tsharp k A) A (Syntax.tsort k) (usort k).
 Proof.
   intros Hp IH. apply s_st_refl; [exact Hp | reflexivity | | exact IH]. apply s_sharpform. exact IH.
@@ -77,7 +77,7 @@ Proof.
 Qed.
 
 (** [∀] and [∃]: the erased code at the error point equals that at [a]. *)
-Lemma s_st_binder G A B a kA k X : haspred G Pe -> E X = fallE kA (E A) (E B) ->
+Lemma s_st_binder G A B a kA k X : haspred G -> E X = fallE kA (E A) (E B) ->
   Ptyp G X (Syntax.tsort (kpi kA k)) (usort (kpi kA k)) ->
   Ptyp G A (Syntax.tsort kA) (usort kA) -> Ptyp (evar A kA :: G) B (Syntax.tsort k) (usort k) ->
   Ptyeq (fctx G A kA) (Syntax.wk B) (ren (Syntax.upr S) B) k -> Ptyp G a A kA ->
@@ -92,7 +92,7 @@ Proof.
     rewrite eX. eapply E_sub; [exact (E_sym _ _ _ _ R) | apply sub_codeTy_kpi, HwE].
 Qed.
 
-Lemma s_st_fall G A B a kA k : haspred G Pe ->
+Lemma s_st_fall G A B a kA k : haspred G ->
   Ptyp G A (Syntax.tsort kA) (usort kA) -> Ptyp (evar A kA :: G) B (Syntax.tsort k) (usort k) ->
   Ptyeq (fctx G A kA) (Syntax.wk B) (ren (Syntax.upr S) B) k -> Ptyp G a A kA ->
   Ptmeq G (tfall kA k A B) (inst1 B a) (Syntax.tsort (kpi kA k)) (usort (kpi kA k)).
@@ -101,7 +101,7 @@ Proof.
   exact (s_fallform _ _ _ _ _ IHA IHB IHc).
 Qed.
 
-Lemma s_st_exists G A B a kA k : haspred G Pe ->
+Lemma s_st_exists G A B a kA k : haspred G ->
   Ptyp G A (Syntax.tsort kA) (usort kA) -> Ptyp (evar A kA :: G) B (Syntax.tsort k) (usort k) ->
   Ptyeq (fctx G A kA) (Syntax.wk B) (ren (Syntax.upr S) B) k -> Ptyp G a A kA ->
   Ptmeq G (texists kA k A B) (inst1 B a) (Syntax.tsort (kpi kA k)) (usort (kpi kA k)).
@@ -117,9 +117,9 @@ Proof.
   intros e c H. apply (Ptmeq_tr G a a a b A A k eq_refl eq_refl e c eq_refl eq_refl). exact (s_eq_refl _ _ _ _ H).
 Qed.
 
-Lemma s_st_unbox G A r k : Pisty G A k -> Ptyp G r (topen Pc k A) k -> haspred G Pc ->
-  Ptmeq G (tunbox Pc r) r A k.
-Proof. intros IHA IHr Hp. apply s_st_tm; [reflexivity | reflexivity | exact (s_unbox _ _ _ _ _ IHr Hp IHA)]. Qed.
+Lemma s_st_unbox G A r k : Pisty G A k -> Ptyp G r (topen k A) k -> haspred G ->
+  Ptmeq G (tunbox r) r A k.
+Proof. intros IHA IHr Hp. apply s_st_tm; [reflexivity | reflexivity | exact (s_unbox _ _ _ _ IHr Hp IHA)]. Qed.
 
 Lemma s_st_sel G A M k : Pisty (elock Mflat :: G) A k -> Ptyp (elock Mflat :: G) M (tsharp k A) k ->
   Ptmeq G (tsel M) M A k.
@@ -138,3 +138,5 @@ Lemma s_st_pack G A B a t kA k : Pisty G A kA -> Pisty (evar A kA :: G) B k ->
   Ptyeq (fctx G A kA) (Syntax.wk B) (ren (Syntax.upr S) B) k -> Ptyp G a A kA -> Ptyp G t (inst1 B a) k ->
   Ptmeq G (tpack kA k a t) t (texists kA k A B) (kpi kA k).
 Proof. intros H1 H2 H3 H4 H5. apply s_st_tm; [reflexivity | reflexivity | exact (s_pack _ _ _ _ _ _ _ H1 H2 H3 H4 H5)]. Qed.
+
+(* degho-done *)

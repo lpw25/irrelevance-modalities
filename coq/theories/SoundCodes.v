@@ -7,9 +7,6 @@ From IGTT Require Import Syntax TSyntax TTyping TMeta TLemmas Translation.
 Lemma ty_TCodeTy G i : twf G -> tty G (TCodeTy i) (tSort (TU (S i))).
 Proof. intros. unfold TCodeTy. tcl. Qed.
 
-Lemma ty_GCodeTy G i : twf G -> tty G (GCodeTy i) (tSort (TU (S i))).
-Proof. intros. unfold GCodeTy. tcl. Qed.
-
 (** ** Cumulativity of codes *)
 
 Lemma sub_TCodeTy G i : twf G -> tsub G (TCodeTy i) (TCodeTy (S i)).
@@ -24,14 +21,6 @@ Proof.
   eapply S_sig; [tcl | eapply S_conv, E_refl; tcl |].
   eapply S_sig; [exact HP | eapply S_pi; [tcl | apply S_univ; [exact G4 | lia]] |].
   eapply (S_conv _ _ _ (TU i)), E_refl. tcl.
-Qed.
-
-Lemma sub_GCodeTy G i : twf G -> tsub G (GCodeTy i) (GCodeTy (S i)).
-Proof.
-  intros HG. unfold GCodeTy.
-  assert (G1 : twf (tSort (TU i) :: G)) by (eapply twf_cons; [exact HG | apply T_sortU, HG]).
-  eapply S_sig; [apply T_sortU, HG | apply S_univ; [exact HG | lia] |].
-  eapply S_conv, E_refl. tcl.
 Qed.
 
 (** ** Projections out of a relevant code *)
@@ -77,13 +66,12 @@ Qed.
 (** ** Decoding, by sort *)
 
 Lemma twk_TCodeTy i : twk (TCodeTy i) = TCodeTy i. Proof. reflexivity. Qed.
-Lemma twk_GCodeTy i : twk (GCodeTy i) = GCodeTy i. Proof. reflexivity. Qed.
 
 Definition srt (k : kind) : nat := lvl k.
 
 Lemma ty_codeTy G k : twf G -> tty G (codeTy k) (tSort (TU (S (lvl k)))).
 Proof.
-  intros HG. destruct k; cbn; [apply ty_TCodeTy | apply ty_GCodeTy | apply T_unitU]; auto.
+  intros HG. destruct k; cbn; [apply ty_TCodeTy | apply T_unitU]; auto.
 Qed.
 
 Lemma ty_Ele G k a : twf G -> tty G a (codeTy k) -> tty G (Ele k a) (tSort (TU (lvl k))).
@@ -91,14 +79,12 @@ Proof.
   intros HG Ha. destruct k; cbn in *.
   - eapply ty_cE; eauto.
   - apply T_unitU; auto.
-  - apply T_unitU; auto.
 Qed.
 
 Lemma ty_Elc G k a x : twf G -> tty G a (codeTy k) -> tty G x (Ele k a) -> tty G (Elc k a x) (tSort (TU (lvl k))).
 Proof.
   intros HG Ha Hx. destruct k; cbn in *.
   - eapply ty_appC; eauto.
-  - unfold GCodeTy in Ha. eapply T_fst'; [exact Ha | reflexivity].
   - apply T_unitU; auto.
 Qed.
 
@@ -107,14 +93,12 @@ Proof.
   intros HG Ha. destruct k; cbn in *.
   - eapply ty_ce0; eauto.
   - apply T_tt; auto.
-  - apply T_tt; auto.
 Qed.
 
 Lemma ty_errc G k a x : twf G -> tty G a (codeTy k) -> tty G x (Ele k a) -> tty G (errc k a x) (Elc k a x).
 Proof.
   intros HG Ha Hx. destruct k; cbn in *.
   - eapply ty_appc0; eauto.
-  - unfold GCodeTy in Ha. eapply T_snd'; [exact Ha | reflexivity].
   - apply T_tt; auto.
 Qed.
 
@@ -126,8 +110,6 @@ Proof.
     + intros HG2. eapply ty_lift; [apply T_sortS; exact HG2 | lia].
     + apply (ty_appC _ i); [eapply T_wk'; [exact Ha | eapply ty_cE; eauto | reflexivity] |].
       eapply T_var'; [exact HG1 | cbn; unfold cE, twk; reflexivity].
-  - unfold GCodeTy in Ha. eapply B_piU; [exact HG | eapply T_fst'; [exact Ha | reflexivity] | lia |].
-    intros HG1. eapply ty_lift; [apply T_sortS; exact HG1 | lia].
   - eapply ty_lift; [apply T_sortS; exact HG | lia].
 Qed.
 
@@ -138,7 +120,6 @@ Proof.
   intros HG Ha Hp Hx Hy. destruct k; cbn in *.
   - unfold tApp2. eapply T_app'; [eapply (T_app' _ _ _ _ _ (tPi (tApp (cC a) x) (tSort TS))); [exact Hp | exact Hx |] | exact Hy | reflexivity].
     unfold tinst. cbn [tsubst]. f_equal. apply inst_cC.
-  - eapply T_app'; [exact Hp | exact Hy | reflexivity].
   - exact Hp.
 Qed.
 
@@ -246,23 +227,6 @@ Section MkT.
   Qed.
 End MkT.
 
-Section MkG.
-  Context (G : list ttm) (i : nat) (C0 c0 : ttm) (HG : twf G)
-    (HC : tty G C0 (tSort (TU i))) (Hc : tty G c0 C0).
-
-  Lemma ty_mkG : tty G (mkG C0 c0) (GCodeTy i).
-  Proof.
-    unfold mkG, GCodeTy. eapply T_pair with (i := S i) (s := TU i); [tcl | | exact HC | exact Hc].
-    eapply T_var'; [apply (twf_cons _ _ (TU (S i))); [exact HG | tcl] | reflexivity].
-  Qed.
-
-  Lemma eq_fst_mkG : teq G (tFst (mkG C0 c0)) C0 (tSort (TU i)).
-  Proof.
-    unfold mkG. eapply (E_fst _ _ (tV 0) _ _ (S i) (TU i)); [tcl | | exact HC | exact Hc].
-    eapply T_var'; [apply (twf_cons _ _ (TU (S i))); [exact HG | tcl] | reflexivity].
-  Qed.
-End MkG.
-
 (** ** Congruence of the decodings *)
 
 Lemma C_fst' G p p' A B T : teq G p p' (tSig A B) -> A = T -> teq G (tFst p) (tFst p') T.
@@ -285,7 +249,7 @@ Qed.
 
 Lemma eq_Ele G k a a' : twf G -> teq G a a' (codeTy k) -> teq G (Ele k a) (Ele k a') (tSort (TU (lvl k))).
 Proof.
-  intros HG H. destruct k; cbn in *; [eapply eq_cE; exact H | |]; apply E_refl, T_unitU, HG.
+  intros HG H. destruct k; cbn in *; [eapply eq_cE; exact H |]; apply E_refl, T_unitU, HG.
 Qed.
 
 Lemma eq_Elc G k a a' x x' : twf G -> teq G a a' (codeTy k) -> teq G x x' (Ele k a) ->
@@ -293,7 +257,6 @@ Lemma eq_Elc G k a a' x x' : twf G -> teq G a a' (codeTy k) -> teq G x x' (Ele k
 Proof.
   intros HG H Hx. destruct k; cbn in *.
   - eapply C_app'; [eapply eq_cC; exact H | exact Hx | reflexivity].
-  - eapply C_fst'; [exact H | reflexivity].
   - apply E_refl, T_unitU, HG.
 Qed.
 
@@ -306,7 +269,6 @@ Lemma eq_Elv G k a p p' x x' y y' :
 Proof.
   intros Hp Hx Hy. destruct k; cbn in *.
   - unfold tApp2. eapply C_app'; [eapply C_app'; [exact Hp | exact Hx | apply inst_PredT] | exact Hy | reflexivity].
-  - eapply C_app'; [exact Hp | exact Hy | reflexivity].
   - exact Hp.
 Qed.
 
@@ -319,8 +281,6 @@ Proof.
     eapply B_lamU; [exact HG1 | | intros HG2; apply T_top, HG2].
     apply (ty_appC _ i); [eapply T_wk'; [exact Ha | eapply ty_cE; exact Ha | reflexivity] |].
     eapply T_var'; [exact HG1 | reflexivity].
-  - unfold GCodeTy in Ha. eapply B_lamU; [exact HG | eapply T_fst'; [exact Ha | reflexivity] | intros HG1].
-    apply T_top, HG1.
   - apply T_top, HG.
 Qed.
 
@@ -339,8 +299,6 @@ Proof.
       * exact Hx.
     + apply (E_beta _ (tApp (cC a) x) tTop (tSort TS) y (TU i)); [eapply ty_appC; eauto | | exact Hy].
       apply T_top. eapply twf_cons; [exact HG | eapply ty_appC; eauto].
-  - unfold GCodeTy in Ha. eapply (E_beta _ (tFst a) tTop (tSort TS) y (TU i)); [eapply T_fst'; [exact Ha | reflexivity] | | exact Hy].
-    apply T_top. eapply twf_cons; [exact HG | eapply T_fst'; [exact Ha | reflexivity]].
   - apply E_refl, T_top, HG.
 Qed.
 
@@ -404,13 +362,26 @@ Proof.
   - apply (ty_code_c0 _ _ _ _ (TU 0) (TU 0)); [exact HG | apply T_unit, HG | apply T_unit, HG1 | apply T_tt, HG1].
 Qed.
 
+(** The level of the universe of codes of sort [k]: [codeTy k] and the
+    predicate types live there ([ℙ]'s codes are units, its predicates
+    strict propositions, both in [U₀]). *)
+Lemma ty_codeTy_u G k : twf G -> tty G (codeTy k) (tSort (TU (lvl (usort k)))).
+Proof. intros HG. destruct k; cbn; [apply ty_TCodeTy | apply T_unit]; auto. Qed.
+
+Lemma ty_PredTy_u G k a : twf G -> tty G a (codeTy k) -> tty G (PredTy k a) (tSort (TU (lvl (usort k)))).
+Proof.
+  intros HG Ha. destruct k; cbn [lvl usort].
+  - apply ty_PredTy; auto.
+  - apply T_sortS, HG.
+Qed.
+
 Section SortCode.
   Context (G : list ttm) (HG : twf G).
 
-  Lemma ty_sortC0 k : tty G (tLam (PredTy k (tV 0))) (tPi (codeTy k) (tSort (TU (S (lvl k))))).
+  Lemma ty_sortC0 k : tty G (tLam (PredTy k (tV 0))) (tPi (codeTy k) (tSort (TU (lvl (usort k))))).
   Proof.
     assert (HG1 : twf (codeTy k :: G)) by (eapply twf_cons; [exact HG | apply ty_codeTy, HG]).
-    eapply T_lam; [apply ty_codeTy, HG |]. apply ty_PredTy; [exact HG1 |].
+    eapply T_lam; [apply ty_codeTy, HG |]. apply ty_PredTy_u; [exact HG1 |].
     eapply T_var'; [exact HG1 | destruct k; reflexivity].
   Qed.
 
@@ -422,33 +393,27 @@ Section SortCode.
     apply ty_truePred; [exact HG1 | exact Hv].
   Qed.
 
-  Lemma ty_sort_e0 k : tty G (match k with kT i => errT i | kG _ => mkG tUnit tTt | kP => tTt end) (codeTy k).
+  Lemma ty_sort_e0 k : tty G (codeErr k) (codeTy k).
   Proof.
     destruct k; cbn.
     - apply ty_errT, HG.
-    - apply ty_mkG; [exact HG | apply T_unitU, HG | apply T_tt, HG].
     - apply T_tt, HG.
   Qed.
 
-  Lemma E_sort_T i : E (Syntax.tsort (kT i)) = mkT (codeTy (kT i)) (errT i) (tLam (PredTy (kT i) (tV 0))) (tLam (truePred (kT i))).
-  Proof. reflexivity. Qed.
-  Lemma E_sort_G i : E (Syntax.tsort (kG i)) = mkT (codeTy (kG i)) (mkG tUnit tTt) (tLam (PredTy (kG i) (tV 0))) (tLam (truePred (kG i))).
-  Proof. reflexivity. Qed.
+  (** Both universes are relevant codes, of the same form. *)
+  Lemma E_sort k : E (Syntax.tsort k) = mkT (codeTy k) (codeErr k) (tLam (PredTy k (tV 0))) (tLam (truePred k)).
+  Proof. destruct k; reflexivity. Qed.
 
   Lemma ty_Esort k : tty G (E (Syntax.tsort k)) (codeTy (usort k)).
   Proof.
-    destruct k as [i|i|].
-    - rewrite E_sort_T. apply ty_mkT; [exact HG | apply ty_codeTy, HG | apply (ty_sort_e0 (kT i)) | apply ty_sortC0 | apply ty_sortc0].
-    - rewrite E_sort_G. apply ty_mkT; [exact HG | apply ty_codeTy, HG | apply (ty_sort_e0 (kG i)) | apply ty_sortC0 | apply ty_sortc0].
-    - apply ty_mkG; [exact HG | apply T_sortS, HG | apply T_top, HG].
+    rewrite E_sort. assert (Hu : codeTy (usort k) = TCodeTy (lvl (usort k))) by (destruct k; reflexivity).
+    rewrite Hu. apply ty_mkT; [exact HG | apply ty_codeTy_u, HG | apply ty_sort_e0 | apply ty_sortC0 | apply ty_sortc0].
   Qed.
 
   Lemma eq_Ele_sort k : teq G (Ele (usort k) (E (Syntax.tsort k))) (codeTy k) (tSort (TU (lvl (usort k)))).
   Proof.
-    destruct k as [i|i|].
-    - rewrite E_sort_T. apply eq_cE_mkT; [exact HG | apply ty_codeTy, HG | apply (ty_sort_e0 (kT i)) | apply ty_sortC0 | apply ty_sortc0].
-    - rewrite E_sort_G. apply eq_cE_mkT; [exact HG | apply ty_codeTy, HG | apply (ty_sort_e0 (kG i)) | apply ty_sortC0 | apply ty_sortc0].
-    - apply E_refl, T_unitU, HG.
+    rewrite E_sort. assert (Hu : forall X, Ele (usort k) X = cE X) by (destruct k; reflexivity).
+    rewrite Hu. apply eq_cE_mkT; [exact HG | apply ty_codeTy_u, HG | apply ty_sort_e0 | apply ty_sortC0 | apply ty_sortc0].
   Qed.
 
   Lemma eq_Elc_sort k x : tty G x (codeTy k) ->
@@ -456,15 +421,12 @@ Section SortCode.
   Proof.
     intros Hx. assert (HG1 : twf (codeTy k :: G)) by (eapply twf_cons; [exact HG | apply ty_codeTy, HG]).
     assert (Hv : tty (codeTy k :: G) (tV 0) (codeTy k)) by (eapply T_var'; [exact HG1 | destruct k; reflexivity]).
-    assert (Hb : forall j, j = S (lvl k) -> teq G (tApp (tLam (PredTy k (tV 0))) x) (PredTy k x) (tSort (TU j))).
-    { intros j ->. rewrite <- (PredTy_inst k x). change (tSort (TU (S (lvl k)))) with (tinst (tSort (TU (S (lvl k)))) x).
-      eapply E_beta; [apply ty_codeTy, HG | apply ty_PredTy; [exact HG1 | exact Hv] | exact Hx]. }
-    destruct k as [i|i|]; cbn [Elc usort lvl].
-    - rewrite E_sort_T. eapply E_trans; [| apply Hb; reflexivity].
-      eapply C_app'; [apply eq_cC_mkT; [exact HG | apply ty_codeTy, HG | apply (ty_sort_e0 (kT i)) | apply ty_sortC0 | apply ty_sortc0] | apply E_refl, Hx | reflexivity].
-    - rewrite E_sort_G. eapply E_trans; [| apply Hb; reflexivity].
-      eapply C_app'; [apply eq_cC_mkT; [exact HG | apply ty_codeTy, HG | apply (ty_sort_e0 (kG i)) | apply ty_sortC0 | apply ty_sortc0] | apply E_refl, Hx | reflexivity].
-    - apply eq_fst_mkG; [exact HG | apply T_sortS, HG | apply T_top, HG].
+    assert (Hb : teq G (tApp (tLam (PredTy k (tV 0))) x) (PredTy k x) (tSort (TU (lvl (usort k))))).
+    { rewrite <- (PredTy_inst k x). change (tSort (TU (lvl (usort k)))) with (tinst (tSort (TU (lvl (usort k)))) x).
+      eapply E_beta; [apply ty_codeTy, HG | apply ty_PredTy_u; [exact HG1 | exact Hv] | exact Hx]. }
+    rewrite E_sort. assert (Hu : forall X, Elc (usort k) X x = tApp (cC X) x) by (destruct k; reflexivity).
+    rewrite Hu. eapply E_trans; [| exact Hb].
+    eapply C_app'; [apply eq_cC_mkT; [exact HG | apply ty_codeTy_u, HG | apply ty_sort_e0 | apply ty_sortC0 | apply ty_sortc0] | apply E_refl, Hx | reflexivity].
   Qed.
 End SortCode.
 
@@ -474,7 +436,7 @@ Proof. intros H1 H2 <-. eapply E_wk; eauto. Qed.
 Lemma eq_PredTy G k a a' : twf G -> tty G a (codeTy k) -> teq G a a' (codeTy k) ->
   teq G (PredTy k a) (PredTy k a') (tSort (TU (S (lvl k)))).
 Proof.
-  intros HG Ha H. destruct k as [i|i|]; cbn in *.
+  intros HG Ha H. destruct k as [i|]; cbn in *.
   - assert (HA : tty G (cE a) (tSort (TU i))) by (eapply ty_cE; eauto).
     assert (HG1 : twf (cE a :: G)) by (eapply twf_cons; eauto).
     eapply eq_lift; [apply (C_pi _ _ _ _ _ (TU i) (TU (max i 0))); [exact HA | eapply eq_cE; exact H |] | cbn; lia].
@@ -484,8 +446,7 @@ Proof.
     apply (C_pi _ _ _ _ _ (TU i) (TU 0)); [exact HB | |].
     + eapply C_app'; [eapply eq_cC; exact Hw | apply E_refl; eapply T_var'; [exact HG1 | reflexivity] | reflexivity].
     + apply E_refl, T_sortS. eapply twf_cons; eauto.
-  - unfold GCodeTy in *. assert (HA : tty G (tFst a) (tSort (TU i))) by (eapply T_fst'; [exact Ha | reflexivity]).
-    eapply eq_lift; [apply (C_pi _ _ _ _ _ (TU i) (TU 0)); [exact HA | eapply C_fst'; [exact H | reflexivity] |] | cbn; lia].
-    apply E_refl, T_sortS. eapply twf_cons; eauto.
   - apply E_refl. eapply ty_lift; [apply T_sortS, HG | lia].
 Qed.
+
+(* degho-done *)

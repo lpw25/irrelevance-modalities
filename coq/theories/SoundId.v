@@ -323,13 +323,13 @@ Qed.
 (** ** The rules [H] *)
 
 Lemma s_Hc G A a b e k : Ptyp G a A k -> Ptyp G b A k ->
-  Ptyp G e (tid k (topen Pc k A) (tbox Pc a) (tbox Pc b)) (kT (lvl k)) ->
-  Ptyp G (tH Pc k a e) (tid k A a b) (kT (lvl k)).
+  Ptyp G e (tid k (topen k A) (tbox a) (tbox b)) (kT (lvl k)) ->
+  Ptyp G (tH k a e) (tid k A a b) (kT (lvl k)).
 Proof. intros _ _ IH q Hq HW. exact (IH q Hq HW). Qed.
 
-Lemma s_He G A a b e k : haspred G Pc -> Ptyp G a A k -> Ptyp G b A k ->
-  Ptyp G e (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)) (kT (lvl k)) ->
-  Ptyp G (tH Pe k a e) (tid k A a b) (kT (lvl k)).
+Lemma s_He G A a b e k : haspred G -> Ptyp G a A k -> Ptyp G b A k ->
+  Ptyp G e (tid k (topen k A) (tbox a) (tbox b)) (kT (lvl k)) ->
+  Ptyp G (tH k a e) (tid k A a b) (kT (lvl k)).
 Proof.
   intros Hp IHa IHb IHe q Hq HW. pose proof (ph_bound _ _ Hp) as Hph. cbn in Hph.
   destruct (IHa q Hq HW) as (VA & Ea & Ca & _). destruct (IHb q Hq HW) as (_ & Eb & Cb & _).
@@ -350,8 +350,8 @@ Proof.
     eapply T_conv; [exact Ee |]. eapply E_trans; [apply (eq_Ele_idE (ctxE G) k (downE k (E A)) (E a) (E b)); auto |].
     eapply E_trans; [apply Hd; auto | apply E_sym, (eq_Ele_idE (ctxE G) k (E A) (E a) (E b)); auto].
   - intros Hq1. specialize (HwC Hq1). specialize (Ce Hq1). cbn [C]. rewrite Ec_id in *. cbn [E] in Ce.
-    change (Ec (tbox Pe a)) with (Ec a) in Ce. change (Ec (tbox Pe b)) with (Ec b) in Ce.
-    replace (Ec (topen Pe k A)) with (downE k (Ec A)) in Ce by (unfold Ec; cbn [E]; rewrite downE_ren; reflexivity).
+    change (Ec (tbox a)) with (Ec a) in Ce. change (Ec (tbox b)) with (Ec b) in Ce.
+    replace (Ec (topen k A)) with (downE k (Ec A)) in Ce by (unfold Ec; cbn [E]; rewrite downE_ren; reflexivity).
     assert (EcA : tty (ctxC G) (Ec A) (codeTy k)) by (apply eC_code; auto).
     assert (Eca : tty (ctxC G) (Ec a) (Ele k (Ec A))) by (apply eC_ty; auto).
     assert (Ecb : tty (ctxC G) (Ec b) (Ele k (Ec A))) by (apply eC_ty; auto).
@@ -360,7 +360,7 @@ Proof.
     assert (Ecb' : tty (ctxC G) (Ec b) (Ele k (downE k (Ec A)))) by (eapply T_conv; [exact Ecb | apply E_sym, eq_Ele_downE; auto]).
     assert (Ece : tty (ctxC G) (Ec e) (EIdTy k (downE k (Ec A)) (Ec a) (Ec b))).
     { eapply T_conv; [| apply (eq_Ele_idE (ctxC G) k (downE k (Ec A)) (Ec a) (Ec b)); auto].
-      replace (idE k (downE k (Ec A)) (Ec a) (Ec b)) with (Ec (tid k (topen Pe k A) (tbox Pe a) (tbox Pe b)))
+      replace (idE k (downE k (Ec A)) (Ec a) (Ec b)) with (Ec (tid k (topen k A) (tbox a) (tbox b)))
         by (rewrite Ec_id; unfold Ec at 1; cbn [E]; rewrite downE_ren; reflexivity).
       apply eC_ty; auto. }
     eapply T_conv; [exact Ce |]. eapply E_trans; [apply (eq_Elc_idE (ctxC G) k (downE k (Ec A)) (Ec a) (Ec b)); auto |].
@@ -368,8 +368,8 @@ Proof.
     eapply T_conv; [exact Ece | apply Hd; auto].
 Qed.
 
-Lemma s_H_beta G P A a k : Ptyp G a A k -> Ptyp G (tH P k a (trefl k (tbox P a))) (tid k A a a) (kT (lvl k)) ->
-  Ptmeq G (tH P k a (trefl k (tbox P a))) (trefl k a) (tid k A a a) (kT (lvl k)).
+Lemma s_H_beta G A a k : Ptyp G a A k -> Ptyp G (tH k a (trefl k (tbox a))) (tid k A a a) (kT (lvl k)) ->
+  Ptmeq G (tH k a (trefl k (tbox a))) (trefl k a) (tid k A a a) (kT (lvl k)).
 Proof.
   intros _ IH q Hq HW. destruct (IH q Hq HW) as (V0 & E0' & C0' & _).
   split; [exact V0 | split; [split; [exact E0' | split; [exact E0' | apply E_refl, E0']] |]].
@@ -378,11 +378,13 @@ Qed.
 
 (** [H] on a [refl] whose endpoints agree only at [¶ₑ]: the
     interpretations of [refl] ignore the argument. *)
-Lemma s_H_beta_refl G P A a b x k : Ptyp G a A k -> Ptyp G (tH P k a (trefl k x)) (tid k A a b) (kT (lvl k)) ->
+Lemma s_H_beta_refl G A a b x k : Ptyp G a A k -> Ptyp G (tH k a (trefl k x)) (tid k A a b) (kT (lvl k)) ->
   Ptyp G (trefl k a) (tid k A a b) (kT (lvl k)) ->
-  Ptmeq G (tH P k a (trefl k x)) (trefl k a) (tid k A a b) (kT (lvl k)).
+  Ptmeq G (tH k a (trefl k x)) (trefl k a) (tid k A a b) (kT (lvl k)).
 Proof.
   intros _ IH _ q Hq HW. destruct (IH q Hq HW) as (V0 & E0' & C0' & _).
   split; [exact V0 | split; [split; [exact E0' | split; [exact E0' | apply E_refl, E0']] |]].
   intros Hq1. specialize (C0' Hq1). split; [exact C0' | split; [exact C0' | apply E_refl, C0']].
 Qed.
+
+(* degho-done *)

@@ -2684,3 +2684,5 @@ Proof.
     destruct (sc_rgc_C G A B A' B' C' C'' l l' r r' s s' i kC q1) as [CR CQ]; try eassumption.
     split; [exact (CL h1) | split; [exact CR | exact CQ]].
 Qed.
+
+(* degho-done *)

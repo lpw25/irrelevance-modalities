@@ -424,7 +424,7 @@ Qed.
 
 Lemma s_coe G A P x y e v kA k :
   Pisty G A kA -> Pisty (evar A kA :: G) P k ->
-  Ptyeq (erestr Pc :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: G) (Syntax.wk P) (ren (Syntax.upr S) P) k ->
+  Ptyeq (erestr :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: G) (Syntax.wk P) (ren (Syntax.upr S) P) k ->
   Ptyp G x A kA -> Ptyp G y A kA -> Ptyp G e (tid kA A x y) (kT (lvl kA)) -> Ptyp G v (inst1 P x) k ->
   Ptyp G (tcoe kA k A P x y e v) (inst1 P y) k.
 Proof.
@@ -434,13 +434,13 @@ Proof.
 Qed.
 
 Lemma s_coe_irr G A P x y e v kA k :
-  Pisty (erestr Pc :: elock Msharp :: G) A kA -> Pisty (evar A kA :: erestr Pc :: elock Msharp :: G) P k ->
-  Ptyeq (erestr Pc :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: erestr Pc :: elock Msharp :: G)
+  Pisty (erestr :: elock Msharp :: G) A kA -> Pisty (evar A kA :: erestr :: elock Msharp :: G) P k ->
+  Ptyeq (erestr :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: erestr :: elock Msharp :: G)
     (Syntax.wk P) (ren (Syntax.upr S) P) k ->
-  Ptyp (erestr Pc :: elock Msharp :: G) x A kA -> Ptyp (erestr Pc :: elock Msharp :: G) y A kA ->
-  Ptyp (erestr Pc :: elock Msharp :: G) e (tid kA A x y) (kT (lvl kA)) ->
-  Ptyp (erestr Pc :: elock Msharp :: G) v (inst1 P x) k ->
-  Ptmeq (erestr Pc :: elock Msharp :: G) (tcoe kA k A P x y e v) v (inst1 P y) k.
+  Ptyp (erestr :: elock Msharp :: G) x A kA -> Ptyp (erestr :: elock Msharp :: G) y A kA ->
+  Ptyp (erestr :: elock Msharp :: G) e (tid kA A x y) (kT (lvl kA)) ->
+  Ptyp (erestr :: elock Msharp :: G) v (inst1 P x) k ->
+  Ptmeq (erestr :: elock Msharp :: G) (tcoe kA k A P x y e v) v (inst1 P y) k.
 Proof.
   intros IHA IHP IHc IHx IHy IHe IHv q Hq HW.
   destruct (s_coe _ _ _ _ _ _ _ _ _ IHA IHP IHc IHx IHy IHe IHv q Hq HW) as (VPy & E1 & C1 & _).
@@ -451,8 +451,8 @@ Qed.
 
 Lemma s_cong_coe G A A' P P' x x' y y' e e' v v' kA k :
   Ptyeq G A A' kA -> Ptyeq (evar A kA :: G) P P' k ->
-  Ptyeq (erestr Pc :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: G) (Syntax.wk P) (ren (Syntax.upr S) P) k ->
-  Ptyeq (erestr Pc :: elock Msharp :: evar (Syntax.wk A') kA :: evar A' kA :: G) (Syntax.wk P') (ren (Syntax.upr S) P') k ->
+  Ptyeq (erestr :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: G) (Syntax.wk P) (ren (Syntax.upr S) P) k ->
+  Ptyeq (erestr :: elock Msharp :: evar (Syntax.wk A') kA :: evar A' kA :: G) (Syntax.wk P') (ren (Syntax.upr S) P') k ->
   Ptmeq G x x' A kA -> Ptmeq G y y' A kA -> Ptmeq G e e' (tid kA A x y) (kT (lvl kA)) ->
   Ptmeq G v v' (inst1 P x) k ->
   Ptmeq G (tcoe kA k A P x y e v) (tcoe kA k A' P' x' y' e' v') (inst1 P y) k.
@@ -475,3 +475,5 @@ Proof.
     by (apply eq_Elc; [exact HwC | exact HcC | apply E_refl, eC_ty; [exact HwC | exact Ev2]]).
   split; [eapply T_conv; [exact C1 | exact Hc1] | split; [eapply T_conv; [exact C2 | exact Hc2] | eapply E_conv; [exact Cq | exact Hc1]]].
 Qed.
+
+(* degho-done *)

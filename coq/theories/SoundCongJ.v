@@ -325,14 +325,14 @@ Qed.
 
 Lemma s_J_beta_refl G A B d a b x kA kB : Pisty G A kA -> Pisty (Jctx G A kA) B kB ->
   Ptyp (evar A kA :: G) d (reflinst kA B) kB -> Ptyp G a A kA -> Ptyp G b A kA ->
-  Ptyp G (trefl kA x) (tid kA A a b) (kT (lvl kA)) -> Ptmeq (erestr Pe :: G) a b A kA ->
+  Ptyp G (trefl kA x) (tid kA A a b) (kT (lvl kA)) -> Ptmeq (erestr :: G) a b A kA ->
   Ptmeq G (Syntax.tJ kA kB A B d a b (trefl kA x)) (inst1 d a) (inst3 B a b (trefl kA x)) kB.
 Proof.
   intros IHA IHB IHd IHa IHb IHx IHab.
   pose proof (s_J_beta G A B d a kA kB IHA IHB IHd IHa) as Hbeta.
   pose proof (s_refl G A a kA IHA IHa) as IHr.
   assert (Eab : forall q, q <= ph G -> Pwfq q G -> teq (ctxE G) (E a) (E b) (Ele kA (E A))).
-  { intros q Hq HW. destruct (IHab 0 (ph_restr_0 _ _) (Pwfq_restr0 _ _ _ HW)) as (_ & (_ & _ & H) & _).
+  { intros q Hq HW. destruct (IHab 0 (ph_restr_0 _) (Pwfq_restr0 _ _ HW)) as (_ & (_ & _ & H) & _).
     exact H. }
   assert (Q1 : Ptmeq G (Syntax.tJ kA kB A B d a b (trefl kA x)) (Syntax.tJ kA kB A B d a a (trefl kA a))
                  (inst3 B a b (trefl kA x)) kB).
@@ -355,3 +355,5 @@ Proof.
   replace (E (inst3 B a b (trefl kA x))) with (E (inst3 B a b (trefl kA a))) by (rewrite !E_inst3; reflexivity).
   exact (E_inst3_eqb G A B kA kB a a b (trefl kA a) HwE EA EB Ea Ea Eb (Eab q Hq HW) Er Ex).
 Qed.
+
+(* degho-done *)

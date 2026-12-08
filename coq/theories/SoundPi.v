@@ -1482,3 +1482,5 @@ Proof.
         rewrite Ec_inst1'. unfold rgc. unfold Elc. sn.
     + unfold Elc. split; [|split]; [apply T_tt; auto | apply T_tt; auto | apply E_refl, T_tt; auto].
 Qed.
+
+(* degho-done *)

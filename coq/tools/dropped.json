@@ -1,4 +1,37 @@
 {
+"E_boxinst": [
+0
+],
+"E_inst1_box": [
+0
+],
+"E_open_ty": [
+2
+],
+"Ec_inst1_box": [
+0
+],
+"Ec_letbox": [
+0
+],
+"Pwfq_restr": [
+1
+],
+"Pwfq_restr0": [
+1
+],
+"Vty_closed": [
+2
+],
+"Vty_open": [
+2
+],
+"closed_C_ty": [
+1
+],
+"closed_E_ty": [
+1
+],
 "discharge_typ": [
 1
 ],
@@ -15,10 +48,106 @@
 "haspred_var_inv": [
 3
 ],
+"lbE_code": [
+1
+],
+"lbE_ty": [
+1
+],
 "lookup_restr_inv": [
 0
 ],
+"ph_haspred": [
+1
+],
+"ph_restr_0": [
+0
+],
+"ph_restr_le": [
+0
+],
+"ph_restr_not2": [
+0
+],
 "ren_boxinst": [
+1
+],
+"s_H_beta": [
+1
+],
+"s_H_beta_flat": [
+1
+],
+"s_H_beta_refl": [
+1
+],
+"s_H_beta_refl_flat": [
+1
+],
+"s_box": [
+1
+],
+"s_cbox": [
+1
+],
+"s_closedform": [
+1
+],
+"s_discharge": [
+1
+],
+"s_eq_discharge": [
+1
+],
+"s_eq_wkr": [
+1
+],
+"s_isty_wkr": [
+1
+],
+"s_letbox_E": [
+1
+],
+"s_open_beta": [
+1
+],
+"s_open_eta": [
+1
+],
+"s_openform": [
+1
+],
+"s_tyeq_discharge": [
+1
+],
+"s_tyeq_wkr": [
+1
+],
+"s_unbox": [
+1
+],
+"s_wf_restr": [
+1
+],
+"s_wkr": [
+1
+],
+"sr_cong_box": [
+1
+],
+"sr_cong_cbox": [
+1
+],
+"sr_cong_closed": [
+1
+],
+"sr_cong_open": [
+1
+],
+"sr_cong_unbox": [
+1
+],
+"sr_isty_discharge": [
 1
 ],
 "subst_boxinst": [

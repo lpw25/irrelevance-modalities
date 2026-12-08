@@ -68,8 +68,8 @@ Proof.
   intros IHA IHb.
   destruct (lowT [evar A kA] G b b' B kB IHb) as [Lb Lb'].
   pose proof (lowI [] G A kA (tyeq_isty1 _ _ _ _ IHA)) as LA.
-  pose proof (s_lam (erestr Pc :: G) A b B kA kB LA Lb) as HL.
-  pose proof (s_lam (erestr Pc :: G) A b' B kA kB LA Lb') as HR.
+  pose proof (s_lam (erestr :: G) A b B kA kB LA Lb) as HL.
+  pose proof (s_lam (erestr :: G) A b' B kA kB LA Lb') as HR.
   apply mk_Ptmeq; [| exact HL | exact HR | |].
   - intros q Hq HW. destruct (IHA q Hq HW) as (VA & _).
     destruct (IHb q Hq (Pwfq_ext _ _ _ _ HW VA)) as (VB & _). apply pi_typed; auto.
@@ -85,7 +85,7 @@ Qed.
 Lemma Ptyp_low G t T k : (forall q, q <= ph G -> Pwfq q G -> Vty q G T k) ->
   (forall q, q <= ph G -> Pwfq q G -> tty (ctxE G) (E t) (Ele k (E T))) ->
   (forall q, q <= ph G -> Pwfq q G -> 1 <= q -> tty (ctxC G) (C t) (Elc k (Ec T) (Ec t))) ->
-  Ptyp (erestr Pc :: G) t T k.
+  Ptyp (erestr :: G) t T k.
 Proof.
   intros HV HE HC q Hq HW. cbn [ph] in Hq. apply Pwfq_restr in HW.
   assert (Hq' : q <= ph G) by lia.
@@ -135,9 +135,9 @@ Proof.
   intros IHA IHb IHl IHl' IHc.
   destruct (lowT [evar A kA] G b b' B k IHb) as [Lb Lb'].
   pose proof (lowI [] G A kA (tyeq_isty1 _ _ _ _ IHA)) as LA.
-  pose proof (lowE [erestr Pc; elock Msharp; evar (Syntax.wk A) kA; evar A kA] G _ _ _ _ IHl) as Ll.
-  pose proof (lowY [erestr Pc; elock Msharp; evar (Syntax.wk A) kA; evar A kA] G _ _ _ IHc) as Lc.
-  pose proof (s_Lam (erestr Pc :: G) A b B kA k LA Lb Ll Lc) as HL.
+  pose proof (lowE [erestr; elock Msharp; evar (Syntax.wk A) kA; evar A kA] G _ _ _ _ IHl) as Ll.
+  pose proof (lowY [erestr; elock Msharp; evar (Syntax.wk A) kA; evar A kA] G _ _ _ IHc) as Lc.
+  pose proof (s_Lam (erestr :: G) A b B kA k LA Lb Ll Lc) as HL.
   assert (HV : forall q, q <= ph G -> Pwfq q G -> Vty q G (tfall kA k A B) (kpi kA k)).
   { intros q Hq HW. destruct (IHA q Hq HW) as (VA & _).
     destruct (IHb q Hq (Pwfq_ext _ _ _ _ HW VA)) as (VB & _). apply fall_typed; auto. }
@@ -220,3 +220,5 @@ Proof.
   split; [eapply T_conv; [exact Cf | apply Q, Ef] |].
   split; [eapply T_conv; [exact Cf' | apply Q, Ef'] | eapply E_conv; [exact Cff | apply Q, Ef]].
 Qed.
+
+(* degho-done *)

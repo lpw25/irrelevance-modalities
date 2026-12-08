@@ -23,7 +23,7 @@ Fixpoint Gok (q : nat) (G : ctx) : Prop :=
   | [] => True
   | evar A k :: G => Gok q G /\ Vty q G A k
   | ecrisp A k :: G => Gok q G /\ Vty q G A k
-  | erestr _ :: G => Gok q G
+  | erestr :: G => Gok q G
   | elock _ :: G => Gok q G
   end.
 
@@ -67,7 +67,7 @@ Proof.
   - exact (proj1 H4).
 Qed.
 
-Lemma Pwfq_restr q P G : Pwfq q (erestr P :: G) <-> Pwfq q G.
+Lemma Pwfq_restr q G : Pwfq q (erestr :: G) <-> Pwfq q G.
 Proof. reflexivity. Qed.
 
 Lemma Vty_mono q q' G A k : q' <= q -> Vty q G A k -> Vty q' G A k.
@@ -75,7 +75,7 @@ Proof. intros Hle [H1 H2]. split; [exact H1 | intros; apply H2; lia]. Qed.
 
 Lemma Gok_mono q q' G : q' <= q -> Gok q G -> Gok q' G.
 Proof.
-  intros Hle. induction G as [|[A k|P|A k|m] G IH]; cbn; auto;
+  intros Hle. induction G as [|[A k| |A k|m] G IH]; cbn; auto;
   intros [H1 H2]; split; [auto | eapply Vty_mono; eauto | auto | eapply Vty_mono; eauto].
 Qed.
 
@@ -264,7 +264,7 @@ Proof. repeat split; constructor. Qed.
 Lemma s_wf_var G A k : Pwf G -> Pisty G A k -> Pwf (evar A k :: G).
 Proof. intros HW HA. unfold Pwf. rewrite ph_var. apply Pwfq_ext; auto. Qed.
 
-Lemma s_wf_restr G P : Pwf G -> Pwf (erestr P :: G).
+Lemma s_wf_restr G : Pwf G -> Pwf (erestr :: G).
 Proof. intros HW. unfold Pwf. apply Pwfq_restr. eapply Pwfq_mono; [apply ph_restr_le | exact HW]. Qed.
 
 (** Validity of a type from the typing of a code. *)
@@ -281,13 +281,6 @@ Qed.
 Lemma s_decode G A k : Ptyp G A (Syntax.tsort k) (usort k) -> Pisty G A k.
 Proof.
   intros IH q Hq HW. destruct (IH q Hq HW) as (_ & H1 & H2 & _). apply Vty_code; auto. intros; apply H2; lia.
-Qed.
-
-Lemma s_decode_erased G A k : haspred G Pc -> Ptyp (erestr Pe :: G) A (Syntax.tsort k) (usort k) -> Pisty G A k.
-Proof.
-  intros Hp IH q Hq HW. pose proof (ph_bound _ _ Hp). cbn in H.
-  destruct (IH 0 ltac:(cbn; lia) (Pwfq_mono q 0 _ (Nat.le_0_l q) HW)) as (_ & H1 & _ & _).
-  apply Vty_code; auto; intros; lia.
 Qed.
 
 Lemma s_var G n A k : lookup G n A k -> Ptyp G (tvar n) A k.
@@ -328,10 +321,10 @@ Proof.
     apply wk3_ty; [exact (HwV Hq2) | apply H3; lia].
 Qed.
 
-Lemma s_wkr G P t A k : Ptyp G t A k -> Ptyp (erestr P :: G) t A k.
-Proof. intros IH q Hq HW. apply IH; [pose proof (ph_restr_le P G); lia | exact HW]. Qed.
+Lemma s_wkr G t A k : Ptyp G t A k -> Ptyp (erestr :: G) t A k.
+Proof. intros IH q Hq HW. apply IH; [pose proof (ph_restr_le G); lia | exact HW]. Qed.
 
-Lemma s_discharge G P t A k : haspred G P -> Ptyp (erestr P :: G) t A k -> Ptyp G t A k.
+Lemma s_discharge G t A k : haspred G -> Ptyp (erestr :: G) t A k -> Ptyp G t A k.
 Proof. intros Hp IH q Hq HW. apply IH; [rewrite ph_haspred; auto | exact HW]. Qed.
 
 Lemma wk2_eq X Y Γ t u T : twf (X :: Y :: Γ) -> teq Γ t u T -> teq (X :: Y :: Γ) (twk (twk t)) (twk (twk u)) (twk (twk T)).
@@ -340,8 +333,8 @@ Proof.
   intros n B E. cbn. rewrite E. cbn. unfold twk. rewrite !tren_tren. reflexivity.
 Qed.
 
-Lemma s_isty_wkr G P A k : Pisty G A k -> Pisty (erestr P :: G) A k.
-Proof. intros IH q Hq HW. apply IH; [pose proof (ph_restr_le P G); lia | exact HW]. Qed.
+Lemma s_isty_wkr G A k : Pisty G A k -> Pisty (erestr :: G) A k.
+Proof. intros IH q Hq HW. apply IH; [pose proof (ph_restr_le G); lia | exact HW]. Qed.
 
 (** *** Type equality *)
 
@@ -356,14 +349,6 @@ Proof.
   intros Hq2. destruct (H4 ltac:(lia)) as (H5 & H6 & H7). unfold Ec in H7 at 1. rewrite E_sort_ren in H7.
   eapply E_conv; [exact H7 | apply eq_Elc_sort; [auto | apply eC_code; auto]].
   eapply T_conv; eauto.
-Qed.
-
-Lemma s_tyeq_decode_erased G A B k : haspred G Pc -> Ptmeq (erestr Pe :: G) A B (Syntax.tsort k) (usort k) -> Ptyeq G A B k.
-Proof.
-  intros Hp IH q Hq HW. pose proof (ph_bound _ _ Hp). cbn in H.
-  destruct (IH 0 ltac:(cbn; lia) (Pwfq_mono q 0 _ (Nat.le_0_l q) HW)) as (_ & (H1 & H2 & H3) & _).
-  split; [apply Vty_code; auto; intros; lia|]. split; [apply Vty_code; auto; intros; lia|]. hw.
-  split; [eapply E_conv; [exact H3 | apply eq_Ele_sort; auto] | intros; lia].
 Qed.
 
 Lemma s_tyeq_refl G A k : Pisty G A k -> Ptyeq G A A k.
@@ -388,10 +373,10 @@ Proof.
   eapply E_conv; [apply H4'; lia | apply E_sym, eq_PredTy; [auto | apply eC_code; auto; apply HA | apply eC_eqcode; auto]].
 Qed.
 
-Lemma s_tyeq_wkr G P A B k : Ptyeq G A B k -> Ptyeq (erestr P :: G) A B k.
-Proof. intros IH q Hq HW. apply IH; [pose proof (ph_restr_le P G); lia | exact HW]. Qed.
+Lemma s_tyeq_wkr G A B k : Ptyeq G A B k -> Ptyeq (erestr :: G) A B k.
+Proof. intros IH q Hq HW. apply IH; [pose proof (ph_restr_le G); lia | exact HW]. Qed.
 
-Lemma s_tyeq_discharge G P A B k : haspred G P -> Ptyeq (erestr P :: G) A B k -> Ptyeq G A B k.
+Lemma s_tyeq_discharge G A B k : haspred G -> Ptyeq (erestr :: G) A B k -> Ptyeq G A B k.
 Proof. intros Hp IH q Hq HW. apply IH; [rewrite ph_haspred; auto | exact HW]. Qed.
 
 (** *** Term equality: structural rules *)
@@ -476,13 +461,13 @@ Proof.
     rewrite !Hr. split; [|split]; [apply wk2_ty | apply wk2_ty | apply wk2_eq]; auto; exact (HwC Hq1).
 Qed.
 
-Lemma s_eq_wkr G P a b A k : Ptmeq G a b A k -> Ptmeq (erestr P :: G) a b A k.
-Proof. intros IH q Hq HW. apply IH; [pose proof (ph_restr_le P G); lia | exact HW]. Qed.
+Lemma s_eq_wkr G a b A k : Ptmeq G a b A k -> Ptmeq (erestr :: G) a b A k.
+Proof. intros IH q Hq HW. apply IH; [pose proof (ph_restr_le G); lia | exact HW]. Qed.
 
-Lemma s_eq_discharge G P a b A k : haspred G P -> Ptmeq (erestr P :: G) a b A k -> Ptmeq G a b A k.
+Lemma s_eq_discharge G a b A k : haspred G -> Ptmeq (erestr :: G) a b A k -> Ptmeq G a b A k.
 Proof. intros Hp IH q Hq HW. apply IH; [rewrite ph_haspred; auto | exact HW]. Qed.
 
-Lemma s_eq_contracted G a b A k : Ptyp G a A k -> Ptyp G b A k -> Ptmeq (erestr Pc :: G) a b A k -> Ptmeq G a b A k.
+Lemma s_eq_contracted G a b A k : Ptyp G a A k -> Ptyp G b A k -> Ptmeq (erestr :: G) a b A k -> Ptmeq G a b A k.
 Proof.
   intros IH1 IH2 IH3 q Hq HW. destruct (IH1 q Hq HW) as (HA & H1 & H2 & _). destruct (IH2 q Hq HW) as (_ & H1' & H2' & _).
   destruct (IH3 (min 1 q) ltac:(cbn [ph]; apply Nat.min_le_compat_l; exact Hq) (Pwfq_mono q (min 1 q) G (Nat.le_min_r 1 q) HW))
@@ -495,19 +480,20 @@ Qed.
 Lemma unit_eq Γ x y : tty Γ x tUnit -> tty Γ y tUnit -> teq Γ x y tUnit.
 Proof. intros. eapply E_trans; [apply E_unit_eta; eauto | apply E_sym, E_unit_eta; eauto]. Qed.
 
-Lemma s_prop_irr G a b A : haspred G Pc -> Pisty G A kP -> Ptyp G a A kP -> Ptyp G b A kP -> Ptmeq G a b A kP.
+Lemma s_prop_irr G a b A : haspred G -> Pisty G A kP -> Ptyp G a A kP -> Ptyp G b A kP -> Ptmeq G a b A kP.
 Proof.
   intros Hp IH0 IH1 IH2 q Hq HW. destruct (IH1 q Hq HW) as (HA & H1 & H2 & _). destruct (IH2 q Hq HW) as (_ & H1' & H2' & _).
   split; [auto | split; [split; [|split]; auto; apply unit_eq; auto |]].
   intros Hq1. specialize (H2 Hq1). specialize (H2' Hq1). split; [|split]; auto. apply unit_eq; auto.
 Qed.
 
-Lemma s_ghost_irr G a b A i : haspred G Pe -> Pisty G A (kG i) -> Ptyp G a A (kG i) -> Ptyp G b A (kG i) ->
-  Ptmeq G a b A (kG i).
+(** Prop-Collapse: under [¶] only the erased codes of types are compared,
+    and those of propositions are units. *)
+Lemma s_tyeq_prop_collapse G A B : haspred G -> Pisty G A kP -> Pisty G B kP -> Ptyeq G A B kP.
 Proof.
-  intros Hp IH0 IH1 IH2 q Hq HW. pose proof (ph_bound _ _ Hp). cbn in H.
-  destruct (IH1 q Hq HW) as (HA & H1 & _ & _). destruct (IH2 q Hq HW) as (_ & H1' & _ & _).
-  split; [auto | split; [split; [|split]; auto; apply unit_eq; auto | intros; lia]].
+  intros Hp IH1 IH2 q Hq HW. pose proof (ph_bound _ Hp).
+  destruct (IH1 q Hq HW) as [HA1 HA2]. destruct (IH2 q Hq HW) as [HB1 HB2].
+  split; [split; auto | split; [split; auto | split; [apply unit_eq; auto | intros; lia]]].
 Qed.
 
 (** ** Universes, unit and empty *)
@@ -570,3 +556,5 @@ Proof.
     eapply T_botE; [apply (ty_Elv _ _ (Ev B)); [auto | exact HBv | apply vC_pred; auto | apply ty_erre; auto | apply ty_errc; auto; apply ty_erre; auto] |].
     exact (Ha Hq2).
 Qed.
+
+(* degho-done *)

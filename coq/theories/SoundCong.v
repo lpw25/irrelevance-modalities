@@ -158,3 +158,5 @@ Proof.
   - apply ty_idC_pred; auto; eapply T_conv; eauto.
   - apply eq_idC; auto; eapply T_conv; eauto.
 Qed.
+
+(* degho-done *)

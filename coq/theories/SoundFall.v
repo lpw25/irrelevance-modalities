@@ -144,12 +144,12 @@ Qed.
 (** ** The premises at the error point *)
 
 Definition fctx (G : ctx) (A : tm) (kA : kind) : ctx :=
-  erestr Pc :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: G.
+  erestr :: elock Msharp :: evar (Syntax.wk A) kA :: evar A kA :: G.
 
 Lemma Pwfq_fctx q G A kA : Pwfq q G -> Vty q G A kA -> Pwfq q (fctx G A kA).
 Proof.
   intros HW VA. pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1. unfold fctx.
-  apply (proj2 (Pwfq_restr _ _ _)), (proj2 (Pwfq_lock _ _ _)).
+  apply (proj2 (Pwfq_restr _ _)), (proj2 (Pwfq_lock _ _ _)).
   apply Pwfq_ext; [exact HW1 | exact (Vty_wk _ _ _ _ _ _ HW1 VA)].
 Qed.
 
@@ -715,7 +715,7 @@ Qed.
 
 (** ** ∀-irrelevance *)
 
-Lemma s_fall_irr G A B f a b kA k : haspred G Pc ->
+Lemma s_fall_irr G A B f a b kA k : haspred G ->
   Ptyp G f (tfall kA k A B) (kpi kA k) -> Pisty (evar A kA :: G) B k ->
   Ptyeq (fctx G A kA) (Syntax.wk B) (ren (Syntax.upr S) B) k ->
   Ptyp G a A kA -> Ptyp G b A kA ->
@@ -729,3 +729,5 @@ Proof.
   - split; [exact Ea' | split; [exact Ea' | apply E_refl; exact Ea']].
   - intros Hq1. split; [exact (Ca' Hq1) | split; [exact (Ca' Hq1) | apply E_refl; exact (Ca' Hq1)]].
 Qed.
+
+(* degho-done *)

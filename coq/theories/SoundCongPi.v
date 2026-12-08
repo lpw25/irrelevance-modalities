@@ -367,3 +367,5 @@ Proof.
     + rewrite <- Ec_rgc. exact CB.
     + rewrite <- Ec_rgc. exact CBq.
 Qed.
+
+(* degho-done *)

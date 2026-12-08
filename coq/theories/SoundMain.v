@@ -207,3 +207,5 @@ Proof.
 Qed.
 
 Print Assumptions relative_consistency.
+
+(* degho-done *)

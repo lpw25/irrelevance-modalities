@@ -1075,9 +1075,9 @@ Qed.
 (** ** Congruences *)
 
 Lemma sg_tyeq_low G A B a a' kA kB : Pisty (evar A kA :: G) B kB -> Ptmeq G a a' A kA ->
-  Ptyeq (erestr Pc :: G) (inst1 B a) (inst1 B a') kB.
+  Ptyeq (erestr :: G) (inst1 B a) (inst1 B a') kB.
 Proof.
-  intros IHB IHa q Hq HW. cbn [ph] in Hq. apply (proj1 (Pwfq_restr q Pc G)) in HW.
+  intros IHB IHa q Hq HW. cbn [ph] in Hq. apply (proj1 (Pwfq_restr q G)) in HW.
   assert (Hq' : q <= ph G) by lia.
   destruct (IHa q Hq' HW) as (VA & (Ea & Ea' & Eaa) & Cs).
   pose proof (IHB q Hq' (Pwfq_ext _ _ _ _ HW VA)) as VB. pose proof HW as (HwE & _).
@@ -1341,3 +1341,5 @@ Proof.
   - eapply sg_ty_sigC; eauto.
   - eapply sg_eq_sigC; eauto.
 Qed.
+
+(* degho-done *)
