@@ -1,5 +1,9 @@
 # A groupoid model of core SepTT
 
+*Outcome (8 Dec 2026): the ghost extension is replaced by parameterised
+types (`param-types.md`); §6–§8 below explain why. The groupoid model of
+SepTT is the core model here plus uniform paths for `Param(I)`.*
+
 Started 8 Dec 2026, after `conservative-model.md` §26. Rewritten the
 same day; the first version blamed Prop-Form-Ghost, which only says that
 removing ghost propositions removes the problem.

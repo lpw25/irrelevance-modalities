@@ -1,5 +1,9 @@
 # A conservative model of SepTT over MLTT+SProp
 
+*Current target (8 Dec 2026, §27): SepTT + funext, with parameterised
+types and without ghosts, conservative over MLTT + SProp + funext with
+no UIP at all. §24–§26 explain why the ghost extension had to go.*
+
 Status: paper design, rule by rule, with the open points marked. Nothing
 is mechanised yet. The companion notes are in
 `observational-equality.md`.
@@ -1384,3 +1388,31 @@ gives `p := funext h` with `tr_⊤ = id` and `tr_⊥ = not`. So
 
 Option 1 is the one we can expect to prove. Option 2 is the sharper
 statement.
+
+## 27. Decision: drop the ghost extension, keep the base theory without UIP (8 Dec 2026)
+
+Neither candidate base of §26 is adopted. §24 and §26 both come from the
+ghost extension, which lets relevant codes depend on ghost data and
+then compares types under `¶` through codes under `¶ₑ`. With `ℙ` made
+relevant the leak survives, through relevant codes that mention ghost
+data (`param-types.md` §1, the `W(z)` example). So the ghost extension
+is removed from SepTT and replaced by parameterised types `Param(I)`
+(`param-types.md`), which give shape-irrelevance for families of types
+without identifying codes.
+
+- **Conjecture.** SepTT + funext (core + `Param`) is conservative over
+  MLTT + SProp + funext, with no UIP. The paper's conjecture is
+  restated this way (paper §"Conservativity").
+- **What carries over.** The larger system `SepTT_𝔾`, with ghosts, is
+  kept as a technical device: SepTT embeds in it (`ParamTypes.v`), so
+  its mechanised model, soundness and consistency cover SepTT. It is
+  not conservative over the base: it proves §24 and §26.
+- **To check.**
+  - The core does not prove UIP for `ℙ`. The groupoid model
+    (`groupoid-model.md`) cannot show this, since its `ℙ` is discrete;
+    a labelled-style model of the core is needed.
+  - `Param` adds nothing observable for MLTT terms. In the groupoid
+    model its paths are uniform, and the forgetful map
+    `Param(I) → (I → 𝕋)` has no inverse.
+  - Stage II (`uniformity.md`) has to be redone for SepTT's conversion,
+    which no longer goes through `¶ₑ`.

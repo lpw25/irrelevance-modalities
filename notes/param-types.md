@@ -115,13 +115,29 @@ read as `Σ(x:𝟏).ℙ_ghost`. That must be undone.
   layers, but `ℙ`'s erased carrier becomes `SProp`. This needs a plan of
   its own before any editing starts.
 
-## 5. Next steps
+## 5. Done (8 Dec 2026)
 
-1. Write out `Param` in the groupoid model and the structural model,
-   including uniform paths and Param-Irr in phase c.
-2. Check that the core's metatheory claims survive without `¶ₑ`:
-   decidability of conversion with Param-Irr, and Prop-Collapse as
-   primitive.
-3. Plan the mechanisation change: what to delete, what to adapt, and
-   in what order.
-4. Revise the paper.
+- **Coq.** `ParamTypes.v` encodes `Param(I) := Π(z : ●ₑI). 𝕋ₙ`,
+  `F a := F (boxₑ a)` and `λi. T := λz. letbox_ₑ z as boxₑ i in T` in
+  the mechanised system. It proves Param-Form, Param-Intro (with the
+  premise at `¶`), Param-Elim, Param-β and Param-Irr in any context
+  proving `¶` (`param_irr_gen`), with no axioms. So SepTT is a fragment
+  of the mechanised system, and soundness and consistency cover it.
+- **Paper.** §3 is now "Parameterised types". The ghost rules form a
+  larger system `SepTT_𝔾` (§3.1), described only as a technical device
+  for the model, with the reasons it is not SepTT: UIP for ghost types
+  and the separation and `W(z)` examples. The structural model is
+  presented as a model of `SepTT_𝔾`. The setoid model has a `Param`
+  clause. The conservativity conjecture drops UIP. Decidability of
+  SepTT's own conversion, and a mechanisation without `SepTT_𝔾`, are
+  listed as open.
+
+## 6. Next steps
+
+1. Write out `Param` in the groupoid model, including uniform paths.
+2. A decision procedure for SepTT conversion without `¶ₑ`: types under
+   `¶` compared by Prop-Collapse, the congruences, shape transparency
+   and Param-Irr.
+3. A mechanisation of SepTT without `SepTT_𝔾`: what to delete, what to
+   adapt, and in what order.
+4. Conservativity without UIP (`conservative-model.md` §27).

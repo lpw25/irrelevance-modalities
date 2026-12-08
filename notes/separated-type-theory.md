@@ -1,5 +1,13 @@
 # Separated Type Theory (SepTT): name, layering, Prop-Collapse, general ∀, type-level congruences, structure-sharing formers
 
+**Status (8 Dec 2026): the ghost extension is no longer part of SepTT.**
+Parameterised types `Param(I)` replace it (`param-types.md`). Ghost
+sorts, `¶ₑ`, `○ₑ`/`●ₑ` and their rules survive only in the larger system
+`SepTT_𝔾`, which the paper uses as a technical device for the model and
+the mechanisation (paper §3.1, `coq/theories/ParamTypes.v`). §3 and §7
+below describe the old layering and are superseded where they treat
+ghosts as part of SepTT.
+
 Status (6 Dec 2026): **extension types are dropped**; the core has
 three structure-sharing formers ∀, ∃ and coe, presented as the
 quantifiers and equality of a hyperdoctrine of validity over structure.
@@ -65,6 +73,10 @@ when their predicate argument is `\contract` (`\predsub`). `\erase`
 keeps its glyph.
 
 ## 3. Layering: ghost-free core, ghosts as an extension
+
+*Superseded (8 Dec 2026): ghosts are no longer an extension of SepTT;
+SepTT is the core plus `Param(I)`, and the ghost rules live only in
+`SepTT_𝔾` (`param-types.md`).*
 
 **Core** (paper §2):
 - MLTT with sorts `𝕋_i` and `ℙ` (SProp-style strict propositions),
@@ -225,6 +237,10 @@ observes its structure (hence naturality, §12.2; formerly crispness).
 constancy suffices.
 
 ## 7. ∀ over a ghost index (ghost extension)
+
+*Superseded (8 Dec 2026): holds in `SepTT_𝔾` only. In SepTT,
+shape-constancy of an abstract family comes from `Param-Irr`
+(`param-types.md` §2).*
 
 For `I : 𝔾_m`, in `Δ := Γ, i:I, j:I, 🔒♯, ¶`: `Δ, ¶_e ⊢ i ≡ j` (Ghost-Irr),
 so `Δ, ¶_e ⊢ T ≡ T[j/i] : 𝕃` by congruence, and Decode-Eq-Erased gives

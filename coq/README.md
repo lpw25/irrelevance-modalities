@@ -5,6 +5,13 @@ contracted phase is `¶` and the erased phase `¶ₑ`; the contracted open and
 closed modalities are `○` and `●`, the erased ones `○ₑ` and `●ₑ`. Coq
 identifiers keep their names (`Pc`, `Pe`, the logical path `IGTT`).
 
+The deep embedding is of the paper's larger system `SepTT_𝔾`: SepTT
+together with ghost sorts and the erased phase `¶ₑ`. SepTT itself has
+no ghosts; its parameterised types are encoded in `SepTT_𝔾` and its
+rules derived there (`ParamTypes.v`, below), so the results here cover
+SepTT. Below, "SepTT" in the description of the deep embedding means
+`SepTT_𝔾`.
+
 Two developments of the model in the paper's model section (`paper.tex`):
 
 1. **A syntactic translation with a soundness proof** (main result). SepTT
