@@ -1069,7 +1069,7 @@ The shadow of a variable must record what SepTT knows about it at ¶c.
   above are research. Each also needs N-derivations of transport and
   funext lemmas, built in the deep embedding.
 
-## 24. The conjecture is false for the ghost extension (8 Dec 2026)
+## 24. SepTT proves UIP for Prop, so the base theory needs it (8 Dec 2026)
 
 Found while restarting the conservativity proof. Let N = MLTT + SProp +
 funext (the paper's base: cumulative universes `U_i : U_{i+1}`, Π, Id
@@ -1132,27 +1132,32 @@ Here `Id_{U'₀}((A, l), (A, l)) ≃ Aut(A) × Ω(L, l)`. For a loop
 fails. The model is a sketch; the points to check in a full proof are
 SProp in the base model and the universe hierarchy with labels.
 
-### What this means
+### What this means (revised after discussion, 8 Dec 2026)
 
-- **Conservativity over N fails** for the ghost extension, even
-  without funext on the SepTT side. The paper's conjecture is false as
-  stated.
-- **No commitment against higher dimensions.** S and K for SProp hold
-  in set models and in univalent models (hProp is a set, and a function
-  that depends on Y only through a proposition sends a loop to the
-  identity equivalence). What SepTT adds over N here is K for the type
-  of propositions, not UIP.
-- **Revised conjecture.** Let N⁺ = N + SProp as a (large) type, not a
-  code in any `U_i` (in SepTT: ℙ : 𝔾₀), + K for it. N⁺ embeds in SepTT
-  (Id and Π over ℙ exist; K is `jP_eq_cP`). Conjecture: SepTT + funext
-  is conservative over N⁺. With ℙ a type, every N-family that depends on
-  its index only through propositions factors through ℙ, and K for ℙ
-  kills its loops, which handles S. Whether this is all that ghost
-  collapse adds is open; the gap of §23 is unaffected.
-- **Diagnosis.** The source is the asymmetry between type and term
-  comparison under `¶`: types are compared as codes under `¶ₑ`, where
-  ghost (in particular proposition) subterms of relevant codes collapse,
-  even under opaque functions such as `G` above; terms are compared under
-  `¶`, where they do not. A motive is a type, so J's motive sees the
-  collapse. This is the design (shapes ignore ghosts), so the fix is in
-  the base theory of the claim, not in SepTT.
+- **The rules are right.** The behaviour is the design of coe: a family
+  whose instances differ only in propositions is shape-constant, coe is
+  the identity on structure along any path in it, so along a loop it is
+  judgementally the identity (the coe-β derivation only needs both sides
+  to have the same type), and by J it agrees with transport. A loop that
+  is used only through a proposition cannot be detected. The J version
+  (`apK_eq_cK`) is the same fact; `coeK_eq_refl` is the direct one.
+- **What SepTT adds is UIP for Prop** (Prop is a set): `jP_eq_cP` plus
+  the usual `p · q⁻¹` argument. Plain MLTT + SProp + funext has SProp as a
+  type but does not prove it (labelled model above, which refutes both
+  UIP for SProp and S).
+- **UIP for Prop follows from propext** (Hedberg: for `p : Id(SProp,P,Q)`,
+  `propext(transport_p, transport_{p⁻¹})` is a function of an element of
+  a strict proposition, hence constant in p, and path-collapsible types
+  are sets). It is strictly weaker: a set model with inert tags on
+  propositions validates it but not propext. It holds in set models and
+  in univalent models, so it does not conflict with higher dimensions.
+- **Definitional UIP for ℙ is not derivable.** The trick equates two
+  eliminator terms that both mention the loop; it never equates two
+  variables `p, q : Id(ℙ, P, Q)` (a relevant type, so neither Prop-Irr
+  nor Ghost-Irr applies). A rule putting `Id(ℙ, P, Q)` in ℙ would give
+  it, but J out of it into relevant motives would then have to compute on
+  irrelevant proofs, which is the Abel–Coquand non-normalisation setting
+  (ℙ is impredicative); J only into propositions would be safe but less
+  useful.
+- **Revised conjecture** (paper): SepTT + funext is conservative over
+  MLTT + SProp + funext + UIP for SProp. The gap of §23 is unaffected.

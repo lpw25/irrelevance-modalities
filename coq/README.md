@@ -360,17 +360,19 @@ equality, would need them as primitive rules.
 
 ## Loops and propositions (`GhostLoops.v`)
 
-The ghost extension is not conservative over MLTT + SProp (paper,
-Section "Conservativity"; `../notes/conservative-model.md` §24). Types
-under `¶` are compared as codes under `¶ₑ`, where the propositions inside
-a relevant code collapse (`Ghost-Irr`, as `ℙ` is a ghost universe). A `J`
-motive is a type, so it sees the collapse:
-- `apK_eq_cK`: for `K y := ‖y‖ → 𝟏` and a loop `p : Id(𝕋₀, X, X)`,
+SepTT proves uniqueness of identity proofs for `ℙ` (paper,
+Proposition "nonconservative"; `../notes/conservative-model.md` §24),
+which MLTT + SProp + funext does not. It comes from coe: a family whose
+instances differ only in propositions is shape-constant, so coe along a
+loop in it is judgementally the identity, and by `J` coe agrees with
+transport:
+- `coeK_eq_refl`: for `K y := ‖y‖ → 𝟏`, `P k := Id(𝕋₀, K X, K k)` and a
+  loop `p : Id(𝕋₀, X, X)`, `coe_P(X, X, p, refl) ≡ refl`; transport of
+  `refl` along `p` in `P` is `ap_K p`, so `K` sends every loop to `refl`.
+- `apK_eq_cK`: the same with `J`,
   `J_{x y q. Id(K x, K y)}(refl, X, X, p) ≡ J_{x y q. Id(K x, K x)}(refl, X, X, p)`.
-  The right-hand side is propositionally `refl`, so SepTT proves that `K`
-  sends every loop to `refl`, which MLTT + SProp + funext does not.
 - `jP_eq_cP`: the same with the motives `Id(ℙ, x, y)` and `Id(ℙ, x, x)`,
-  so SepTT proves K for `ℙ`.
+so every loop in `ℙ` is `refl`.
 
 ## Normalisation and decidability
 
