@@ -165,3 +165,21 @@ Proof.
                 (isty_sort _ _ (wf_var _ _ _ HwD HCD))) as E.
   exact E.
 Qed.
+
+(** Param-Irr in any context that proves [¶], for any two arguments. The
+    form above is the instance at two fresh variables. *)
+Theorem param_irr_gen G I F a b kI k : haspred G Pc -> isty G I kI ->
+  typ G F (param kI k I) (psort kI k) -> typ G a I kI -> typ G b I kI ->
+  tyeq G (papp k F a) (papp k F b) k.
+Proof.
+  intros Hp HI TF Ta Tb. pose proof (isty_wf _ _ _ HI) as Hw.
+  set (D := erestr Pe :: G).
+  assert (HwD : wf D) by (apply wf_restr, Hw).
+  assert (HCD : isty D (tclosed Pe kI I) (kG (lvl kI))) by (apply isty_wkr; exact (isty_closed _ Pe _ _ HI)).
+  apply tyeq_decode_erased; [exact Hp|]. unfold papp.
+  pose proof (cong_app _ _ _ _ _ _ (tsort k) _ _ (eq_refl' _ _ _ _ (ty_wkr _ Pe _ _ _ TF))
+                (ghost_irr _ _ _ _ _ (hp_here _ _) HCD (ty_cbox _ Pe _ _ _ (ty_wkr _ Pe _ _ _ Ta))
+                   (ty_cbox _ Pe _ _ _ (ty_wkr _ Pe _ _ _ Tb)))
+                (isty_sort _ _ (wf_var _ _ _ HwD HCD))) as E.
+  exact E.
+Qed.

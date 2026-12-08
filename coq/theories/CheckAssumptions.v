@@ -59,4 +59,5 @@ Print Assumptions ty_plam.
 Print Assumptions ty_papp.
 Print Assumptions param_beta.
 Print Assumptions param_irr.
+Print Assumptions param_irr_gen.
 Print Assumptions isty_param.

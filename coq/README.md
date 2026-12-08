@@ -395,8 +395,9 @@ ghost sorts and the erased phase `¶ₑ` that SepTT has dropped.
 - `isty_param`, `ty_plam`, `ty_papp`: Param-Form, Param-Intro (with the
   constancy premise at `Γ, i, j : I, 🔒♯, ¶`) and Param-Elim.
 - `param_beta`: `(λi. T) a ≡ T[a/i]`.
-- `param_irr`: Param-Irr, `Γ, i, j : I, ¶ ⊢ El(F i) ≅ El(F j)`, from
-  Ghost-Irr on `boxₑ i` and `boxₑ j`.
+- `param_irr_gen`: Param-Irr, `El(F a) ≅ El(F b)` in any context that
+  proves `¶`, from Ghost-Irr on `boxₑ a` and `boxₑ b`; `param_irr` is
+  its instance `Γ, i, j : I, ¶ ⊢ El(F i) ≅ El(F j)`.
 
 So every SepTT rule is a rule, or an admissible rule, of the mechanised
 system, and `soundness` and `consistency` cover SepTT. The
