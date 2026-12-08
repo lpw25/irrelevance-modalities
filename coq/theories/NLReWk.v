@@ -136,18 +136,18 @@ Section BinderWk.
   Qed.
 End BinderWk.
 
-(** The constancy premise of [∀], [∃] and [Param], renamed into a later
-    world. *)
+(** The constancy premise of [∀], [∃] and [Param] (with its [♯]-lock
+    removed, which the phase makes invisible), renamed into a later world. *)
 Lemma cst_ren D F Gc kA kB E r : isty D F kA ->
-  tyeq (erestr :: elock Msharp :: evar (wk F) kA :: evar F kA :: D) (wk Gc) (ren (upr S) Gc) kB -> wren E r D ->
-  tyeq (erestr :: elock Msharp :: evar (wk (ren r F)) kA :: evar (ren r F) kA :: E)
+  tyeq (erestr :: evar (wk F) kA :: evar F kA :: D) (wk Gc) (ren (upr S) Gc) kB -> wren E r D ->
+  tyeq (erestr :: evar (wk (ren r F)) kA :: evar (ren r F) kA :: E)
        (wk (ren (upr r) Gc)) (ren (upr S) (ren (upr r) Gc)) kB.
 Proof.
   intros HF Hc w. pose proof (ren_isty _ _ _ _ _ HF w) as HF'.
   pose proof (wren_up_isty _ _ _ _ _ HF' w) as W1.
   assert (HF2 : isty (evar (ren r F) kA :: E) (ren (upr r) (wk F)) kA).
   { rewrite ren_wk. apply isty_wk; exact HF'. }
-  pose proof (wren_restr _ _ _ (wren_lock Msharp _ _ _ (wren_up_isty _ _ _ _ _ HF2 W1))) as W3.
+  pose proof (wren_restr _ _ _ (wren_up_isty _ _ _ _ _ HF2 W1)) as W3.
   pose proof (ren_tyeq _ _ _ _ _ _ Hc W3) as R.
   rewrite !ren_wk, ren_uprS_wk_ren in R. exact R.
 Qed.

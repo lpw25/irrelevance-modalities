@@ -38,8 +38,8 @@ Lemma idj_reflinst_s s kA B :
   subst s (reflinst kA B) = subst (scons (trefl kA (s 0)) (scons (s 0) (scons (s 0) (shift s)))) B.
 Proof. unfold reflinst. rewrite subst_subst. apply subst_ext. intros [|[|[|n]]]; reflexivity. Qed.
 
-Lemma idj_reds_J ph kA kB A B d a b e e' : reds ph e e' ->
-  reds ph (tJ kA kB A B d a b e) (tJ kA kB A B d a b e').
+Lemma idj_reds_J kA kB A B d a b e e' : reds phc e e' ->
+  reds phc (tJ kA kB A B d a b e) (tJ kA kB A B d a b e').
 Proof. induction 1; [constructor | econstructor; [apply r_J; eassumption | assumption]]. Qed.
 
 Lemma idj_ne_J kA kB A B d a b w : neutral phc w -> neutral phc (tJ kA kB A B d a b w).
@@ -543,7 +543,7 @@ Qed.
 Lemma idj_holds P : holds phc P = true.
 Proof. destruct P; reflexivity. Qed.
 
-Lemma idj_reds_H ph k a e e' : reds ph e e' -> reds ph (tH k a e) (tH k a e').
+Lemma idj_reds_H k a e e' : reds phc e e' -> reds phc (tH k a e) (tH k a e').
 Proof. induction 1; [constructor | econstructor; [apply r_H; eassumption | assumption]]. Qed.
 
 Lemma idj_ne_H k a w : neutral phc w -> neutral phc (tH k a w).

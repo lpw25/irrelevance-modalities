@@ -1,4 +1,4 @@
-(** * Fundamental lemma, layer e: [Π] introduction. *)
+(** * Fundamental lemma, layer S: [Π] type equality and introduction. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -26,25 +26,106 @@ Qed.
 Lemma VTyEq_VTy_r G A B k : VTyEq G A B k -> VTy G B k.
 Proof. intros VAB. exact (VTyEq_VTy _ _ _ _ (f_tyeq_sym _ _ _ _ VAB)). Qed.
 
-(** Valid types are valid codes. *)
-Lemma VTyEq_code G A A' k : VTyEq G A A' k -> VTmEq G A A' (tsort k) (usort k).
+(** A valid type equality under a binder, at a substitution, over a
+    domain [F] equal to the substituted binder type. *)
+Lemma VTyEq_at_up G A kA B B' kB D s s' F : VTy G A kA -> VTyEq (evar A kA :: G) B B' kB ->
+  wf D -> haspred D -> VSubEq D s s' G -> isty D F kA -> tyeq D (subst s A) F kA ->
+  isty (evar F kA :: D) (subst (ups s) B) kB /\ isty (evar F kA :: D) (subst (ups s') B') kB /\
+  tyeq (evar F kA :: D) (subst (ups s) B) (subst (ups s') B') kB.
 Proof.
-  intros VAB. vstart. cbn [subst].
-  destruct (VTyEq_at _ _ _ _ _ _ _ VAB Hw Hp V) as [P (X & E & _ & HiA & HiA' & HAA')].
-  destruct (VAB D s' s' Hw Hp (VSubEq_refl_r _ _ _ _ V)) as [_ [Q (_ & Y & _)]].
-  exact (univ_intro D k _ _ P Q Hw Hp X Y E (isty_code _ _ _ HiA) (isty_code _ _ _ HiA')
-           (tyeq_code_e _ _ _ _ Hp HAA')).
+  intros VA VB Hw Hp V HF HAF.
+  destruct (ext_ok D _ _ Hw Hp HF) as [Hw1 Hp1].
+  pose proof (VSubEq_up _ _ _ _ _ _ _ VA Hw Hp V HF HAF) as V1.
+  destruct (VTyEq_at _ _ _ _ _ _ _ VB Hw1 Hp1 V1) as [_ (_ & _ & _ & H1 & H2 & H3)]. splits; assumption.
 Qed.
 
-Lemma VTy_code G A k : VTy G A k -> VTm G A (tsort k) (usort k).
-Proof. intros VA. exact (VTyEq_code _ _ _ _ (f_tyeq_refl _ _ _ VA)). Qed.
+(** Type-level congruence of a binder type former ([Π] or [Σ]), from the
+    construction of its pack. *)
+Section BinderTyEq.
+  Variable mk : kind -> kind -> tm -> tm -> tm.
+  Variable ks : kind -> kind -> kind.
+  Hypothesis Hsubst : forall s kA kB A B, subst s (mk kA kB A B) = mk kA kB (subst s A) (subst (ups s) B).
+  Hypothesis Hform : forall D kA kB F Gc, isty D F kA -> isty (evar F kA :: D) Gc kB -> isty D (mk kA kB F Gc) (ks kA kB).
+  Hypothesis Htyeq : forall D kA kB F F' Gc Gc', tyeq D F F' kA -> tyeq (evar F kA :: D) Gc Gc' kB ->
+    isty D (mk kA kB F Gc) (ks kA kB) -> isty D (mk kA kB F' Gc') (ks kA kB) ->
+    tyeq D (mk kA kB F Gc) (mk kA kB F' Gc') (ks kA kB).
+  Hypothesis HLR : forall D kA kB F Gc F' Gc', wf D -> haspred D ->
+    isty D F kA -> isty (evar F kA :: D) Gc kB ->
+    isty D (mk kA kB F Gc) (ks kA kB) -> isty D (mk kA kB F' Gc') (ks kA kB) ->
+    tyeq D (mk kA kB F Gc) (mk kA kB F' Gc') (ks kA kB) ->
+    (forall E r (w : wren E r D), exists P, LRl (rank kA) E (ren r F) kA P /\ pEq P (ren r F')) ->
+    (forall E r (w : wren E r D) a b P, LRl (rank kA) E (ren r F) kA P -> pTmEq P a b ->
+      exists Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc) b)) ->
+    (forall E r (w : wren E r D) a P, LRl (rank kA) E (ren r F) kA P -> pTm P a ->
+      exists Q, LRl (rank kB) E (inst1 (ren (upr r) Gc) a) kB Q /\ pEq Q (inst1 (ren (upr r) Gc') a)) ->
+    exists P, LRl (rank (ks kA kB)) D (mk kA kB F Gc) (ks kA kB) P /\ pEq P (mk kA kB F' Gc').
 
-Lemma f_tycong_pi G A A' B B' kA kB : VTyEq G A A' kA -> VTyEq (evar A kA :: G) B B' kB ->
+Lemma binder_tyeq G A A' B B' kA kB : VTyEq G A A' kA -> VTyEq (evar A kA :: G) B B' kB ->
+  VTyEq G (mk kA kB A B) (mk kA kB A' B') (ks kA kB).
+Proof.
+  intros VAe VBe.
+  pose proof (VTyEq_VTy _ _ _ _ VAe) as VA1.
+  pose proof (f_tyeq_trans _ _ _ _ _ VBe (f_tyeq_sym _ _ _ _ VBe)) as VB1.
+  pose proof (f_tyeq_trans _ _ _ _ _ (f_tyeq_sym _ _ _ _ VBe) VBe) as VB2.
+  pose proof (f_tyeq_trans _ _ _ _ _ (f_tyeq_sym _ _ _ _ VAe) VAe) as VA'.
+  assert (Hat : forall D s s', wf D -> haspred D -> VSubEq D s s' G ->
+     exists P, LRl (rank (ks kA kB)) D (mk kA kB (subst s A) (subst (ups s) B)) (ks kA kB) P /\
+       pEq P (mk kA kB (subst s' A') (subst (ups s') B'))).
+  { intros D s s' Hw Hp V.
+    pose proof (VSubEq_refl_l _ _ _ _ V) as Vl. pose proof (VSubEq_refl_r _ _ _ _ V) as Vr.
+    destruct (VTyEq_at _ _ _ _ _ _ _ VAe Hw Hp V) as [PA (_ & _ & _ & HiA & HiA' & HAA)].
+    destruct (VTyEq_at _ _ _ _ _ _ _ VA' Hw Hp Vr) as [PA' (_ & _ & _ & _ & _ & HA'A')].
+    destruct (VTyEq_at _ _ _ _ _ _ _ VAe Hw Hp Vr) as [PAr (_ & _ & _ & _ & _ & HArA')].
+    destruct (VTyEq_at_up _ _ _ _ _ _ _ _ _ _ VA1 VBe Hw Hp V HiA (tyeq_refl _ _ _ HiA)) as (HiB & _ & HBB).
+    destruct (VTyEq_at_up _ _ _ _ _ _ _ _ _ _ VA1 VB2 Hw Hp Vr HiA' HArA') as (HiB' & _).
+    assert (HX : isty D (mk kA kB (subst s A) (subst (ups s) B)) (ks kA kB)) by (apply Hform; assumption).
+    assert (HY : isty D (mk kA kB (subst s' A') (subst (ups s') B')) (ks kA kB)) by (apply Hform; assumption).
+    apply (HLR D kA kB (subst s A) (subst (ups s) B) (subst s' A') (subst (ups s') B') Hw Hp
+              HiA HiB HX HY).
+    - apply Htyeq; assumption.
+    - intros E r w. destruct (VTy_ren _ _ _ _ _ _ E r VA1 Hw Hp Vl w) as [P (X & _)].
+      exists P. split; [exact X | exact (VTyEq_ren _ _ _ _ _ _ _ E r VAe Hw Hp V w P X)].
+    - intros E r w a b P X H.
+      destruct (V_fam _ _ _ _ _ _ _ _ _ _ VA1 VB1 Hw Hp Vl (HAF_refl _ _ _ _ _ _ VA1 Hw Hp Vl) E r w a b P X H)
+        as [Q1 [Q' (Y1 & _ & EQ)]]. exists Q1. split; assumption.
+    - intros E r w a P X h.
+      destruct (V_fam _ _ _ _ _ _ _ _ _ _ VA1 VBe Hw Hp V (HAF_refl _ _ _ _ _ _ VA1 Hw Hp V) E r w a a P X
+                  (LRl_tmrefl _ _ _ _ _ _ X h)) as [Q1 [Q' (Y1 & _ & EQ)]]. exists Q1. split; assumption. }
+  vstart. rewrite !Hsubst.
+  destruct (Hat D s s' Hw Hp V) as [P0 (X0 & E0)].
+  (* the right-hand side at [s]: a [Π] over [A'] whose family is valid over [A] *)
+  pose proof (VTyEq_VTy_r _ _ _ _ VAe) as VA2. pose proof (VSubEq_refl_l _ _ _ _ V) as Vl.
+  destruct (VTyEq_at _ _ _ _ _ _ _ VAe Hw Hp Vl) as [PAl (_ & _ & _ & _ & HiA'l & HAA'l)].
+  destruct (VTyEq_at_up _ _ _ _ _ _ _ _ _ _ VA1 VB2 Hw Hp Vl HiA'l HAA'l) as (HiB'l & _).
+  assert (HYl : isty D (mk kA kB (subst s A') (subst (ups s) B')) (ks kA kB)) by (apply Hform; assumption).
+  destruct (HLR D kA kB (subst s A') (subst (ups s) B') (subst s A') (subst (ups s) B') Hw Hp
+              HiA'l HiB'l HYl HYl (tyeq_refl _ _ _ HYl)) as [Q (Y & _)].
+  - intros E r w. exact (VTy_ren _ _ _ _ _ _ E r VA2 Hw Hp Vl w).
+  - intros E r w a b P X H.
+    destruct (V_fam _ _ _ _ _ _ _ _ _ _ VA1 VB2 Hw Hp Vl
+                (fun E r w P1 X1 => VTyEq_ren _ _ _ _ _ _ _ E r VAe Hw Hp Vl w P1 X1) E r w a b P X H)
+      as [Q1 [Q' (Y1 & _ & EQ)]]. exists Q1. split; assumption.
+  - intros E r w a P X h.
+    destruct (V_fam _ _ _ _ _ _ _ _ _ _ VA1 VB2 Hw Hp Vl
+                (fun E r w P1 X1 => VTyEq_ren _ _ _ _ _ _ _ E r VAe Hw Hp Vl w P1 X1) E r w a a P X
+                (LRl_tmrefl _ _ _ _ _ _ X h)) as [Q1 [Q' (Y1 & _ & EQ)]]. exists Q1. split; assumption.
+  - exists P0, Q. splits; assumption.
+Qed.
+
+End BinderTyEq.
+
+Lemma f_tyeq_pi G A A' B B' kA kB : VTyEq G A A' kA -> VTyEq (evar A kA :: G) B B' kB ->
   VTyEq G (tpi kA kB A B) (tpi kA kB A' B') (kpi kA kB).
-Proof. intros VA VB. apply f_tyeq_decode, f_cong_pi; apply VTyEq_code; assumption. Qed.
+Proof.
+  apply (binder_tyeq tpi kpi).
+  - reflexivity.
+  - intros. apply decode, ty_piform; apply isty_code; assumption.
+  - intros. apply tyeq_pi; assumption.
+  - exact Pi_LR'.
+Qed.
 
 Lemma VTy_pi G A kA B kB : VTy G A kA -> VTy (evar A kA :: G) B kB -> VTy G (tpi kA kB A B) (kpi kA kB).
-Proof. intros VA VB. exact (VTyEq_VTy _ _ _ _ (f_tycong_pi _ _ _ _ _ _ _ (f_tyeq_refl _ _ _ VA) (f_tyeq_refl _ _ _ VB))). Qed.
+Proof. intros VA VB. exact (VTyEq_VTy _ _ _ _ (f_tyeq_pi _ _ _ _ _ _ _ (f_tyeq_refl _ _ _ VA) (f_tyeq_refl _ _ _ VB))). Qed.
 
 (** ** Bodies under a binder *)
 
@@ -217,7 +298,10 @@ Proof.
   pose proof (ty_lam _ _ _ _ _ _ HiA' Tb') as TG0.
   assert (EG : tyeq D (tpi kA kB (subst s' A') (subst (ups s') B)) (tpi kA kB (subst s A) (subst (ups s) B)) (kpi kA kB)).
   { apply tyeq_sym. eapply tyeq_trans; [exact (LRl_escEq _ _ _ _ _ _ X0 E0)|].
-    apply tyeq_decode. apply cong_pi; [exact (tyeq_code_e _ _ _ _ Hp HA's) | apply eq_refl'; exact (isty_code _ _ _ HiB3)]. }
+    destruct (VB _ _ _ Hw2 Hp2 W2) as [PB2 (XB2 & _)].
+    pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XB2))) as HiB2.
+    apply tyeq_pi; [exact HA's | apply tyeq_refl; exact HiB3 | apply decode, ty_piform; apply isty_code; assumption
+                   | apply decode, ty_piform; apply isty_code; assumption]. }
   pose proof (ty_conv _ _ _ _ _ TG0 EG) as TG.
   pose proof (cong_lam _ _ _ _ _ _ _ _ HAA' Tbb') as TFG.
   destruct (rel_dec (kpi kA kB)) as [Hr|Hr].

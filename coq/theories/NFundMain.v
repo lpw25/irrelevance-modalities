@@ -241,7 +241,7 @@ Lemma VSubEq_ren_both D : wf D -> haspred D -> forall G, wf G ->
   (forall r, hasp G = false -> (forall n A k, clookup G n A k -> clookup D (r n) (ren r A) k) ->
      VSubEqC D (fun n => tvar (r n)) (fun n => tvar (r n)) G).
 Proof.
-  intros Hw Hp. induction G as [|[A k|Q|A k|[|]] G IH]; intros HG; split; intros r; cbn.
+  intros Hw Hp. induction G as [|[A k| |A k|[|]] G IH]; intros HG; split; intros r; cbn.
   - intros _. exact I.
   - intros _ _. exact I.
   - (* evar *) intros w. destruct (wf_inv_var _ _ _ HG) as [HG' HA].

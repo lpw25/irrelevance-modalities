@@ -108,7 +108,7 @@ Proof.
   pose proof (coe_irr_adm _ _ _ _ _ _ _ _ _ Hp HiA HiP Cs Tx Ty Te Tv) as EC.
   rewrite <- subst_inst1 in TC, EC.
   assert (R : redTm D (subst s (tcoe kA k A P x y e v)) (subst s v) (subst s (inst1 P y)) k).
-  { cbn [subst]. repeat split; [apply reds_one, r_coe, holds_e | exact TC | exact Tv' | exact EC]. }
+  { cbn [subst]. repeat split; [apply reds_one, r_coe; reflexivity | exact TC | exact Tv' | exact EC]. }
   destruct (LRl_pTmEq_pTm _ _ _ _ _ _ _ X0 H0) as [hv _].
   destruct (LRl_antired _ _ _ _ _ X0 _ _ R hv) as [_ H1].
   exact (LRl_tmtrans _ _ _ _ _ _ _ _ X0 H1 H0).
@@ -138,7 +138,7 @@ Proof.
   pose proof (f_eq_conv _ _ _ _ _ _ Vv (f_cst_inst _ _ _ _ _ _ _ VA VC Vx1 Vy1 VP)) as E2.
   pose proof (f_ty_conv _ _ _ _ _ (VTmEq_refl_r _ _ _ _ _ Vx) VAA) as Vx2.
   pose proof (f_ty_conv _ _ _ _ _ (VTmEq_refl_r _ _ _ _ _ Vy) VAA) as Vy2.
-  pose proof (f_tyeq_decode _ _ _ _ (f_cong_id _ _ _ _ _ _ _ _ (VTyEq_code _ _ _ _ VAA) Vx Vy)) as VId.
+  pose proof (f_tyeq_id _ _ _ _ _ _ _ _ VAA Vx Vy) as VId.
   pose proof (f_ty_conv _ _ _ _ _ (VTmEq_refl_r _ _ _ _ _ Ve) VId) as Ve2.
   pose proof (f_ty_conv _ _ _ _ _ (VTmEq_refl_r _ _ _ _ _ Vv) (f_tyeq_subst2 _ _ _ _ _ _ _ _ VPP Vx)) as Vv2.
   pose proof (f_coe_irr _ _ _ _ _ _ _ _ _ VA' VP' VC' Vx2 Vy2 Ve2 Vv2) as E3.

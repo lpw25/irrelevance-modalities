@@ -115,7 +115,13 @@ Qed.
 
 Lemma sig_tycong G A A' B B' kA kB : VTyEq G A A' kA -> VTyEq (evar A kA :: G) B B' kB ->
   VTyEq G (tsig kA kB A B) (tsig kA kB A' B') (ksig kA kB).
-Proof. intros VA VB. apply f_tyeq_decode, f_cong_sig; apply VTyEq_code; assumption. Qed.
+Proof.
+  apply (binder_tyeq tsig ksig).
+  - reflexivity.
+  - intros. apply decode, ty_sigform; apply isty_code; assumption.
+  - intros. apply tyeq_sig; assumption.
+  - exact Sig_LR'.
+Qed.
 
 Lemma sig_VTy G A kA B kB : VTy G A kA -> VTy (evar A kA :: G) B kB -> VTy G (tsig kA kB A B) (ksig kA kB).
 Proof. intros VA VB. exact (VTyEq_VTy _ _ _ _ (sig_tycong _ _ _ _ _ _ _ (f_tyeq_refl _ _ _ VA) (f_tyeq_refl _ _ _ VB))). Qed.

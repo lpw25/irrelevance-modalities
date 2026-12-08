@@ -17,7 +17,14 @@ Ltac vstart := intros ?D ?s ?s' ?Hw ?Hp ?V.
 
 Lemma sum_VTy G A B k : sumsort k -> VTy G A k -> VTy G B k -> VTy G (tsum k A B) k.
 Proof.
-  intros Hk VA VB. exact (f_decode _ _ _ (f_sumform _ _ _ _ Hk (VTy_code _ _ _ VA) (VTy_code _ _ _ VB))).
+  intros Hk VA VB. apply (VTyEq_VTy _ _ (tsum k A B)).
+  assert (Hn : notP k) by (destruct k; cbn in *; tauto).
+  assert (HI : forall D s, wf D -> haspred D -> VSubEq D s s G -> isty D (tsum k (subst s A) (subst s B)) k)
+    by (intros D s0 Hw Hp V; apply decode, ty_sumform; [exact Hk | apply isty_code; eapply VTy_isty; eassumption ..]).
+  apply ty_intro; intros D s s' Hw Hp V; cbn [subst]; apply sum_ty_at; try assumption;
+    try (apply HI; [exact Hw | exact Hp | first [exact (VSubEq_refl_l _ _ _ _ V) | exact (VSubEq_refl_r _ _ _ _ V)]]);
+    idtac.
+  all: eapply (VTy_at G); [apply f_tyeq_refl; eassumption | eassumption ..].
 Qed.
 
 Lemma sum_pack_at G A B k D s : sumsort k -> VTy G A k -> VTy G B k ->
@@ -119,12 +126,12 @@ Qed.
 
 (** ** β *)
 
-Lemma f_sum_beta_inl G A B C l r a k kC : sumsort k -> elimok k kC -> VTy G A k -> VTy G B k ->
+Lemma f_sum_beta_inl G A B C l r a k kC : sumsort k -> VTy G A k -> VTy G B k ->
   VTy (evar (tsum k A B) k :: G) C kC ->
   VTm (evar A k :: G) l (subst (sinlI k) C) kC -> VTm (evar B k :: G) r (subst (sinrI k) C) kC -> VTm G a A k ->
   VTmEq G (tcase k kC A B C l r (tinl k a)) (inst1 l a) (inst1 C (tinl k a)) kC.
 Proof.
-  intros Hk Hok VA VB VC Vl Vr Va.
+  intros Hk VA VB VC Vl Vr Va.
   pose proof (f_ty_subst _ _ _ _ _ _ _ Vl Va) as Vla. rewrite sum_inst_inl in Vla.
   vstart. destruct (Vla D s s' Hw Hp V) as [P0 (X0 & E0 & H0)].
   exists P0. splits; [exact X0 | exact E0 |].
@@ -137,19 +144,19 @@ Proof.
                   (subst s (inst1 C (tinl k a))) kC).
   { rewrite !subst_inst1 in Tc |- *. cbn [subst] in Tc |- *. unfold redTm. splits.
     - eapply reds_step; [apply r_casel | apply reds_refl].
-    - exact (ty_case _ _ _ _ _ _ _ _ _ Hk Hok HiA HiB HiC Tl Tr (ty_inl _ _ _ _ _ Hk HiB Ta)).
+    - exact (ty_case _ _ _ _ _ _ _ _ _ Hk HiA HiB HiC Tl Tr (ty_inl _ _ _ _ _ Hk HiB Ta)).
     - exact Tc.
-    - exact (sum_beta_inl _ _ _ _ _ _ _ _ _ Hk Hok HiA HiB HiC Tl Tr Ta). }
+    - exact (sum_beta_inl _ _ _ _ _ _ _ _ _ Hk HiA HiB HiC Tl Tr Ta). }
   destruct (LRl_antired _ _ _ _ _ X0 _ _ red h0) as [_ H1].
   exact (LRl_tmtrans _ _ _ _ _ _ _ _ X0 H1 H0).
 Qed.
 
-Lemma f_sum_beta_inr G A B C l r b k kC : sumsort k -> elimok k kC -> VTy G A k -> VTy G B k ->
+Lemma f_sum_beta_inr G A B C l r b k kC : sumsort k -> VTy G A k -> VTy G B k ->
   VTy (evar (tsum k A B) k :: G) C kC ->
   VTm (evar A k :: G) l (subst (sinlI k) C) kC -> VTm (evar B k :: G) r (subst (sinrI k) C) kC -> VTm G b B k ->
   VTmEq G (tcase k kC A B C l r (tinr k b)) (inst1 r b) (inst1 C (tinr k b)) kC.
 Proof.
-  intros Hk Hok VA VB VC Vl Vr Vb.
+  intros Hk VA VB VC Vl Vr Vb.
   pose proof (f_ty_subst _ _ _ _ _ _ _ Vr Vb) as Vrb. rewrite sum_inst_inr in Vrb.
   vstart. destruct (Vrb D s s' Hw Hp V) as [P0 (X0 & E0 & H0)].
   exists P0. splits; [exact X0 | exact E0 |].
@@ -162,17 +169,17 @@ Proof.
                   (subst s (inst1 C (tinr k b))) kC).
   { rewrite !subst_inst1 in Tc |- *. cbn [subst] in Tc |- *. unfold redTm. splits.
     - eapply reds_step; [apply r_caser | apply reds_refl].
-    - exact (ty_case _ _ _ _ _ _ _ _ _ Hk Hok HiA HiB HiC Tl Tr (ty_inr _ _ _ _ _ Hk HiA Tb)).
+    - exact (ty_case _ _ _ _ _ _ _ _ _ Hk HiA HiB HiC Tl Tr (ty_inr _ _ _ _ _ Hk HiA Tb)).
     - exact Tc.
-    - exact (sum_beta_inr _ _ _ _ _ _ _ _ _ Hk Hok HiA HiB HiC Tl Tr Tb). }
+    - exact (sum_beta_inr _ _ _ _ _ _ _ _ _ Hk HiA HiB HiC Tl Tr Tb). }
   destruct (LRl_antired _ _ _ _ _ X0 _ _ red h0) as [_ H1].
   exact (LRl_tmtrans _ _ _ _ _ _ _ _ X0 H1 H0).
 Qed.
 
 (** ** Helpers for [case] *)
 
-Lemma sum_reds_case ph k kC A B C l r e e' : reds ph e e' ->
-  reds ph (tcase k kC A B C l r e) (tcase k kC A B C l r e').
+Lemma sum_reds_case k kC A B C l r e e' : reds phc e e' ->
+  reds phc (tcase k kC A B C l r e) (tcase k kC A B C l r e').
 Proof. induction 1; [constructor | econstructor; [apply r_case; eassumption | assumption]]. Qed.
 
 Lemma sum_ne_case k kC A B C l r w : neutral phc w -> neutral phc (tcase k kC A B C l r w).
@@ -212,7 +219,7 @@ Proof. rewrite sum_sub_inr. rewrite subst_scons. reflexivity. Qed.
 (** ** The semantic core of [case], at a single context *)
 
 Lemma sum_case_core D k kC Ah Bh Ch lh rh eh A'h B'h C'h l'h r'h e'h P0 PA PB :
-  sumsort k -> elimok k kC -> wf D -> haspred D -> rel k ->
+  sumsort k -> wf D -> haspred D -> rel k ->
   isty D Ah k -> isty D Bh k -> isty (evar (tsum k Ah Bh) k :: D) Ch kC ->
   typ (evar Ah k :: D) lh (subst (sinlI k) Ch) kC -> typ (evar Bh k :: D) rh (subst (sinrI k) Ch) kC ->
   typ D eh (tsum k Ah Bh) k ->
@@ -234,12 +241,12 @@ Lemma sum_case_core D k kC Ah Bh Ch lh rh eh A'h B'h C'h l'h r'h e'h P0 PA PB :
      pTmEq Q (inst1 rh b) (inst1 r'h b')) ->
   pTmEq P0 (tcase k kC Ah Bh Ch lh rh eh) (tcase k kC A'h B'h C'h l'h r'h e'h).
 Proof.
-  intros Hk Hok Hw Hp Hrk HiA HiB HiC Tl Tr Te HiA' HiB' HiC' Tl' Tr' Te' HAA HBB HCC Hll Hrr Hee HX HT
+  intros Hk Hw Hp Hrk HiA HiB HiC Tl Tr Te HiA' HiB' HiC' Tl' Tr' Te' HAA HBB HCC Hll Hrr Hee HX HT
     X0 XA XB XS Hs HCf Hl Hr.
   set (SP := sumPack D (tsum k Ah Bh) k PA k PB Ah Bh) in *.
   pose proof (LRl_antired _ _ _ _ _ X0) as AR. pose proof (LRl_antired _ _ _ _ _ XS) as ARS.
-  pose proof (ty_case _ _ _ _ _ _ _ _ _ Hk Hok HiA HiB HiC Tl Tr Te) as TL.
-  pose proof (ty_conv _ _ _ _ _ (ty_case _ _ _ _ _ _ _ _ _ Hk Hok HiA' HiB' HiC' Tl' Tr' Te') (tyeq_sym _ _ _ _ HT)) as TR.
+  pose proof (ty_case _ _ _ _ _ _ _ _ _ Hk HiA HiB HiC Tl Tr Te) as TL.
+  pose proof (ty_conv _ _ _ _ _ (ty_case _ _ _ _ _ _ _ _ _ Hk HiA' HiB' HiC' Tl' Tr' Te') (tyeq_sym _ _ _ _ HT)) as TR.
   pose proof (tyeq_refl _ _ _ HiA) as RA. pose proof (tyeq_refl _ _ _ HiB) as RB. pose proof (tyeq_refl _ _ _ HiC) as RC.
   pose proof (eq_refl' _ _ _ _ Tl) as Rl. pose proof (eq_refl' _ _ _ _ Tr) as Rr.
   pose proof (tyeq_refl _ _ _ HiA') as RA'. pose proof (tyeq_refl _ _ _ HiB') as RB'.
@@ -267,20 +274,20 @@ Proof.
     destruct (LRl_pTmEq_pTm _ _ _ _ _ _ _ X0 HQ0) as [h1 h2].
     assert (redL : redTm D (tcase k kC Ah Bh Ch lh rh eh) (inst1 lh a) (inst1 Ch eh) kC).
     { unfold redTm. splits.
-      - eapply reds_trans; [exact (sum_reds_case _ _ _ _ _ _ _ _ _ _ R1) | eapply reds_step; [apply r_casel | apply reds_refl]].
+      - eapply reds_trans; [exact (sum_reds_case _ _ _ _ _ _ _ _ _ R1) | eapply reds_step; [apply r_casel | apply reds_refl]].
       - exact TL.
       - exact (LRl_escTm _ _ _ _ _ _ X0 h1).
-      - eapply eq_trans; [exact (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk Hok RA RB RC Rl Rr Eew)|].
-        exact (eq_conv _ _ _ _ _ _ (sum_beta_inl _ _ _ _ _ _ _ _ _ Hk Hok HiA HiB HiC Tl Tr ta) (tyeq_sym _ _ _ _ SI1)). }
+      - eapply eq_trans; [exact (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk RA RB RC Rl Rr Eew)|].
+        exact (eq_conv _ _ _ _ _ _ (sum_beta_inl _ _ _ _ _ _ _ _ _ Hk HiA HiB HiC Tl Tr ta) (tyeq_sym _ _ _ _ SI1)). }
     assert (redR : redTm D (tcase k kC A'h B'h C'h l'h r'h e'h) (inst1 l'h a') (inst1 Ch eh) kC).
     { unfold redTm. splits.
-      - eapply reds_trans; [exact (sum_reds_case _ _ _ _ _ _ _ _ _ _ R2) | eapply reds_step; [apply r_casel | apply reds_refl]].
+      - eapply reds_trans; [exact (sum_reds_case _ _ _ _ _ _ _ _ _ R2) | eapply reds_step; [apply r_casel | apply reds_refl]].
       - exact TR.
       - exact (LRl_escTm _ _ _ _ _ _ X0 h2).
       - eapply eq_trans.
-        + exact (eq_conv _ _ _ _ _ _ (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk Hok RA' RB' RC' Rl' Rr' Eew'')
+        + exact (eq_conv _ _ _ _ _ _ (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk RA' RB' RC' Rl' Rr' Eew'')
                    (tyeq_sym _ _ _ _ HT)).
-        + exact (eq_conv _ _ _ _ _ _ (sum_beta_inl _ _ _ _ _ _ _ _ _ Hk Hok HiA' HiB' HiC' Tl' Tr'
+        + exact (eq_conv _ _ _ _ _ _ (sum_beta_inl _ _ _ _ _ _ _ _ _ Hk HiA' HiB' HiC' Tl' Tr'
                    (ty_conv _ _ _ _ _ ta' HAA)) (tyeq_sym _ _ _ _ HTw)). }
     pose proof (proj2 (AR _ _ redL h1)) as H1. pose proof (proj2 (AR _ _ redR h2)) as H2.
     exact (LRl_tmtrans _ _ _ _ _ _ _ _ X0 H1 (LRl_tmtrans _ _ _ _ _ _ _ _ X0 HQ0 (LRl_tmsym _ _ _ _ _ _ _ X0 H2))).
@@ -295,37 +302,37 @@ Proof.
     destruct (LRl_pTmEq_pTm _ _ _ _ _ _ _ X0 HQ0) as [h1 h2].
     assert (redL : redTm D (tcase k kC Ah Bh Ch lh rh eh) (inst1 rh b) (inst1 Ch eh) kC).
     { unfold redTm. splits.
-      - eapply reds_trans; [exact (sum_reds_case _ _ _ _ _ _ _ _ _ _ R1) | eapply reds_step; [apply r_caser | apply reds_refl]].
+      - eapply reds_trans; [exact (sum_reds_case _ _ _ _ _ _ _ _ _ R1) | eapply reds_step; [apply r_caser | apply reds_refl]].
       - exact TL.
       - exact (LRl_escTm _ _ _ _ _ _ X0 h1).
-      - eapply eq_trans; [exact (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk Hok RA RB RC Rl Rr Eew)|].
-        exact (eq_conv _ _ _ _ _ _ (sum_beta_inr _ _ _ _ _ _ _ _ _ Hk Hok HiA HiB HiC Tl Tr tb) (tyeq_sym _ _ _ _ SI1)). }
+      - eapply eq_trans; [exact (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk RA RB RC Rl Rr Eew)|].
+        exact (eq_conv _ _ _ _ _ _ (sum_beta_inr _ _ _ _ _ _ _ _ _ Hk HiA HiB HiC Tl Tr tb) (tyeq_sym _ _ _ _ SI1)). }
     assert (redR : redTm D (tcase k kC A'h B'h C'h l'h r'h e'h) (inst1 r'h b') (inst1 Ch eh) kC).
     { unfold redTm. splits.
-      - eapply reds_trans; [exact (sum_reds_case _ _ _ _ _ _ _ _ _ _ R2) | eapply reds_step; [apply r_caser | apply reds_refl]].
+      - eapply reds_trans; [exact (sum_reds_case _ _ _ _ _ _ _ _ _ R2) | eapply reds_step; [apply r_caser | apply reds_refl]].
       - exact TR.
       - exact (LRl_escTm _ _ _ _ _ _ X0 h2).
       - eapply eq_trans.
-        + exact (eq_conv _ _ _ _ _ _ (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk Hok RA' RB' RC' Rl' Rr' Eew'')
+        + exact (eq_conv _ _ _ _ _ _ (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk RA' RB' RC' Rl' Rr' Eew'')
                    (tyeq_sym _ _ _ _ HT)).
-        + exact (eq_conv _ _ _ _ _ _ (sum_beta_inr _ _ _ _ _ _ _ _ _ Hk Hok HiA' HiB' HiC' Tl' Tr'
+        + exact (eq_conv _ _ _ _ _ _ (sum_beta_inr _ _ _ _ _ _ _ _ _ Hk HiA' HiB' HiC' Tl' Tr'
                    (ty_conv _ _ _ _ _ tb' HBB)) (tyeq_sym _ _ _ _ HTw)). }
     pose proof (proj2 (AR _ _ redL h1)) as H1. pose proof (proj2 (AR _ _ redR h2)) as H2.
     exact (LRl_tmtrans _ _ _ _ _ _ _ _ X0 H1 (LRl_tmtrans _ _ _ _ _ _ _ _ X0 HQ0 (LRl_tmsym _ _ _ _ _ _ _ X0 H2))).
-  - pose proof (ty_conv _ _ _ _ _ (ty_case _ _ _ _ _ _ _ _ _ Hk Hok HiA HiB HiC Tl Tr Twt) (tyeq_sym _ _ _ _ SI1)) as Tcw.
-    pose proof (ty_conv _ _ _ _ _ (ty_case _ _ _ _ _ _ _ _ _ Hk Hok HiA' HiB' HiC' Tl' Tr' Twu')
+  - pose proof (ty_conv _ _ _ _ _ (ty_case _ _ _ _ _ _ _ _ _ Hk HiA HiB HiC Tl Tr Twt) (tyeq_sym _ _ _ _ SI1)) as Tcw.
+    pose proof (ty_conv _ _ _ _ _ (ty_case _ _ _ _ _ _ _ _ _ Hk HiA' HiB' HiC' Tl' Tr' Twu')
                   (tyeq_sym _ _ _ _ HTw)) as Tcw'.
     pose proof (eq_trans _ _ _ _ _ _ (eq_sym _ _ _ _ _ Eew) (eq_trans _ _ _ _ _ _ Hee Eew')) as Eww.
-    pose proof (eq_conv _ _ _ _ _ _ (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk Hok HAA HBB HCC Hll Hrr Eww)
+    pose proof (eq_conv _ _ _ _ _ _ (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk HAA HBB HCC Hll Hrr Eww)
                   (tyeq_sym _ _ _ _ SI1)) as Ecc.
     pose proof (refl_ne _ _ _ _ _ _ _ X0 Tcw Tcw' (sum_ne_case _ _ _ _ _ _ _ _ Nt) (sum_ne_case _ _ _ _ _ _ _ _ Nu) Ecc) as Hn.
     destruct (LRl_pTmEq_pTm _ _ _ _ _ _ _ X0 Hn) as [h1 h2].
     assert (redL : redTm D (tcase k kC Ah Bh Ch lh rh eh) (tcase k kC Ah Bh Ch lh rh wt) (inst1 Ch eh) kC).
-    { unfold redTm. splits; [exact (sum_reds_case _ _ _ _ _ _ _ _ _ _ R1) | exact TL | exact Tcw |].
-      exact (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk Hok RA RB RC Rl Rr Eew). }
+    { unfold redTm. splits; [exact (sum_reds_case _ _ _ _ _ _ _ _ _ R1) | exact TL | exact Tcw |].
+      exact (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk RA RB RC Rl Rr Eew). }
     assert (redR : redTm D (tcase k kC A'h B'h C'h l'h r'h e'h) (tcase k kC A'h B'h C'h l'h r'h wu) (inst1 Ch eh) kC).
-    { unfold redTm. splits; [exact (sum_reds_case _ _ _ _ _ _ _ _ _ _ R2) | exact TR | exact Tcw' |].
-      exact (eq_conv _ _ _ _ _ _ (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk Hok RA' RB' RC' Rl' Rr' Eew'')
+    { unfold redTm. splits; [exact (sum_reds_case _ _ _ _ _ _ _ _ _ R2) | exact TR | exact Tcw' |].
+      exact (eq_conv _ _ _ _ _ _ (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk RA' RB' RC' Rl' Rr' Eew'')
                (tyeq_sym _ _ _ _ HT)). }
     pose proof (proj2 (AR _ _ redL h1)) as H1. pose proof (proj2 (AR _ _ redR h2)) as H2.
     exact (LRl_tmtrans _ _ _ _ _ _ _ _ X0 H1 (LRl_tmtrans _ _ _ _ _ _ _ _ X0 Hn (LRl_tmsym _ _ _ _ _ _ _ X0 H2))).
@@ -367,13 +374,13 @@ Qed.
 
 (** ** case *)
 
-Lemma f_cong_case G A A' B B' C C' l l' r r' e e' k kC : sumsort k -> elimok k kC ->
+Lemma f_cong_case G A A' B B' C C' l l' r r' e e' k kC : sumsort k ->
   VTyEq G A A' k -> VTyEq G B B' k -> VTyEq (evar (tsum k A B) k :: G) C C' kC ->
   VTmEq (evar A k :: G) l l' (subst (sinlI k) C) kC -> VTmEq (evar B k :: G) r r' (subst (sinrI k) C) kC ->
   VTmEq G e e' (tsum k A B) k ->
   VTmEq G (tcase k kC A B C l r e) (tcase k kC A' B' C' l' r' e') (inst1 C e) kC.
 Proof.
-  intros Hk Hok VAe VBe VCe Vl Vr Ve.
+  intros Hk VAe VBe VCe Vl Vr Ve.
   pose proof (VTyEq_VTy _ _ _ _ VAe) as VA. pose proof (VTyEq_VTy _ _ _ _ VBe) as VB.
   pose proof (VTyEq_VTy _ _ _ _ VCe) as VC. pose proof (sum_VTy _ _ _ _ Hk VA VB) as VX.
   pose proof (VTmEq_refl_l _ _ _ _ _ Vl) as Vl1. pose proof (VTmEq_refl_l _ _ _ _ _ Vr) as Vr1.
@@ -390,11 +397,11 @@ Proof.
   destruct (VTm_esc _ _ _ _ _ _ _ _ Ve Hw Hp V) as (Te & Te' & Hee). cbn [subst] in Te, Te', Hee.
   destruct (VTyEq_at _ _ _ _ _ _ _ VAe Hw Hp V) as [PA1 (_ & _ & _ & _ & HiA' & HAA)].
   destruct (VTyEq_at _ _ _ _ _ _ _ VBe Hw Hp V) as [PB1 (_ & _ & _ & _ & HiB' & HBB)].
-  destruct (VTyEq_at _ _ _ _ _ _ _ VAe Hw Hp Vr0) as [PA2 (_ & _ & _ & _ & _ & HA's)].
-  destruct (VTyEq_at _ _ _ _ _ _ _ VBe Hw Hp Vr0) as [PB2 (_ & _ & _ & _ & _ & HB's)].
-  pose proof (tyeq_decode _ _ _ _ (cong_sum _ _ _ _ _ _ Hk (tyeq_code_e _ _ _ _ Hp HAA) (tyeq_code_e _ _ _ _ Hp HBB))) as HX.
-  pose proof (tyeq_decode _ _ _ _ (cong_sum _ _ _ _ _ _ Hk (tyeq_code_e _ _ _ _ Hp HA's) (tyeq_code_e _ _ _ _ Hp HB's))) as HXs.
+  destruct (VTyEq_at _ _ _ _ _ _ _ VAe Hw Hp Vr0) as [PA2 (_ & _ & _ & HiAs & _ & HA's)].
+  destruct (VTyEq_at _ _ _ _ _ _ _ VBe Hw Hp Vr0) as [PB2 (_ & _ & _ & HiBs & _ & HB's)].
   pose proof (decode _ _ _ (ty_sumform _ _ _ _ Hk (isty_code _ _ _ HiA') (isty_code _ _ _ HiB'))) as HiX'.
+  pose proof (tyeq_sum _ _ _ _ _ _ HAA HBB (decode _ _ _ (ty_sumform _ _ _ _ Hk (isty_code _ _ _ HiA) (isty_code _ _ _ HiB))) HiX') as HX.
+  pose proof (tyeq_sum _ _ _ _ _ _ HA's HB's (decode _ _ _ (ty_sumform _ _ _ _ Hk (isty_code _ _ _ HiAs) (isty_code _ _ _ HiBs))) HiX') as HXs.
   destruct (VX D s s' Hw Hp V) as [PX (XX & EX)].
   destruct (VX D s' s' Hw Hp Vr0) as [PX' (XX' & _)].
   pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XX))) as HiX. cbn [subst] in HiX.
@@ -429,17 +436,17 @@ Proof.
   pose proof (VSubEq_ext _ _ _ _ _ _ _ _ _ _ V XX XX' EX HeX) as Ve'.
   destruct (VTyEq_at _ _ _ _ _ _ _ VCe Hw Hp Ve') as [_ (_ & _ & _ & _ & _ & HT)].
   rewrite !subst_scons in HT.
-  pose proof (ty_case _ _ _ _ _ _ _ _ _ Hk Hok HiA HiB HiC Tl Tr Te) as TL.
-  pose proof (ty_conv _ _ _ _ _ (ty_case _ _ _ _ _ _ _ _ _ Hk Hok HiA' HiB' HiC' Tl' Tr' Te'')
+  pose proof (ty_case _ _ _ _ _ _ _ _ _ Hk HiA HiB HiC Tl Tr Te) as TL.
+  pose proof (ty_conv _ _ _ _ _ (ty_case _ _ _ _ _ _ _ _ _ Hk HiA' HiB' HiC' Tl' Tr' Te'')
                 (tyeq_sym _ _ _ _ HT)) as TR.
-  pose proof (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk Hok HAA HBB HCC Hll Hrr Hee) as Ecc.
+  pose proof (cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk HAA HBB HCC Hll Hrr Hee) as Ecc.
   destruct (rel_dec kC) as [HrC|HrC].
   2: { exact (LRl_nonrel_tmeq _ _ _ _ _ _ _ HrC X0 TL TR Ecc). }
-  assert (Hrk : rel k) by (destruct k; [exact I | destruct kC; cbn in Hok, HrC; contradiction | contradiction]).
+  assert (Hrk : rel k) by (destruct k; cbn in Hk |- *; tauto).
   destruct (sum_pack_at _ _ _ _ _ _ Hk VA VB Hw Hp Vl0) as [PA [PB (XA & XB & XS)]].
   destruct (Ve D s s' Hw Hp V) as [Pe0 (Xe & _ & He)]. cbn [subst] in Xe.
   pose proof (pTmEq_irr _ _ _ _ _ _ _ _ Xe XS He) as Hs.
-  apply (sum_case_core D k kC _ _ _ _ _ _ _ _ _ _ _ _ P0 PA PB Hk Hok Hw Hp Hrk HiA HiB HiC Tl Tr Te
+  apply (sum_case_core D k kC _ _ _ _ _ _ _ _ _ _ _ _ P0 PA PB Hk Hw Hp Hrk HiA HiB HiC Tl Tr Te
            HiA' HiB' HiC' Tl' Tr' Te'' HAA HBB HCC Hll Hrr Hee HX HT X0 XA XB XS Hs).
   - intros w Hw'.
     pose proof (VSubEq_ext D s s G (tsum k A B) k _ _ _ _ Vl0 XS XS (LRl_tyrefl _ _ _ _ _ XS) Hw') as Vw.
@@ -459,13 +466,13 @@ Proof.
     rewrite sum_sub_inr' in YQ. rewrite !subst_scons in HQ. exists Q. split; assumption.
 Qed.
 
-Lemma f_case G A B C l r e k kC : sumsort k -> elimok k kC -> VTy G A k -> VTy G B k ->
+Lemma f_case G A B C l r e k kC : sumsort k -> VTy G A k -> VTy G B k ->
   VTy (evar (tsum k A B) k :: G) C kC ->
   VTm (evar A k :: G) l (subst (sinlI k) C) kC -> VTm (evar B k :: G) r (subst (sinrI k) C) kC ->
   VTm G e (tsum k A B) k -> VTm G (tcase k kC A B C l r e) (inst1 C e) kC.
 Proof.
-  intros Hk Hok VA VB VC Vl Vr Ve.
-  exact (f_cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk Hok (f_tyeq_refl _ _ _ VA) (f_tyeq_refl _ _ _ VB)
+  intros Hk VA VB VC Vl Vr Ve.
+  exact (f_cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk (f_tyeq_refl _ _ _ VA) (f_tyeq_refl _ _ _ VB)
            (f_tyeq_refl _ _ _ VC) Vl Vr Ve).
 Qed.
 

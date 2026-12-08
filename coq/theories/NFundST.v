@@ -73,7 +73,7 @@ Qed.
 (** ** Kinds *)
 
 Lemma kle_kpi kA k : kle k (kpi kA k).
-Proof. destruct k; cbn; [lia | lia | exact I]. Qed.
+Proof. destruct k; cbn; [lia | exact I]. Qed.
 
 Lemma f_eq_cumulT_n G A B i n : VTmEq G A B (tsort (kT i)) (usort (kT i)) ->
   VTmEq G A B (tsort (kT (n + i))) (usort (kT (n + i))).
@@ -96,7 +96,7 @@ Qed.
 Lemma f_star_empty G : VTm G tstar tempty kP.
 Proof.
   vstart. cbn [subst]. assert (Hi : isty D tempty kP) by (apply decode, ty_emptyform, Hw).
-  pose proof (prop_star_c _ _ Hp Hi) as T.
+  pose proof (prop_star _ _ Hp Hi) as T.
   exists (propPack D tempty kP). split; [apply LRl_prop; assumption |]. split; [cbn; split; [exact Hi | apply tyeq_refl', Hi] |].
   cbn. unfold irrTmEq. splits; [exact T | exact T | apply eq_refl', T].
 Qed.

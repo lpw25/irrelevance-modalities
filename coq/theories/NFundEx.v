@@ -417,7 +417,7 @@ Qed.
 (** [C(m)] at equal elements of [∃]. *)
 Lemma ex_motive G E C kE kC D s m m' PE : VTy (evar E kE :: G) C kC ->
   wf D -> haspred D -> VSubEq D s s G -> LRl (rank kE) D (subst s E) kE PE -> pTmEq PE m m' ->
-  exists Pc, LRl (rank kC) D (inst1 (subst (ups s) C) m) kC /\ pEq (inst1 (subst (ups s) C) m').
+  exists Q, LRl (rank kC) D (inst1 (subst (ups s) C) m) kC Q /\ pEq Q (inst1 (subst (ups s) C) m').
 Proof.
   intros VC Hw Hp V XE H.
   pose proof (VSubEq_ext D s s G E kE _ _ _ _ V XE XE (LRl_tyrefl _ _ _ _ _ XE) H) as Vw.

@@ -214,17 +214,19 @@ Proof.
     splits; [apply redTy_refl, decode, TY | exact (PE_eq1 _ _ _ EQ EA) | exact Haa | exact Hbb].
 Qed.
 
-Lemma id_ty_at D k A A' a a' b b' : wf D -> haspred D ->
-  isty D (tid k A a b) (kT (lvl k)) -> isty D (tid k A' a' b') (kT (lvl k)) -> TyAt D A A' k ->
+Lemma id_ty_at D k A A' a a' b b' : wf D -> haspred D -> TyAt D A A' k ->
   (forall L PA, rank k <= L -> LRl L D A k PA -> pTmEq PA a a') ->
   (forall L PA, rank k <= L -> LRl L D A k PA -> pTmEq PA b b') ->
   TyAt D (tid k A a b) (tid k A' a' b') (kT (lvl k)).
 Proof.
-  intros Hw Hp HX HY (HA & HA' & HAA & PA & XA & EA) Ha Hb.
+  intros Hw Hp (HA & HA' & HAA & PA & XA & EA) Ha Hb.
   destruct (LRl_mono _ _ _ _ _ _ (rank_lvl k) XA) as [QA (YA & EQ)].
   pose proof (Ha _ _ (rank_lvl k) YA) as Haa. pose proof (Hb _ _ (rank_lvl k) YA) as Hbb.
   destruct (elem_at _ _ _ _ _ _ _ YA Haa) as (ta & ta' & taa & ha & _).
   destruct (elem_at _ _ _ _ _ _ _ YA Hbb) as (tb & tb' & tbb & hb & _).
+  assert (HX : isty D (tid k A a b) (kT (lvl k))) by (apply decode, ty_idform; [apply isty_code | |]; assumption).
+  assert (HY : isty D (tid k A' a' b') (kT (lvl k)))
+    by (apply decode, ty_idform; [apply isty_code; exact HA' | eapply ty_conv; eassumption ..]).
   assert (E : tyeq D (tid k A a b) (tid k A' a' b') (kT (lvl k))) by (apply tyeq_id; assumption).
   splits; try assumption.
   exists (idPack D (tid k A a b) (kT (lvl k)) QA k A a b). split.
@@ -234,20 +236,15 @@ Proof.
 Qed.
 
 Lemma f_tyeq_id G A A' a a' b b' k : VTyEq G A A' k -> VTmEq G a a' A k -> VTmEq G b b' A k ->
-  VTy G (tid k A a b) (kT (lvl k)) -> VTy G (tid k A' a' b') (kT (lvl k)) ->
   VTyEq G (tid k A a b) (tid k A' a' b') (kT (lvl k)).
 Proof.
-  intros VA Va Vb VX VY. pose proof (f_tyeq_trans _ _ _ _ _ (f_tyeq_sym _ _ _ _ VA) VA) as VA'.
+  intros VA Va Vb. pose proof (f_tyeq_trans _ _ _ _ _ (f_tyeq_sym _ _ _ _ VA) VA) as VA'.
   pose proof (f_ty_conv _ _ _ _ _ (VTmEq_refl_r _ _ _ _ _ Va) VA) as Va'.
   pose proof (f_ty_conv _ _ _ _ _ (VTmEq_refl_r _ _ _ _ _ Vb) VA) as Vb'.
   apply ty_intro; intros D s s' Hw Hp V; cbn [subst]; apply id_ty_at; try assumption.
-  - exact (VTy_isty _ _ _ _ _ _ VX Hw Hp V).
-  - exact (VTy_isty _ _ _ _ _ _ VY Hw Hp (VSubEq_refl_r _ _ _ _ V)).
   - exact (VTy_at _ _ _ _ VA D s s' Hw Hp V).
   - intros L PA HL X. exact (VTm_in _ _ _ _ _ _ _ _ _ _ Va Hw Hp V HL X).
   - intros L PA HL X. exact (VTm_in _ _ _ _ _ _ _ _ _ _ Vb Hw Hp V HL X).
-  - exact (VTy_isty _ _ _ _ _ _ VY Hw Hp (VSubEq_refl_l _ _ _ _ V)).
-  - exact (VTy_isty _ _ _ _ _ _ VY Hw Hp (VSubEq_refl_r _ _ _ _ V)).
   - exact (VTy_at _ _ _ _ VA' D s s' Hw Hp V).
   - intros L PA HL X. exact (VTm_in _ _ _ _ _ _ _ _ _ _ Va' Hw Hp V HL X).
   - intros L PA HL X. exact (VTm_in _ _ _ _ _ _ _ _ _ _ Vb' Hw Hp V HL X).

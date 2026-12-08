@@ -401,6 +401,19 @@ Proof.
   exact (eq_trans _ _ _ _ _ _ (eq_sym _ _ _ _ _ B1) (eq_trans _ _ _ _ _ _ C B2)).
 Qed.
 
+Lemma inst_cong G A kA C kC a a' : isty G A kA -> isty (evar A kA :: G) C kC ->
+  typ G a A kA -> typ G a' A kA -> tmeq G a a' A kA -> tyeq G (inst1 C a) (inst1 C a') kC.
+Proof. intros HA HC Ha Ha' E. apply tyeq_decode. exact (code_cong _ _ _ _ _ _ _ HA (isty_code _ _ _ HC) Ha Ha' E). Qed.
+
+(** ** Under [¶] every proposition is inhabited *)
+
+Lemma prop_star G A : haspred G -> isty G A kP -> typ G tstar A kP.
+Proof.
+  intros Hp HA. pose proof (isty_wf _ _ _ HA) as Hw.
+  eapply ty_conv; [exact (ty_star _ Hw) |].
+  apply tyeq_prop_collapse; [exact Hp | apply decode, ty_unitform, Hw | exact HA].
+Qed.
+
 Lemma inst1_ren_upr r t a : inst1 (ren (upr r) t) a = subst (scons a (fun n => tvar (r n))) t.
 Proof. unfold inst1. rewrite subst_ren. apply subst_ext. intros [|n]; reflexivity. Qed.
 

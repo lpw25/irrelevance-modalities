@@ -127,7 +127,7 @@ Proof.
   pose proof (pi_eta _ _ _ _ _ _ _ HiA Tf Tg Tfg) as TFG.
   destruct (rel_dec kB) as [Hr|Hr].
   2: { apply (LRl_nonrel_tmeq _ _ _ _ _ _ _ (fun H => Hr (match kB as k return rel (kpi kA k) -> rel k with
-          | kT _ => fun _ => I | kG _ => fun H => H | kP => fun H => H end H)) Xf Tf Tg TFG). }
+          | kT _ => fun _ => Logic.I | kP => fun H => H end H)) Xf Tf Tg TFG). }
   pose proof (rel_kpi kA _ Hr) as Hrk. pose proof (rel_notP _ Hrk) as Hk.
   pose proof (pi_pack_at _ _ _ _ _ _ _ Hk VA VB Hw Hp Vl) as PI.
   destruct (pi_comps _ _ _ _ _ _ _ Hk VA VB Hw Hp Vl) as [HPF HPG].
