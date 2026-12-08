@@ -5221,11 +5221,16 @@ gives an element of $Q\,\mathrm{true} \tyeq \tyempty$. The source of
 uniqueness of identity proofs is therefore coercion that depends only
 on the endpoints of a path, over a family whose structure varies along
 it. Coercion is also endpoint-only, but only over shape-constant
-families. Over $\typel{i}$ these vary only in validity, which is a
-proposition, so no path can act on it non-trivially. Core SepTT thus
-makes no commitment about higher identity types, which is why the
-conservativity conjecture (Section~\ref{sec:conservativity}) has no
-UIP in its base theory. Cast is an extension outside it, and we expect
+families, which vary along a path only in validity. That is not free
+either: transport along a loop in such a family is the identity, and
+SepTT proves that a function into $\typel{i}$ that depends on its
+argument only through propositions sends every loop to $\refl{}$, and
+that the type of propositions satisfies K
+(Proposition~\ref{prop:nonconservative}). Both hold in univalent models,
+where propositions form a set, so SepTT makes no commitment to UIP for
+relevant types, and the conservativity conjecture
+(Section~\ref{sec:conservativity}) has K only for propositions in its
+base theory. Cast is an extension outside it, and we expect
 the model of Section~\ref{sec:model} to validate it only if its target
 has uniqueness of identity proofs for the universe of codes.
 
@@ -5279,14 +5284,63 @@ when both components are propositions) and sums of relevant types.
 \subsection{Conservativity}
 \label{sec:conservativity}
 
+Conservativity over MLTT with $\SProp$ fails for the ghost extension,
+because of the way it compares types. Under $\PP{\contract}$ types are
+compared as codes under $\PP{\erase}$
+(\textsc{Decode-Eq-Erased}), where the propositions inside a relevant
+code collapse (\textsc{Ghost-Irr}), even below an opaque function. A
+motive of $\JJname$ is a type, so it sees the collapse.
+
+\begin{proposition}[mechanised]\label{prop:nonconservative}
+Let $K \defn \lam{Y}{\typel{0}}{(\truncated{Y} \to \typel{0})}$ and,
+for $p \types \tyid{\typel{0}}{X}{X}$, let $\mathrm{ap}_K\,p \defn
+\JJ{x\,y\,q.\,\tyid{\typel{1}}{K\,x}{K\,y}}{z.\,\refl{}}{X}{X}{p}$. SepTT with
+its ghost extension proves
+\[
+\typi{X}{\typel{0}}{\typi{p}{\tyid{\typel{0}}{X}{X}}{\tyid{\tyid{\typel{1}}{K\,X}{K\,X}}{\mathrm{ap}_K\,p}{\refl{}}}},
+\]
+and that $\prop$ satisfies K: every $p \types \tyid{\prop}{P}{P}$ is
+equal to $\refl{}$.
+\end{proposition}
+
+\begin{proof}
+Let $c_K\,p$ be the same eliminator with the motive
+$\tyid{\typel{1}}{K\,x}{K\,x}$, which ignores $y$. Under $\PP{\erase}$,
+$\truncated{x} \termeq \truncated{y} \types \prop$ by
+\textsc{Ghost-Irr}, so $K\,x \termeq K\,y$, and by
+\textsc{Decode-Eq-Erased} the two motives are equal types under
+$\PP{\contract}$. Congruence for $\JJname$ takes its motive up to type
+equality, so $\mathrm{ap}_K\,p \termeq c_K\,p$ under $\PP{\contract}$,
+and by Proposition~\ref{prop:eq-contracted} without it. By $\JJname$,
+$c_K\,p$ is equal to $\refl{}$. For K, use the motives
+$\tyid{\prop}{x}{y}$ and $\tyid{\prop}{x}{x}$. The judgemental
+equalities are mechanised (\texttt{apK\_eq\_cK} and
+\texttt{jP\_eq\_cP} in \texttt{GhostLoops.v}).
+\end{proof}
+
+The type in the proposition is one of MLTT with $\SProp$, and we do
+not expect it to be provable there, even with function extensionality.
+A model refutes it in which every type carries a label, a map into a
+type $L$ with a non-trivial loop, which terms ignore: $\typiname$,
+$\tyidname$ and $\truncated{-}$ take the label of their first argument,
+and $\typel{i}$ classifies labelled types. There $K$ sends a loop whose
+label is non-trivial to a loop with the same label. The proposition holds
+in set models and in univalent ones, where propositions form a set, so it
+does not conflict with higher identity types. What SepTT adds here is K
+for the type of propositions, and we conjecture that this is all it
+adds.
+
 \begin{conjecture}
-SepTT extended with function extensionality as an ordinary assumption is
-conservative over MLTT with $\SProp$ and function extensionality.
+SepTT with its ghost extension and function extensionality is
+conservative over MLTT with $\SProp$, function extensionality, and
+$\SProp$ as a type, not a code in any universe, satisfying K.
 \end{conjecture}
 
-We know of no counterexample. Proving the conjecture needs at least a
-model of SepTT that validates function extensionality, such as that of
-Section~\ref{sec:obs-model}; conservativity itself is open.
+The base theory embeds in SepTT, reading the type $\SProp$ as $\prop
+\types \ghostl{0}$, with K from the proposition. Proving the conjecture
+needs at least a model of SepTT that validates function
+extensionality, such as that of Section~\ref{sec:obs-model};
+conservativity itself is open.
 
 Function extensionality must be part of the base theory. SepTT ignores
 propositions occurring in annotations, so it identifies terms that MLTT

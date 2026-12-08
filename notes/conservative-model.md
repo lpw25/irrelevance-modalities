@@ -1068,3 +1068,91 @@ The shadow of a variable must record what SepTT knows about it at ¶c.
 - Theorems 2 and 3 need a new formulation first. Both candidate fixes
   above are research. Each also needs N-derivations of transport and
   funext lemmas, built in the deep embedding.
+
+## 24. The conjecture is false for the ghost extension (8 Dec 2026)
+
+Found while restarting the conservativity proof. Let N = MLTT + SProp +
+funext (the paper's base: cumulative universes `U_i : U_{i+1}`, Π, Id
+with J, `⊤`, `⊥`, `‖A‖` into SProp; no code for SProp in any `U_i`).
+
+### The statement
+
+Let `K : U₀ → U₁`, `K Y := (‖Y‖ → U₀)` (any relevant code with a
+proposition depending on Y will do; the Coq file uses `‖Y‖ → 𝟏`), and
+`ap_K p := J_{x y q. Id(K x, K y)}(z. refl, X, X, p)`. Then
+
+    S := Π(X : U₀)(p : Id_{U₀}(X, X)). Id_{Id_{U₁}(K X, K X)}(ap_K p, refl)
+
+says that K sends every loop to `refl`. It is an N-type.
+
+### SepTT proves S (mechanised: `GhostLoops.v`, `apK_eq_cK`)
+
+Let `c_K p := J_{x y q. Id(K x, K x)}(z. refl, X, X, p)`, with a motive
+that ignores y.
+1. Under `¶`, the motives `Id(K x, K y)` and `Id(K x, K x)` are equal
+   types: types under `¶` are compared as codes under `¶ₑ`
+   (Decode-Eq-Erased), and there `‖x‖ ≡ ‖y‖ : ℙ` by Ghost-Irr (ℙ is a
+   ghost universe), so `K x ≡ K y` by congruence.
+2. `cong_J` takes the motive up to type equality, so
+   `¶ ⊢ ap_K p ≡ c_K p`. Both have type `Id(K X, K X)` outside the
+   phase, so Eq-Contracted gives `ap_K p ≡ c_K p`.
+3. `c_K p = refl` by J (generalise the endpoints). Hence S.
+
+The same argument with the motives `Id(ℙ, x, y)` and `Id(ℙ, x, x)`
+(`jP_eq_cP`) shows that SepTT proves K for ℙ (every loop in ℙ is refl),
+and in general K for every ghost type. Equivalently, coe along a loop
+is judgementally the identity (Coe-Irr), and coe agrees with transport
+by J, so transport along a loop in a family whose shape is constant is
+the identity. The families `Y ↦ El(G(K Y))`, for an opaque
+`G : U₁ → U₁`, are shape-constant because the shape of `K Y` ignores
+the proposition.
+
+### N does not prove S (model sketch)
+
+A model of N with *labelled types*. Start from a univalent model of
+MLTT + SProp + funext with cumulative universes (simplicial or cubical
+sets; strict propositions as monic fibrations) and a type L in `U₀`
+with a non-trivial loop (e.g. `L := U₀`, or the circle).
+- A type over Γ is a base type A over Γ together with a label
+  `λ : Γ → L`; terms ignore labels.
+- Labels of formers: `λ(Π(A,B)) := λ(A)`, `λ(Σ(A,B)) := λ(A)`,
+  `λ(Id_A(a,b)) := λ(A)`, `λ(‖A‖) := λ(A)`, constant `base` for
+  `⊤`, `⊥` and universes. Each is stable under substitution.
+- `U'_i := U_i × L`, `El(A, l) := (A, l)`; code formers compute labels
+  as the type formers do, so Russell-style codes and types agree.
+  `U'_i : U'_{i+1}` since `U_i × L` is small for `U_{i+1}`.
+- Every rule of N holds: rules about terms are those of the base model,
+  judgemental equality of types follows from that of their codes (labels
+  are part of the semantic code), funext and SProp's definitional
+  irrelevance are inherited.
+
+Here `Id_{U'₀}((A, l), (A, l)) ≃ Aut(A) × Ω(L, l)`. For a loop
+`p = (id, ω)` with `ω ≠ refl`, `K` acts on labels as the identity
+(`λ(‖Y‖ → U₀) = λ(‖Y‖) = λ(Y)`), so `ap_K p = (id, ω) ≠ refl`, and S
+fails. The model is a sketch; the points to check in a full proof are
+SProp in the base model and the universe hierarchy with labels.
+
+### What this means
+
+- **Conservativity over N fails** for the ghost extension, even
+  without funext on the SepTT side. The paper's conjecture is false as
+  stated.
+- **No commitment against higher dimensions.** S and K for SProp hold
+  in set models and in univalent models (hProp is a set, and a function
+  that depends on Y only through a proposition sends a loop to the
+  identity equivalence). What SepTT adds over N here is K for the type
+  of propositions, not UIP.
+- **Revised conjecture.** Let N⁺ = N + SProp as a (large) type, not a
+  code in any `U_i` (in SepTT: ℙ : 𝔾₀), + K for it. N⁺ embeds in SepTT
+  (Id and Π over ℙ exist; K is `jP_eq_cP`). Conjecture: SepTT + funext
+  is conservative over N⁺. With ℙ a type, every N-family that depends on
+  its index only through propositions factors through ℙ, and K for ℙ
+  kills its loops, which handles S. Whether this is all that ghost
+  collapse adds is open; the gap of §23 is unaffected.
+- **Diagnosis.** The source is the asymmetry between type and term
+  comparison under `¶`: types are compared as codes under `¶ₑ`, where
+  ghost (in particular proposition) subterms of relevant codes collapse,
+  even under opaque functions such as `G` above; terms are compared under
+  `¶`, where they do not. A motive is a type, so J's motive sees the
+  collapse. This is the design (shapes ignore ghosts), so the fix is in
+  the base theory of the claim, not in SepTT.

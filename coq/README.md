@@ -358,6 +358,20 @@ rules are admissible because type equality reduces to code equality
 fragment without ghosts and `¶ₑ`, with Prop-Collapse as a primitive type
 equality, would need them as primitive rules.
 
+## Loops and propositions (`GhostLoops.v`)
+
+The ghost extension is not conservative over MLTT + SProp (paper,
+Section "Conservativity"; `../notes/conservative-model.md` §24). Types
+under `¶` are compared as codes under `¶ₑ`, where the propositions inside
+a relevant code collapse (`Ghost-Irr`, as `ℙ` is a ghost universe). A `J`
+motive is a type, so it sees the collapse:
+- `apK_eq_cK`: for `K y := ‖y‖ → 𝟏` and a loop `p : Id(𝕋₀, X, X)`,
+  `J_{x y q. Id(K x, K y)}(refl, X, X, p) ≡ J_{x y q. Id(K x, K x)}(refl, X, X, p)`.
+  The right-hand side is propositionally `refl`, so SepTT proves that `K`
+  sends every loop to `refl`, which MLTT + SProp + funext does not.
+- `jP_eq_cP`: the same with the motives `Id(ℙ, x, y)` and `Id(ℙ, x, x)`,
+  so SepTT proves K for `ℙ`.
+
 ## Normalisation and decidability
 
 `Decide.v` proves `tmeq_dec` and `tyeq_dec`: judgemental equality of
