@@ -3232,6 +3232,46 @@ $\PP{\erase}$. There is no counterpart of \textsc{Eq-Contracted} for
 $\PP{\erase}$: under $\PP{\contract}$ ghost data is still relevant, and
 the structure-sharing formers are needed to ignore it.
 
+\paragraph{Ghost types are sets.} Since ghost data is invisible under
+$\PP{\erase}$, identity types at ghost types carry no information beyond
+their endpoints.
+
+\begin{proposition}\label{prop:ghost-uip}
+For every ghost type $G$, SepTT proves uniqueness of identity proofs
+for $G$:
+\[
+\typi{a}{G}{\typi{b}{G}{\typi{p}{\tyid{G}{a}{b}}{\typi{q}{\tyid{G}{a}{b}}{\tyid{}{p}{q}}}}}.
+\]
+\end{proposition}
+
+\begin{proof}
+For a loop $p \types \tyid{G}{a}{a}$, let $J_1 \defn
+\JJ{x\,y\,r.\,\tyid{G}{x}{y}}{z.\,\refl{}}{a}{a}{p}$ and $J_2 \defn
+\JJ{x\,y\,r.\,\tyid{G}{x}{x}}{z.\,\refl{}}{a}{a}{p}$, both of type
+$\tyid{G}{a}{a}$. Under $\PP{\erase}$, $x \termeq y \types G$ by
+\textsc{Ghost-Irr}, so the two motives are equal codes there, and equal
+types under $\PP{\contract}$ by \textsc{Decode-Eq-Erased}. Congruence for
+$\JJname$ takes its motive up to type equality, so $J_1 \termeq J_2$
+under $\PP{\contract}$, and by Proposition~\ref{prop:eq-contracted}
+without it. By $\JJname$ on $p$, generalising its endpoints, $J_1 = p$
+and $J_2 = \refl{}$, so every loop is $\refl{}$. For $p, q \types
+\tyid{G}{a}{b}$, $\JJname$ on $q$ reduces $p = q$ to the case $q \termeq
+\refl{}$, a loop. The judgemental step is mechanised for $G \defn \prop$
+(\texttt{jP\_eq\_cP} in \texttt{GhostLoops.v}).
+\end{proof}
+
+So SepTT supports only ghost types that are sets. We think the
+restriction is reasonable: ghost data is erased, and a non-trivial path
+space would be structure that erasure loses. It is also what lets
+coercion ignore its path. A family whose instances differ only in ghost
+data is shape-constant, coercion along a loop in it is judgementally the
+identity (the derivation of Proposition~\ref{prop:coe-beta} uses only
+that both sides have the same type), and by $\JJname$ coercion agrees
+with transport; so a loop used only through ghost data cannot be
+detected (\texttt{coeK\_eq\_refl} in \texttt{GhostLoops.v}). The
+restriction concerns ghost types only: relevant types may still have
+higher identity types.
+
 \paragraph{Shape transparency in the extension.} The type-level rules of
 shape transparency (Fig.~\ref{fig:st}) become derivable in the same
 way, from a code-level rule under $\PP{\erase}$:
@@ -5223,8 +5263,8 @@ on the endpoints of a path, over a family whose structure varies along
 it. Coercion is also endpoint-only, but only over shape-constant
 families, which vary along a path only in validity. That is not free
 either: transport along a loop in such a family is the identity, and
-SepTT proves that propositions form a set
-(Proposition~\ref{prop:nonconservative}). That holds in univalent models
+SepTT proves that ghost types, and so propositions, form sets
+(Proposition~\ref{prop:ghost-uip}). That holds in univalent models
 as well, so SepTT makes no commitment to UIP for relevant types, and the
 conservativity conjecture (Section~\ref{sec:conservativity}) has UIP
 only for $\SProp$ in its
@@ -5282,60 +5322,25 @@ when both components are propositions) and sums of relevant types.
 \subsection{Conservativity}
 \label{sec:conservativity}
 
-\paragraph{Propositions form a set.} Conservativity over MLTT with
-$\SProp$ and function extensionality alone fails: SepTT proves that the
-type of propositions is a set. This comes from the design of
-coercion. A family whose instances differ only in propositions is
-shape-constant, and coercion along any path in it is the identity on
-structure. Along a loop it is therefore judgementally the identity, and
-by $\JJname$ it agrees with transport. So a loop cannot be detected
-through propositions.
-
-\begin{proposition}[mechanised]\label{prop:nonconservative}
-SepTT with its ghost extension proves uniqueness of identity proofs for
-$\prop$: any two $p, q \types \tyid{\prop}{P}{Q}$ are equal. In
-particular, for $K \defn \lam{Y}{\typel{0}}{(\truncated{Y} \to
-\typel{0})}$, which depends on its argument only through a proposition,
-it proves
-\[
-\typi{X}{\typel{0}}{\typi{p}{\tyid{\typel{0}}{X}{X}}{\tyid{\tyid{\typel{1}}{K\,X}{K\,X}}{\mathrm{ap}_K\,p}{\refl{}}}}.
-\]
-\end{proposition}
-
-\begin{proof}
-Let $F(k) \defn \tyid{\typel{1}}{K\,X}{K\,k}$. Under $\PP{\erase}$,
-$\truncated{k} \termeq \truncated{k'} \types \prop$ by \textsc{Ghost-Irr},
-so $K\,k \termeq K\,k'$, and by \textsc{Decode-Eq-Erased} the family $F$
-is shape-constant. So $\coek{k}{F}{p}{\refl{}} \types F(X)$ is well
-typed, and it is equal to $\refl{}$ by \textsc{Coe-Irr} and
-Proposition~\ref{prop:eq-contracted}, as in the derivation of coe-$\beta$
-(Proposition~\ref{prop:coe-beta}), which uses only that both sides have
-the same type. By $\JJname$, coercion along any path agrees with
-transport, and transporting $\refl{}$ along $p$ in $F$ gives
-$\mathrm{ap}_K\,p$. For $\prop$, the family $k \mapsto
-\tyid{\prop}{P}{k}$ makes every loop equal to $\refl{}$, and $p = q$
-follows from the loop $p \cdot q^{-1}$. The judgemental equalities are
-mechanised (\texttt{coeK\_eq\_refl}, and with $\JJname$ in place of
-coercion \texttt{apK\_eq\_cK} and \texttt{jP\_eq\_cP}, in
-\texttt{GhostLoops.v}).
-\end{proof}
-
-Uniqueness of identity proofs for $\SProp$ is implied by propositional
-extensionality, by Hedberg's argument: for $p \types
+\paragraph{The base theory.} The only ghost type of MLTT with $\SProp$
+is $\SProp$ itself, read as $\prop \types \ghostl{0}$, so by
+Proposition~\ref{prop:ghost-uip} SepTT proves uniqueness of identity
+proofs for $\SProp$. MLTT with $\SProp$ and function extensionality does
+not, so conservativity over it fails, and the base theory must include
+this principle. We do not expect MLTT with $\SProp$ and function
+extensionality to prove it: a model refutes it in which every type
+carries a label, a map into a type with a non-trivial loop, which terms
+ignore, with $\typiname$, $\tyidname$ and $\truncated{-}$ taking the
+label of their first argument and the universes classifying labelled
+types. Uniqueness of identity proofs for $\SProp$ is implied by
+propositional extensionality, by Hedberg's argument: for $p \types
 \tyid{\SProp}{P}{Q}$, the path given by extensionality applied to the
-transports along $p$ and $p^{-1}$ is a function of an element of a strict
-proposition, so it is constant in $p$, and a type whose path spaces have
-constant endofunctions is a set. It holds in univalent models, where
-propositions form a set, and in set models, so it does not conflict
-with higher identity types. It is strictly weaker than propositional
-extensionality: a set model in which propositions carry an inert tag
-validates it but not extensionality. We do not expect MLTT with $\SProp$
-and function extensionality to prove it, or the instance at $K$ above: a
-model refutes both in which every type carries a label, a map into a
-type with a non-trivial loop, which terms ignore, with $\typiname$,
-$\tyidname$ and $\truncated{-}$ taking the label of their first argument
-and the universes classifying labelled types. We conjecture that this is
-all SepTT adds.
+transports along $p$ and $p^{-1}$ is a function of an element of a
+strict proposition, so it is constant in $p$, and a type whose path
+spaces have constant endofunctions is a set. It is strictly weaker than
+propositional extensionality, since a set model in which propositions
+carry an inert tag validates it but not extensionality, and it holds in
+univalent models, where propositions form a set.
 
 \begin{conjecture}
 SepTT with its ghost extension and function extensionality is
@@ -5343,8 +5348,8 @@ conservative over MLTT with $\SProp$, function extensionality, and
 uniqueness of identity proofs for $\SProp$.
 \end{conjecture}
 
-The base theory embeds in SepTT, reading $\SProp$ as $\prop \types
-\ghostl{0}$, with uniqueness of identity proofs from the proposition.
+The base theory embeds in SepTT, with uniqueness of identity proofs from
+Proposition~\ref{prop:ghost-uip}.
 Proving the conjecture needs at least a model of SepTT that validates
 function extensionality, such as that of Section~\ref{sec:obs-model};
 conservativity itself is open.

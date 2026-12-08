@@ -361,7 +361,7 @@ equality, would need them as primitive rules.
 ## Loops and propositions (`GhostLoops.v`)
 
 SepTT proves uniqueness of identity proofs for `ℙ` (paper,
-Proposition "nonconservative"; `../notes/conservative-model.md` §24),
+Proposition "ghost-uip", ghost types are sets; `../notes/conservative-model.md` §24),
 which MLTT + SProp + funext does not. It comes from coe: a family whose
 instances differ only in propositions is shape-constant, so coe along a
 loop in it is judgementally the identity, and by `J` coe agrees with
