@@ -40,14 +40,11 @@ Section Transfer.
   Proof.
     intros Hk'. split; [|split]; cbn.
     - intros B; reflexivity.
-    - intros X. split; intros [Ht Hr]; split; try exact Ht; intros Hk; destruct (Hr Hk) as [Hn Hc];
-        split; try exact Hn; destruct Hc as [P0 [X0]].
+    - intros X. split; intros [Ht Hr]; split; try exact Ht; intros Hk; destruct (Hr Hk) as [P0 [X0]].
       + destruct (Hrr _ _ _ _ Hk' X0) as [P1 [X1 _]]. exists P1; constructor; exact X1.
       + destruct (Hrr' _ _ _ _ Hk' X0) as [P1 [X1 _]]. exists P1; constructor; exact X1.
     - intros X Y. split; intros (Ht & Hu & He & Hr); (split; [assumption|]); (split; [assumption|]);
-        (split; [assumption|]); intros Hk; destruct (Hr Hk) as (Hn1 & Hn2 & Hc);
-        (split; [assumption|]); (split; [assumption|]); 
-        destruct Hc as [P0 [[X0] [[P1 [X1]] E]]].
+        (split; [assumption|]); intros Hk; destruct (Hr Hk) as [P0 [[X0] [[P1 [X1]] E]]].
       + destruct (Hrr _ _ _ _ Hk' X0) as [Q0 [Y0 (E0 & _)]]. destruct (Hrr _ _ _ _ Hk' X1) as [Q1 [Y1 _]].
         exists Q0. repeat split; [exact Y0 | exists Q1; constructor; exact Y1 | apply E0; exact E].
       + destruct (Hrr' _ _ _ _ Hk' X0) as [Q0 [Y0 (E0 & _)]]. destruct (Hrr' _ _ _ _ Hk' X1) as [Q1 [Y1 _]].

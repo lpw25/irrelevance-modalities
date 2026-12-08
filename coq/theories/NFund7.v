@@ -2,7 +2,7 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLift NLRe NLReProps NLReWk
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLift NLRe NLReProps NLReWk
   NLReRefl NLReConv NLReReflect NLReAnti NLReLevel NLReCumul NValid NFund0 NFund1 NFund2 NFund3 NFund5 NFund6.
 
 Ltac destr := repeat match goal with
@@ -32,7 +32,7 @@ Proof.
   intros VAB. vstart. cbn [subst].
   destruct (VTyEq_at _ _ _ _ _ _ _ VAB Hw Hp V) as [P (X & E & _ & HiA & HiA' & HAA')].
   destruct (VAB D s' s' Hw Hp (VSubEq_refl_r _ _ _ _ V)) as [_ [Q (_ & Y & _)]].
-  exact (univ_intro D k _ _ P Q Hw Hp X Y E (isty_code_e _ _ _ Hp HiA) (isty_code_e _ _ _ Hp HiA')
+  exact (univ_intro D k _ _ P Q Hw Hp X Y E (isty_code _ _ _ HiA) (isty_code _ _ _ HiA')
            (tyeq_code_e _ _ _ _ Hp HAA')).
 Qed.
 
@@ -49,7 +49,7 @@ Proof. intros VA VB. exact (VTyEq_VTy _ _ _ _ (f_tycong_pi _ _ _ _ _ _ _ (f_tyeq
 (** ** Bodies under a binder *)
 
 Lemma V_body G A kA b1 b2 B kB D s s' F : VTy G A kA -> VTmEq (evar A kA :: G) b1 b2 B kB ->
-  wf D -> haspred D Pe -> VSubEq D s s' G ->
+  wf D -> haspred D -> VSubEq D s s' G ->
   (forall E r (w : wren E r D) P1, LRl (rank kA) E (ren r (subst s A)) kA P1 -> pEq P1 (ren r F)) ->
   forall E r (w : wren E r D) a b P, LRl (rank kA) E (ren r F) kA P -> pTmEq P a b ->
     exists Q, LRl (rank kB) E (inst1 (ren (upr r) (subst (ups s) B)) a) kB Q /\
@@ -57,7 +57,7 @@ Lemma V_body G A kA b1 b2 B kB D s s' F : VTy G A kA -> VTmEq (evar A kA :: G) b
       pTmEq Q (inst1 (ren (upr r) (subst (ups s) b1)) a) (inst1 (ren (upr r) (subst (ups s') b2)) b).
 Proof.
   intros VA Vb Hw Hp V HAF E r w a b P X H.
-  pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ _ w Hp) as HpE.
+  pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ w Hp) as HpE.
   pose proof (VSubEq_wk _ _ _ _ _ _ w V) as VE.
   destruct (VA E _ _ HwE HpE VE) as [P1 (X1 & E1)].
   destruct (VA E _ _ HwE HpE (VSubEq_refl_r _ _ _ _ VE)) as [P2 (X2 & _)].
@@ -70,7 +70,7 @@ Proof.
 Qed.
 
 (** The domain of one substitution seen from another. *)
-Lemma HAF_sub G A k D s s' : VTy G A k -> wf D -> haspred D Pe -> VSubEq D s' s G ->
+Lemma HAF_sub G A k D s s' : VTy G A k -> wf D -> haspred D -> VSubEq D s' s G ->
   forall E r (w : wren E r D) P1, LRl (rank k) E (ren r (subst s' A)) k P1 -> pEq P1 (ren r (subst s A)).
 Proof.
   intros VA Hw Hp V E r w P1 X1.
@@ -93,14 +93,14 @@ Qed.
 
 Lemma lam_pair G A kA B kB b1 b2 D s s1 s2 F1 F2 :
   VTy G A kA -> VTy (evar A kA :: G) B kB -> VTmEq (evar A kA :: G) b1 b2 B kB ->
-  wf D -> haspred D Pe -> VSubEq D s s1 G -> VSubEq D s1 s2 G ->
+  wf D -> haspred D -> VSubEq D s s1 G -> VSubEq D s1 s2 G ->
   isty D F1 kA -> isty D F2 kA -> tyeq D (subst s A) F1 kA -> tyeq D (subst s A) F2 kA ->
   forall E r (w : wren E r D) a c P R, LRl (rank kA) E (ren r (subst s A)) kA P -> pTmEq P a c ->
   LRl (rank kB) E (inst1 (ren (upr r) (subst (ups s) B)) a) kB R ->
   pTmEq R (tapp kB (ren r (tlam kB F1 (subst (ups s1) b1))) a) (tapp kB (ren r (tlam kB F2 (subst (ups s2) b2))) c).
 Proof.
   intros VA VB Vb Hw Hp V1 V12 HF1 HF2 HAF1 HAF2 E r w a c P R XP Hac XR.
-  pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ _ w Hp) as HpE.
+  pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ w Hp) as HpE.
   pose proof (VSubEq_refl_r _ _ _ _ V1) as V11. pose proof (VSubEq_refl_r _ _ _ _ V12) as V22.
   (* the bodies *)
   destruct (V_body _ _ _ _ _ _ _ _ _ _ _ VA Vb Hw Hp V12
@@ -148,7 +148,7 @@ Qed.
 (** ** The [Π] pack at a substitution *)
 
 Lemma pi_pack_at G A kA B kB D s : notP (kpi kA kB) -> VTy G A kA -> VTy (evar A kA :: G) B kB ->
-  wf D -> haspred D Pe -> VSubEq D s s G ->
+  wf D -> haspred D -> VSubEq D s s G ->
   LRl (rank (kpi kA kB)) D (tpi kA kB (subst s A) (subst (ups s) B)) (kpi kA kB)
       (piPack D kA kB (subst s A) (subst (ups s) B)).
 Proof.
@@ -157,7 +157,7 @@ Proof.
   destruct (ext_ok D _ _ Hw Hp HiA) as [Hw1 Hp1].
   pose proof (VSubEq_up _ _ _ _ _ _ _ VA Hw Hp V HiA (tyeq_refl _ _ _ HiA)) as W.
   destruct (VB _ _ _ Hw1 Hp1 W) as [PB (XB & _)]. pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XB))) as HiB.
-  pose proof (decode _ _ _ (ty_piform _ _ _ _ _ (isty_code_e _ _ _ Hp HiA) (isty_code_e _ _ _ Hp1 HiB))) as Hi.
+  pose proof (decode _ _ _ (ty_piform _ _ _ _ _ (isty_code _ _ _ HiA) (isty_code _ _ _ HiB))) as Hi.
   refine (proj1 (Pi_LR_pack D kA kB _ _ _ _ Hw Hp Hk HiA HiB Hi Hi (tyeq_refl _ _ _ Hi) _ _ _)).
   - intros E r w. exact (VTy_ren _ _ _ _ _ _ E r VA Hw Hp V w).
   - intros E r w a b P X H.
@@ -173,7 +173,7 @@ Proof. destruct k; cbn; auto. Qed.
 
 (** The components of the [Π] pack at a substitution, at the canonical levels. *)
 Lemma pi_comps G A kA B kB D s : notP (kpi kA kB) -> VTy G A kA -> VTy (evar A kA :: G) B kB ->
-  wf D -> haspred D Pe -> VSubEq D s s G ->
+  wf D -> haspred D -> VSubEq D s s G ->
   (forall E r (w : wren E r D), exists P, LRl (rank kA) E (ren r (subst s A)) kA P /\
      PackEq P (piPF D (subst s A) kA (rank (kpi kA kB)) E r w)) /\
   (forall E r (w : wren E r D) a (h : pTm (piPF D (subst s A) kA (rank (kpi kA kB)) E r w) a),
@@ -217,7 +217,7 @@ Proof.
   pose proof (ty_lam _ _ _ _ _ _ HiA' Tb') as TG0.
   assert (EG : tyeq D (tpi kA kB (subst s' A') (subst (ups s') B)) (tpi kA kB (subst s A) (subst (ups s) B)) (kpi kA kB)).
   { apply tyeq_sym. eapply tyeq_trans; [exact (LRl_escEq _ _ _ _ _ _ X0 E0)|].
-    apply tyeq_decode. apply cong_pi; [exact (tyeq_code_e _ _ _ _ Hp HA's) | apply eq_refl'; exact (isty_code_e _ _ _ Hp3 HiB3)]. }
+    apply tyeq_decode. apply cong_pi; [exact (tyeq_code_e _ _ _ _ Hp HA's) | apply eq_refl'; exact (isty_code _ _ _ HiB3)]. }
   pose proof (ty_conv _ _ _ _ _ TG0 EG) as TG.
   pose proof (cong_lam _ _ _ _ _ _ _ _ HAA' Tbb') as TFG.
   destruct (rel_dec (kpi kA kB)) as [Hr|Hr].
@@ -270,3 +270,5 @@ Qed.
 Lemma f_lam G A b B kA kB : isty G A kA -> VTy G A kA -> VTm (evar A kA :: G) b B kB ->
   VTm G (tlam kB A b) (tpi kA kB A B) (kpi kA kB).
 Proof. intros _ VA Vb. exact (f_cong_lam _ _ _ _ _ _ _ _ (f_tyeq_refl _ _ _ VA) Vb). Qed.
+
+(* degho-done *)

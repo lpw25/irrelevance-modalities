@@ -136,10 +136,8 @@ Section Cumul.
     - exists (uPack G A kt rec k'). split.
       + apply LRU; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
       + split; [|split]; cbn; intros; destr; splits; try lift.
-        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as [Hn Hc]. split; [exact Hn|].
-          exact Hc.
-        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as (Hn1 & Hn2 & Hc). split; [exact Hn1|]. split; [exact Hn2|].
-          exact Hc.
+        * intros Hk. exact (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)).
+        * intros Hk. exact (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)).
     (* neutral *)
     - exists (nePack G A kt N). split.
       + apply LRne; try assumption; [eapply kle_notP; eassumption | lift].

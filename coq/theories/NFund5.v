@@ -15,7 +15,7 @@ Ltac vstart := intros ?D ?s ?s' ?Hw ?Hp ?V.
 (** ** Generic helpers *)
 
 (** Codes of propositions: only typing. *)
-Lemma prop_code D X Y : wf D -> haspred D Pe ->
+Lemma prop_code D X Y : wf D -> haspred D ->
   typ D X (tsort kP) (usort kP) -> typ D Y (tsort kP) (usort kP) -> tmeq D X Y (tsort kP) (usort kP) ->
   exists P, LRl (rank (usort kP)) D (tsort kP) (usort kP) P /\ pEq P (tsort kP) /\ pTmEq P X Y.
 Proof.
@@ -28,11 +28,11 @@ Qed.
 
 (** Neutral terms are reducible. *)
 Lemma refl_ne l D A k P n m : LRl l D A k P -> typ D n A k -> typ D m A k ->
-  neutral phe n -> neutral phe m -> tmeq D n m A k -> pTmEq P n m.
+  neutral phc n -> neutral phc m -> tmeq D n m A k -> pTmEq P n m.
 Proof. intros X. apply (proj2 (LRl_reflect _ _ _ _ _ X)). Qed.
 
 (** A valid type at a substitution: a pack and both escapes. *)
-Lemma VTyEq_at G A B k D s s' : VTyEq G A B k -> wf D -> haspred D Pe -> VSubEq D s s' G ->
+Lemma VTyEq_at G A B k D s s' : VTyEq G A B k -> wf D -> haspred D -> VSubEq D s s' G ->
   exists P, LRl (rank k) D (subst s A) k P /\ pEq P (subst s' B) /\ pEq P (subst s' A) /\
     isty D (subst s A) k /\ isty D (subst s' B) k /\ tyeq D (subst s A) (subst s' B) k.
 Proof.
@@ -48,7 +48,7 @@ Proof.
   - exact (LRl_escEq _ _ _ _ _ _ X E).
 Qed.
 
-Lemma ne_exfalso k B a : neutral phe (texfalso k B a).
+Lemma ne_exfalso k B a : neutral phc (texfalso k B a).
 Proof. split; [exact I | intros []]. Qed.
 
 (** ** The unit and empty propositions *)
@@ -76,7 +76,7 @@ Qed.
 
 (** ** The relevant unit *)
 
-Lemma unit_LR D : wf D -> haspred D Pe -> LRl (rank (kT 0)) D tunitT (kT 0) (unitPack D tunitT (kT 0)).
+Lemma unit_LR D : wf D -> haspred D -> LRl (rank (kT 0)) D tunitT (kT 0) (unitPack D tunitT (kT 0)).
 Proof.
   intros Hw Hp. cbn. apply LRunit; try assumption.
   - exact I.
@@ -90,7 +90,7 @@ Proof.
   apply (univ_intro D (kT 0) tunitT tunitT _ _ Hw Hp U U (LRl_tyrefl _ _ _ _ _ U) H H (eq_refl' _ _ _ _ H)).
 Qed.
 
-Lemma wnf_whnf D t A k w : redTm D t w A k -> whnf phe w -> wnf D t A k.
+Lemma wnf_whnf D t A k w : redTm D t w A k -> whnf phc w -> wnf D t A k.
 Proof. intros H1 H2. exists w. split; assumption. Qed.
 
 Lemma f_starT G : VTm G tstarT tunitT (kT 0).
@@ -129,3 +129,5 @@ Qed.
 
 Lemma f_exfalso G a B k : VTm G a tempty kP -> VTy G B k -> VTm G (texfalso k B a) B k.
 Proof. intros Va VB. exact (f_cong_exfalso _ _ _ _ _ _ (f_tyeq_refl _ _ _ VB) Va). Qed.
+
+(* degho-done *)

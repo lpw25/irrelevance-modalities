@@ -201,14 +201,11 @@ Section Wk.
     - exists (uPack D0 (ren r0 A) k rec k'). split.
       + apply LRU; wk_basic wr.
       + pw; try wk_ty wr; try wk_basic wr.
-        * match goal with H : rel _ -> hasnf _ /\ _ |- _ =>
-            intros Hk; destruct (H Hk) as [Hn Hu] end.
-          split; [eapply hasnf_ren; exact Hn|]. destruct Hu as [P0 [X]].
+        * match goal with H : rel _ -> exists _, _ |- _ =>
+            intros Hk; destruct (H Hk) as [P0 [X]] end.
           destruct (Hrec _ _ _ _ X _ _ wr) as [P1 [X1 _]]. exists P1; constructor; exact X1.
-        * match goal with H : rel _ -> hasnf _ /\ _ |- _ =>
-            intros Hk; destruct (H Hk) as [Hn1 [Hn2 Hu]] end.
-          split; [eapply hasnf_ren; exact Hn1|]. split; [eapply hasnf_ren; exact Hn2|].
-          destruct Hu as [P0 [[X] [[P1 [X1]] He]]].
+        * match goal with H : rel _ -> exists _, _ |- _ =>
+            intros Hk; destruct (H Hk) as [P0 [[X] [[P1 [X1]] He]]] end.
           destruct (Hrec _ _ _ _ X _ _ wr) as [P0' [X0' [Hw _]]].
           destruct (Hrec _ _ _ _ X1 _ _ wr) as [P1' [X1' _]].
           exists P0'. split; [constructor; exact X0'|]. split; [exists P1'; constructor; exact X1'|].

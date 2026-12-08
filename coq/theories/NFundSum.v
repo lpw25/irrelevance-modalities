@@ -2,7 +2,7 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLift NLRe NLReProps NLReWk
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLift NLRe NLReProps NLReWk
   NLReRefl NLReConv NLReReflect NLReAnti NLReLevel NLReCumul NValid NFund0 NFund1 NFund2 NFund3 NFund5
   NFund6 NFund7.
 
@@ -21,7 +21,7 @@ Proof.
 Qed.
 
 Lemma sum_pack_at G A B k D s : sumsort k -> VTy G A k -> VTy G B k ->
-  wf D -> haspred D Pe -> VSubEq D s s G ->
+  wf D -> haspred D -> VSubEq D s s G ->
   exists PA PB, LRl (rank k) D (subst s A) k PA /\ LRl (rank k) D (subst s B) k PB /\
     LRl (rank k) D (tsum k (subst s A) (subst s B)) k
         (sumPack D (tsum k (subst s A) (subst s B)) k PA k PB (subst s A) (subst s B)).
@@ -29,7 +29,7 @@ Proof.
   intros Hk VA VB Hw Hp V.
   destruct (VA D s s Hw Hp V) as [PA (XA & _)]. destruct (VB D s s Hw Hp V) as [PB (XB & _)].
   pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XA))) as HiA. pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XB))) as HiB.
-  pose proof (ty_sumform _ _ _ _ Hk (isty_code_e _ _ _ Hp HiA) (isty_code_e _ _ _ Hp HiB)) as TX.
+  pose proof (ty_sumform _ _ _ _ Hk (isty_code _ _ _ HiA) (isty_code _ _ _ HiB)) as TX.
   exists PA, PB. splits; try assumption.
   apply LRl_sum; try assumption; [apply redTy_refl, decode, TX | apply kle_refl].
 Qed.
@@ -95,7 +95,7 @@ Proof. apply f_cong_inr. Qed.
 Lemma sum_case_typing G A B C l r k kC D s : sumsort k -> VTy G A k -> VTy G B k ->
   VTy (evar (tsum k A B) k :: G) C kC ->
   VTm (evar A k :: G) l (subst (sinlI k) C) kC -> VTm (evar B k :: G) r (subst (sinrI k) C) kC ->
-  wf D -> haspred D Pe -> VSubEq D s s G ->
+  wf D -> haspred D -> VSubEq D s s G ->
   isty D (subst s A) k /\ isty D (subst s B) k /\
   isty (evar (tsum k (subst s A) (subst s B)) k :: D) (subst (ups s) C) kC /\
   typ (evar (subst s A) k :: D) (subst (ups s) l) (subst (sinlI k) (subst (ups s) C)) kC /\
@@ -175,7 +175,7 @@ Lemma sum_reds_case ph k kC A B C l r e e' : reds ph e e' ->
   reds ph (tcase k kC A B C l r e) (tcase k kC A B C l r e').
 Proof. induction 1; [constructor | econstructor; [apply r_case; eassumption | assumption]]. Qed.
 
-Lemma sum_ne_case k kC A B C l r w : neutral phe w -> neutral phe (tcase k kC A B C l r w).
+Lemma sum_ne_case k kC A B C l r w : neutral phc w -> neutral phc (tcase k kC A B C l r w).
 Proof.
   intros [Hw Hc]. split; [|intros []]. cbn. split; [exact Hw|].
   destruct w; cbn in Hc |- *; auto.
@@ -183,12 +183,12 @@ Qed.
 
 (** Substituting equal terms into a type gives equal types (through a [λ] in
     the universe). *)
-Lemma sum_inst_cong D X k Ch kC e e' : haspred D Pe -> isty D X k -> isty (evar X k :: D) Ch kC ->
+Lemma sum_inst_cong D X k Ch kC e e' : haspred D -> isty D X k -> isty (evar X k :: D) Ch kC ->
   tmeq D e e' X k -> typ D e X k -> typ D e' X k -> tyeq D (inst1 Ch e) (inst1 Ch e') kC.
 Proof.
   intros Hp HiX HiC Hee He He'.
   pose proof (isty_wf _ _ _ HiC) as Hw1.
-  pose proof (isty_code_e _ _ _ (hp_var _ _ _ _ Hp) HiC) as TC.
+  pose proof (isty_code _ _ _ HiC) as TC.
   pose proof (ty_lam _ _ _ _ _ _ HiX TC) as Tlam.
   pose proof (isty_sort _ kC Hw1) as HS.
   pose proof (cong_app _ _ _ _ _ _ _ _ _ (eq_refl' _ _ _ _ Tlam) Hee HS) as E1.
@@ -212,7 +212,7 @@ Proof. rewrite sum_sub_inr. rewrite subst_scons. reflexivity. Qed.
 (** ** The semantic core of [case], at a single context *)
 
 Lemma sum_case_core D k kC Ah Bh Ch lh rh eh A'h B'h C'h l'h r'h e'h P0 PA PB :
-  sumsort k -> elimok k kC -> wf D -> haspred D Pe -> rel k ->
+  sumsort k -> elimok k kC -> wf D -> haspred D -> rel k ->
   isty D Ah k -> isty D Bh k -> isty (evar (tsum k Ah Bh) k :: D) Ch kC ->
   typ (evar Ah k :: D) lh (subst (sinlI k) Ch) kC -> typ (evar Bh k :: D) rh (subst (sinrI k) Ch) kC ->
   typ D eh (tsum k Ah Bh) k ->
@@ -246,7 +246,7 @@ Proof.
   pose proof (tyeq_refl _ _ _ HiC') as RC'.
   pose proof (eq_refl' _ _ _ _ Tl') as Rl'. pose proof (eq_refl' _ _ _ _ Tr') as Rr'.
   pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XS))) as HiX.
-  pose proof (decode _ _ _ (ty_sumform _ _ _ _ Hk (isty_code_e _ _ _ Hp HiA') (isty_code_e _ _ _ Hp HiB'))) as HiX'.
+  pose proof (decode _ _ _ (ty_sumform _ _ _ _ Hk (isty_code _ _ _ HiA') (isty_code _ _ _ HiB'))) as HiX'.
   pose proof Hs as Hs'. unfold SP in Hs'. cbn in Hs'. destruct Hs' as (_ & _ & _ & Hrel).
   destruct (Hrel Hrk) as [wt [wu (red1 & red2 & Hc)]].
   pose proof red1 as (R1 & _ & Twt & Eew). pose proof red2 as (R2 & _ & Twu & Eew').
@@ -394,7 +394,7 @@ Proof.
   destruct (VTyEq_at _ _ _ _ _ _ _ VBe Hw Hp Vr0) as [PB2 (_ & _ & _ & _ & _ & HB's)].
   pose proof (tyeq_decode _ _ _ _ (cong_sum _ _ _ _ _ _ Hk (tyeq_code_e _ _ _ _ Hp HAA) (tyeq_code_e _ _ _ _ Hp HBB))) as HX.
   pose proof (tyeq_decode _ _ _ _ (cong_sum _ _ _ _ _ _ Hk (tyeq_code_e _ _ _ _ Hp HA's) (tyeq_code_e _ _ _ _ Hp HB's))) as HXs.
-  pose proof (decode _ _ _ (ty_sumform _ _ _ _ Hk (isty_code_e _ _ _ Hp HiA') (isty_code_e _ _ _ Hp HiB'))) as HiX'.
+  pose proof (decode _ _ _ (ty_sumform _ _ _ _ Hk (isty_code _ _ _ HiA') (isty_code _ _ _ HiB'))) as HiX'.
   destruct (VX D s s' Hw Hp V) as [PX (XX & EX)].
   destruct (VX D s' s' Hw Hp Vr0) as [PX' (XX' & _)].
   pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XX))) as HiX. cbn [subst] in HiX.
@@ -468,3 +468,5 @@ Proof.
   exact (f_cong_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hk Hok (f_tyeq_refl _ _ _ VA) (f_tyeq_refl _ _ _ VB)
            (f_tyeq_refl _ _ _ VC) Vl Vr Ve).
 Qed.
+
+(* degho-done *)

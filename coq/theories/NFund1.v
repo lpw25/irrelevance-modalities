@@ -19,13 +19,16 @@ Proof. destruct k; reflexivity. Qed.
 Lemma notP_usort k : notP (usort k).
 Proof. destruct k; exact I. Qed.
 
+Lemma rel_usort k : rel (usort k).
+Proof. destruct k; exact I. Qed.
+
 Lemma isty_sort D k : wf D -> isty D (tsort k) (usort k).
-Proof. intros Hw. destruct k; apply decode; [apply ty_typeform | apply ty_ghostform | apply ty_propform]; exact Hw. Qed.
+Proof. intros Hw. destruct k; apply decode; [apply ty_typeform | apply ty_propform]; exact Hw. Qed.
 
 Lemma typ_sort D k : wf D -> typ D (tsort k) (tsort (usort k)) (usort (usort k)).
-Proof. intros Hw. destruct k; [apply ty_typeform | apply ty_ghostform | apply ty_propform]; exact Hw. Qed.
+Proof. intros Hw. destruct k; [apply ty_typeform | apply ty_propform]; exact Hw. Qed.
 
-Lemma univ_LR l D k k0 : wf D -> haspred D Pe -> notP k0 -> kle (usort k) k0 -> rank k < S l -> isty D (tsort k) k0 ->
+Lemma univ_LR l D k k0 : wf D -> haspred D -> notP k0 -> kle (usort k) k0 -> rank k < S l -> isty D (tsort k) k0 ->
   LRl (S l) D (tsort k) k0 (uPack D (tsort k) k0 (LRl l) k).
 Proof. intros. cbn. apply LRU; try assumption. apply redTy_refl. assumption. Qed.
 
@@ -33,7 +36,7 @@ Lemma kle_refl k : kle k k.
 Proof. destruct k; cbn; auto. Qed.
 
 (** The universe at its own sort, at the canonical level. *)
-Lemma univ_LR0 D k : wf D -> haspred D Pe ->
+Lemma univ_LR0 D k : wf D -> haspred D ->
   LRl (rank (usort k)) D (tsort k) (usort k) (uPack D (tsort k) (usort k) (LRl (rank k)) k).
 Proof.
   intros Hw Hp. rewrite rank_usort_S. apply univ_LR; try assumption.
@@ -48,23 +51,11 @@ Lemma univ_elem D k P X Y : rel (usort k) -> LRl (rank (usort k)) D (tsort k) (u
 Proof.
   intros Hr XP H. destruct (LRl_wf _ _ _ _ _ XP) as (Hw & Hp & _).
   pose proof (pTmEq_irr _ _ _ _ _ _ _ _ XP (univ_LR0 D k Hw Hp) H) as H'. cbn in H'.
-  destruct H' as (_ & _ & _ & H'). destruct (H' Hr) as (_ & _ & Hc).
-  destruct Hc as [P0 [[X0] [[P1 [X1]] E]]]. exists P0. split; [exact X0|]. split; [exact E|].
+  destruct H' as (_ & _ & _ & H'). destruct (H' Hr) as [P0 [[X0] [[P1 [X1]] E]]]. exists P0. split; [exact X0|]. split; [exact E|].
   exists P1; exact X1.
 Qed.
 
-Lemma LR_hasnf l rec G X k P : notP k -> LR l rec G X k P -> hasnf X.
-Proof.
-  intros Hk X0. revert Hk. induction X0; intros Hk; try (cbn in Hk; contradiction); try (apply IHX0; exact Hk);
-    match goal with H : redTy _ _ ?W _ |- _ => exists W; split; [apply H | ] end.
-  all: try (match goal with E : ?Q = Pe |- _ => subst Q end).
-  all: first [ apply canonical_whnf; cbn; exact I | match goal with Hn : neutral _ _ |- _ => exact (proj1 Hn) end ].
-Qed.
-
-Lemma LRl_hasnf l G X k P : notP k -> LRl l G X k P -> hasnf X.
-Proof. intros Hk X0. destruct l; cbn in X0; eapply LR_hasnf; eassumption. Qed.
-
-Lemma univ_intro D k X Y P0 P1 : wf D -> haspred D Pe ->
+Lemma univ_intro D k X Y P0 P1 : wf D -> haspred D ->
   LRl (rank k) D X k P0 -> LRl (rank k) D Y k P1 -> pEq P0 Y ->
   typ D X (tsort k) (usort k) -> typ D Y (tsort k) (usort k) -> tmeq D X Y (tsort k) (usort k) ->
   exists P, LRl (rank (usort k)) D (tsort k) (usort k) P /\ pEq P (tsort k) /\ pTmEq P X Y.
@@ -73,8 +64,6 @@ Proof.
   exists (uPack D (tsort k) (usort k) (LRl (rank k)) k). split; [exact U|]. split.
   - exact (LRl_tyrefl _ _ _ _ _ U).
   - cbn. splits; try assumption. intros Hr.
-    assert (Hk : notP k) by (destruct k; cbn in Hr |- *; auto).
-    split; [eapply LRl_hasnf; eassumption|]. split; [eapply LRl_hasnf; eassumption|].
     exists P0. split; [constructor; exact X0|]. split; [exists P1; constructor; exact X1 | exact E].
 Qed.
 
@@ -114,17 +103,12 @@ Proof. intros H; exact H. Qed.
 (** ** decode *)
 
 Lemma decode_core G A k :
-  (forall D s s', wf D -> haspred D Pe -> VSubEq D s s' G ->
+  (forall D s s', wf D -> haspred D -> VSubEq D s s' G ->
      exists P, LRl (rank (usort k)) D (tsort k) (usort k) P /\ pTmEq P (subst s A) (subst s' A)) ->
   VTy G A k.
 Proof.
   intros VA. vstart. destruct (VA D s s' Hw Hp V) as [P (X & H)].
-  destruct (rel_dec (usort k)) as [Hr|Hr].
-  - destruct (univ_elem _ _ _ _ _ Hr X H) as [P0 (X0 & E0 & _)]. exists P0. split; assumption.
-  - destruct k; cbn in Hr; try (exfalso; apply Hr; exact I).
-    destruct (univ_esc _ _ _ _ _ X H) as (H1 & H2 & H3).
-    exists (propPack D (subst s A) kP). split; [cbn; apply LRprop; [exact Hw | exact Hp | apply decode; exact H1]|].
-    cbn. split; [apply decode; exact H2 | apply tyeq_decode; exact H3].
+  destruct (univ_elem _ _ _ _ _ (rel_usort k) X H) as [P0 (X0 & E0 & _)]. exists P0. split; assumption.
 Qed.
 
 Lemma f_decode G A k : VTm G A (tsort k) (usort k) -> VTy G A k.
@@ -133,42 +117,22 @@ Proof.
   exists P. split; assumption.
 Qed.
 
-Lemma f_decode_erased G A k : haspred G Pc -> VTm (erestr Pe :: G) A (tsort k) (usort k) -> VTy G A k.
-Proof.
-  intros _ VA. apply decode_core. intros D s s' Hw Hp V.
-  destruct (VA D s s' Hw Hp (conj V Hp)) as [P (X & _ & H)]. exists P. split; assumption.
-Qed.
-
 Lemma tyeq_decode_core G A B k :
-  (forall D s s', wf D -> haspred D Pe -> VSubEq D s s' G ->
+  (forall D s s', wf D -> haspred D -> VSubEq D s s' G ->
      exists P, LRl (rank (usort k)) D (tsort k) (usort k) P /\ pTmEq P (subst s A) (subst s' B)) ->
   VTyEq G A B k.
 Proof.
   intros VA. vstart. destruct (VA D s s' Hw Hp V) as [P (X & H)].
   destruct (VA D s s Hw Hp (VSubEq_refl_l _ _ _ _ V)) as [P' (X' & H')].
-  destruct (rel_dec (usort k)) as [Hr|Hr].
-  - destruct (univ_elem _ _ _ _ _ Hr X H) as [P0 (X0 & E0 & _)].
-    destruct (univ_elem _ _ _ _ _ Hr X' H') as [P0' (_ & _ & [P1 X1])].
-    exists P0, P1. splits; assumption.
-  - destruct k; cbn in Hr; try (exfalso; apply Hr; exact I).
-    destruct (univ_esc _ _ _ _ _ X H) as (H1 & H2 & H3).
-    destruct (univ_esc _ _ _ _ _ X' H') as (_ & H2' & _).
-    exists (propPack D (subst s A) kP), (propPack D (subst s B) kP).
-    split; [cbn; apply LRprop; [exact Hw | exact Hp | apply decode; exact H1]|].
-    split; [cbn; apply LRprop; [exact Hw | exact Hp | apply decode; exact H2']|].
-    cbn. split; [apply decode; exact H2 | apply tyeq_decode; exact H3].
+  destruct (univ_elem _ _ _ _ _ (rel_usort k) X H) as [P0 (X0 & E0 & _)].
+  destruct (univ_elem _ _ _ _ _ (rel_usort k) X' H') as [P0' (_ & _ & [P1 X1])].
+  exists P0, P1. splits; assumption.
 Qed.
 
 Lemma f_tyeq_decode G A B k : VTmEq G A B (tsort k) (usort k) -> VTyEq G A B k.
 Proof.
   intros VA. apply tyeq_decode_core. intros D s s' Hw Hp V. destruct (VA D s s' Hw Hp V) as [P (X & _ & H)].
   exists P. split; assumption.
-Qed.
-
-Lemma f_tyeq_decode_erased G A B k : haspred G Pc -> VTmEq (erestr Pe :: G) A B (tsort k) (usort k) -> VTyEq G A B k.
-Proof.
-  intros _ VA. apply tyeq_decode_core. intros D s s' Hw Hp V.
-  destruct (VA D s s' Hw Hp (conj V Hp)) as [P (X & _ & H)]. exists P. split; assumption.
 Qed.
 
 (** ** Variables and conversion *)
@@ -180,7 +144,7 @@ Proof.
 Qed.
 
 (** From an equality at [s, s'], the facts at [s, s] and the pack at [B[s]]. *)
-Lemma VTyEq_conv G A B k D s s' : VTyEq G A B k -> wf D -> haspred D Pe -> VSubEq D s s' G ->
+Lemma VTyEq_conv G A B k D s s' : VTyEq G A B k -> wf D -> haspred D -> VSubEq D s s' G ->
   forall P, LRl (rank k) D (subst s A) k P ->
   exists Q, LRl (rank k) D (subst s B) k Q /\ PackEq P Q /\ pEq Q (subst s' B).
 Proof.
@@ -218,30 +182,30 @@ Proof. intros VA. vstart. destruct V as [V _]. rewrite !subst_wk1. exact (VA D _
 Lemma f_eq_wk G a b A k B k' : VTmEq G a b A k -> VTmEq (evar B k' :: G) (wk a) (wk b) (wk A) k.
 Proof. intros VA. vstart. destruct V as [V _]. rewrite !subst_wk1. exact (VA D _ _ Hw Hp V). Qed.
 
-Lemma f_isty_wkr G P A k : VTy G A k -> VTy (erestr P :: G) A k.
+Lemma f_isty_wkr G A k : VTy G A k -> VTy (erestr :: G) A k.
 Proof. intros VA. vstart. exact (VA D _ _ Hw Hp (proj1 V)). Qed.
-Lemma f_ty_wkr G P t A k : VTm G t A k -> VTm (erestr P :: G) t A k.
+Lemma f_ty_wkr G t A k : VTm G t A k -> VTm (erestr :: G) t A k.
 Proof. intros VA. vstart. exact (VA D _ _ Hw Hp (proj1 V)). Qed.
-Lemma f_tyeq_wkr G P A B k : VTyEq G A B k -> VTyEq (erestr P :: G) A B k.
+Lemma f_tyeq_wkr G A B k : VTyEq G A B k -> VTyEq (erestr :: G) A B k.
 Proof. intros VA. vstart. exact (VA D _ _ Hw Hp (proj1 V)). Qed.
-Lemma f_eq_wkr G P a b A k : VTmEq G a b A k -> VTmEq (erestr P :: G) a b A k.
+Lemma f_eq_wkr G a b A k : VTmEq G a b A k -> VTmEq (erestr :: G) a b A k.
 Proof. intros VA. vstart. exact (VA D _ _ Hw Hp (proj1 V)). Qed.
 
-Lemma f_isty_discharge G P A k : haspred G P -> VTy (erestr P :: G) A k -> VTy G A k.
-Proof. intros HP VA. vstart. exact (VA D _ _ Hw Hp (conj V (VSubEq_haspred _ _ _ _ _ V HP))). Qed.
-Lemma f_ty_discharge G P t A k : haspred G P -> VTm (erestr P :: G) t A k -> VTm G t A k.
-Proof. intros HP VA. vstart. exact (VA D _ _ Hw Hp (conj V (VSubEq_haspred _ _ _ _ _ V HP))). Qed.
-Lemma f_tyeq_discharge G P A B k : haspred G P -> VTyEq (erestr P :: G) A B k -> VTyEq G A B k.
-Proof. intros HP VA. vstart. exact (VA D _ _ Hw Hp (conj V (VSubEq_haspred _ _ _ _ _ V HP))). Qed.
-Lemma f_eq_discharge G P a b A k : haspred G P -> VTmEq (erestr P :: G) a b A k -> VTmEq G a b A k.
-Proof. intros HP VA. vstart. exact (VA D _ _ Hw Hp (conj V (VSubEq_haspred _ _ _ _ _ V HP))). Qed.
+Lemma f_isty_discharge G A k : haspred G -> VTy (erestr :: G) A k -> VTy G A k.
+Proof. intros HP VA. vstart. exact (VA D _ _ Hw Hp (conj V (VSubEq_haspred _ _ _ _ V HP))). Qed.
+Lemma f_ty_discharge G t A k : haspred G -> VTm (erestr :: G) t A k -> VTm G t A k.
+Proof. intros HP VA. vstart. exact (VA D _ _ Hw Hp (conj V (VSubEq_haspred _ _ _ _ V HP))). Qed.
+Lemma f_tyeq_discharge G A B k : haspred G -> VTyEq (erestr :: G) A B k -> VTyEq G A B k.
+Proof. intros HP VA. vstart. exact (VA D _ _ Hw Hp (conj V (VSubEq_haspred _ _ _ _ V HP))). Qed.
+Lemma f_eq_discharge G a b A k : haspred G -> VTmEq (erestr :: G) a b A k -> VTmEq G a b A k.
+Proof. intros HP VA. vstart. exact (VA D _ _ Hw Hp (conj V (VSubEq_haspred _ _ _ _ V HP))). Qed.
 
-Lemma f_eq_contracted G a b A k : VTmEq (erestr Pc :: G) a b A k -> VTmEq G a b A k.
-Proof. intros VA. vstart. exact (VA D _ _ Hw Hp (conj V (hp_erase _ Hp))). Qed.
+Lemma f_eq_contracted G a b A k : VTmEq (erestr :: G) a b A k -> VTmEq G a b A k.
+Proof. intros VA. vstart. exact (VA D _ _ Hw Hp (conj V Hp)). Qed.
 
 (** ** Substitution *)
 
-Lemma VSubEq_inst D s s' G A k a : wf D -> haspred D Pe -> VSubEq D s s' G -> VTm G a A k ->
+Lemma VSubEq_inst D s s' G A k a : wf D -> haspred D -> VSubEq D s s' G -> VTm G a A k ->
   VSubEq D (scons (subst s a) s) (scons (subst s' a) s') (evar A k :: G).
 Proof.
   intros Hw Hp V Va. destruct (Va D s s' Hw Hp V) as [P (X & E & H)].
@@ -266,3 +230,5 @@ Lemma f_eq_subst G A k t u B k' a : VTmEq (evar A k :: G) t u B k' -> VTm G a A 
 Proof.
   intros VB Va. vstart. rewrite !subst_inst1'. exact (VB D _ _ Hw Hp (VSubEq_inst _ _ _ _ _ _ _ Hw Hp V Va)).
 Qed.
+
+(* degho-done *)

@@ -263,3 +263,18 @@ Proof. destruct t; cbn; auto. Qed.
 
 Lemma ren_neutral ph r t : neutral ph t -> neutral ph (ren r t).
 Proof. intros [H1 H2]; split; [apply ren_whnf; assumption | intros H; apply H2; eapply ren_canonical_inv; eassumption]. Qed.
+
+(** A shape-reduction step is a term step, or a head step of shape
+    transparency, whose redex is a phase-c normal form. *)
+Lemma red_phs_cases t u : red phs t u -> red phc t u \/ whnf phc t.
+Proof. intros H; inversion H; subst; cbn in *; try discriminate; auto; left; econstructor; eauto. Qed.
+
+(** So a type with a shape normal form has a term normal form. *)
+Lemma reds_phs_whnf_phc t W : reds phs t W -> whnf phs W -> exists w, reds phc t w /\ whnf phc w.
+Proof.
+  induction 1 as [t|t u v R _ IH]; intros HW.
+  - exists t. split; [constructor | apply whnf_phs_phc; exact HW].
+  - destruct (red_phs_cases _ _ R) as [R'|Hw].
+    + destruct (IH HW) as [w [Hr Hw]]. exists w. split; [econstructor; eassumption | exact Hw].
+    + exists t. split; [constructor | exact Hw].
+Qed.

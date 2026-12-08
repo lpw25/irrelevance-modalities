@@ -12,29 +12,23 @@ Ltac destr := repeat match goal with
 Ltac splits := repeat match goal with |- _ /\ _ => split end.
 Ltac vstart := intros ?D ?s ?s' ?Hw ?Hp ?V.
 
-Lemma ghost_pTmEq l E X i P a b : LRl l E X (kG i) P -> typ E a X (kG i) -> typ E b X (kG i) -> pTmEq P a b.
-Proof.
-  intros XP Ha Hb. destruct (LRl_wf _ _ _ _ _ XP) as (_ & Hp & Hi).
-  apply (LRl_nonrel_tmeq _ _ _ _ _ _ _ (fun H : rel (kG i) => H) XP Ha Hb). apply ghost_irr; assumption.
-Qed.
-
 (** ** Validity of the constancy premise *)
 
 Definition VCst G A B kA k : Prop :=
-  VTyEq (erestr Pc :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k.
+  VTyEq (erestr :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k.
 
 Lemma subst_scons2_uprS c a s t : subst (scons c (scons a s)) (ren (upr S) t) = subst (scons c s) t.
 Proof. rewrite subst_ren. apply subst_ext. intros [|n]; reflexivity. Qed.
 
 (** Two reducible arguments, equal or not, give equal codomains. *)
 Lemma Cst_fam G A B kA k D s : VTy G A kA -> VCst G A B kA k ->
-  wf D -> haspred D Pe -> VSubEq D s s G ->
+  wf D -> haspred D -> VSubEq D s s G ->
   forall E r (w : wren E r D) a b P, LRl (rank kA) E (ren r (subst s A)) kA P -> pTm P a -> pTm P b ->
     exists Q, LRl (rank k) E (inst1 (ren (upr r) (subst (ups s) B)) a) k Q /\
       pEq Q (inst1 (ren (upr r) (subst (ups s) B)) b).
 Proof.
   intros VA VC Hw Hp V E r w a b P X Ha Hb.
-  pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ _ w Hp) as HpE.
+  pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ w Hp) as HpE.
   pose proof (VSubEq_wk _ _ _ _ _ _ w V) as VE.
   rewrite ren_subst in X.
   pose proof (LRl_tyrefl _ _ _ _ _ X) as EP.
@@ -45,7 +39,7 @@ Proof.
     by (rewrite subst_wk1, shift_scons; exact EP).
   pose proof (VSubEq_ext _ _ _ _ _ _ _ _ _ _ V1 X1 X1 EP1 (LRl_tmrefl _ _ _ _ _ _ X Hb)) as V2.
   assert (V3 : VSubEq E (scons b (scons a (fun n => ren r (s n)))) (scons b (scons a (fun n => ren r (s n))))
-                 (erestr Pc :: evar (wk A) kA :: evar A kA :: G)) by (split; [exact V2 | apply hp_erase; exact HpE]).
+                 (erestr :: evar (wk A) kA :: evar A kA :: G)) by (split; [exact V2 | exact HpE]).
   destruct (VC E _ _ HwE HpE V3) as [Q [Q' (Y & _ & EQ)]].
   rewrite subst_wk1, shift_scons, subst_kripke in Y.
   rewrite subst_scons2_uprS, subst_kripke in EQ.
@@ -53,8 +47,8 @@ Proof.
 Qed.
 
 (** The constancy premise at a substitution. *)
-Lemma VCst_esc G A B kA k D s : VTy G A kA -> VCst G A B kA k -> wf D -> haspred D Pe -> VSubEq D s s G ->
-  tyeq (erestr Pc :: evar (wk (subst s A)) kA :: evar (subst s A) kA :: D)
+Lemma VCst_esc G A B kA k D s : VTy G A kA -> VCst G A B kA k -> wf D -> haspred D -> VSubEq D s s G ->
+  tyeq (erestr :: evar (wk (subst s A)) kA :: evar (subst s A) kA :: D)
        (wk (subst (ups s) B)) (ren (upr S) (subst (ups s) B)) k.
 Proof.
   intros VA VC Hw Hp V.
@@ -67,7 +61,7 @@ Proof.
     by (rewrite subst_wk; apply tyeq_refl; exact HwF).
   pose proof (VSubEq_up _ _ _ _ _ _ _ (f_isty_wk _ _ _ A kA VA) Hw1 Hp1 W1 HwF HAw) as W2.
   assert (W3 : VSubEq (evar (wk (subst s A)) kA :: evar (subst s A) kA :: D) (ups (ups s)) (ups (ups s))
-                 (erestr Pc :: evar (wk A) kA :: evar A kA :: G)) by (split; [exact W2 | apply hp_erase; exact Hp2]).
+                 (erestr :: evar (wk A) kA :: evar A kA :: G)) by (split; [exact W2 | exact Hp2]).
   destruct (VC _ _ _ Hw2 Hp2 W3) as [P [Q (X & _ & E)]].
   pose proof (LRl_escEq _ _ _ _ _ _ X E) as T.
   rewrite !subst_wk, <- ren_uprS_subst in T.
@@ -75,9 +69,9 @@ Proof.
 Qed.
 
 (** The same, over a domain [F] equal to the substituted one. *)
-Lemma VCst_esc' G A B kA k D s F : VTy G A kA -> VCst G A B kA k -> wf D -> haspred D Pe -> VSubEq D s s G ->
+Lemma VCst_esc' G A B kA k D s F : VTy G A kA -> VCst G A B kA k -> wf D -> haspred D -> VSubEq D s s G ->
   isty D F kA -> tyeq D (subst s A) F kA ->
-  tyeq (erestr Pc :: evar (wk F) kA :: evar F kA :: D) (wk (subst (ups s) B)) (ren (upr S) (subst (ups s) B)) k.
+  tyeq (erestr :: evar (wk F) kA :: evar F kA :: D) (wk (subst (ups s) B)) (ren (upr S) (subst (ups s) B)) k.
 Proof.
   intros VA VC Hw Hp V HF HAF.
   destruct (ext_ok D _ _ Hw Hp HF) as [Hw1 Hp1].
@@ -88,7 +82,7 @@ Proof.
     by (rewrite subst_wk; apply tyeq_wk; assumption).
   pose proof (VSubEq_up _ _ _ _ _ _ _ (f_isty_wk _ _ _ A kA VA) Hw1 Hp1 W1 HwF HAw) as W2.
   assert (W3 : VSubEq (evar (wk F) kA :: evar F kA :: D) (ups (ups s)) (ups (ups s))
-                 (erestr Pc :: evar (wk A) kA :: evar A kA :: G)) by (split; [exact W2 | apply hp_erase; exact Hp2]).
+                 (erestr :: evar (wk A) kA :: evar A kA :: G)) by (split; [exact W2 | exact Hp2]).
   destruct (VC _ _ _ Hw2 Hp2 W3) as [P [Q (X & _ & E)]].
   pose proof (LRl_escEq _ _ _ _ _ _ X E) as T.
   rewrite !subst_wk, <- ren_uprS_subst in T.
@@ -97,7 +91,7 @@ Qed.
 
 (** ** [Σ] types *)
 
-Lemma LRl_sig l G A k kA kB F Gc PF PG : wf G -> haspred G Pe -> notP k -> redTy G A (tsig kA kB F Gc) k ->
+Lemma LRl_sig l G A k kA kB F Gc PF PG : wf G -> haspred G -> notP k -> redTy G A (tsig kA kB F Gc) k ->
   kle (ksig kA kB) k -> isty G F kA -> isty (evar F kA :: G) Gc kB ->
   (forall D r (w : wren D r G), LRl l D (ren r F) kA (PF D r w)) ->
   (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRl l D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
@@ -108,7 +102,7 @@ Lemma LRl_sig l G A k kA kB F Gc PF PG : wf G -> haspred G Pe -> notP k -> redTy
               (sigTmEq G A k PF PG Gc kB kA F)).
 Proof. intros. destruct l; cbn in *; apply (LRsig _ _ G A k kA kB F Gc PF PG); assumption. Qed.
 
-Lemma Sig_LR D kA kB F Gc F' Gc' : wf D -> haspred D Pe -> notP (ksig kA kB) ->
+Lemma Sig_LR D kA kB F Gc F' Gc' : wf D -> haspred D -> notP (ksig kA kB) ->
   isty D F kA -> isty (evar F kA :: D) Gc kB ->
   isty D (tsig kA kB F Gc) (ksig kA kB) -> isty D (tsig kA kB F' Gc') (ksig kA kB) ->
   tyeq D (tsig kA kB F Gc) (tsig kA kB F' Gc') (ksig kA kB) ->
@@ -158,7 +152,7 @@ Proof.
       exact (PE_eq1 _ _ _ (proj2 (XG E r a Q Y)) EQ).
 Qed.
 
-Lemma Sig_LR' D kA kB F Gc F' Gc' : wf D -> haspred D Pe ->
+Lemma Sig_LR' D kA kB F Gc F' Gc' : wf D -> haspred D ->
   isty D F kA -> isty (evar F kA :: D) Gc kB ->
   isty D (tsig kA kB F Gc) (ksig kA kB) -> isty D (tsig kA kB F' Gc') (ksig kA kB) ->
   tyeq D (tsig kA kB F Gc) (tsig kA kB F' Gc') (ksig kA kB) ->
@@ -216,3 +210,5 @@ Lemma f_sigform G A B kA kB :
   VTm G A (tsort kA) (usort kA) -> VTm (evar A kA :: G) B (tsort kB) (usort kB) ->
   VTm G (tsig kA kB A B) (tsort (ksig kA kB)) (usort (ksig kA kB)).
 Proof. apply f_cong_sig. Qed.
+
+(* degho-done *)

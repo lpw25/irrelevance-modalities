@@ -8,7 +8,7 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLift ShapeTransparency NLRe NLReProps
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLift ShapeTransparency NLRe NLReProps
   NLReWk NLReRefl NLReConv NLReReflect NLReAnti NLReLevel NLReCumul NValid NFund0 NFund1 NFund2 NFund3 NFund4
   NFund5 NFund6 NFund7 NFund8 NFund9 NFundSig NFundSum NFund10 NFundCoe NFundST.
 
@@ -35,9 +35,9 @@ Qed.
 
 (** The syntactic premises at a substitution. *)
 Lemma ex_syn G A B kA k D s : VTy G A kA -> VTy (evar A kA :: G) B k -> VCst G A B kA k ->
-  wf D -> haspred D Pe -> VSubEq D s s G ->
+  wf D -> haspred D -> VSubEq D s s G ->
   isty D (subst s A) kA /\ isty (evar (subst s A) kA :: D) (subst (ups s) B) k /\
-  tyeq (erestr Pc :: elock Msharp :: evar (wk (subst s A)) kA :: evar (subst s A) kA :: D)
+  tyeq (erestr :: elock Msharp :: evar (wk (subst s A)) kA :: evar (subst s A) kA :: D)
        (wk (subst (ups s) B)) (ren (upr S) (subst (ups s) B)) k.
 Proof.
   intros VA VB VC Hw Hp V.
@@ -45,17 +45,17 @@ Proof.
   destruct (ext_ok D _ _ Hw Hp HiA) as [Hw1 Hp1].
   pose proof (VSubEq_up _ _ _ _ _ _ _ VA Hw Hp V HiA (tyeq_refl _ _ _ HiA)) as W.
   destruct (VB _ _ _ Hw1 Hp1 W) as [PB (XB & _)]. pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XB))) as HiB.
-  splits; [exact HiA | exact HiB | exact (tyeq_phase_sharp _ _ _ _ _ (VCst_esc _ _ _ _ _ _ _ VA VC Hw Hp V))].
+  splits; [exact HiA | exact HiB | exact (tyeq_phase_sharp _ _ _ _ (VCst_esc _ _ _ _ _ _ _ VA VC Hw Hp V))].
 Qed.
 
 
 (** ** Packs *)
 
-Lemma VTm_ren_in G a a' A k D s s' E r L P : VTmEq G a a' A k -> wf D -> haspred D Pe -> VSubEq D s s' G ->
+Lemma VTm_ren_in G a a' A k D s s' E r L P : VTmEq G a a' A k -> wf D -> haspred D -> VSubEq D s s' G ->
   wren E r D -> rank k <= L -> LRl L E (ren r (subst s A)) k P -> pTmEq P (ren r (subst s a)) (ren r (subst s' a')).
 Proof.
   intros Va Hw Hp V w HL X. rewrite !ren_subst in *.
-  exact (VTm_in _ _ _ _ _ _ _ _ _ _ Va (wren_wf _ _ _ w) (wren_haspred _ _ _ _ w Hp) (VSubEq_wk _ _ _ _ _ _ w V) HL X).
+  exact (VTm_in _ _ _ _ _ _ _ _ _ _ Va (wren_wf _ _ _ w) (wren_haspred _ _ _ w Hp) (VSubEq_wk _ _ _ _ _ _ w V) HL X).
 Qed.
 
 Lemma ren_subst_inst1 r s B a : ren r (subst s (inst1 B a)) = inst1 (ren (upr r) (subst (ups s) B)) (ren r (subst s a)).
@@ -64,7 +64,7 @@ Proof. rewrite subst_inst1, ren_inst1. reflexivity. Qed.
 (** The witnesses of two valid packs (equal second components), at every world. *)
 
 (** The constancy premise at the identity world. *)
-Lemma cst_at G A B kA k D s PA a b : VTy G A kA -> VCst G A B kA k -> wf D -> haspred D Pe -> VSubEq D s s G ->
+Lemma cst_at G A B kA k D s PA a b : VTy G A kA -> VCst G A B kA k -> wf D -> haspred D -> VSubEq D s s G ->
   LRl (rank kA) D (subst s A) kA PA -> pTm PA a -> pTm PA b ->
   exists Q, LRl (rank k) D (inst1 (subst (ups s) B) a) k Q /\ pEq Q (inst1 (subst (ups s) B) b).
 Proof.
@@ -75,7 +75,7 @@ Proof.
 Qed.
 
 Lemma pack_typ G A B a t kA k D s : VTy G A kA -> VTy (evar A kA :: G) B k -> VCst G A B kA k ->
-  VTm G a A kA -> VTm G t (inst1 B a) k -> wf D -> haspred D Pe -> VSubEq D s s G ->
+  VTm G a A kA -> VTm G t (inst1 B a) k -> wf D -> haspred D -> VSubEq D s s G ->
   typ D (tpack kA k (subst s a) (subst s t)) (texists kA k (subst s A) (subst (ups s) B)) (kpi kA k).
 Proof.
   intros VA VB VC Va Vt Hw Hp V.
@@ -87,11 +87,11 @@ Qed.
 
 (** Two packs with equal second components are equal, whatever their witnesses. *)
 (** [pack a t] reduces to [t]. *)
-Lemma pack_redTm D A B a t kA k : haspred D Pe -> isty D A kA -> isty (evar A kA :: D) B k ->
-  tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: D) (wk B) (ren (upr S) B) k ->
+Lemma pack_redTm D A B a t kA k : haspred D -> isty D A kA -> isty (evar A kA :: D) B k ->
+  tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: D) (wk B) (ren (upr S) B) k ->
   typ D a A kA -> typ D t (inst1 B a) k -> redTm D (tpack kA k a t) t (texists kA k A B) (kpi kA k).
 Proof.
-  intros Hp HA HB Cs Ta Tt. pose proof (hp_erase _ Hp) as Hpc.
+  intros Hp HA HB Cs Ta Tt. pose proof Hp as Hpc.
   apply red1; [apply r_pack_st, holds_e | exact (ty_pack _ _ _ _ _ _ _ HA HB Cs Ta Tt) |
     exact (ty_conv _ _ _ _ _ (typ_kleq _ _ _ _ _ (kleq_kpi kA k) Tt) (tyeq_sym _ _ _ _ (tyeq_st_exists _ _ _ _ _ _ Hpc HA HB Cs Ta))) |
     exact (st_pack_gen _ _ _ _ _ _ _ Hpc HA HB Cs Ta Tt)].
@@ -145,7 +145,7 @@ Proof. intros VA VB VC Va Vb Vt. exact (f_pack_irr _ _ _ _ _ _ _ _ _ VA VB VC Va
 (** Validity of the body premise [Γ, i, j, x : B(i), ¶ ⊢ c(i, x) ≡ c(j, x)]
     (under a phase the [♯]-lock is invisible). *)
 Definition VBody G A B C c kA k kC : Prop :=
-  VTmEq (erestr Pc :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G)
+  VTmEq (erestr :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G)
     (ren (upr S) c) (ren (upr (upr S)) c) (ren (upr S) (subst (packI kA k) C)) kC.
 
 Lemma sub_uprS t a2 a1 s X : subst (scons t (scons a2 (scons a1 s))) (ren (upr S) X) = subst (scons t (scons a1 s)) X.
@@ -161,7 +161,7 @@ Lemma sub_two s c a t : subst (scons t (scons a s)) c = inst2 (subst (ups (ups s
 Proof. unfold inst2. rewrite subst_subst. apply subst_ext. intros [|[|n]]; var_case. Qed.
 
 Lemma VSubEq_two G A B kA k D s s' a a' t t' PA PB : VTy G A kA -> VTy (evar A kA :: G) B k ->
-  wf D -> haspred D Pe -> VSubEq D s s' G ->
+  wf D -> haspred D -> VSubEq D s s' G ->
   LRl (rank kA) D (subst s A) kA PA -> pTmEq PA a a' ->
   LRl (rank k) D (inst1 (subst (ups s) B) a) k PB -> pTmEq PB t t' ->
   VSubEq D (scons t (scons a s)) (scons t' (scons a' s')) (evar B k :: evar A kA :: G).
@@ -177,11 +177,11 @@ Proof.
 Qed.
 
 Lemma VSubEq_body G A B kA k D s s' a1 a1' a2 a2' t t' PA PB : VTy G A kA -> VTy (evar A kA :: G) B k ->
-  wf D -> haspred D Pe -> VSubEq D s s' G ->
+  wf D -> haspred D -> VSubEq D s s' G ->
   LRl (rank kA) D (subst s A) kA PA -> pTmEq PA a1 a1' -> pTmEq PA a2 a2' ->
   LRl (rank k) D (inst1 (subst (ups s) B) a1) k PB -> pTmEq PB t t' ->
   VSubEq D (scons t (scons a2 (scons a1 s))) (scons t' (scons a2' (scons a1' s')))
-    (erestr Pc :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G).
+    (erestr :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G).
 Proof.
   intros VA VB Hw Hp V XA H1 H2 XB Ht.
   destruct (VA D s s' Hw Hp V) as [PA1 (XA1 & EA1)].
@@ -200,13 +200,13 @@ Proof.
     by (rewrite subst_wk1, shift_scons; exact XB2).
   assert (EB1' : pEq PB1 (subst (scons a2' (scons a1' s')) (wk B))) by (rewrite subst_wk1, shift_scons; exact EB1).
   split; [exact (VSubEq_ext _ _ _ _ _ _ _ _ _ _ V2 XB1' XB2' EB1' (pTmEq_irr _ _ _ _ _ _ _ _ XB' XB1 Ht))
-         | apply hp_erase; exact Hp].
+         | exact Hp].
 Qed.
 
 (** The body at two witnesses: [c(a₁, t) ≡ c(a₂', t')]. *)
 Lemma body_move G A B C c kA k kC D s s' a1 a1' a2 a2' t t' PA PB :
   VTy G A kA -> VTy (evar A kA :: G) B k -> VBody G A B C c kA k kC ->
-  wf D -> haspred D Pe -> VSubEq D s s' G ->
+  wf D -> haspred D -> VSubEq D s s' G ->
   LRl (rank kA) D (subst s A) kA PA -> pTmEq PA a1 a1' -> pTmEq PA a2 a2' ->
   LRl (rank k) D (inst1 (subst (ups s) B) a1) k PB -> pTmEq PB t t' ->
   exists Q, LRl (rank kC) D (inst1 (subst (ups s) C) (tpack kA k a1 t)) kC Q /\
@@ -222,7 +222,7 @@ Qed.
 (** The body against another body at the same arguments. *)
 Lemma body_pair G A B C c c' kA k kC D s s' a a' t t' PA PB :
   VTy G A kA -> VTy (evar A kA :: G) B k -> VTmEq (evar B k :: evar A kA :: G) c c' (subst (packI kA k) C) kC ->
-  wf D -> haspred D Pe -> VSubEq D s s' G ->
+  wf D -> haspred D -> VSubEq D s s' G ->
   LRl (rank kA) D (subst s A) kA PA -> pTmEq PA a a' ->
   LRl (rank k) D (inst1 (subst (ups s) B) a) k PB -> pTmEq PB t t' ->
   exists Q, LRl (rank kC) D (inst1 (subst (ups s) C) (tpack kA k a t)) kC Q /\
@@ -244,9 +244,9 @@ Proof.
 Qed.
 
 Lemma VSubEq_up2 G A B kA k D s s' FA FB : VTy G A kA -> VTy (evar A kA :: G) B k ->
-  wf D -> haspred D Pe -> VSubEq D s s' G ->
+  wf D -> haspred D -> VSubEq D s s' G ->
   isty D FA kA -> tyeq D (subst s A) FA kA -> isty (evar FA kA :: D) FB k -> tyeq (evar FA kA :: D) (subst (ups s) B) FB k ->
-  wf (evar FB k :: evar FA kA :: D) /\ haspred (evar FB k :: evar FA kA :: D) Pe /\
+  wf (evar FB k :: evar FA kA :: D) /\ haspred (evar FB k :: evar FA kA :: D) /\
   VSubEq (evar FB k :: evar FA kA :: D) (ups (ups s)) (ups (ups s')) (evar B k :: evar A kA :: G).
 Proof.
   intros VA VB Hw Hp V HFA HA HFB HB.
@@ -256,11 +256,11 @@ Proof.
 Qed.
 
 Lemma VSubEq_up3 G A B kA k D s s' FA FB : VTy G A kA -> VTy (evar A kA :: G) B k ->
-  wf D -> haspred D Pe -> VSubEq D s s' G ->
+  wf D -> haspred D -> VSubEq D s s' G ->
   isty D FA kA -> tyeq D (subst s A) FA kA -> isty (evar FA kA :: D) FB k -> tyeq (evar FA kA :: D) (subst (ups s) B) FB k ->
-  wf (evar (wk FB) k :: evar (wk FA) kA :: evar FA kA :: D) /\ haspred (evar (wk FB) k :: evar (wk FA) kA :: evar FA kA :: D) Pe /\
+  wf (evar (wk FB) k :: evar (wk FA) kA :: evar FA kA :: D) /\ haspred (evar (wk FB) k :: evar (wk FA) kA :: evar FA kA :: D) /\
   VSubEq (evar (wk FB) k :: evar (wk FA) kA :: evar FA kA :: D) (ups (ups (ups s))) (ups (ups (ups s')))
-    (erestr Pc :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G).
+    (erestr :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: G).
 Proof.
   intros VA VB Hw Hp V HFA HA HFB HB.
   destruct (ext_ok D _ _ Hw Hp HFA) as [Hw1 Hp1].
@@ -275,14 +275,14 @@ Proof.
   assert (HBw : tyeq (evar (wk FA) kA :: evar FA kA :: D) (subst (ups (ups s)) (wk B)) (wk FB) k)
     by (rewrite subst_wk; apply tyeq_wk; assumption).
   pose proof (VSubEq_up _ _ _ _ _ _ _ (f_isty_wk _ _ _ (wk A) kA VB) Hw2 Hp2 W2 HwB HBw) as W3.
-  splits; [exact Hw3 | exact Hp3 | split; [exact W3 | apply hp_erase; exact Hp3]].
+  splits; [exact Hw3 | exact Hp3 | split; [exact W3 | exact Hp3]].
 Qed.
 
 (** The body premise at a substitution, over domains equal to the substituted ones. *)
 Lemma body_esc G A B C c kA k kC D s s' FA FB : VTy G A kA -> VTy (evar A kA :: G) B k -> VBody G A B C c kA k kC ->
-  wf D -> haspred D Pe -> VSubEq D s s' G ->
+  wf D -> haspred D -> VSubEq D s s' G ->
   isty D FA kA -> tyeq D (subst s A) FA kA -> isty (evar FA kA :: D) FB k -> tyeq (evar FA kA :: D) (subst (ups s) B) FB k ->
-  tmeq (erestr Pc :: elock Msharp :: evar (wk FB) k :: evar (wk FA) kA :: evar FA kA :: D)
+  tmeq (erestr :: elock Msharp :: evar (wk FB) k :: evar (wk FA) kA :: evar FA kA :: D)
     (ren (upr S) (subst (ups (ups s)) c)) (ren (upr (upr S)) (subst (ups (ups s')) c))
     (ren (upr S) (subst (packI kA k) (subst (ups s) C))) kC.
 Proof.
@@ -295,9 +295,9 @@ Qed.
 
 (** The type of the body premise, at two substitutions. *)
 Lemma body_ty_esc G A B C c kA k kC D s s' FA FB : VTy G A kA -> VTy (evar A kA :: G) B k -> VBody G A B C c kA k kC ->
-  wf D -> haspred D Pe -> VSubEq D s s' G ->
+  wf D -> haspred D -> VSubEq D s s' G ->
   isty D FA kA -> tyeq D (subst s A) FA kA -> isty (evar FA kA :: D) FB k -> tyeq (evar FA kA :: D) (subst (ups s) B) FB k ->
-  tyeq (erestr Pc :: elock Msharp :: evar (wk FB) k :: evar (wk FA) kA :: evar FA kA :: D)
+  tyeq (erestr :: elock Msharp :: evar (wk FB) k :: evar (wk FA) kA :: evar FA kA :: D)
     (ren (upr S) (subst (packI kA k) (subst (ups s) C))) (ren (upr S) (subst (packI kA k) (subst (ups s') C))) kC.
 Proof.
   intros VA VB Vb Hw Hp V HFA HA HFB HB.
@@ -308,7 +308,7 @@ Proof.
 Qed.
 
 Lemma c_esc G A B C c c' kA k kC D s s' FA FB : VTy G A kA -> VTy (evar A kA :: G) B k ->
-  VTmEq (evar B k :: evar A kA :: G) c c' (subst (packI kA k) C) kC -> wf D -> haspred D Pe -> VSubEq D s s' G ->
+  VTmEq (evar B k :: evar A kA :: G) c c' (subst (packI kA k) C) kC -> wf D -> haspred D -> VSubEq D s s' G ->
   isty D FA kA -> tyeq D (subst s A) FA kA -> isty (evar FA kA :: D) FB k -> tyeq (evar FA kA :: D) (subst (ups s) B) FB k ->
   typ (evar FB k :: evar FA kA :: D) (subst (ups (ups s)) c) (subst (packI kA k) (subst (ups s) C)) kC /\
   typ (evar FB k :: evar FA kA :: D) (subst (ups (ups s')) c') (subst (packI kA k) (subst (ups s) C)) kC /\
@@ -321,7 +321,7 @@ Qed.
 
 (** The motive at a substitution. *)
 Lemma C_esc G E C C' kE kC D s s' F : VTy G E kE -> VTyEq (evar E kE :: G) C C' kC ->
-  wf D -> haspred D Pe -> VSubEq D s s' G -> isty D F kE -> tyeq D (subst s E) F kE ->
+  wf D -> haspred D -> VSubEq D s s' G -> isty D F kE -> tyeq D (subst s E) F kE ->
   isty (evar F kE :: D) (subst (ups s) C) kC /\ isty (evar F kE :: D) (subst (ups s') C') kC /\
   tyeq (evar F kE :: D) (subst (ups s) C) (subst (ups s') C') kC.
 Proof.
@@ -334,13 +334,13 @@ Qed.
 (** ** Semantic packs *)
 
 (** The family at the error point, at the sort of [∃]: the pack of [∃]. *)
-Lemma exists_redTy D A B kA k : haspred D Pe -> isty D A kA -> isty (evar A kA :: D) B k ->
-  tyeq (erestr Pc :: elock Msharp :: evar (wk A) kA :: evar A kA :: D) (wk B) (ren (upr S) B) k ->
+Lemma exists_redTy D A B kA k : haspred D -> isty D A kA -> isty (evar A kA :: D) B k ->
+  tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: D) (wk B) (ren (upr S) B) k ->
   redTy D (texists kA k A B) (inst1 B (errt kA A)) (kpi kA k).
 Proof.
-  intros Hp HA HB Cs. pose proof (hp_erase _ Hp) as Hpc. pose proof (errt_typ _ _ _ Hp HA) as Te.
+  intros Hp HA HB Cs. pose proof Hp as Hpc. pose proof (errt_typ _ _ _ Hp HA) as Te.
   destruct (ext_ok D _ _ (isty_wf _ _ _ HA) Hp HA) as [_ Hp1].
-  pose proof (isty_code_e _ _ _ Hp HA) as TA. pose proof (isty_code_e _ _ _ Hp1 HB) as TB.
+  pose proof (isty_code _ _ _ HA) as TA. pose proof (isty_code _ _ _ HB) as TB.
   unfold redTy. splits.
   - apply reds_one, r_exists_st, holds_e.
   - exact (decode _ _ _ (ty_existsform _ _ _ _ _ TA TB Cs)).
@@ -350,7 +350,7 @@ Qed.
 
 (** Packs whose second components are reducibly equal are reducibly equal. *)
 Lemma pack_rel G A B kA k D s s' a a' t t' PA PB : VTy G A kA -> VTy (evar A kA :: G) B k -> VCst G A B kA k ->
-  wf D -> haspred D Pe -> VSubEq D s s' G ->
+  wf D -> haspred D -> VSubEq D s s' G ->
   LRl (rank kA) D (subst s A) kA PA -> pTm PA a -> pTm PA a' ->
   LRl (rank k) D (inst1 (subst (ups s) B) a) k PB -> pTmEq PB t t' ->
   exists P, LRl (rank (kpi kA k)) D (subst s (texists kA k A B)) (kpi kA k) P /\
@@ -385,7 +385,7 @@ Proof.
 Qed.
 
 Lemma packI_VSubEq G A B kA k D s s' : VTy G A kA -> VTy (evar A kA :: G) B k -> VCst G A B kA k ->
-  wf D -> haspred D Pe -> VSubEq D s s' (evar B k :: evar A kA :: G) ->
+  wf D -> haspred D -> VSubEq D s s' (evar B k :: evar A kA :: G) ->
   VSubEq D (scons (tpack kA k (s 1) (s 0)) (shift (shift s))) (scons (tpack kA k (s' 1) (s' 0)) (shift (shift s')))
     (evar (texists kA k A B) (kpi kA k) :: G).
 Proof.
@@ -416,22 +416,22 @@ Qed.
 
 (** [C(m)] at equal elements of [∃]. *)
 Lemma ex_motive G E C kE kC D s m m' PE : VTy (evar E kE :: G) C kC ->
-  wf D -> haspred D Pe -> VSubEq D s s G -> LRl (rank kE) D (subst s E) kE PE -> pTmEq PE m m' ->
-  exists Pc, LRl (rank kC) D (inst1 (subst (ups s) C) m) kC Pc /\ pEq Pc (inst1 (subst (ups s) C) m').
+  wf D -> haspred D -> VSubEq D s s G -> LRl (rank kE) D (subst s E) kE PE -> pTmEq PE m m' ->
+  exists Pc, LRl (rank kC) D (inst1 (subst (ups s) C) m) kC /\ pEq (inst1 (subst (ups s) C) m').
 Proof.
   intros VC Hw Hp V XE H.
   pose proof (VSubEq_ext D s s G E kE _ _ _ _ V XE XE (LRl_tyrefl _ _ _ _ _ XE) H) as Vw.
   destruct (VC D _ _ Hw Hp Vw) as [P (XP & EP)]. rewrite !subst_scons in XP, EP. exists P. split; assumption.
 Qed.
 
-Lemma inst_tyeq D X k Ch kC e e' : haspred D Pe -> isty D X k -> isty (evar X k :: D) Ch kC ->
+Lemma inst_tyeq D X k Ch kC e e' : haspred D -> isty D X k -> isty (evar X k :: D) Ch kC ->
   tmeq D e e' X k -> typ D e X k -> typ D e' X k -> tyeq D (inst1 Ch e) (inst1 Ch e') kC.
 Proof. intros. apply tyeq_decode. eapply inst_cong_code; eassumption. Qed.
 
 (** The irrelevant reduction of [unpack] is an equality. *)
-Lemma tyeq_uprS D FA FB kA k X Y kC : wf D -> haspred D Pe -> isty D FA kA -> isty (evar FA kA :: D) FB k ->
+Lemma tyeq_uprS D FA FB kA k X Y kC : wf D -> haspred D -> isty D FA kA -> isty (evar FA kA :: D) FB k ->
   tyeq (evar FB k :: evar FA kA :: D) X Y kC ->
-  tyeq (erestr Pc :: elock Msharp :: evar (wk FB) k :: evar (wk FA) kA :: evar FA kA :: D)
+  tyeq (erestr :: elock Msharp :: evar (wk FB) k :: evar (wk FA) kA :: evar FA kA :: D)
     (ren (upr S) X) (ren (upr S) Y) kC.
 Proof.
   intros Hw Hp HFA HFB H.
@@ -514,7 +514,7 @@ Proof.
   pose proof (Vesc _ _ _ _ _ _ _ VR Hw Hp V) as Tr.
   rewrite subst_inst2, subst_errt, subst_inst1 in Tr |- *. cbn [subst].
   apply red1; [apply r_unpack_st, holds_e | exact (ty_unpack _ _ _ _ _ _ _ _ _ HiA HiB Cs HiC Tc Bd Te) | exact Tr |
-    exact (unpack_st _ _ _ _ _ _ _ _ _ (hp_erase _ Hp) HiA HiB Cs HiC Tc Bd Te)].
+    exact (unpack_st _ _ _ _ _ _ _ _ _ Hp HiA HiB Cs HiC Tc Bd Te)].
 Qed.
 
 Lemma f_unpack G A B C c e kA k kC : VTy G A kA -> VTy (evar A kA :: G) B k -> VCst G A B kA k ->
@@ -655,14 +655,16 @@ Proof.
                             (subst s e))
                    (inst2 (subst (ups (ups s)) c) (errt kA (subst s A)) (subst s e)) (inst1 (subst (ups s) C) (subst s e)) kC).
   { apply red1; [apply r_unpack_st, holds_e | exact TL | exact (LRl_escTm _ _ _ _ _ _ X0 h1) |
-      exact (unpack_st _ _ _ _ _ _ _ _ _ (hp_erase _ Hp) HiA HiB Cs1 HiC Tc Bd Te)]. }
+      exact (unpack_st _ _ _ _ _ _ _ _ _ Hp HiA HiB Cs1 HiC Tc Bd Te)]. }
   assert (redR : redTm D (tunpack kA k kC (subst s' A') (subst (ups s') B') (subst (ups s') C')
                             (subst (ups (ups s')) c') (subst s' e'))
                    (inst2 (subst (ups (ups s')) c') (errt kA (subst s' A')) (subst s' e'))
                    (inst1 (subst (ups s) C) (subst s e)) kC).
   { apply red1; [apply r_unpack_st, holds_e | exact TR | exact (LRl_escTm _ _ _ _ _ _ X0 h2) |].
-    exact (eq_conv _ _ _ _ _ _ (unpack_st _ _ _ _ _ _ _ _ _ (hp_erase _ Hp) HiA' HiB' Cs2 HiC' Tc' Bd' Te')
+    exact (eq_conv _ _ _ _ _ _ (unpack_st _ _ _ _ _ _ _ _ _ Hp HiA' HiB' Cs2 HiC' Tc' Bd' Te')
              (tyeq_sym _ _ _ _ HT)). }
   pose proof (proj2 (AR _ _ redL h1)) as G1. pose proof (proj2 (AR _ _ redR h2)) as G2.
   exact (LRl_tmtrans _ _ _ _ _ _ _ _ X0 G1 (LRl_tmtrans _ _ _ _ _ _ _ _ X0 Hmid (LRl_tmsym _ _ _ _ _ _ _ X0 G2))).
 Qed.
+
+(* degho-done *)

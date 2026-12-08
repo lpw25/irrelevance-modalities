@@ -1,7 +1,7 @@
-(** * Validity for the layer-e relation.
+(** * Validity for the layer-S relation.
 
     A judgement is valid when every pair of reducibly equal substitutions
-    into a context that proves [¶ₑ] sends it to a reducible one. Validity
+    into a context that proves [¶] sends it to a reducible one. Validity
     is a [Prop]; families of packs are chosen canonically ([canon]). *)
 
 From Coq Require Import List Arith Lia.
@@ -19,7 +19,7 @@ Qed.
 Lemma LRl_pTmEq_pTm l G A k P t u : LRl l G A k P -> pTmEq P t u -> pTm P t /\ pTm P u.
 Proof. intros X; destruct l; cbn in X; eapply LR_pTmEq_pTm; exact X. Qed.
 
-Lemma LRl_wf l G A k P : LRl l G A k P -> wf G /\ haspred G Pe /\ isty G A k.
+Lemma LRl_wf l G A k P : LRl l G A k P -> wf G /\ haspred G /\ isty G A k.
 Proof. intros X; destruct l; cbn in X; eapply LR_wf; exact X. Qed.
 
 Lemma LRl_escTm l G A k P t : LRl l G A k P -> pTm P t -> typ G t A k.
@@ -61,29 +61,29 @@ Fixpoint VSubEq (D : ctx) (s s' : nat -> tm) (G : ctx) : Prop :=
   | [] => True
   | evar A k :: G => VSubEq D (shift s) (shift s') G /\ VEnt D s s' A k
   | ecrisp A k :: G => VSubEq D (shift s) (shift s') G /\ VEnt D s s' A k
-  | erestr Q :: G => VSubEq D s s' G /\ haspred D Q
+  | erestr :: G => VSubEq D s s' G /\ haspred D
   | elock Msharp :: G => VSubEq D s s' G
-  | elock Mflat :: G => if hasp G Pc then VSubEq D s s' G else VSubEqC D s s' G
+  | elock Mflat :: G => if hasp G then VSubEq D s s' G else VSubEqC D s s' G
   end
 with VSubEqC (D : ctx) (s s' : nat -> tm) (G : ctx) : Prop :=
   match G with
   | [] => True
   | evar A k :: G => VSubEqC D (shift s) (shift s') G
   | ecrisp A k :: G => VSubEqC D (shift s) (shift s') G /\ VEnt D s s' A k
-  | erestr Q :: G => VSubEqC D s s' G /\ haspred D Q
+  | erestr :: G => VSubEqC D s s' G /\ haspred D
   | elock Msharp :: G => VSubEq D s s' G
   | elock Mflat :: G => VSubEqC D s s' G
   end.
 
-Lemma haspred_hasPc G Q : haspred G Q -> hasp G Pc = true.
-Proof. intros H. apply hasp_haspred. destruct Q; [exact H | apply hp_erase; exact H]. Qed.
+Lemma haspred_hasp G : haspred G -> hasp G = true.
+Proof. apply hasp_haspred. Qed.
 
-Lemma VSubEq_haspred D s s' G Q : VSubEq D s s' G -> haspred G Q -> haspred D Q.
+Lemma VSubEq_haspred D s s' G : VSubEq D s s' G -> haspred G -> haspred D.
 Proof.
   intros V H. revert s s' V. induction H; intros s s' V; cbn in V;
-    first [ exact (proj2 V) | exact (IHhaspred _ _ (proj1 V)) | apply hp_erase; exact (IHhaspred _ _ V) | idtac ].
+    first [ exact (proj2 V) | exact (IHhaspred _ _ (proj1 V)) | idtac ].
   destruct m; [| exact (IHhaspred _ _ V)].
-  rewrite (haspred_hasPc _ _ H) in V. exact (IHhaspred _ _ V).
+  rewrite (haspred_hasp _ H) in V. exact (IHhaspred _ _ V).
 Qed.
 
 Lemma VEnt_refl_l D s s' A k : VEnt D s s' A k -> VEnt D s s A k.
@@ -103,7 +103,7 @@ Qed.
 Lemma VSubEq_refl_both D G : forall s s',
   (VSubEq D s s' G -> VSubEq D s s G) /\ (VSubEqC D s s' G -> VSubEqC D s s G).
 Proof.
-  induction G as [|[A k|Q|A k|[|]] G IH]; intros s s'; cbn; split; intros V.
+  induction G as [|[A k| |A k|[|]] G IH]; intros s s'; cbn; split; intros V.
   - exact I.
   - exact I.
   - destruct V as [V E]. split; [exact (proj1 (IH _ _) V) | exact (VEnt_refl_l _ _ _ _ _ E)].
@@ -112,7 +112,7 @@ Proof.
   - destruct V as [V H]. split; [exact (proj2 (IH _ _) V) | exact H].
   - destruct V as [V E]. split; [exact (proj1 (IH _ _) V) | exact (VEnt_refl_l _ _ _ _ _ E)].
   - destruct V as [V E]. split; [exact (proj2 (IH _ _) V) | exact (VEnt_refl_l _ _ _ _ _ E)].
-  - destruct (hasp G Pc); [exact (proj1 (IH _ _) V) | exact (proj2 (IH _ _) V)].
+  - destruct (hasp G); [exact (proj1 (IH _ _) V) | exact (proj2 (IH _ _) V)].
   - exact (proj2 (IH _ _) V).
   - exact (proj1 (IH _ _) V).
   - exact (proj1 (IH _ _) V).
@@ -124,7 +124,7 @@ Proof. exact (proj1 (VSubEq_refl_both D G s s')). Qed.
 Lemma VSubEq_sym_both D G : forall s s',
   (VSubEq D s s' G -> VSubEq D s' s G) /\ (VSubEqC D s s' G -> VSubEqC D s' s G).
 Proof.
-  induction G as [|[A k|Q|A k|[|]] G IH]; intros s s'; cbn; split; intros V.
+  induction G as [|[A k| |A k|[|]] G IH]; intros s s'; cbn; split; intros V.
   - exact I.
   - exact I.
   - destruct V as [V E]. split; [exact (proj1 (IH _ _) V) | exact (VEnt_sym _ _ _ _ _ E)].
@@ -133,7 +133,7 @@ Proof.
   - destruct V as [V H]. split; [exact (proj2 (IH _ _) V) | exact H].
   - destruct V as [V E]. split; [exact (proj1 (IH _ _) V) | exact (VEnt_sym _ _ _ _ _ E)].
   - destruct V as [V E]. split; [exact (proj2 (IH _ _) V) | exact (VEnt_sym _ _ _ _ _ E)].
-  - destruct (hasp G Pc); [exact (proj1 (IH _ _) V) | exact (proj2 (IH _ _) V)].
+  - destruct (hasp G); [exact (proj1 (IH _ _) V) | exact (proj2 (IH _ _) V)].
   - exact (proj2 (IH _ _) V).
   - exact (proj1 (IH _ _) V).
   - exact (proj1 (IH _ _) V).
@@ -148,18 +148,18 @@ Proof. intros V. apply (VSubEq_refl_l _ _ s). apply VSubEq_sym. exact V. Qed.
 (** A full substitution is also a crisp one. *)
 Lemma VSubEq_C_both D G : forall s s', (VSubEq D s s' G -> VSubEqC D s s' G) /\ (VSubEqC D s s' G -> VSubEqC D s s' G).
 Proof.
-  induction G as [|[A k|Q|A k|[|]] G IH]; intros s s'; cbn; split; intros V; try exact V.
+  induction G as [|[A k| |A k|[|]] G IH]; intros s s'; cbn; split; intros V; try exact V.
   - exact (proj1 (IH _ _) (proj1 V)).
   - split; [exact (proj1 (IH _ _) (proj1 V)) | exact (proj2 V)].
   - split; [exact (proj1 (IH _ _) (proj1 V)) | exact (proj2 V)].
-  - destruct (hasp G Pc); [exact (proj1 (IH _ _) V) | exact V].
+  - destruct (hasp G); [exact (proj1 (IH _ _) V) | exact V].
 Qed.
 
 Lemma VSubEq_C D s s' G : VSubEq D s s' G -> VSubEqC D s s' G.
 Proof. exact (proj1 (VSubEq_C_both D G s s')). Qed.
 
 Lemma VSubEq_lock m D s s' G : VSubEq D s s' G -> VSubEq D s s' (elock m :: G).
-Proof. intros V. destruct m; cbn; [destruct (hasp G Pc); [exact V | exact (VSubEq_C _ _ _ _ V)] | exact V]. Qed.
+Proof. intros V. destruct m; cbn; [destruct (hasp G); [exact V | exact (VSubEq_C _ _ _ _ V)] | exact V]. Qed.
 
 Lemma shift_ren r s : (fun n => ren r (shift s n)) = shift (fun n => ren r (s n)).
 Proof. reflexivity. Qed.
@@ -178,7 +178,7 @@ Lemma VSubEq_wk_both E r D G : wren E r D -> forall s s',
   (VSubEq D s s' G -> VSubEq E (fun n => ren r (s n)) (fun n => ren r (s' n)) G) /\
   (VSubEqC D s s' G -> VSubEqC E (fun n => ren r (s n)) (fun n => ren r (s' n)) G).
 Proof.
-  intros w. induction G as [|[A k|Q|A k|[|]] G IH]; intros s s'; cbn; split; intros V.
+  intros w. induction G as [|[A k| |A k|[|]] G IH]; intros s s'; cbn; split; intros V.
   - exact I.
   - exact I.
   - destruct V as [V Ee]. split; [exact (proj1 (IH _ _) V) | exact (VEnt_wk _ _ _ _ _ _ _ w Ee)].
@@ -187,7 +187,7 @@ Proof.
   - destruct V as [V H]. split; [exact (proj2 (IH _ _) V) | eapply wren_haspred; eassumption].
   - destruct V as [V Ee]. split; [exact (proj1 (IH _ _) V) | exact (VEnt_wk _ _ _ _ _ _ _ w Ee)].
   - destruct V as [V Ee]. split; [exact (proj2 (IH _ _) V) | exact (VEnt_wk _ _ _ _ _ _ _ w Ee)].
-  - destruct (hasp G Pc); [exact (proj1 (IH _ _) V) | exact (proj2 (IH _ _) V)].
+  - destruct (hasp G); [exact (proj1 (IH _ _) V) | exact (proj2 (IH _ _) V)].
   - exact (proj2 (IH _ _) V).
   - exact (proj1 (IH _ _) V).
   - exact (proj1 (IH _ _) V).
@@ -205,25 +205,25 @@ Proof.
 Qed.
 
 Definition VSI (D : ctx) (s s' : nat -> tm) (G : ctx) : Prop :=
-  if hasp G Pc then VSubEq D s s' G else VSubEqC D s s' G.
+  if hasp G then VSubEq D s s' G else VSubEqC D s s' G.
 
 Lemma VSI_there D s s' B k G : VSI D s s' (evar B k :: G) -> VSI D (shift s) (shift s') G.
-Proof. unfold VSI; cbn. destruct (hasp G Pc); intros V; [exact (proj1 V) | exact V]. Qed.
+Proof. unfold VSI; cbn. destruct (hasp G); intros V; [exact (proj1 V) | exact V]. Qed.
 Lemma VSI_cthere D s s' B k G : VSI D s s' (ecrisp B k :: G) -> VSI D (shift s) (shift s') G.
-Proof. unfold VSI; cbn. destruct (hasp G Pc); intros V; exact (proj1 V). Qed.
+Proof. unfold VSI; cbn. destruct (hasp G); intros V; exact (proj1 V). Qed.
 Lemma VSI_cent D s s' A k G : VSI D s s' (ecrisp A k :: G) -> VEnt D s s' A k.
-Proof. unfold VSI; cbn. destruct (hasp G Pc); intros V; exact (proj2 V). Qed.
-Lemma VSI_restr D s s' P G : VSI D s s' (erestr P :: G) -> VSI D s s' G.
+Proof. unfold VSI; cbn. destruct (hasp G); intros V; exact (proj2 V). Qed.
+Lemma VSI_restr D s s' G : VSI D s s' (erestr :: G) -> VSI D s s' G.
 Proof.
-  unfold VSI. rewrite (haspred_hasPc _ _ (hp_here P G)). cbn. intros V.
-  destruct (hasp G Pc); [exact (proj1 V) | exact (VSubEq_C _ _ _ _ (proj1 V))].
+  unfold VSI. cbn. intros V.
+  destruct (hasp G); [exact (proj1 V) | exact (VSubEq_C _ _ _ _ (proj1 V))].
 Qed.
 Lemma VSI_flat D s s' G : VSI D s s' (elock Mflat :: G) -> VSI D s s' G.
-Proof. unfold VSI; cbn. destruct (hasp G Pc); intros V; exact V. Qed.
+Proof. unfold VSI; cbn. destruct (hasp G); intros V; exact V. Qed.
 Lemma VSI_sharp D s s' G : VSI D s s' (elock Msharp :: G) -> VSubEq D s s' G.
-Proof. unfold VSI; cbn. destruct (hasp G Pc); intros V; exact V. Qed.
-Lemma VSI_phase D s s' G : haspred G Pc -> VSI D s s' G -> VSubEq D s s' G.
-Proof. unfold VSI. intros H. rewrite (proj2 (hasp_haspred _ _) H). exact (fun V => V). Qed.
+Proof. unfold VSI; cbn. destruct (hasp G); intros V; exact V. Qed.
+Lemma VSI_phase D s s' G : haspred G -> VSI D s s' G -> VSubEq D s s' G.
+Proof. unfold VSI. intros H. rewrite (proj2 (hasp_haspred _) H). exact (fun V => V). Qed.
 
 Lemma VSubEq_var_both :
   (forall G n A k, lookup G n A k -> forall D s s', VSubEq D s s' G ->
@@ -246,7 +246,7 @@ Proof.
     unfold wk. rewrite !subst_ren. exists P. split; [exact X | split; assumption].
   - destruct (H _ _ _ (VSI_cthere _ _ _ _ _ _ H0)) as [P (X & E & Hn)].
     unfold wk. rewrite !subst_ren. exists P. split; [exact X | split; assumption].
-  - exact (H _ _ _ (VSI_restr _ _ _ _ _ H0)).
+  - exact (H _ _ _ (VSI_restr _ _ _ _ H0)).
   - exact (H _ _ _ (VSI_flat _ _ _ _ H0)).
   - exact (H _ _ _ (VSI_sharp _ _ _ _ H0)).
   - exact (H _ _ _ (VSI_phase _ _ _ _ h H0)).
@@ -259,17 +259,17 @@ Proof. intros V H. exact (proj1 VSubEq_var_both _ _ _ _ H _ _ _ V). Qed.
 (** ** Valid judgements *)
 
 Definition VTy (G : ctx) (A : tm) (k : kind) : Prop :=
-  forall D s s', wf D -> haspred D Pe -> VSubEq D s s' G ->
+  forall D s s', wf D -> haspred D -> VSubEq D s s' G ->
     exists P, LRl (rank k) D (subst s A) k P /\ pEq P (subst s' A).
 
 Definition VTyEq (G : ctx) (A B : tm) (k : kind) : Prop :=
-  forall D s s', wf D -> haspred D Pe -> VSubEq D s s' G ->
+  forall D s s', wf D -> haspred D -> VSubEq D s s' G ->
     exists P Q, LRl (rank k) D (subst s A) k P /\ LRl (rank k) D (subst s B) k Q /\ pEq P (subst s' B).
 
 Definition VTm (G : ctx) (t A : tm) (k : kind) : Prop :=
-  forall D s s', wf D -> haspred D Pe -> VSubEq D s s' G ->
+  forall D s s', wf D -> haspred D -> VSubEq D s s' G ->
     exists P, LRl (rank k) D (subst s A) k P /\ pEq P (subst s' A) /\ pTmEq P (subst s t) (subst s' t).
 
 Definition VTmEq (G : ctx) (t u A : tm) (k : kind) : Prop :=
-  forall D s s', wf D -> haspred D Pe -> VSubEq D s s' G ->
+  forall D s s', wf D -> haspred D -> VSubEq D s s' G ->
     exists P, LRl (rank k) D (subst s A) k P /\ pEq P (subst s' A) /\ pTmEq P (subst s t) (subst s' u).

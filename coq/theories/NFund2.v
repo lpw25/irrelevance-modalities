@@ -62,41 +62,28 @@ Qed.
 
 (** ** Irrelevance *)
 
-Lemma VTm_typ_r G t A k D s s' : VTm G t A k -> wf D -> haspred D Pe -> VSubEq D s s' G ->
+Lemma VTm_typ_r G t A k D s s' : VTm G t A k -> wf D -> haspred D -> VSubEq D s s' G ->
   forall P, LRl (rank k) D (subst s A) k P -> typ D (subst s' t) (subst s A) k.
 Proof.
   intros Vt Hw Hp V P X. destruct (Vt D s s' Hw Hp V) as [P1 (X1 & _ & H1)].
   destruct (LRl_pTmEq_pTm _ _ _ _ _ _ _ X1 H1) as [_ H]. eapply LRl_escTm; eassumption.
 Qed.
 
-Lemma VTm_typ_l G t A k D s s' : VTm G t A k -> wf D -> haspred D Pe -> VSubEq D s s' G ->
+Lemma VTm_typ_l G t A k D s s' : VTm G t A k -> wf D -> haspred D -> VSubEq D s s' G ->
   forall P, LRl (rank k) D (subst s A) k P -> typ D (subst s t) (subst s A) k.
 Proof.
   intros Vt Hw Hp V P X. destruct (Vt D s s' Hw Hp V) as [P1 (X1 & _ & H1)].
   destruct (LRl_pTmEq_pTm _ _ _ _ _ _ _ X1 H1) as [H _]. eapply LRl_escTm; eassumption.
 Qed.
 
-Lemma f_prop_irr G a b A : haspred G Pc -> VTy G A kP -> VTm G a A kP -> VTm G b A kP -> VTmEq G a b A kP.
+Lemma f_prop_irr G a b A : haspred G -> VTy G A kP -> VTm G a A kP -> VTm G b A kP -> VTmEq G a b A kP.
 Proof.
   intros Hc VA Va Vb. vstart. destruct (VA D s s' Hw Hp V) as [P (X & E)].
   exists P. splits; [exact X | exact E|].
   pose proof (VTm_typ_l _ _ _ _ _ _ _ Va Hw Hp V _ X) as Ha.
   pose proof (VTm_typ_r _ _ _ _ _ _ _ Vb Hw Hp V _ X) as Hb.
   apply (LRl_nonrel_tmeq _ _ _ _ _ _ _ (fun H : rel kP => H) X Ha Hb).
-  apply prop_irr; try assumption.
-  - exact (VSubEq_haspred _ _ _ _ _ V Hc).
-  - exact (proj2 (proj2 (LRl_wf _ _ _ _ _ X))).
-Qed.
-
-Lemma f_ghost_irr G a b A i : haspred G Pe -> VTy G A (kG i) -> VTm G a A (kG i) -> VTm G b A (kG i) ->
-  VTmEq G a b A (kG i).
-Proof.
-  intros _ VA Va Vb. vstart. destruct (VA D s s' Hw Hp V) as [P (X & E)].
-  exists P. splits; [exact X | exact E|].
-  pose proof (VTm_typ_l _ _ _ _ _ _ _ Va Hw Hp V _ X) as Ha.
-  pose proof (VTm_typ_r _ _ _ _ _ _ _ Vb Hw Hp V _ X) as Hb.
-  apply (LRl_nonrel_tmeq _ _ _ _ _ _ _ (fun H : rel (kG i) => H) X Ha Hb).
-  apply ghost_irr; try assumption. exact (proj2 (proj2 (LRl_wf _ _ _ _ _ X))).
+  apply prop_irr; try assumption. exact (proj2 (proj2 (LRl_wf _ _ _ _ _ X))).
 Qed.
 
 (** ** Sorts *)
@@ -110,9 +97,7 @@ Qed.
 
 Lemma f_typeform G i : VTm G (tsort (kT i)) (tsort (kT (S i))) (usort (kT (S i))).
 Proof. exact (f_sort G (kT i)). Qed.
-Lemma f_ghostform G i : VTm G (tsort (kG i)) (tsort (kT (S i))) (usort (kT (S i))).
-Proof. exact (f_sort G (kG i)). Qed.
-Lemma f_propform G : VTm G (tsort kP) (tsort (kG 0)) (usort (kG 0)).
+Lemma f_propform G : VTm G (tsort kP) (tsort (kT 0)) (usort (kT 0)).
 Proof. exact (f_sort G kP). Qed.
 
 (** ** Cumulativity of packs at a larger sort *)
@@ -134,17 +119,10 @@ Proof.
 Qed.
 
 Lemma kle_S_T i : kle (kT i) (kT (S i)). Proof. cbn; lia. Qed.
-Lemma kle_S_G i : kle (kG i) (kG (S i)). Proof. cbn; lia. Qed.
-
 Lemma f_liftT G t A i : VTm G t A (kT i) -> VTm G t A (kT (S i)).
 Proof. apply f_eq_lift, kle_S_T. Qed.
-Lemma f_liftG G t A i : VTm G t A (kG i) -> VTm G t A (kG (S i)).
-Proof. apply f_eq_lift, kle_S_G. Qed.
 Lemma f_eq_liftT G a b A i : VTmEq G a b A (kT i) -> VTmEq G a b A (kT (S i)).
 Proof. apply f_eq_lift, kle_S_T. Qed.
-Lemma f_eq_liftG G a b A i : VTmEq G a b A (kG i) -> VTmEq G a b A (kG (S i)).
-Proof. apply f_eq_lift, kle_S_G. Qed.
-
 (** ** Cumulativity of universes *)
 
 Lemma univ_cumul D k k' X Y P : notP k -> kle k k' ->
@@ -173,10 +151,6 @@ Qed.
 Lemma f_eq_cumulT G A B i : VTmEq G A B (tsort (kT i)) (usort (kT i)) ->
   VTmEq G A B (tsort (kT (S i))) (usort (kT (S i))).
 Proof. apply f_eq_cumul; [exact I | apply kle_S_T | intros; apply ty_cumulT; assumption | intros; apply eq_cumulT; assumption]. Qed.
-Lemma f_eq_cumulG G A B i : VTmEq G A B (tsort (kG i)) (usort (kG i)) ->
-  VTmEq G A B (tsort (kG (S i))) (usort (kG (S i))).
-Proof. apply f_eq_cumul; [exact I | apply kle_S_G | intros; apply ty_cumulG; assumption | intros; apply eq_cumulG; assumption]. Qed.
 Lemma f_cumulT G A i : VTm G A (tsort (kT i)) (usort (kT i)) -> VTm G A (tsort (kT (S i))) (usort (kT (S i))).
 Proof. apply f_eq_cumulT. Qed.
-Lemma f_cumulG G A i : VTm G A (tsort (kG i)) (usort (kG i)) -> VTm G A (tsort (kG (S i))) (usort (kG (S i))).
-Proof. apply f_eq_cumulG. Qed.
+(* degho-done *)

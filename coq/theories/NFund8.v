@@ -2,7 +2,7 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLift NLRe NLReProps NLReWk
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLift NLRe NLReProps NLReWk
   NLReRefl NLReConv NLReReflect NLReAnti NLReLevel NLReCumul NValid NFund0 NFund1 NFund2 NFund3 NFund5
   NFund6 NFund7.
 
@@ -141,7 +141,7 @@ Proof.
   intros _ E r w a h _.
   destruct (HPF E r w) as [P (X & EP)]. destruct (HPG E r w a h) as [R (XR & ER)].
   apply (PE_tmeq1 _ _ _ _ ER).
-  pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ _ w Hp) as HpE.
+  pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ w Hp) as HpE.
   pose proof (VSubEq_wk _ _ _ _ _ _ w V) as VE.
   destruct (VA E _ _ HwE HpE VE) as [P1 (X1 & E1)].
   destruct (VA E _ _ HwE HpE (VSubEq_refl_r _ _ _ _ VE)) as [P2 (X2 & _)].
@@ -153,3 +153,5 @@ Proof.
   rewrite <- !ren_subst in HQ. rewrite subst_kripke in Y.
   exact (pTmEq_irr _ _ _ _ _ _ _ _ Y XR HQ).
 Qed.
+
+(* degho-done *)

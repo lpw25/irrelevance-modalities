@@ -55,8 +55,7 @@ Section TmEqTm.
       try (split; assumption).
     (* universe *)
     - split; split; try assumption; intros Hk;
-        match goal with H : rel k -> _ |- _ => destruct (H Hk) as (Hn1 & Hn2 & Hu) end;
-        (split; [assumption|]); destruct Hu as [P0 [X0 [[P1 X1] _]]]; eauto.
+        match goal with H : rel k -> _ |- _ => destruct (H Hk) as [P0 [X0 [[P1 X1] _]]] end; eauto.
     (* neutral *)
     - split; split; try assumption; intros Hk;
         match goal with H : rel k -> _ |- _ => destruct (H Hk) as (n1 & n2 & R1 & R2 & N1 & N2) end; eauto.
@@ -204,11 +203,9 @@ Section Anti.
                     | apply decode; eapply typ_lower; [exact Hq | exact HU | eapply ty_conv; [exact Hu' | apply HA]]
                     | apply tyeq_decode; eapply tmeq_lower; [exact Hq | exact HU | eapply eq_conv; [exact Ee | apply HA]]]. }
     split.
-    - split; [exact Ht|]. intros Hk. destruct (Hr Hk) as [Hn Hc].
-      split; [eapply hasnf_anti; [exact R | exact Hn]|]. destruct Hc as [P0 [X0]].
+    - split; [exact Ht|]. intros Hk. destruct (Hr Hk) as [P0 [X0]].
       destruct (Hrec_anti _ _ _ _ X0 _ Hty) as [P1 [X1 _]]. exists P1; constructor; exact X1.
-    - splits; try assumption. intros Hk. destruct (Hr Hk) as [Hn Hc].
-      split; [eapply hasnf_anti; [exact R | exact Hn]|]. split; [exact Hn|]. destruct Hc as [P0 [X0]].
+    - splits; try assumption. intros Hk. destruct (Hr Hk) as [P0 [X0]].
       destruct (Hrec_anti _ _ _ _ X0 _ Hty) as [P1 [X1 E1]].
       exists P1. splits; [constructor; exact X1 | exists P0; constructor; exact X0 |].
       exact (proj1 (Hrec_conv _ _ _ _ X0 _ _ X1 E1)).
@@ -395,3 +392,27 @@ Proof.
   - apply LRl_conv_hyp.
   - apply LRl_antired_ty.
 Qed.
+
+(** ** Type equality is closed under anti-reduction of the right-hand side *)
+
+Lemma LR_pEq_anti l rec G A k P : LR l rec G A k P -> forall B B', pEq P B -> redTy G B' B k -> pEq P B'.
+Proof.
+  induction 1; intros B B' HB R; cbn in *; unfold binderEq in *;
+    try (apply (PE_eq1 _ _ _ E); eapply IHLR; [apply (PE_eq2 _ _ _ E); exact HB | exact R]);
+    pose proof R as RB; destruct R as (R1 & R2 & R3 & R4);
+    destruct HB as [HAB HB]; split; try (eapply tyeq_trans; [exact HAB | apply tyeq_sym; exact R4]);
+    try exact R2.
+  - eapply tyeq_trans; [exact HB | apply tyeq_sym; exact R4].
+  - eapply redTy_trans; [exact (conj R1 (conj R2 (conj R3 R4))) | exact HB].
+  - destruct HB as [N' HN]. exists N'. split; [eapply redTy_trans; [exact (conj R1 (conj R2 (conj R3 R4))) | apply HN] | apply HN].
+  - eapply redTy_trans; [exact (conj R1 (conj R2 (conj R3 R4))) | exact HB].
+  - destruct HB as (F' & G' & HR & H1 & H2). exists F', G'. splits; [eapply redTy_trans; eassumption | exact H1 | exact H2].
+  - destruct HB as (F' & G' & HR & H1 & H2). exists F', G'. splits; [eapply redTy_trans; eassumption | exact H1 | exact H2].
+  - destruct HB as (X1 & X2 & HR & H1 & H2). exists X1, X2. splits; [eapply redTy_trans; eassumption | exact H1 | exact H2].
+  - destruct HB as (X0 & x & y & HR & H1 & H2 & H3). exists X0, x, y.
+    splits; [eapply redTy_trans; eassumption | exact H1 | exact H2 | exact H3].
+  - destruct HB as (I' & HR & H1). exists I'. splits; [eapply redTy_trans; eassumption | exact H1].
+Qed.
+
+Lemma LRl_pEq_anti l G A k P B B' : LRl l G A k P -> pEq P B -> redTy G B' B k -> pEq P B'.
+Proof. intros X; destruct l; cbn in X; eapply LR_pEq_anti; exact X. Qed.

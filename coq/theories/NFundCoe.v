@@ -6,7 +6,7 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLift NLRe NLReProps NLReWk
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLift NLRe NLReProps NLReWk
   NLReRefl NLReConv NLReReflect NLReAnti NLReLevel NLReCumul NValid NFund0 NFund1 NFund2 NFund3 NFund4 NFund5
   NFund6 NFund7 NFund8 NFund9 NFund10.
 
@@ -19,7 +19,7 @@ Ltac vstart := intros ?D ?s ?s' ?Hw ?Hp ?V.
 
 (** ** Conversion of the last context entry *)
 
-Lemma VSubEq_ctxconv G A A' k D s s' : VTyEq G A A' k -> wf D -> haspred D Pe ->
+Lemma VSubEq_ctxconv G A A' k D s s' : VTyEq G A A' k -> wf D -> haspred D ->
   VSubEq D s s' (evar A' k :: G) -> VSubEq D s s' (evar A k :: G).
 Proof.
   intros VAA' Hw Hp [V0 (P & P' & X & X' & E & H)]. split; [exact V0|].
@@ -103,9 +103,9 @@ Proof.
   destruct (ext_ok D _ _ Hw Hp HiA) as [Hw1 Hp1].
   pose proof (VSubEq_up _ _ _ _ _ _ _ VA Hw Hp Vl HiA (tyeq_refl _ _ _ HiA)) as W.
   destruct (VP _ _ _ Hw1 Hp1 W) as [PP (XP & _)]. pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XP))) as HiP.
-  pose proof (tyeq_phase_sharp _ _ _ _ _ (VCst_esc _ _ _ _ _ _ _ VA VC Hw Hp Vl)) as Cs.
+  pose proof (tyeq_phase_sharp _ _ _ _ (VCst_esc _ _ _ _ _ _ _ VA VC Hw Hp Vl)) as Cs.
   pose proof (ty_coe _ _ _ _ _ _ _ _ _ HiA HiP Cs Tx Ty Te Tv) as TC.
-  pose proof (coe_irr_adm _ _ _ _ _ _ _ _ _ (hp_erase _ Hp) HiA HiP Cs Tx Ty Te Tv) as EC.
+  pose proof (coe_irr_adm _ _ _ _ _ _ _ _ _ Hp HiA HiP Cs Tx Ty Te Tv) as EC.
   rewrite <- subst_inst1 in TC, EC.
   assert (R : redTm D (subst s (tcoe kA k A P x y e v)) (subst s v) (subst s (inst1 P y)) k).
   { cbn [subst]. repeat split; [apply reds_one, r_coe, holds_e | exact TC | exact Tv' | exact EC]. }
@@ -145,3 +145,5 @@ Proof.
   pose proof (f_eq_conv _ _ _ _ _ _ (f_eq_sym _ _ _ _ _ E3) (f_tyeq_sym _ _ _ _ (f_tyeq_subst2 _ _ _ _ _ _ _ _ VPP Vy))) as E3'.
   exact (f_eq_trans _ _ _ _ _ _ E1 (f_eq_trans _ _ _ _ _ _ E2 E3')).
 Qed.
+
+(* degho-done *)

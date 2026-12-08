@@ -2,7 +2,7 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLift NLRe NLReProps NLReWk
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLift NLRe NLReProps NLReWk
   NLReRefl NLReConv NLReReflect NLReAnti NLReLevel NLReCumul NValid NFund0 NFund1 NFund2 NFund3 NFund4 NFund5
   NFund6 NFund7 NFund8.
 
@@ -23,7 +23,7 @@ Definition sigPack (D : ctx) (kA kB : kind) (F Gc : tm) : Pack :=
          (sigTmEq D (tsig kA kB F Gc) (ksig kA kB) (piPF D F kA (rank (ksig kA kB)))
                   (piPG D F Gc kA kB (rank (ksig kA kB))) Gc kB kA F).
 
-Lemma sig_LR_pack D kA kB F Gc F' Gc' : wf D -> haspred D Pe -> notP (ksig kA kB) ->
+Lemma sig_LR_pack D kA kB F Gc F' Gc' : wf D -> haspred D -> notP (ksig kA kB) ->
   isty D F kA -> isty (evar F kA :: D) Gc kB ->
   isty D (tsig kA kB F Gc) (ksig kA kB) -> isty D (tsig kA kB F' Gc') (ksig kA kB) ->
   tyeq D (tsig kA kB F Gc) (tsig kA kB F' Gc') (ksig kA kB) ->
@@ -73,7 +73,7 @@ Proof.
 Qed.
 
 Lemma sig_pack_at G A kA B kB D s : notP (ksig kA kB) -> VTy G A kA -> VTy (evar A kA :: G) B kB ->
-  wf D -> haspred D Pe -> VSubEq D s s G ->
+  wf D -> haspred D -> VSubEq D s s G ->
   LRl (rank (ksig kA kB)) D (tsig kA kB (subst s A) (subst (ups s) B)) (ksig kA kB)
       (sigPack D kA kB (subst s A) (subst (ups s) B)).
 Proof.
@@ -82,7 +82,7 @@ Proof.
   destruct (ext_ok D _ _ Hw Hp HiA) as [Hw1 Hp1].
   pose proof (VSubEq_up _ _ _ _ _ _ _ VA Hw Hp V HiA (tyeq_refl _ _ _ HiA)) as W.
   destruct (VB _ _ _ Hw1 Hp1 W) as [PB (XB & _)]. pose proof (proj2 (proj2 (LRl_wf _ _ _ _ _ XB))) as HiB.
-  pose proof (decode _ _ _ (ty_sigform _ _ _ _ _ (isty_code_e _ _ _ Hp HiA) (isty_code_e _ _ _ Hp1 HiB))) as Hi.
+  pose proof (decode _ _ _ (ty_sigform _ _ _ _ _ (isty_code _ _ _ HiA) (isty_code _ _ _ HiB))) as Hi.
   refine (proj1 (sig_LR_pack D kA kB _ _ _ _ Hw Hp Hk HiA HiB Hi Hi (tyeq_refl _ _ _ Hi) _ _ _)).
   - intros E r w. exact (VTy_ren _ _ _ _ _ _ E r VA Hw Hp V w).
   - intros E r w a b P X H.
@@ -94,7 +94,7 @@ Proof.
 Qed.
 
 Lemma sig_comps G A kA B kB D s : notP (ksig kA kB) -> VTy G A kA -> VTy (evar A kA :: G) B kB ->
-  wf D -> haspred D Pe -> VSubEq D s s G ->
+  wf D -> haspred D -> VSubEq D s s G ->
   (forall E r (w : wren E r D), exists P, LRl (rank kA) E (ren r (subst s A)) kA P /\
      PackEq P (piPF D (subst s A) kA (rank (ksig kA kB)) E r w)) /\
   (forall E r (w : wren E r D) a (h : pTm (piPF D (subst s A) kA (rank (ksig kA kB)) E r w) a),
@@ -255,7 +255,7 @@ End World.
 (** ** The world data of the [Σ] pack at a substitution *)
 
 Lemma sig_fam G A kA B kB D s : notP (ksig kA kB) -> VTy G A kA -> VTy (evar A kA :: G) B kB ->
-  wf D -> haspred D Pe -> VSubEq D s s G ->
+  wf D -> haspred D -> VSubEq D s s G ->
   forall E r (w : wren E r D) c d (hc : pTm (piPF D (subst s A) kA (rank (ksig kA kB)) E r w) c),
     pTmEq (piPF D (subst s A) kA (rank (ksig kA kB)) E r w) c d ->
     pEq (piPG D (subst s A) (subst (ups s) B) kA kB (rank (ksig kA kB)) E r w c hc)
@@ -271,7 +271,7 @@ Proof.
 Qed.
 
 Lemma sig_istys G A kA B kB D s : VTy G A kA -> VTy (evar A kA :: G) B kB ->
-  wf D -> haspred D Pe -> VSubEq D s s G ->
+  wf D -> haspred D -> VSubEq D s s G ->
   isty D (subst s A) kA /\ isty (evar (subst s A) kA :: D) (subst (ups s) B) kB.
 Proof.
   intros VA VB Hw Hp V.
@@ -295,7 +295,7 @@ Proof. apply ren_inst1. Qed.
 (** ** Pairs in the [Σ] pack *)
 
 Lemma sig_pair_rel G A kA B kB D s x1 y1 x2 y2 : notP (ksig kA kB) -> VTy G A kA -> VTy (evar A kA :: G) B kB ->
-  wf D -> haspred D Pe -> VSubEq D s s G ->
+  wf D -> haspred D -> VSubEq D s s G ->
   typ D x1 (subst s A) kA -> typ D y1 (inst1 (subst (ups s) B) x1) kB ->
   typ D x2 (subst s A) kA -> typ D y2 (inst1 (subst (ups s) B) x2) kB ->
   tmeq D (tpair kA kB x1 y1) (tpair kA kB x2 y2) (tsig kA kB (subst s A) (subst (ups s) B)) (ksig kA kB) ->
@@ -371,7 +371,7 @@ Qed.
 (** ** Pairs *)
 
 Lemma sig_inst_eq G A kA B kB a a' D s s' : VTy G A kA -> VTy (evar A kA :: G) B kB -> VTmEq G a a' A kA ->
-  wf D -> haspred D Pe -> VSubEq D s s' G ->
+  wf D -> haspred D -> VSubEq D s s' G ->
   tyeq D (inst1 (subst (ups s) B) (subst s a)) (inst1 (subst (ups s) B) (subst s' a')) kB.
 Proof.
   intros VA VB Va Hw Hp V. pose proof (VSubEq_refl_l _ _ _ _ V) as Vl.
@@ -405,7 +405,7 @@ Proof.
   exists (sigPack D kA kB (subst s A) (subst (ups s) B)).
   splits; [exact PI | exact (pEq_irr _ _ _ _ _ _ _ X0 PI E0) |].
   apply (sig_pair_rel G A kA B kB D s); try assumption.
-  intros E r w. pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ _ w Hp) as HpE.
+  intros E r w. pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ w Hp) as HpE.
   pose proof (VSubEq_wk _ _ _ _ _ _ w V) as VE.
   destruct (Va E _ _ HwE HpE VE) as [P (X & _ & H)].
   destruct (Vb E _ _ HwE HpE VE) as [Q (XQ & _ & HQ)].
@@ -541,7 +541,7 @@ Qed.
 (** ** η *)
 
 Lemma sig_eta_sem G A kA B kB D s x : notP (ksig kA kB) -> VTy G A kA -> VTy (evar A kA :: G) B kB ->
-  wf D -> haspred D Pe -> VSubEq D s s G ->
+  wf D -> haspred D -> VSubEq D s s G ->
   typ D x (tsig kA kB (subst s A) (subst (ups s) B)) (ksig kA kB) ->
   pTm (sigPack D kA kB (subst s A) (subst (ups s) B)) x ->
   pTmEq (sigPack D kA kB (subst s A) (subst (ups s) B)) x (tpair kA kB (tfst kA kB x) (tsnd kA kB x)).
@@ -626,3 +626,5 @@ Proof.
   destruct (LRl_pTmEq_pTm _ _ _ _ _ _ _ PI H) as [_ h'].
   exact (LRl_tmtrans _ _ _ _ _ _ _ _ PI H (sig_eta_sem _ _ _ _ _ _ _ _ Hk VA VB Hw Hp Vl Tp' h')).
 Qed.
+
+(* degho-done *)

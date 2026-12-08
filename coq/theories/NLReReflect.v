@@ -126,12 +126,11 @@ Section Reflect.
     - auto.
     - auto.
     (* universe *)
-    - ne_tm. split; [exact Hn|]. intros Hk. split; [apply hasnf_ne; exact Nn|].
+    - ne_tm. split; [exact Hn|]. intros Hk.
       pose proof (kle_kleq0 _ _ k0) as Hq. pose proof (isty_usort _ k' w) as HU.
       assert (HX : isty G nt k') by (apply decode; eapply typ_lower; [exact Hq | exact HU | eapply ty_conv; [exact Hn | apply r]]).
       destruct (Hrec_ne G nt k' l0 w h HX (proj2 (neutral_phs_phc _) Nn)) as [P0 [X0 _]]. exists P0. constructor. exact X0.
-    - ne_eq. splits; try assumption. intros Hk. split; [apply hasnf_ne; exact Nn|].
-      split; [apply hasnf_ne; exact Nm|].
+    - ne_eq. splits; try assumption. intros Hk.
       pose proof (kle_kleq0 _ _ k0) as Hq. pose proof (isty_usort _ k' w) as HU.
       assert (HX : isty G nt k') by (apply decode; eapply typ_lower; [exact Hq | exact HU | eapply ty_conv; [exact Hn | apply r]]).
       assert (HY : isty G mt k') by (apply decode; eapply typ_lower; [exact Hq | exact HU | eapply ty_conv; [exact Hm | apply r]]).

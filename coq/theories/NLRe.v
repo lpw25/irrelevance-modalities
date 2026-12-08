@@ -165,9 +165,8 @@ Section Packs2.
   Definition uPack (k' : kind) : Pack :=
     mkPack
       (fun B => tyeq G A B k /\ redTy G B (tsort k') k)
-      (fun X => typ G X A k /\ (rel k -> hasnf X /\
-         exists P, inhabited (rec G X k' P)))
-      (fun X Y => typ G X A k /\ typ G Y A k /\ tmeq G X Y A k /\ (rel k -> hasnf X /\ hasnf Y /\
+      (fun X => typ G X A k /\ (rel k -> exists P, inhabited (rec G X k' P)))
+      (fun X Y => typ G X A k /\ typ G Y A k /\ tmeq G X Y A k /\ (rel k ->
          exists P, inhabited (rec G X k' P) /\ (exists P', inhabited (rec G Y k' P')) /\ pEq P Y)).
 
   (** The relevant unit: everything is equal (η). *)

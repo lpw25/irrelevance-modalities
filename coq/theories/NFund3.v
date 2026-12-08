@@ -12,7 +12,7 @@ Ltac destr := repeat match goal with
 Ltac splits := repeat match goal with |- _ /\ _ => split end.
 Ltac vstart := intros ?D ?s ?s' ?Hw ?Hp ?V.
 
-Lemma ne_var n : neutral phe (tvar n).
+Lemma ne_var n : neutral phc (tvar n).
 Proof. split; [exact I | intros []]. Qed.
 
 Lemma subst_kripke r s a B :
@@ -41,10 +41,10 @@ Qed.
 
 (** ** Constructors at a level *)
 
-Lemma LRl_prop l G A : wf G -> haspred G Pe -> isty G A kP -> LRl l G A kP (propPack G A kP).
+Lemma LRl_prop l G A : wf G -> haspred G -> isty G A kP -> LRl l G A kP (propPack G A kP).
 Proof. intros. destruct l; cbn; apply LRprop; assumption. Qed.
 
-Lemma LRl_pi l G A k kA kB F Gc PF PG : wf G -> haspred G Pe -> notP k -> redTy G A (tpi kA kB F Gc) k ->
+Lemma LRl_pi l G A k kA kB F Gc PF PG : wf G -> haspred G -> notP k -> redTy G A (tpi kA kB F Gc) k ->
   kle (kpi kA kB) k -> isty G F kA -> isty (evar F kA :: G) Gc kB ->
   (forall D r (w : wren D r G), LRl l D (ren r F) kA (PF D r w)) ->
   (forall D r (w : wren D r G) a (h : pTm (PF D r w) a), LRl l D (inst1 (ren (upr r) Gc) a) kB (PG D r w a h)) ->
@@ -57,26 +57,26 @@ Proof. intros. destruct l; cbn in *; apply (LRpi _ _ G A k kA kB F Gc PF PG); as
 
 (** ** Validity under renaming and binders *)
 
-Lemma VTyEq_ren G A A' k D s s' E r : VTyEq G A A' k -> wf D -> haspred D Pe -> VSubEq D s s' G -> wren E r D ->
+Lemma VTyEq_ren G A A' k D s s' E r : VTyEq G A A' k -> wf D -> haspred D -> VSubEq D s s' G -> wren E r D ->
   forall P, LRl (rank k) E (ren r (subst s A)) k P -> pEq P (ren r (subst s' A')).
 Proof.
   intros VA Hw Hp V w P X. rewrite ren_subst in X |- *.
-  destruct (VA E _ _ (wren_wf _ _ _ w) (wren_haspred _ _ _ _ w Hp) (VSubEq_wk _ _ _ _ _ _ w V))
+  destruct (VA E _ _ (wren_wf _ _ _ w) (wren_haspred _ _ _ w Hp) (VSubEq_wk _ _ _ _ _ _ w V))
     as [P1 [Q1 (X1 & _ & E1)]].
   exact (pEq_irr _ _ _ _ _ _ _ X1 X E1).
 Qed.
 
-Lemma VTy_ren G A k D s s' E r : VTy G A k -> wf D -> haspred D Pe -> VSubEq D s s' G -> wren E r D ->
+Lemma VTy_ren G A k D s s' E r : VTy G A k -> wf D -> haspred D -> VSubEq D s s' G -> wren E r D ->
   exists P, LRl (rank k) E (ren r (subst s A)) k P /\ pEq P (ren r (subst s' A)).
 Proof.
   intros VA Hw Hp V w. rewrite !ren_subst.
-  exact (VA E _ _ (wren_wf _ _ _ w) (wren_haspred _ _ _ _ w Hp) (VSubEq_wk _ _ _ _ _ _ w V)).
+  exact (VA E _ _ (wren_wf _ _ _ w) (wren_haspred _ _ _ w Hp) (VSubEq_wk _ _ _ _ _ _ w V)).
 Qed.
 
 (** The semantic family of a valid type under a binder, over a domain [F]
     reducibly equal to the binder's type. *)
 Lemma V_fam G A kA B B' kB D s s' F : VTy G A kA -> VTyEq (evar A kA :: G) B B' kB ->
-  wf D -> haspred D Pe -> VSubEq D s s' G ->
+  wf D -> haspred D -> VSubEq D s s' G ->
   (forall E r (w : wren E r D) P1, LRl (rank kA) E (ren r (subst s A)) kA P1 -> pEq P1 (ren r F)) ->
   forall E r (w : wren E r D) a b P, LRl (rank kA) E (ren r F) kA P -> pTmEq P a b ->
     exists Q Q', LRl (rank kB) E (inst1 (ren (upr r) (subst (ups s) B)) a) kB Q /\
@@ -84,7 +84,7 @@ Lemma V_fam G A kA B B' kB D s s' F : VTy G A kA -> VTyEq (evar A kA :: G) B B' 
       pEq Q (inst1 (ren (upr r) (subst (ups s') B')) b).
 Proof.
   intros VA VB Hw Hp V HAF E r w a b P X H.
-  pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ _ w Hp) as HpE.
+  pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ w Hp) as HpE.
   pose proof (VSubEq_wk _ _ _ _ _ _ w V) as VE.
   destruct (VA E _ _ HwE HpE VE) as [P1 (X1 & E1)].
   destruct (VA E _ _ HwE HpE (VSubEq_refl_r _ _ _ _ VE)) as [P2 (X2 & _)].
@@ -95,12 +95,12 @@ Proof.
   rewrite !subst_kripke in Y, Y', EQ. exists Q, Q'. splits; assumption.
 Qed.
 
-Lemma HAF_refl G A k D s s' : VTy G A k -> wf D -> haspred D Pe -> VSubEq D s s' G ->
+Lemma HAF_refl G A k D s s' : VTy G A k -> wf D -> haspred D -> VSubEq D s s' G ->
   forall E r (w : wren E r D) P1, LRl (rank k) E (ren r (subst s A)) k P1 -> pEq P1 (ren r (subst s A)).
 Proof. intros _ _ _ _ E r w P1 X. exact (LRl_tyrefl _ _ _ _ _ X). Qed.
 
 (** Extending a valid substitution under a binder. *)
-Lemma VSubEq_up G A k D s s' F : VTy G A k -> wf D -> haspred D Pe -> VSubEq D s s' G ->
+Lemma VSubEq_up G A k D s s' F : VTy G A k -> wf D -> haspred D -> VSubEq D s s' G ->
   isty D F k -> tyeq D (subst s A) F k ->
   VSubEq (evar F k :: D) (ups s) (ups s') (evar A k :: G).
 Proof.
@@ -108,7 +108,7 @@ Proof.
   assert (Hw1 : wf (evar F k :: D)) by (constructor; assumption).
   assert (w : wren (evar F k :: D) S D) by (apply wren_wk1; exact Hw1).
   pose proof (VSubEq_wk _ _ _ _ _ _ w V) as V1.
-  pose proof (wren_haspred _ _ _ _ w Hp) as Hp1.
+  pose proof (wren_haspred _ _ _ w Hp) as Hp1.
   destruct (VA _ _ _ Hw1 Hp1 V1) as [P (X & E)].
   destruct (VA _ _ _ Hw1 Hp1 (VSubEq_refl_r _ _ _ _ V1)) as [P' (X' & _)].
   assert (Ht : typ (evar F k :: D) (tvar 0) (subst (fun n => ren S (s n)) A) k).
@@ -136,7 +136,7 @@ Definition piPack (D : ctx) (kA kB : kind) (F Gc : tm) : Pack :=
          (funTmEq D (tpi kA kB F Gc) (kpi kA kB) (piPF D F kA (rank (kpi kA kB)))
                   (piPG D F Gc kA kB (rank (kpi kA kB))) (tapp kB) Gc kB False).
 
-Lemma Pi_LR D kA kB F Gc F' Gc' : wf D -> haspred D Pe -> notP (kpi kA kB) ->
+Lemma Pi_LR D kA kB F Gc F' Gc' : wf D -> haspred D -> notP (kpi kA kB) ->
   isty D F kA -> isty (evar F kA :: D) Gc kB ->
   isty D (tpi kA kB F Gc) (kpi kA kB) -> isty D (tpi kA kB F' Gc') (kpi kA kB) ->
   tyeq D (tpi kA kB F Gc) (tpi kA kB F' Gc') (kpi kA kB) ->
@@ -185,7 +185,7 @@ Proof.
       destruct (HG' E r w a P0 X0 h0) as [Q (Y & EQ)].
       exact (PE_eq1 _ _ _ (proj2 (XG E r a Q Y)) EQ).
 Qed.
-Lemma Pi_LR_pack D kA kB F Gc F' Gc' : wf D -> haspred D Pe -> notP (kpi kA kB) ->
+Lemma Pi_LR_pack D kA kB F Gc F' Gc' : wf D -> haspred D -> notP (kpi kA kB) ->
   isty D F kA -> isty (evar F kA :: D) Gc kB ->
   isty D (tpi kA kB F Gc) (kpi kA kB) -> isty D (tpi kA kB F' Gc') (kpi kA kB) ->
   tyeq D (tpi kA kB F Gc) (tpi kA kB F' Gc') (kpi kA kB) ->
@@ -234,14 +234,14 @@ Proof.
       exact (PE_eq1 _ _ _ (proj2 (XG E r a Q Y)) EQ).
 Qed.
 
-Lemma prop_LR D A A' : wf D -> haspred D Pe -> isty D A kP -> isty D A' kP -> tyeq D A A' kP ->
+Lemma prop_LR D A A' : wf D -> haspred D -> isty D A kP -> isty D A' kP -> tyeq D A A' kP ->
   exists P, LRl (rank kP) D A kP P /\ pEq P A'.
 Proof. intros. exists (propPack D A kP). split; [apply LRl_prop; assumption | cbn; split; assumption]. Qed.
 
 Lemma notP_dec k : {notP k} + {k = kP}.
 Proof. destruct k; cbn; auto. Qed.
 
-Lemma Pi_LR' D kA kB F Gc F' Gc' : wf D -> haspred D Pe ->
+Lemma Pi_LR' D kA kB F Gc F' Gc' : wf D -> haspred D ->
   isty D F kA -> isty (evar F kA :: D) Gc kB ->
   isty D (tpi kA kB F Gc) (kpi kA kB) -> isty D (tpi kA kB F' Gc') (kpi kA kB) ->
   tyeq D (tpi kA kB F Gc) (tpi kA kB F' Gc') (kpi kA kB) ->
@@ -259,7 +259,7 @@ Qed.
 
 (** ** Escape of valid judgements *)
 
-Lemma VTm_esc G t u A k D s s' : VTmEq G t u A k -> wf D -> haspred D Pe -> VSubEq D s s' G ->
+Lemma VTm_esc G t u A k D s s' : VTmEq G t u A k -> wf D -> haspred D -> VSubEq D s s' G ->
   typ D (subst s t) (subst s A) k /\ typ D (subst s' u) (subst s A) k /\
   tmeq D (subst s t) (subst s' u) (subst s A) k.
 Proof.
@@ -273,10 +273,10 @@ Proof. intros H. exact (f_eq_trans _ _ _ _ _ _ H (f_eq_sym _ _ _ _ _ H)). Qed.
 Lemma VTmEq_refl_r G a b A k : VTmEq G a b A k -> VTm G b A k.
 Proof. intros H. exact (f_eq_trans _ _ _ _ _ _ (f_eq_sym _ _ _ _ _ H) H). Qed.
 
-Lemma ext_ok D F k : wf D -> haspred D Pe -> isty D F k -> wf (evar F k :: D) /\ haspred (evar F k :: D) Pe.
+Lemma ext_ok D F k : wf D -> haspred D -> isty D F k -> wf (evar F k :: D) /\ haspred (evar F k :: D).
 Proof.
   intros Hw Hp Hi. assert (Hw1 : wf (evar F k :: D)) by (constructor; assumption).
-  split; [exact Hw1 | exact (wren_haspred _ _ _ _ (wren_wk1 _ _ _ Hw1) Hp)].
+  split; [exact Hw1 | exact (wren_haspred _ _ _ (wren_wk1 _ _ _ Hw1) Hp)].
 Qed.
 
 (** Validity data for a binder type former [A, B]/[A', B']. *)
@@ -306,7 +306,7 @@ Qed.
 
 (** The typing data of a binder type former at a substitution. *)
 Lemma binder_typing G A A' B B' kA kB D s s' : BinderV G A A' B B' kA kB ->
-  wf D -> haspred D Pe -> VSubEq D s s' G ->
+  wf D -> haspred D -> VSubEq D s s' G ->
   typ D (subst s A) (tsort kA) (usort kA) /\ typ D (subst s' A') (tsort kA) (usort kA) /\
   tmeq D (subst s A) (subst s' A') (tsort kA) (usort kA) /\
   typ (evar (subst s A) kA :: D) (subst (ups s) B) (tsort kB) (usort kB) /\
@@ -390,9 +390,6 @@ Qed.
 
 Lemma f_lowerT G t A i : VTm G t A (kT (S i)) -> VTy G A (kT i) -> VTm G t A (kT i).
 Proof. apply f_eq_lower. cbn; lia. Qed.
-Lemma f_lowerG G t A i : VTm G t A (kG (S i)) -> VTy G A (kG i) -> VTm G t A (kG i).
-Proof. apply f_eq_lower. cbn; lia. Qed.
 Lemma f_eq_lowerT G a b A i : VTmEq G a b A (kT (S i)) -> VTy G A (kT i) -> VTmEq G a b A (kT i).
 Proof. apply f_eq_lower. cbn; lia. Qed.
-Lemma f_eq_lowerG G a b A i : VTmEq G a b A (kG (S i)) -> VTy G A (kG i) -> VTmEq G a b A (kG i).
-Proof. apply f_eq_lower. cbn; lia. Qed.
+(* degho-done *)

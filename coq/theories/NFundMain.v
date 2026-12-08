@@ -4,17 +4,17 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLift NLRe NLReProps NLReWk
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLift NLRe NLReProps NLReWk
   NLReRefl NLReConv NLReReflect NLReAnti NLReLevel NLReCumul NValid NFund0 NFund1 NFund2 NFund3 NFund4 NFund5
   NFund6 NFund7 NFund8 NFund9 NFundSig NFundSum NFund10 NFundCoe NFundST NFundId NFundEx NFundLb.
 
 (** Premises under [Γ/♯, ¶P]: under a phase the [♯]-lock is invisible. *)
 Ltac cvN := first [ eassumption
-  | match goal with H : _ |- _ => exact (VTmEq_unlock_restr _ _ _ _ _ _ _ H) end
-  | match goal with H : _ |- _ => exact (tmeq_phase_unsharp _ _ _ _ _ _ H) end
-  | unfold VIrr; match goal with H : _ |- _ => exact (VTmEq_unlock_restr _ _ _ _ _ _ _ H) end
-  | unfold VCst; match goal with H : _ |- _ => exact (VTyEq_unlock_restr _ _ _ _ _ _ H) end
-  | unfold VBody; match goal with H : _ |- _ => exact (VTmEq_unlock_restr _ _ _ _ _ _ _ H) end ].
+  | match goal with H : _ |- _ => exact (VTmEq_unlock_restr _ _ _ _ _ _ H) end
+  | match goal with H : _ |- _ => exact (tmeq_phase_unsharp _ _ _ _ _ H) end
+  | unfold VIrr; match goal with H : _ |- _ => exact (VTmEq_unlock_restr _ _ _ _ _ _ H) end
+  | unfold VCst; match goal with H : _ |- _ => exact (VTyEq_unlock_restr _ _ _ _ _ H) end
+  | unfold VBody; match goal with H : _ |- _ => exact (VTmEq_unlock_restr _ _ _ _ _ _ H) end ].
 
 
 Theorem fundamental :
@@ -61,7 +61,7 @@ Proof.
   - (* ty_idform *) solve [eapply f_idform; eauto | eapply f_idform; unfold VIrr; eauto].
   - (* ty_refl *) solve [eapply f_refl; eauto | eapply f_refl; unfold VIrr; eauto].
   - (* ty_J *) solve [eapply f_J; eauto | eapply f_J; unfold VIrr; eauto].
-  - (* ty_Hc *) solve [eapply f_Hc; eauto | eapply f_Hc; unfold VIrr; eauto].
+  - (* ty_H *) solve [eapply f_Hc; eauto | eapply f_Hc; unfold VIrr; eauto].
   - (* ty_He *) solve [eapply f_He; eauto | eapply f_He; unfold VIrr; eauto].
   - (* ty_openform *) solve [eapply f_openform; eauto | eapply f_openform; unfold VIrr; eauto].
   - (* ty_box *) solve [eapply f_box; eauto | eapply f_box; unfold VIrr; eauto].
@@ -141,7 +141,7 @@ Proof.
   - (* cong_exfalso *) solve [eapply f_cong_exfalso; eauto | eapply f_cong_exfalso; unfold VIrr; eauto].
   - (* cong_refl *) solve [eapply f_cong_refl; eauto | eapply f_cong_refl; unfold VIrr; eauto].
   - (* cong_J *) solve [eapply f_cong_J; eauto | eapply f_cong_J; unfold VIrr; eauto].
-  - (* cong_Hc *) solve [eapply f_cong_Hc; eauto | eapply f_cong_Hc; unfold VIrr; eauto].
+  - (* cong_H *) solve [eapply f_cong_Hc; eauto | eapply f_cong_Hc; unfold VIrr; eauto].
   - (* cong_He *) solve [eapply f_cong_He; eauto | eapply f_cong_He; unfold VIrr; eauto].
   - (* cong_open *) solve [eapply f_cong_open; eauto | eapply f_cong_open; unfold VIrr; eauto].
   - (* cong_box *) solve [eapply f_cong_box; eauto | eapply f_cong_box; unfold VIrr; eauto].
@@ -206,18 +206,18 @@ Proof.
   intros (Hwf & Hl & Hp & Hc). repeat split; [assumption | | |].
   - intros n A k' Hn. specialize (Hl (S n) (wk A) k' (look_cthere _ _ _ _ _ _ Hn)).
     unfold wk in Hl. rewrite ren_ren in Hl. exact Hl.
-  - intros Q HQ. apply Hp. apply hp_crisp. assumption.
+  - intros HQ. apply Hp. apply hp_crisp. assumption.
   - intros n A k' Hn. specialize (Hc (S n) (wk A) k' (cl_cthere _ _ _ _ _ _ Hn)).
     unfold wk in Hc. rewrite ren_ren in Hc. exact Hc.
 Qed.
 
-Lemma wren_unlock m G D r : (m = Mflat -> haspred G Pc) -> wren D r (elock m :: G) -> wren D r G.
+Lemma wren_unlock m G D r : (m = Mflat -> haspred G) -> wren D r (elock m :: G) -> wren D r G.
 Proof.
   intros Hm (Hwf & Hl & Hp & Hc). repeat split; [assumption | | |].
   - intros n A k Hn. apply Hl. destruct m.
     + apply look_flat. apply cl_phase; [exact Hn | exact (Hm eq_refl)].
     + apply look_sharp. exact Hn.
-  - intros Q HQ. apply Hp. apply hp_lock. exact HQ.
+  - intros HQ. apply Hp. apply hp_lock. exact HQ.
   - intros n A k Hn. apply Hc. destruct m.
     + apply cl_flat. exact Hn.
     + apply cl_sharp. exact (clookup_lookup _ _ _ _ Hn).
@@ -231,14 +231,14 @@ Proof.
   apply (refl_ne _ _ _ _ _ _ _ X); try apply ne_var; [exact Hl | exact Hl | apply eq_refl'; exact Hl].
 Qed.
 
-Lemma hasp_false_haspred G P : hasp G Pc = false -> ~ haspred G P.
+Lemma hasp_false_haspred G : hasp G = false -> ~ haspred G.
 Proof. intros E H. rewrite (haspred_hasPc _ _ H) in E. discriminate. Qed.
 
 (** Behind a [♭]-lock outside [¶], only the crisp variables need to be
     accessible. *)
-Lemma VSubEq_ren_both D : wf D -> haspred D Pe -> forall G, wf G ->
+Lemma VSubEq_ren_both D : wf D -> haspred D -> forall G, wf G ->
   (forall r, wren D r G -> VSubEq D (fun n => tvar (r n)) (fun n => tvar (r n)) G) /\
-  (forall r, hasp G Pc = false -> (forall n A k, clookup G n A k -> clookup D (r n) (ren r A) k) ->
+  (forall r, hasp G = false -> (forall n A k, clookup G n A k -> clookup D (r n) (ren r A) k) ->
      VSubEqC D (fun n => tvar (r n)) (fun n => tvar (r n)) G).
 Proof.
   intros Hw Hp. induction G as [|[A k|Q|A k|[|]] G IH]; intros HG; split; intros r; cbn.
@@ -251,7 +251,7 @@ Proof.
   - intros Hn Hc. destruct (wf_inv_var _ _ _ HG) as [HG' HA].
     apply (proj2 (IH HG')); [exact Hn|]. intros n B k' Hl.
     specialize (Hc (S n) (wk B) k' (cl_there _ _ _ _ _ _ Hl)). unfold wk in Hc. rewrite ren_ren in Hc. exact Hc.
-  - (* restriction *) intros w. split; [exact (proj1 (IH (wf_inv_restr _ _ HG)) _ (wren_unrestr _ _ _ _ w)) |].
+  - (* restriction *) intros w. split; [exact (proj1 (IH (wf_inv_restr _ HG)) _ (wren_unrestr _ _ _ w)) |].
     destruct w as (_ & _ & Hq & _). apply Hq. constructor.
   - intros Hn. exfalso. destruct Q; discriminate.
   - (* crisp *) intros w. destruct (wf_inv_crisp _ _ _ HG) as [HG' HA].
@@ -268,7 +268,7 @@ Proof.
     destruct (proj1 (proj2 fundamental) _ _ _ HA D _ _ Hw Hp V') as [P (X & _)].
     exact (VEnt_ren _ _ _ _ _ Hw X (clookup_lookup _ _ _ _ (Hc 0 (wk A) k (cl_here A k G)))).
   - (* ♭-lock *) intros w. pose proof (wf_inv_lock _ _ HG) as HG'.
-    destruct (hasp G Pc) eqn:E.
+    destruct (hasp G) eqn:E.
     + exact (proj1 (IH HG') _ (wren_unlock Mflat _ _ _ (fun _ => proj1 (hasp_haspred _ _) E) w)).
     + apply (proj2 (IH HG')); [reflexivity|]. intros n B k' Hl. destruct w as (_ & _ & _ & Hc).
       exact (Hc _ _ _ (cl_flat _ _ _ _ Hl)).
@@ -276,20 +276,20 @@ Proof.
   - (* ♯-lock *) intros w. exact (proj1 (IH (wf_inv_lock _ _ HG)) _ (wren_unlock Msharp _ _ _ (fun E => ltac:(discriminate)) w)).
   - intros Hn Hc. apply (proj1 (IH (wf_inv_lock _ _ HG))). repeat split; [exact Hw | | |].
     + intros n B k' Hl. exact (clookup_lookup _ _ _ _ (Hc _ _ _ (cl_sharp _ _ _ _ Hl))).
-    + intros P HP. exfalso. exact (hasp_false_haspred _ _ Hn HP).
+    + intros HP. exfalso. exact (hasp_false_haspred _ Hn HP).
     + intros n B k' Hl. exact (Hc _ _ _ (cl_sharp _ _ _ _ (clookup_lookup _ _ _ _ Hl))).
 Qed.
 
-Lemma VSubEq_ren D r G : wf D -> haspred D Pe -> wf G -> wren D r G ->
+Lemma VSubEq_ren D r G : wf D -> haspred D -> wf G -> wren D r G ->
   VSubEq D (fun n => tvar (r n)) (fun n => tvar (r n)) G.
 Proof. intros Hw Hp HG w. exact (proj1 (VSubEq_ren_both D Hw Hp G HG) r w). Qed.
 
-Lemma VSubEq_id G : wf G -> haspred G Pe -> VSubEq G tvar tvar G.
+Lemma VSubEq_id G : wf G -> haspred G -> VSubEq G tvar tvar G.
 Proof. intros Hw Hp. exact (VSubEq_ren G (fun n => n) G Hw Hp Hw (wren_id _ Hw)). Qed.
 
 (** ** Reducibility of well-typed terms under [¶ₑ] *)
 
-Theorem reducible G t A k : haspred G Pe -> typ G t A k ->
+Theorem reducible G t A k : haspred G -> typ G t A k ->
   exists P, LRl (rank k) G A k P /\ pTm P t.
 Proof.
   intros Hp Ht. pose proof (typ_wf _ _ _ _ Ht) as Hw.
@@ -299,7 +299,7 @@ Qed.
 
 (** ** Weak-head normalisation *)
 
-Lemma kle_pred_nonrel P i k : kle (kpred P i) k -> ~ rel k.
+Lemma kle_pred_nonrel i k : kle kP k -> ~ rel k.
 Proof. destruct P, k; cbn; tauto. Qed.
 
 Lemma wnf_hasnf G t A k : wnf G t A k -> hasnf t.
@@ -324,8 +324,10 @@ Qed.
 
 (** Every well-typed term of relevant sort has a weak-head normal form
     under [¶ₑ]. *)
-Corollary normalising_e G t A k : haspred G Pe -> rel k -> typ G t A k -> hasnf t.
+Corollary normalising_e G t A k : haspred G -> rel k -> typ G t A k -> hasnf t.
 Proof.
   intros Hp Hr Ht. destruct (reducible _ _ _ _ Hp Ht) as [P (X & H)].
   destruct (rank k); cbn in X; exact (LR_hasnf_tm _ _ _ _ _ _ X Hr t H).
 Qed.
+
+(* degho-done *)

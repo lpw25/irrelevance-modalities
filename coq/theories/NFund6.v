@@ -1,4 +1,4 @@
-(** * Fundamental lemma, layer e: codes of sums, identity types, modalities; dummy. *)
+(** * Fundamental lemma, layer S: sums, identity types, [○], [●]; types at a substitution. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -21,8 +21,8 @@ Definition CodeAt D X Y k : Prop :=
 Ltac splits ::= repeat match goal with |- _ /\ _ => split | |- CodeAt _ _ _ _ => unfold CodeAt end.
 
 Lemma code_intro G X Y k :
-  (forall D s s', wf D -> haspred D Pe -> VSubEq D s s' G -> CodeAt D (subst s X) (subst s' Y) k) ->
-  (forall D s s', wf D -> haspred D Pe -> VSubEq D s s' G -> CodeAt D (subst s Y) (subst s' Y) k) ->
+  (forall D s s', wf D -> haspred D -> VSubEq D s s' G -> CodeAt D (subst s X) (subst s' Y) k) ->
+  (forall D s s', wf D -> haspred D -> VSubEq D s s' G -> CodeAt D (subst s Y) (subst s' Y) k) ->
   VTmEq G X Y (tsort k) (usort k).
 Proof.
   intros H H'. vstart. cbn [subst].
@@ -32,7 +32,7 @@ Proof.
 Qed.
 
 Lemma VCode_at G A A' k : VTmEq G A A' (tsort k) (usort k) ->
-  forall D s s', wf D -> haspred D Pe -> VSubEq D s s' G -> CodeAt D (subst s A) (subst s' A') k.
+  forall D s s', wf D -> haspred D -> VSubEq D s s' G -> CodeAt D (subst s A) (subst s' A') k.
 Proof.
   intros VA D s s' Hw Hp V.
   destruct (VTm_esc _ _ _ _ _ _ _ _ VA Hw Hp V) as (H1 & H2 & H3). cbn [subst] in H1, H2, H3.
@@ -40,7 +40,7 @@ Proof.
   splits; try assumption. exists P. split; assumption.
 Qed.
 
-Lemma VTm_in G a a' A k D s s' L PA : VTmEq G a a' A k -> wf D -> haspred D Pe -> VSubEq D s s' G ->
+Lemma VTm_in G a a' A k D s s' L PA : VTmEq G a a' A k -> wf D -> haspred D -> VSubEq D s s' G ->
   rank k <= L -> LRl L D (subst s A) k PA -> pTmEq PA (subst s a) (subst s' a').
 Proof.
   intros Va Hw Hp V HL X. destruct (Va D s s' Hw Hp V) as [P (XP & _ & H)].
@@ -58,13 +58,76 @@ Proof.
   splits; [eapply LRl_escTm | eapply LRl_escTm | eapply LRl_escTmEq | |]; eassumption.
 Qed.
 
+(** ** Types at a substitution *)
+
+Definition TyAt D X Y k : Prop :=
+  isty D X k /\ isty D Y k /\ tyeq D X Y k /\ exists P, LRl (rank k) D X k P /\ pEq P Y.
+
+Ltac splits ::= repeat match goal with
+  | |- _ /\ _ => split | |- CodeAt _ _ _ _ => unfold CodeAt | |- TyAt _ _ _ _ => unfold TyAt end.
+
+Lemma ty_intro G X Y k :
+  (forall D s s', wf D -> haspred D -> VSubEq D s s' G -> TyAt D (subst s X) (subst s' Y) k) ->
+  (forall D s s', wf D -> haspred D -> VSubEq D s s' G -> TyAt D (subst s Y) (subst s' Y) k) ->
+  VTyEq G X Y k.
+Proof.
+  intros H H'. vstart.
+  destruct (H D s s' Hw Hp V) as (_ & _ & _ & P0 & X0 & E0).
+  destruct (H' D s s Hw Hp (VSubEq_refl_l _ _ _ _ V)) as (_ & _ & _ & P1 & X1 & _).
+  exists P0, P1. splits; assumption.
+Qed.
+
+Lemma VTy_at G A A' k : VTyEq G A A' k ->
+  forall D s s', wf D -> haspred D -> VSubEq D s s' G -> TyAt D (subst s A) (subst s' A') k.
+Proof.
+  intros VA D s s' Hw Hp V. destruct (VTyEq_at _ _ _ _ _ _ _ VA Hw Hp V) as [P (X & E & _ & H1 & H2 & H3)].
+  splits; try assumption. exists P. split; assumption.
+Qed.
+
+Lemma CodeAt_TyAt D X Y k : CodeAt D X Y k -> TyAt D X Y k.
+Proof.
+  intros (HX & HY & HXY & P & XP & EP). splits; [apply decode; exact HX | apply decode; exact HY | apply tyeq_decode; exact HXY |].
+  exists P. split; assumption.
+Qed.
+
+Lemma TyAt_code D X Y k : typ D X (tsort k) (usort k) -> typ D Y (tsort k) (usort k) ->
+  tmeq D X Y (tsort k) (usort k) -> TyAt D X Y k -> CodeAt D X Y k.
+Proof. intros HX HY HXY (_ & _ & _ & P & XP & EP). splits; try assumption. exists P. split; assumption. Qed.
+
+(** Expanding both sides by shape reduction. *)
+Lemma TyAt_red D X X' Y Y' k : TyAt D X Y k -> redTy D X' X k -> redTy D Y' Y k -> TyAt D X' Y' k.
+Proof.
+  intros (HX & HY & HXY & P & XP & EP) RX RY.
+  destruct (LRl_antired_ty _ _ _ _ _ XP _ RX) as [P' (XP' & E')].
+  pose proof (LRl_conv _ _ _ _ _ _ _ XP XP' E') as C.
+  splits; [exact (proj1 (proj2 RX)) | exact (proj1 (proj2 RY)) |
+           eapply tyeq_trans; [exact (proj2 (proj2 (proj2 RX))) | eapply tyeq_trans; [exact HXY | apply tyeq_sym; exact (proj2 (proj2 (proj2 RY)))]] |].
+  exists P'. split; [exact XP'|]. apply (PE_eq1 _ _ _ C). exact (LRl_pEq_anti _ _ _ _ _ _ _ XP EP RY).
+Qed.
+
+(** Under [¶] all propositions are equal types. *)
+Lemma prop_TyAt D X Y : wf D -> haspred D -> isty D X kP -> isty D Y kP -> TyAt D X Y kP.
+Proof.
+  intros Hw Hp HX HY. assert (E : tyeq D X Y kP) by (apply tyeq_prop_collapse; assumption).
+  splits; try assumption. apply prop_LR; assumption.
+Qed.
+
+Lemma VTy_isty G A k D s s' : VTy G A k -> wf D -> haspred D -> VSubEq D s s' G -> isty D (subst s A) k.
+Proof. intros VA Hw Hp V. destruct (VA D s s' Hw Hp V) as [P (X & _)]. exact (proj2 (proj2 (LRl_wf _ _ _ _ _ X))). Qed.
+
+Lemma f_tyeq_prop G A B : VTy G A kP -> VTy G B kP -> VTyEq G A B kP.
+Proof.
+  intros VA VB. apply ty_intro; intros D s s' Hw Hp V; apply prop_TyAt; try assumption;
+    eapply VTy_isty; try eassumption; first [exact (VSubEq_refl_l _ _ _ _ V) | exact (VSubEq_refl_r _ _ _ _ V)].
+Qed.
+
 (** ** Sums *)
 
-Lemma LRl_sum l G A k k0 A1 A2 P1 P2 : wf G -> haspred G Pe -> notP k -> redTy G A (tsum k0 A1 A2) k ->
+Lemma LRl_sum l G A k k0 A1 A2 P1 P2 : wf G -> haspred G -> notP k -> redTy G A (tsum k0 A1 A2) k ->
   kle k0 k -> LRl l G A1 k0 P1 -> LRl l G A2 k0 P2 -> LRl l G A k (sumPack G A k P1 k0 P2 A1 A2).
 Proof. intros. destruct l; cbn in *; apply LRsum; assumption. Qed.
 
-Lemma sum_at D k A A' B B' : wf D -> haspred D Pe -> sumsort k -> CodeAt D A A' k -> CodeAt D B B' k ->
+Lemma sum_at D k A A' B B' : wf D -> haspred D -> sumsort k -> CodeAt D A A' k -> CodeAt D B B' k ->
   CodeAt D (tsum k A B) (tsum k A' B') k.
 Proof.
   intros Hw Hp Hk (HA & HA' & HAA & PA & XA & EA) (HB & HB' & HBB & PB & XB & EB).
@@ -77,6 +140,33 @@ Proof.
     + apply kle_refl.
   - cbn. split; [apply tyeq_decode; exact TXY|]. exists A', B'.
     splits; [apply redTy_refl, decode, TY | exact EA | exact EB].
+Qed.
+
+Lemma sum_ty_at D k A A' B B' : wf D -> haspred D -> notP k ->
+  isty D (tsum k A B) k -> isty D (tsum k A' B') k -> TyAt D A A' k -> TyAt D B B' k ->
+  TyAt D (tsum k A B) (tsum k A' B') k.
+Proof.
+  intros Hw Hp Hk HX HY (HA & HA' & HAA & PA & XA & EA) (HB & HB' & HBB & PB & XB & EB).
+  assert (E : tyeq D (tsum k A B) (tsum k A' B') k) by (apply tyeq_sum; assumption).
+  splits; try assumption.
+  exists (sumPack D (tsum k A B) k PA k PB A B). split.
+  - apply LRl_sum; try assumption; [apply redTy_refl; exact HX | apply kle_refl].
+  - cbn. split; [exact E|]. exists A', B'. splits; [apply redTy_refl; exact HY | exact EA | exact EB].
+Qed.
+
+Lemma f_tyeq_sum G A A' B B' k : VTyEq G A A' k -> VTyEq G B B' k ->
+  VTy G (tsum k A B) k -> VTy G (tsum k A' B') k -> VTyEq G (tsum k A B) (tsum k A' B') k.
+Proof.
+  intros VA VB VX VY. destruct (notP_dec k) as [Hk| ->]; [|apply f_tyeq_prop; assumption].
+  apply ty_intro; intros D s s' Hw Hp V; cbn [subst]; apply sum_ty_at; try assumption.
+  - exact (VTy_isty _ _ _ _ _ _ VX Hw Hp V).
+  - exact (VTy_isty _ _ _ _ _ _ VY Hw Hp (VSubEq_refl_r _ _ _ _ V)).
+  - exact (VTy_at _ _ _ _ VA D s s' Hw Hp V).
+  - exact (VTy_at _ _ _ _ VB D s s' Hw Hp V).
+  - exact (VTy_isty _ _ _ _ _ _ VY Hw Hp (VSubEq_refl_l _ _ _ _ V)).
+  - exact (VTy_isty _ _ _ _ _ _ VY Hw Hp (VSubEq_refl_r _ _ _ _ V)).
+  - exact (VTy_at _ _ _ _ (f_tyeq_trans _ _ _ _ _ (f_tyeq_sym _ _ _ _ VA) VA) D s s' Hw Hp V).
+  - exact (VTy_at _ _ _ _ (f_tyeq_trans _ _ _ _ _ (f_tyeq_sym _ _ _ _ VB) VB) D s s' Hw Hp V).
 Qed.
 
 Lemma f_cong_sum G A A' B B' k : sumsort k ->
@@ -96,14 +186,14 @@ Proof. apply f_cong_sum. Qed.
 
 (** ** Identity types *)
 
-Lemma LRl_id l G A k kA A0 a b PA : wf G -> haspred G Pe -> notP k -> redTy G A (tid kA A0 a b) k ->
+Lemma LRl_id l G A k kA A0 a b PA : wf G -> haspred G -> notP k -> redTy G A (tid kA A0 a b) k ->
   kle (kT (lvl kA)) k -> LRl l G A0 kA PA -> pTm PA a -> pTm PA b -> LRl l G A k (idPack G A k PA kA A0 a b).
 Proof. intros. destruct l; cbn in *; apply LRid; assumption. Qed.
 
 Lemma rank_lvl k : rank k <= rank (kT (lvl k)).
 Proof. destruct k; cbn; lia. Qed.
 
-Lemma id_at D k A A' a a' b b' : wf D -> haspred D Pe -> CodeAt D A A' k ->
+Lemma id_at D k A A' a a' b b' : wf D -> haspred D -> CodeAt D A A' k ->
   (forall L PA, rank k <= L -> LRl L D A k PA -> pTmEq PA a a') ->
   (forall L PA, rank k <= L -> LRl L D A k PA -> pTmEq PA b b') ->
   CodeAt D (tid k A a b) (tid k A' a' b') (kT (lvl k)).
@@ -124,6 +214,45 @@ Proof.
     splits; [apply redTy_refl, decode, TY | exact (PE_eq1 _ _ _ EQ EA) | exact Haa | exact Hbb].
 Qed.
 
+Lemma id_ty_at D k A A' a a' b b' : wf D -> haspred D ->
+  isty D (tid k A a b) (kT (lvl k)) -> isty D (tid k A' a' b') (kT (lvl k)) -> TyAt D A A' k ->
+  (forall L PA, rank k <= L -> LRl L D A k PA -> pTmEq PA a a') ->
+  (forall L PA, rank k <= L -> LRl L D A k PA -> pTmEq PA b b') ->
+  TyAt D (tid k A a b) (tid k A' a' b') (kT (lvl k)).
+Proof.
+  intros Hw Hp HX HY (HA & HA' & HAA & PA & XA & EA) Ha Hb.
+  destruct (LRl_mono _ _ _ _ _ _ (rank_lvl k) XA) as [QA (YA & EQ)].
+  pose proof (Ha _ _ (rank_lvl k) YA) as Haa. pose proof (Hb _ _ (rank_lvl k) YA) as Hbb.
+  destruct (elem_at _ _ _ _ _ _ _ YA Haa) as (ta & ta' & taa & ha & _).
+  destruct (elem_at _ _ _ _ _ _ _ YA Hbb) as (tb & tb' & tbb & hb & _).
+  assert (E : tyeq D (tid k A a b) (tid k A' a' b') (kT (lvl k))) by (apply tyeq_id; assumption).
+  splits; try assumption.
+  exists (idPack D (tid k A a b) (kT (lvl k)) QA k A a b). split.
+  - apply LRl_id; try assumption; [exact Logic.I | apply redTy_refl; exact HX | apply kle_refl].
+  - cbn. split; [exact E|]. exists A', a', b'.
+    splits; [apply redTy_refl; exact HY | exact (PE_eq1 _ _ _ EQ EA) | exact Haa | exact Hbb].
+Qed.
+
+Lemma f_tyeq_id G A A' a a' b b' k : VTyEq G A A' k -> VTmEq G a a' A k -> VTmEq G b b' A k ->
+  VTy G (tid k A a b) (kT (lvl k)) -> VTy G (tid k A' a' b') (kT (lvl k)) ->
+  VTyEq G (tid k A a b) (tid k A' a' b') (kT (lvl k)).
+Proof.
+  intros VA Va Vb VX VY. pose proof (f_tyeq_trans _ _ _ _ _ (f_tyeq_sym _ _ _ _ VA) VA) as VA'.
+  pose proof (f_ty_conv _ _ _ _ _ (VTmEq_refl_r _ _ _ _ _ Va) VA) as Va'.
+  pose proof (f_ty_conv _ _ _ _ _ (VTmEq_refl_r _ _ _ _ _ Vb) VA) as Vb'.
+  apply ty_intro; intros D s s' Hw Hp V; cbn [subst]; apply id_ty_at; try assumption.
+  - exact (VTy_isty _ _ _ _ _ _ VX Hw Hp V).
+  - exact (VTy_isty _ _ _ _ _ _ VY Hw Hp (VSubEq_refl_r _ _ _ _ V)).
+  - exact (VTy_at _ _ _ _ VA D s s' Hw Hp V).
+  - intros L PA HL X. exact (VTm_in _ _ _ _ _ _ _ _ _ _ Va Hw Hp V HL X).
+  - intros L PA HL X. exact (VTm_in _ _ _ _ _ _ _ _ _ _ Vb Hw Hp V HL X).
+  - exact (VTy_isty _ _ _ _ _ _ VY Hw Hp (VSubEq_refl_l _ _ _ _ V)).
+  - exact (VTy_isty _ _ _ _ _ _ VY Hw Hp (VSubEq_refl_r _ _ _ _ V)).
+  - exact (VTy_at _ _ _ _ VA' D s s' Hw Hp V).
+  - intros L PA HL X. exact (VTm_in _ _ _ _ _ _ _ _ _ _ Va' Hw Hp V HL X).
+  - intros L PA HL X. exact (VTm_in _ _ _ _ _ _ _ _ _ _ Vb' Hw Hp V HL X).
+Qed.
+
 Lemma f_cong_id G A A' a a' b b' k :
   VTmEq G A A' (tsort k) (usort k) -> VTmEq G a a' A k -> VTmEq G b b' A k ->
   VTmEq G (tid k A a b) (tid k A' a' b') (tsort (kT (lvl k))) (usort (kT (lvl k))).
@@ -142,86 +271,70 @@ Lemma f_idform G A a b k : VTm G A (tsort k) (usort k) -> VTm G a A k -> VTm G b
   VTm G (tid k A a b) (tsort (kT (lvl k))) (usort (kT (lvl k))).
 Proof. apply f_cong_id. Qed.
 
-(** ** Open modalities *)
+(** ** Open modalities
 
-Lemma LRl_open l G A k P k0 A0 PA : wf G -> haspred G Pe -> notP k -> redTy G A (topen P k0 A0) k ->
-  kle k0 k -> LRl l G A0 k0 PA -> P = Pe -> LRl l G A k (openPack G A k PA k0 P A0).
-Proof. intros. destruct l; cbn in *; apply LRopen; assumption. Qed.
+    Under [¶], [○A] is [A] as a type (it reduces to its shape), and its
+    code is congruent in [A] as a type under [¶] (code-level [○]-Cong). *)
 
-Lemma open_at D P k A A' : P = Pe -> wf D -> haspred D Pe -> CodeAt D A A' k -> CodeAt D (topen P k A) (topen P k A') k.
+Lemma open_red D k A : haspred D -> typ D A (tsort k) (usort k) -> redTy D (topen k A) A k.
 Proof.
-  intros EP Hw Hp (HA & HA' & HAA & PA & XA & EA).
-  pose proof (ty_openform _ _ _ _ (ty_wkr _ P _ _ _ HA)) as TX.
-  pose proof (ty_openform _ _ _ _ (ty_wkr _ P _ _ _ HA')) as TY.
-  pose proof (cong_open _ _ _ _ _ (eq_wkr _ P _ _ _ _ HAA)) as TXY.
-  splits; [exact TX | exact TY | exact TXY |].
-  destruct (notP_dec k) as [Hk|Hk].
-  - exists (openPack D (topen P k A) k PA k P A). split.
-    + apply LRl_open; try assumption; [apply redTy_refl, decode, TX | apply kle_refl].
-    + cbn. split; [apply tyeq_decode; exact TXY|]. exists A'. splits; [apply redTy_refl, decode, TY | exact EA].
-  - subst k. apply prop_LR; try assumption; [apply decode; exact TX | apply decode; exact TY | apply tyeq_decode; exact TXY].
+  intros Hp HA. repeat split.
+  - apply reds_one. apply r_open_st. reflexivity.
+  - apply decode, ty_openform, ty_wkr, HA.
+  - apply decode, HA.
+  - apply tyeq_st_open; assumption.
 Qed.
 
-Lemma f_cong_open_e G A A' k : VTmEq (erestr Pe :: G) A A' (tsort k) (usort k) ->
-  VTmEq G (topen Pe k A) (topen Pe k A') (tsort k) (usort k).
+Lemma open_at D k A A' : wf D -> haspred D -> typ D A (tsort k) (usort k) -> typ D A' (tsort k) (usort k) ->
+  TyAt D A A' k -> CodeAt D (topen k A) (topen k A') k.
 Proof.
-  intros VA. apply code_intro; intros D s s' Hw Hp V; cbn [subst]; apply open_at; try assumption; try reflexivity.
-  - exact (VCode_at _ _ _ _ VA D s s' Hw Hp (conj V (haspred_any _ Pe Hp))).
-  - exact (VCode_at _ A' A' k (VTmEq_refl_r _ _ _ _ _ VA) D s s' Hw Hp (conj V (haspred_any _ Pe Hp))).
+  intros Hw Hp HA HA' TA. pose proof TA as (_ & _ & HAA & _).
+  apply TyAt_code.
+  - apply ty_openform, ty_wkr, HA.
+  - apply ty_openform, ty_wkr, HA'.
+  - apply cong_open; [apply ty_wkr, HA | apply ty_wkr, HA' | apply tyeq_wkr, HAA].
+  - apply (TyAt_red _ _ _ _ _ _ TA); apply open_red; assumption.
 Qed.
 
-Lemma f_openform_e G A k : VTm (erestr Pe :: G) A (tsort k) (usort k) -> VTm G (topen Pe k A) (tsort k) (usort k).
-Proof. apply f_cong_open_e. Qed.
-
-(** ** Closed modalities *)
-
-Lemma LRl_closed l G A k P k0 A0 PA : wf G -> haspred G Pe -> notP k -> redTy G A (tclosed P k0 A0) k ->
-  kle (kpred P (lvl k0)) k -> LRl l G A0 k0 PA -> LRl l G A k (closedPack G A k PA k0 P A0).
-Proof. intros. destruct l; cbn in *; apply LRclosed; assumption. Qed.
-
-Lemma rank_pred_le P k : P = Pe -> rank k <= rank (kpred P (lvl k)).
-Proof. intros ->. destruct k; cbn; lia. Qed.
-
-Lemma closed_at D P k A A' : wf D -> haspred D Pe -> CodeAt D A A' k ->
-  CodeAt D (tclosed P k A) (tclosed P k A') (kpred P (lvl k)).
+Lemma f_cong_open G A A' k : VTm (erestr :: G) A (tsort k) (usort k) -> VTm (erestr :: G) A' (tsort k) (usort k) ->
+  VTyEq (erestr :: G) A A' k -> VTmEq G (topen k A) (topen k A') (tsort k) (usort k).
 Proof.
-  intros Hw Hp (HA & HA' & HAA & PA & XA & EA).
-  pose proof (ty_closedform _ P _ _ HA) as TX. pose proof (ty_closedform _ P _ _ HA') as TY.
-  pose proof (cong_closed _ P _ _ _ HAA) as TXY.
-  splits; [exact TX | exact TY | exact TXY |].
-  destruct P.
-  - apply prop_LR; try assumption; [apply decode; exact TX | apply decode; exact TY | apply tyeq_decode; exact TXY].
-  - destruct (LRl_mono _ _ _ _ _ _ (rank_pred_le Pe k eq_refl) XA) as [QA (YA & EQ)].
-    exists (closedPack D (tclosed Pe k A) (kpred Pe (lvl k)) QA k Pe A). split.
-    + apply LRl_closed; try assumption; [exact I | apply redTy_refl, decode, TX | apply kle_refl].
-    + cbn. split; [apply tyeq_decode; exact TXY|]. exists A'.
-      splits; [apply redTy_refl, decode, TY | exact (PE_eq1 _ _ _ EQ EA)].
+  intros VA VA' VAA. pose proof (f_tyeq_trans _ _ _ _ _ (f_tyeq_sym _ _ _ _ VAA) VAA) as VA'A'.
+  apply code_intro; intros D s s' Hw Hp V; cbn [subst]; apply open_at; try assumption.
+  - exact (proj1 (VTm_esc _ _ _ _ _ _ _ _ VA Hw Hp (conj V Hp))).
+  - exact (proj1 (proj2 (VTm_esc _ _ _ _ _ _ _ _ VA' Hw Hp (conj V Hp)))).
+  - exact (VTy_at _ _ _ _ VAA D s s' Hw Hp (conj V Hp)).
+  - exact (proj1 (VTm_esc _ _ _ _ _ _ _ _ VA' Hw Hp (conj (VSubEq_refl_l _ _ _ _ V) Hp))).
+  - exact (proj1 (proj2 (VTm_esc _ _ _ _ _ _ _ _ VA' Hw Hp (conj V Hp)))).
+  - exact (VTy_at _ _ _ _ VA'A' D s s' Hw Hp (conj V Hp)).
 Qed.
 
-Lemma f_cong_closed G P A A' k : VTmEq G A A' (tsort k) (usort k) ->
-  VTmEq G (tclosed P k A) (tclosed P k A') (tsort (kpred P (lvl k))) (usort (kpred P (lvl k))).
+Lemma f_openform G A k : VTm (erestr :: G) A (tsort k) (usort k) -> VTm G (topen k A) (tsort k) (usort k).
+Proof. intros VA. exact (f_cong_open _ _ _ _ VA VA (f_tyeq_refl _ _ _ (f_decode _ _ _ VA))). Qed.
+
+Lemma f_tyeq_st_open G A k : haspred G -> VTm G A (tsort k) (usort k) -> VTyEq G (topen k A) A k.
 Proof.
-  intros VA. apply code_intro; intros D s s' Hw Hp V; cbn [subst]; apply closed_at; try assumption.
-  - exact (VCode_at _ _ _ _ VA D s s' Hw Hp V).
-  - exact (VCode_at _ A' A' k (VTmEq_refl_r _ _ _ _ _ VA) D s s' Hw Hp V).
+  intros _ VA. pose proof (f_decode _ _ _ VA) as VA'. pose proof (f_tyeq_refl _ _ _ VA') as VAA.
+  apply ty_intro; intros D s s' Hw Hp V; cbn [subst].
+  - apply (TyAt_red _ _ _ _ _ _ (VTy_at _ _ _ _ VAA D s s' Hw Hp V)); [|apply redTy_refl].
+    + apply open_red; [exact Hp | exact (proj1 (VTm_esc _ _ _ _ _ _ _ _ VA Hw Hp V))].
+    + exact (VTy_isty _ _ _ _ _ _ VA' Hw Hp (VSubEq_refl_r _ _ _ _ V)).
+  - exact (VTy_at _ _ _ _ VAA D s s' Hw Hp V).
 Qed.
 
-Lemma f_closedform G P A k : VTm G A (tsort k) (usort k) ->
-  VTm G (tclosed P k A) (tsort (kpred P (lvl k))) (usort (kpred P (lvl k))).
+(** ** Closed modalities: propositions *)
+
+Lemma f_cong_closed G A A' k : VTmEq G A A' (tsort k) (usort k) ->
+  VTmEq G (tclosed k A) (tclosed k A') (tsort kP) (usort kP).
+Proof.
+  intros VA. vstart. cbn [subst].
+  destruct (VTm_esc _ _ _ _ _ _ _ _ VA Hw Hp V) as (H1 & H2 & H3). cbn [subst] in *.
+  destruct (prop_code D (tclosed k (subst s A)) (tclosed k (subst s' A')) Hw Hp) as [P (X & E & H)].
+  - apply ty_closedform; exact H1.
+  - apply ty_closedform; exact H2.
+  - apply cong_closed; exact H3.
+  - exists P. splits; assumption.
+Qed.
+
+Lemma f_closedform G A k : VTm G A (tsort k) (usort k) -> VTm G (tclosed k A) (tsort kP) (usort kP).
 Proof. apply f_cong_closed. Qed.
-
-(** ** Erased values *)
-
-Lemma f_cong_dummy G B B' i : haspred G Pe -> VTyEq G B B' (kG i) -> VTmEq G (tdummy B) (tdummy B') B (kG i).
-Proof.
-  intros _ VB. vstart. cbn [subst].
-  destruct (VTyEq_at _ _ _ _ _ _ _ VB Hw Hp V) as [P (X & _ & E & HiB & HiB' & HBB')].
-  exists P. splits; [exact X | exact E|].
-  apply (LRl_nonrel_tmeq _ _ _ _ _ _ _ (fun H : rel (kG i) => H) X).
-  - apply ty_dummy; assumption.
-  - eapply ty_conv; [apply ty_dummy; eassumption | apply tyeq_sym; exact HBB'].
-  - apply cong_dummy; assumption.
-Qed.
-
-Lemma f_dummy G B i : haspred G Pe -> VTy G B (kG i) -> VTm G (tdummy B) B (kG i).
-Proof. intros Hp VB. exact (f_cong_dummy _ _ _ _ Hp (f_tyeq_refl _ _ _ VB)). Qed.
