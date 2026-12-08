@@ -367,4 +367,27 @@ Proof.
 Qed.
 
 
+(** The type-level congruence for [●]. *)
+Lemma s_tyeq_closed G A A' k : Ptyeq G A A' k ->
+  Pisty G (tclosed k A) kP -> Pisty G (tclosed k A') kP -> Ptyeq G (tclosed k A) (tclosed k A') kP.
+Proof.
+  intros IH P1 P2 q Hq HW. destruct (IH q Hq HW) as ([EA CA] & [EA' CA'] & EAA & CAA).
+  pose proof HW as (HwE & HwC & _).
+  split; [exact (P1 q Hq HW) | split; [exact (P2 q Hq HW) | split]].
+  - cbn [E codeTy]. apply E_refl, T_tt, HwE.
+  - intros Hq2. specialize (HwC ltac:(lia)).
+    specialize (CA Hq2). specialize (CA' Hq2). specialize (CAA Hq2).
+    assert (EcA : tty (ctxC G) (Ec A) (codeTy k)) by (apply eC_code; auto).
+    assert (EcA' : tty (ctxC G) (Ec A') (codeTy k)) by (apply eC_code; auto).
+    assert (EcAA : teq (ctxC G) (Ec A) (Ec A') (codeTy k)) by (apply eC_eqcode; auto).
+    destruct (gen_ctx2 _ k HwC) as (H2 & Hv1 & Hv0).
+    assert (Hy : forall x y, tty (ctxC G) y (PredTy k x) -> tty (ctxC G) y (tinst (PredTy k (tV 0)) x))
+      by (intros x y Hy; unfold tinst; rewrite PredTy_inst; exact Hy).
+    assert (Hyy : teq (ctxC G) (C A) (C A') (tinst (PredTy k (tV 0)) (Ec A))) by (unfold tinst; rewrite PredTy_inst; exact CAA).
+    cbn [C PredTy].
+    pose proof (func2 _ _ _ _ _ _ _ _ _ HwC (ty_closedCc _ k (tV 1) H2 Hv1 (tV 0) Hv0) EcA EcA' EcAA (Hy _ _ CA) (Hy _ _ CA') Hyy) as H.
+    fold (closedCc k (Ec A) (C A)) (closedCc k (Ec A') (C A')).
+    rewrite !closedCc_inst in H. exact H.
+Qed.
+
 (* degho-done *)

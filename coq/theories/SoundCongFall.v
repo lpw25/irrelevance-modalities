@@ -88,4 +88,39 @@ Proof.
       * exact (cst_C q G A kA B k Hq1 HW VA IHc).
 Qed.
 
+(** ** The type-level congruence
+
+    At phase 2 the validity predicates must be equal, and the predicate
+    [fallC] of [∀(x:A).B] is typed only through the constancy of [B] (the
+    elements of the [∀]-type are read at the error point of [A]). The
+    target has no inversion of typing, so the constancy cannot be recovered
+    from the formation premise [Γ ⊢ ∀(x:A).B type]: this lemma takes it as
+    a premise. *)
+
+Lemma s_tyeq_fall_cst G A A' B B' kA k : Ptyeq G A A' kA -> Ptyeq (evar A kA :: G) B B' k ->
+  Ptyeq (fctx G A kA) (Syntax.wk B) (ren (Syntax.upr S) B) k ->
+  Pisty G (tfall kA k A B) (kpi kA k) -> Pisty G (tfall kA k A' B') (kpi kA k) ->
+  Ptyeq G (tfall kA k A B) (tfall kA k A' B') (kpi kA k).
+Proof.
+  intros IHA IHB IHc P1 P2 q Hq HW.
+  destruct (IHA q Hq HW) as (VA & _ & EAq & CAq). pose proof VA as [EA CA].
+  pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1.
+  destruct (IHB q Hq HW1) as ([EB CB] & [EB' _] & EBq & CBq).
+  pose proof HW as (HwE & HwC & _). pose proof HW1 as (HwE1 & HwC1 & _).
+  split; [exact (P1 q Hq HW) | split; [exact (P2 q Hq HW) | split]].
+  - cbn [E]. cbn [ctxE] in EB, EB', EBq, HwE1.
+    eapply E_sub; [apply (eq_fallE _ kA k); auto | apply sub_codeTy_kpi, HwE].
+  - intros Hq2. specialize (HwC ltac:(lia)). specialize (HwC1 ltac:(lia)).
+    specialize (CA Hq2). specialize (CAq Hq2). specialize (CB Hq2). specialize (CBq Hq2).
+    assert (EcA : tty (ctxC G) (Ec A) (codeTy kA)) by (apply eC_code; auto).
+    assert (EcAq : teq (ctxC G) (Ec A) (Ec A') (codeTy kA)) by (apply eC_eqcode; auto).
+    assert (HwC1c : twf (ctxC (evar A kA :: G))) by exact HwC1.
+    cbn [ctxC] in CB, CBq, HwC1.
+    rewrite PredTy_kpi. cbn [C].
+    apply (eq_fallC _ _ _ _ _ (Ec B)); [exact HwC | exact EcA | exact CA | | | exact CB | | exact EcAq | exact CAq | exact CBq].
+    + apply eC_code; [exact HwC | cbn [E]; apply ty_fallE; auto].
+    + exact (eC_code (evar A kA :: G) B k HwC1c EB).
+    + exact (cst_C q G A kA B k ltac:(lia) HW VA IHc).
+Qed.
+
 (* degho-done *)

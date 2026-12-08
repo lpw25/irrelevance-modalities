@@ -290,4 +290,28 @@ Proof.
     + rewrite <- Ec_rgc. exact CBq.
 Qed.
 
+(** ** The type-level congruence: the erased codes, and at phase 2 the
+    predicates, are congruent *)
+
+Lemma s_tyeq_pi G A A' B B' kA kB : Ptyeq G A A' kA -> Ptyeq (evar A kA :: G) B B' kB ->
+  Pisty G (tpi kA kB A B) (kpi kA kB) -> Pisty G (tpi kA kB A' B') (kpi kA kB) ->
+  Ptyeq G (tpi kA kB A B) (tpi kA kB A' B') (kpi kA kB).
+Proof.
+  intros IHA IHB P1 P2 q Hq HW.
+  destruct (IHA q Hq HW) as (VA & _ & EAq & CAq). pose proof VA as [EA CA].
+  pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1.
+  destruct (IHB q Hq HW1) as ([EB CB] & _ & EBq & CBq).
+  pose proof HW as (HwE & HwC & _). pose proof HW1 as (HwE1 & HwC1 & _).
+  cbn [ctxE ctxC] in EB, EBq, CB, CBq, HwE1, HwC1.
+  split; [exact (P1 q Hq HW) | split; [exact (P2 q Hq HW) | split]].
+  - cbn [E]. apply eq_piE; auto.
+  - intros Hq2. specialize (HwC ltac:(lia)). specialize (HwC1 ltac:(lia)).
+    assert (EcA : tty (ctxC G) (Ec A) (codeTy kA)) by (apply eC_code; auto).
+    rewrite Ec_pi. cbn [C].
+    apply eq_piC; [auto | exact EcA | apply CA; lia | | | apply eC_eqcode; auto | apply CAq; lia |].
+    + apply ty_EB_C; [apply twf_extE; auto | exact EB].
+    + rewrite <- Ec_rgc. apply CB; lia.
+    + rewrite <- Ec_rgc. apply CBq; lia.
+Qed.
+
 (* degho-done *)

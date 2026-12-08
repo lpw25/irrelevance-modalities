@@ -559,4 +559,20 @@ Proof.
         apply (eC_code G B (kT i)); auto | apply (eC_ty G b B (kT i)); auto].
 Qed.
 
+(** The type-level congruence. A sum of propositions is not well formed,
+    but its translation is trivial anyway. *)
+Lemma s_tyeq_sum G A A' B B' k : Ptyeq G A A' k -> Ptyeq G B B' k ->
+  Pisty G (tsum k A B) k -> Pisty G (tsum k A' B') k -> Ptyeq G (tsum k A B) (tsum k A' B') k.
+Proof.
+  intros IHA IHB P1 P2 q Hq HW.
+  destruct (IHA q Hq HW) as ([EA CA] & [EA' CA'] & EAq & CAq).
+  destruct (IHB q Hq HW) as ([EB CB] & [EB' CB'] & EBq & CBq).
+  pose proof HW as (HwE & HwC & _).
+  split; [exact (P1 q Hq HW) | split; [exact (P2 q Hq HW) | split]].
+  - cbn [E]. destruct k as [i|]; [apply su_eq_sumE; auto; exact I | apply E_refl, T_tt, HwE].
+  - intros Hq2. specialize (HwC ltac:(lia)). cbn [C]. rewrite !su_Ec_sum.
+    destruct k as [i|]; [| apply E_refl, T_top, HwC].
+    apply su_eq_sumC; auto; first [exact I | apply eC_code; auto | apply eC_eqcode; auto].
+Qed.
+
 (* degho-done *)

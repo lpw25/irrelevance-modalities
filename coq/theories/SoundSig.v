@@ -1220,4 +1220,30 @@ Proof.
   - eapply sg_eq_sigC; eauto.
 Qed.
 
+(** The type-level congruence. *)
+Lemma s_tyeq_sig G A A' B B' kA kB : Ptyeq G A A' kA -> Ptyeq (evar A kA :: G) B B' kB ->
+  Pisty G (tsig kA kB A B) (ksig kA kB) -> Pisty G (tsig kA kB A' B') (ksig kA kB) ->
+  Ptyeq G (tsig kA kB A B) (tsig kA kB A' B') (ksig kA kB).
+Proof.
+  intros IHA IHB P1 P2 q Hq HW.
+  destruct (IHA q Hq HW) as (VA & _ & EAq & CAq). pose proof VA as [EA CA].
+  pose proof (Pwfq_ext _ _ _ _ HW VA) as HW1.
+  destruct (IHB q Hq HW1) as ([EB CB] & [EB' _] & EBq & CBq).
+  pose proof HW as (HwE & HwC & _). pose proof HW1 as (HwE1 & HwC1 & _).
+  cbn [ctxE ctxC] in EB, EB', EBq, CB, CBq, HwE1, HwC1.
+  split; [exact (P1 q Hq HW) | split; [exact (P2 q Hq HW) | split]].
+  - cbn [E]. eapply sg_eq_sigE; eauto.
+  - intros Hq2. specialize (HwC ltac:(lia)). specialize (HwC1 ltac:(lia)).
+    specialize (CA Hq2). specialize (CAq Hq2). specialize (CB Hq2). specialize (CBq Hq2).
+    assert (EcA : tty (ctxC G) (Ec A) (codeTy kA)) by (apply eC_code; auto).
+    assert (EcAq : teq (ctxC G) (Ec A) (Ec A') (codeTy kA)) by (apply eC_eqcode; auto).
+    assert (EBc : tty (Ele kA (Ec A) :: ctxC G) (tren (upr ece) (E B)) (codeTy kB)) by (apply ty_EB_C; [apply twf_extE; auto | exact EB]).
+    assert (EBc' : tty (Ele kA (Ec A) :: ctxC G) (tren (upr ece) (E B')) (codeTy kB)) by (apply ty_EB_C; [apply twf_extE; auto | exact EB']).
+    assert (EBcq : teq (Ele kA (Ec A) :: ctxC G) (tren (upr ece) (E B)) (tren (upr ece) (E B')) (codeTy kB))
+      by (eapply eq_ren'; [apply twf_extE; auto | exact (upr_ece_cond G A kA) | exact EBq | apply codeTy_ren]).
+    rewrite (Ec_rgc B) in CB, CBq.
+    rewrite !sg_Ec_sig. cbn [C].
+    eapply sg_eq_sigC; eauto.
+Qed.
+
 (* degho-done *)

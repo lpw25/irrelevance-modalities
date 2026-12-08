@@ -259,4 +259,20 @@ Lemma s_H_beta_refl_flat G A a b x k : Ptyp (elock Mflat :: G) a A k ->
 Proof. intros Ha H1 H2. exact (s_H_beta_refl G A a b x k Ha H1 H2). Qed.
 
 
+(** *** Type-level congruences: [♭] and [♯] are the identity on codes *)
+
+Lemma sr_tyeq_flat G A A' k : Ptyeq (elock Mflat :: G) A A' k ->
+  Pisty G (tflat k A) k -> Pisty G (tflat k A') k -> Ptyeq G (tflat k A) (tflat k A') k.
+Proof.
+  intros IH P1 P2 q Hq HW. destruct (IH q Hq HW) as (_ & _ & H1 & H2).
+  split; [exact (P1 q Hq HW) | split; [exact (P2 q Hq HW) | split; [exact H1 | exact H2]]].
+Qed.
+
+Lemma sr_tyeq_sharp G A A' k : Ptyeq G A A' k ->
+  Pisty G (tsharp k A) k -> Pisty G (tsharp k A') k -> Ptyeq G (tsharp k A) (tsharp k A') k.
+Proof.
+  intros IH P1 P2 q Hq HW. destruct (IH q Hq HW) as (_ & _ & H1 & H2).
+  split; [exact (P1 q Hq HW) | split; [exact (P2 q Hq HW) | split; [exact H1 | exact H2]]].
+Qed.
+
 (* degho-done *)
