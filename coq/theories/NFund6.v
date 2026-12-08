@@ -115,6 +115,65 @@ Qed.
 Lemma VTy_isty G A k D s s' : VTy G A k -> wf D -> haspred D -> VSubEq D s s' G -> isty D (subst s A) k.
 Proof. intros VA Hw Hp V. destruct (VA D s s' Hw Hp V) as [P (X & _)]. exact (proj2 (proj2 (LRl_wf _ _ _ _ _ X))). Qed.
 
+(** ** Valid types from valid terms and equalities *)
+
+Lemma VTm_VTy G t u A k : VTmEq G t u A k -> VTy G A k.
+Proof. intros Vt. vstart. destruct (Vt D s s' Hw Hp V) as [P (X & E & _)]. exists P. split; assumption. Qed.
+
+Lemma VTyEq_VTy G A B k : VTyEq G A B k -> VTy G A k.
+Proof.
+  intros VAB. vstart. destruct (VTyEq_at _ _ _ _ _ _ _ VAB Hw Hp V) as [P (X & _ & E & _)].
+  exists P. split; assumption.
+Qed.
+
+Lemma VTyEq_VTy_r G A B k : VTyEq G A B k -> VTy G B k.
+Proof. intros VAB. exact (VTyEq_VTy _ _ _ _ (f_tyeq_sym _ _ _ _ VAB)). Qed.
+
+(** Types that reduce to a valid type are equal to it. *)
+Definition RedTyAt G X X' k : Prop := forall D s s', wf D -> haspred D -> VSubEq D s s' G ->
+  redTy D (subst s X) (subst s X') k.
+
+Lemma f_tyeq_red G X X' k : RedTyAt G X X' k -> VTy G X' k -> VTyEq G X X' k.
+Proof.
+  intros R VX. pose proof (f_tyeq_refl _ _ _ VX) as VXX.
+  apply ty_intro; intros D s s' Hw Hp V.
+  - apply (TyAt_red _ _ _ _ _ _ (VTy_at _ _ _ _ VXX D s s' Hw Hp V)); [exact (R D s s' Hw Hp V)|].
+    apply redTy_refl. exact (VTy_isty _ _ _ _ _ _ VX Hw Hp (VSubEq_refl_r _ _ _ _ V)).
+  - exact (VTy_at _ _ _ _ VXX D s s' Hw Hp V).
+Qed.
+
+(** A type equality between codes that are equal as codes at every
+    substitution is a code equality. *)
+Lemma code_of_ty G X Y k : VTyEq G X Y k ->
+  (forall D s s', wf D -> haspred D -> VSubEq D s s' G ->
+     typ D (subst s X) (tsort k) (usort k) /\ typ D (subst s' Y) (tsort k) (usort k) /\
+     tmeq D (subst s X) (subst s' Y) (tsort k) (usort k)) ->
+  VTmEq G X Y (tsort k) (usort k).
+Proof.
+  intros VE H. pose proof (f_tyeq_trans _ _ _ _ _ (f_tyeq_sym _ _ _ _ VE) VE) as VYY.
+  apply code_intro; intros D s s' Hw Hp V.
+  - destruct (H D s s' Hw Hp V) as (T1 & T2 & T3). apply TyAt_code; try assumption.
+    exact (VTy_at _ _ _ _ VE D s s' Hw Hp V).
+  - destruct (H D s s' Hw Hp V) as (_ & T2 & T3).
+    destruct (H D s s Hw Hp (VSubEq_refl_l _ _ _ _ V)) as (_ & T1 & T4).
+    apply TyAt_code; [exact T1 | exact T2 | eapply eq_trans; [apply eq_sym; exact T4 | exact T3] |].
+    exact (VTy_at _ _ _ _ VYY D s s' Hw Hp V).
+Qed.
+
+(** Cumulativity of type equality. *)
+Lemma f_tyeq_lift G A B k k' : kle k k' -> VTyEq G A B k -> VTyEq G A B k'.
+Proof.
+  intros Hkk VAB. vstart. destruct (VAB D s s' Hw Hp V) as [P [Q (X & Y & E)]].
+  destruct (LRl_lift _ _ _ _ _ Hkk X) as [P' (X' & S1 & _)].
+  destruct (LRl_lift _ _ _ _ _ Hkk Y) as [Q' (Y' & _)].
+  exists P', Q'. splits; [exact X' | exact Y' | apply S1; exact E].
+Qed.
+
+Lemma f_isty_lift G A k k' : kle k k' -> VTy G A k -> VTy G A k'.
+Proof.
+  intros Hkk VA. exact (VTyEq_VTy _ _ _ _ (f_tyeq_lift _ _ _ _ _ Hkk (f_tyeq_refl _ _ _ VA))).
+Qed.
+
 Lemma f_tyeq_prop G A B : VTy G A kP -> VTy G B kP -> VTyEq G A B kP.
 Proof.
   intros VA VB. apply ty_intro; intros D s s' Hw Hp V; apply prop_TyAt; try assumption;

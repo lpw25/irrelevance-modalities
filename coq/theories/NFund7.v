@@ -12,20 +12,6 @@ Ltac destr := repeat match goal with
 Ltac splits := repeat match goal with |- _ /\ _ => split end.
 Ltac vstart := intros ?D ?s ?s' ?Hw ?Hp ?V.
 
-(** ** Valid types from valid terms and equalities *)
-
-Lemma VTm_VTy G t u A k : VTmEq G t u A k -> VTy G A k.
-Proof. intros Vt. vstart. destruct (Vt D s s' Hw Hp V) as [P (X & E & _)]. exists P. split; assumption. Qed.
-
-Lemma VTyEq_VTy G A B k : VTyEq G A B k -> VTy G A k.
-Proof.
-  intros VAB. vstart. destruct (VTyEq_at _ _ _ _ _ _ _ VAB Hw Hp V) as [P (X & _ & E & _)].
-  exists P. split; assumption.
-Qed.
-
-Lemma VTyEq_VTy_r G A B k : VTyEq G A B k -> VTy G B k.
-Proof. intros VAB. exact (VTyEq_VTy _ _ _ _ (f_tyeq_sym _ _ _ _ VAB)). Qed.
-
 (** A valid type equality under a binder, at a substitution, over a
     domain [F] equal to the substituted binder type. *)
 Lemma VTyEq_at_up G A kA B B' kB D s s' F : VTy G A kA -> VTyEq (evar A kA :: G) B B' kB ->
