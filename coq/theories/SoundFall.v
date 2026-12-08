@@ -37,13 +37,6 @@ Proof.
   - eapply S_trans; [exact IHle | apply sub_TCodeTy, HG].
 Qed.
 
-Lemma sub_GCodeTy_le G i j : twf G -> i <= j -> tsub G (GCodeTy i) (GCodeTy j).
-Proof.
-  intros HG H. induction H.
-  - apply (S_conv _ _ _ (TU (S i))). apply E_refl, ty_GCodeTy, HG.
-  - eapply S_trans; [exact IHle | apply sub_GCodeTy, HG].
-Qed.
-
 Lemma sub_codeTy_kpi G kA k : twf G -> tsub G (codeTy k) (codeTy (kpi kA k)).
 Proof.
   intros HG. destruct k as [j|]; cbn [kpi codeTy].
@@ -327,10 +320,6 @@ Definition fallBodyT kA kB EcA CA CB :=
   tPi (Ele kA (tren (plus 2) EcA)) (tPi (Elc kA (tren (plus 3) EcA) (tV 0))
     (tPi (Elv kA (tren (plus 4) CA) (tV 1) (tV 0)) (Elv kB (tren (rC 5) CB) (tV 4) (tV 3)))).
 
-Definition fallBodyG kA kB EcA CA CB :=
-  tPi (Ele kA (twk EcA)) (tPi (Elc kA (tren (plus 2) EcA) (tV 0))
-    (tPi (Elv kA (tren (plus 3) CA) (tV 1) (tV 0)) (Elv kB (tren (rC 4) CB) tTt (tV 3)))).
-
 Section FallC.
   Context (Γ : list ttm) (kA : kind) (EcA CA F EB CB : ttm) (HG : twf Γ)
     (HA : tty Γ EcA (codeTy kA)) (HCA : tty Γ CA (PredTy kA EcA)).
@@ -350,21 +339,6 @@ Section FallC.
     assert (HD : twf (tApp (cC (twk F)) (tV 0) :: cE F :: Γ)) by (eapply twf_cons; eauto).
     exact (fb_body Γ kA (kT j) EcA CA F EB CB HA HCA HB HCB Hc _ 2 HD (rok_plus2 _ _ _) (tV 4) (tV 3)
              (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))
-             (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))).
-  Qed.
-
-  Lemma ty_fallBodyG j :
-    tty Γ F (codeTy (kG j)) ->
-    tty (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) EB (codeTy (kG j)) ->
-    tty (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) CB (PredTy (kG j) EB) ->
-    teq (Elc kA (twk EcA) (tV 0) :: Ele kA EcA :: Γ) EB (twk (twk F)) (codeTy (kG j)) ->
-    tty (tFst F :: Γ) (fallBodyG kA (kG j) EcA CA CB) (tSort TS).
-  Proof.
-    intros HF HB HCB Hc.
-    assert (HF1 : tty Γ (tFst F) (tSort (TU j))) by (eapply T_fst'; [exact HF | reflexivity]).
-    assert (HD : twf (tFst F :: Γ)) by (eapply twf_cons; eauto).
-    exact (fb_body Γ kA (kG j) EcA CA F EB CB HA HCA HB HCB Hc _ 1 HD (rok_wk _ _) tTt (tV 3)
-             (fun H5 => T_tt _ H5)
              (fun H5 => ltac:(eapply T_var'; [exact H5 | cbn; unfold twk; rn]))).
   Qed.
 
