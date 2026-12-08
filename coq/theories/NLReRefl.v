@@ -1,4 +1,4 @@
-(** * Reflexivity of the layer-e relation. *)
+(** * Reflexivity of the layer-S relation. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -28,7 +28,12 @@ Section Refl.
     induction 1; intros t Ht;
       try (match goal with E : PackEq ?P0 ?Q, IH : forall t, pTm ?P0 t -> pTmEq ?P0 t t |- _ =>
              apply (PE_tmeq1 _ _ _ _ E), IH, (PE_tm2 _ _ _ E), Ht end; fail);
-      cbn in *; unfold irrTm, irrTmEq, funTmEq, sigTmEq, exTmEq, exTm in *; destr;
+      try (match goal with |- pTmEq (paramPack _ _ _ _ _ _ _) _ _ =>
+             cbn in Ht |- *; unfold famTmEq; split; [exact Ht|]; split; [exact Ht|];
+             split; [apply eq_refl'; apply Ht|];
+             intros D' r' w' a ha; destruct (proj2 Ht D' r' w' a ha) as [P0 [X0 HP0]];
+             exists P0; split; [exact X0 | apply HP0; exact ha] end; fail);
+      cbn in *; unfold irrTm, irrTmEq, funTmEq, sigTmEq in *; destr;
       splits; try assumption; try (apply eq_refl'; assumption).
     all: try (apply eq_refl'; apply Ht).
     all: try (unfold funTm, sigTm in Ht); destr; intros Hk;
@@ -68,9 +73,6 @@ Section Refl.
       + left. exists x1, x1. splits; auto.
         all: match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
       + right. split; assumption.
-    (* open *)
-    - splits; try assumption.
-      match goal with IH : forall t, pTm _ t -> pTmEq _ t t |- _ => apply IH; assumption end.
   Qed.
 
   Theorem LR_tyrefl G A k P : LR l rec G A k P -> pEq P A.

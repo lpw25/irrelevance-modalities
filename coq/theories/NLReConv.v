@@ -1,4 +1,4 @@
-(** * Symmetry, transitivity and conversion for the layer-e relation.
+(** * Symmetry, transitivity and conversion for the layer-S relation.
 
     For a reducible type [A] with pack [P]: term equality is symmetric and
     transitive, and if [P] says [A ≡ B] for a reducible [B] with pack [P'],
@@ -39,7 +39,7 @@ Section DeclConv.
 End DeclConv.
 
 Lemma redTm_det G t w w' A A' k k' :
-  redTm G t w A k -> whnf phe w -> redTm G t w' A' k' -> whnf phe w' -> w = w'.
+  redTm G t w A k -> whnf phc w -> redTm G t w' A' k' -> whnf phc w' -> w = w'.
 Proof. intros [H _] Hw [H' _] Hw'. eapply reds_whnf_det; eassumption. Qed.
 
 Ltac whnf_of' W :=
@@ -116,23 +116,6 @@ Section BinderConv1.
   Proof.
     intros X. pose proof (binderEq_resp _ _ _ _ _ _ _ HF HG _ _ X) as [H1 H2].
     split; [eapply tyeq_trans; [apply tyeq_sym; exact HAB | exact H1] | exact H2].
-  Qed.
-
-  Lemma exTm_conv1 ka kb p : exTm G A k PF PG ka kb p -> exTm G B k PF' PG' ka kb p.
-  Proof.
-    intros X. assert (X' : exTm G A k PF' PG' ka kb p) by (eapply exTm_resp; [exact HF | exact HG | exact X]).
-    destruct X' as [Ht Hr]. split; [apply (typ_iff _ _ _ _ HAB); exact Ht|]. intros Hk.
-    destruct (Hr Hk) as [v [Hv Hc]]. exists v. split; [apply (redTm_iff _ _ _ _ HAB); exact Hv | exact Hc].
-  Qed.
-
-  Lemma exTmEq_conv1 ka kb p q : exTmEq G A k PF PG ka kb p q -> exTmEq G B k PF' PG' ka kb p q.
-  Proof.
-    intros X. assert (X' : exTmEq G A k PF' PG' ka kb p q) by (eapply exTmEq_resp; [exact HF | exact HG | exact X]).
-    destruct X' as (Hp & Hq & He & Hr). unfold exTmEq.
-    split; [apply (typ_iff _ _ _ _ HAB); exact Hp|]. split; [apply (typ_iff _ _ _ _ HAB); exact Hq|].
-    split; [apply (tmeq_iff _ _ _ _ HAB); exact He|]. intros Hk.
-    destruct (Hr Hk) as (vp & vq & Hvp & Hvq & Hc). exists vp, vq.
-    split; [apply (redTm_iff _ _ _ _ HAB); exact Hvp|]. split; [apply (redTm_iff _ _ _ _ HAB); exact Hvq|]. exact Hc.
   Qed.
 
   Variable elim : tm -> tm -> tm.
@@ -221,18 +204,6 @@ Section BinderConv.
     intros H1 H2. split; [|split]; cbn; auto. intros C; split; intros X.
     - exact (binderEq_conv1 _ _ _ _ HAB _ _ _ _ HF HG _ _ X).
     - exact (binderEq_conv1 _ _ _ _ HBA _ _ _ _ HF' HG' _ _ X).
-  Qed.
-
-  Lemma exTm_conv ka kb t : exTm G A k PF PG ka kb t <-> exTm G B k PF' PG' ka kb t.
-  Proof.
-    split; intros X; [exact (exTm_conv1 _ _ _ _ HAB _ _ _ _ HF HG _ _ _ X)
-                     | exact (exTm_conv1 _ _ _ _ HBA _ _ _ _ HF' HG' _ _ _ X)].
-  Qed.
-
-  Lemma exTmEq_conv ka kb t u : exTmEq G A k PF PG ka kb t u <-> exTmEq G B k PF' PG' ka kb t u.
-  Proof.
-    split; intros X; [exact (exTmEq_conv1 _ _ _ _ HAB _ _ _ _ HF HG _ _ _ _ X)
-                     | exact (exTmEq_conv1 _ _ _ _ HBA _ _ _ _ HF' HG' _ _ _ _ X)].
   Qed.
 
   Variable elim : tm -> tm -> tm.
@@ -387,7 +358,7 @@ Section Conv.
     - inv_second. cbn in *. split; [split; auto using tyeq_sym|]. conv_pack H.
   Qed.
 
-  Lemma props_ne G A k N : notP k -> redTy G A N k -> neutral phe N -> LRprops G A k (nePack G A k N).
+  Lemma props_ne G A k N : notP k -> redTy G A N k -> neutral phs N -> LRprops G A k (nePack G A k N).
   Proof.
     intros Hk0 HA HN. start; cbn in *; destr.
     - splits; auto using Typing.eq_sym. intros Hk. specialize (H2 Hk). destr. do 2 eexists; splits; eassumption.
@@ -461,27 +432,32 @@ Section Conv.
       + conv_pack H.
   Qed.
 
-  Lemma props_open G A k P k0 A0 PA : notP k -> redTy G A (topen P k0 A0) k ->
-    LR l rec G A0 k0 PA -> LRprops G A0 k0 PA -> P = Pe -> LRprops G A k (openPack G A k PA k0 P A0).
+  Lemma props_param G A k kI k' I PI : notP k -> redTy G A (tparam kI k' I) k ->
+    (forall D r (w : wren D r G), LR l rec D (ren r I) kI (PI D r w)) ->
+    (forall D r (w : wren D r G), LRprops D (ren r I) kI (PI D r w)) ->
+    LRprops G A k (paramPack G A k rec PI kI k').
   Proof.
-    intros Hk0 HA X1 (S1 & T1 & C1) ->. start; cbn in *; destr.
-    - splits; auto using Typing.eq_sym. intros Hk. specialize (H2 Hk). destr. splits; auto.
-    - splits; eauto using Typing.eq_trans. intros Hk. specialize (H2 Hk). specialize (H6 Hk). destr.
-      splits; eauto.
-    - inv_second. cbn in *. use_conv. split.
-      + split; [auto using tyeq_sym|]. eexists; splits; eassumption.
-      + unpack_PackEq. conv_pack H.
-  Qed.
-
-  Lemma props_closed G A k P k0 A0 PA : notP k -> redTy G A (tclosed P k0 A0) k ->
-    LR l rec G A0 k0 PA -> LRprops G A0 k0 PA -> LRprops G A k (closedPack G A k PA k0 P A0).
-  Proof.
-    intros Hk0 HA X1 (S1 & T1 & C1). start; cbn in *; unfold irrTmEq in *; destr.
-    - splits; auto using Typing.eq_sym.
-    - splits; eauto using Typing.eq_trans.
-    - inv_second. cbn in *. use_conv. split.
-      + split; [auto using tyeq_sym|]. eexists; splits; eassumption.
-      + unpack_PackEq. conv_pack H.
+    intros Hk0 HA XI II. start; cbn in *; unfold famTmEq in *.
+    - destruct Htu as (Hf & Hf' & He & Hr). splits; [exact Hf' | exact Hf | apply Typing.eq_sym; exact He|].
+      intros D r w a ha. destruct (proj2 Hf' D r w a ha) as [P' [[X'] _]].
+      destruct (Hr D r w a ha) as [P0 [[X0] E0]].
+      exists P'. split; [constructor; exact X'|]. exact (proj1 (Hrec_conv _ _ _ _ X0 _ _ X' E0)).
+    - destruct Htu as (Hf & _ & He & Hr). destruct Huv as (_ & Hh & He' & Hr').
+      splits; [exact Hf | exact Hh | eapply Typing.eq_trans; eassumption|].
+      intros D r w a ha. destruct (Hr D r w a ha) as [P1 [[X1] E1]].
+      destruct (Hr' D r w a ha) as [P2 [[X2] E2]].
+      exists P1. split; [constructor; exact X1|].
+      apply (proj2 (Hrec_conv _ _ _ _ X1 _ _ X2 E1)). exact E2.
+    - destruct HB as (HAB & I0 & HB & HI0). inv_second.
+      match goal with XI' : forall D r w, LR _ _ D (ren r ?I0) _ (?PI0 D r w), HI0 : forall D r w, pEq _ (ren r ?I0) |- _ =>
+        assert (CI : forall D r w, pEq (PI0 D r w) (ren r I) /\ PackEq (PI D r w) (PI0 D r w))
+          by (intros D' r' w'; eapply (proj2 (proj2 (II D' r' w'))); [apply XI' | apply HI0]) end.
+      split.
+      + split; [apply tyeq_sym; exact HAB|]. exists I. split; [exact HA|]. intros D0 r0 w0. apply (proj1 (CI D0 r0 w0)).
+      + eapply PackEq_trans; [apply paramPack_resp; intros; apply (proj2 (CI _ _ _))|].
+        pose proof (tyeq_iff _ _ _ _ HAB). pose proof (typ_iff _ _ _ _ HAB). pose proof (tmeq_iff _ _ _ _ HAB).
+        unfold PackEq; cbn; unfold famTmEq, famTm.
+        split; [intros ?C | split; [intros ?t | intros ?t ?u]]; rw_iffs; reflexivity.
   Qed.
 
   Ltac binder_facts IF IG :=
@@ -602,8 +578,7 @@ Section Conv.
     - eapply props_sig; eassumption.
     - eapply props_sum; eassumption.
     - eapply props_id; eassumption.
-    - eapply props_open; eassumption.
-    - eapply props_closed; eassumption.
+    - eapply props_param; eassumption.
     - eapply props_conv; eassumption.
   Qed.
 End Conv.

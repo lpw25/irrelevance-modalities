@@ -1,78 +1,69 @@
 (** * Phase-indexed weak-head reduction for SepTT.
 
-    A phase is the set of predicates that hold: none, [¶], or [¶] and
-    [¶ₑ]. Reduction is ordinary weak-head reduction, except that when [P]
-    holds, [outS_P b x] reduces to its boundary [b] unless [x] is
-    syntactically [inS_P a] (Ext-Irr).
+    A phase says whether [¶] holds and, if so, whether we are reducing a
+    type to its shape:
+    - [ph0]: [¶] does not hold; reduction is ordinary weak-head
+      reduction.
+    - [phc]: [¶] holds. The validity-only formers are identities on terms
+      (shape transparency for terms, ST-Tm), so [box a], [unbox a], [a♭],
+      [let u♭ ≔ M in N], [a♯], [M♮], [Λi.u], [f • a], [pack a t],
+      [unpack s] and [coe] reduce to their content ([Λ] and [unpack] at
+      the error point of the domain), and so does [letbox s], whose
+      scrutinee is a proof of a proposition.
+    - [phs]: shape reduction of types where [¶] holds. As [phc], and in
+      addition the validity-only type formers [○A], [♭A], [♯A],
+      [∀(i:A).B] and [∃(i:A).B] reduce to their shape (ST). This is
+      reduction of types only: as codes in a universe, [○A] and [A] are
+      not equal under [¶].
 
-    [H_P] records its left endpoint [a], and [H_P a (refl x)] reduces to
-    [refl a] at every phase, whatever [x] is. This is H-β combined with
-    [x ≡ box a], which the type of [refl x] forces. Reducing to [refl x']
-    (for [x = box x']) instead would be wrong outside [P]: [x'] is typed
-    only under [¶P], and at phase 0 it can even be a non-terminating
-    proof that [¶] makes well typed. *)
+    [H a (refl x)] reduces to [refl (a♭)] at every phase, whatever [x] is.
+    This is H-β combined with [x ≡ (box a)♭], which the type of [refl x]
+    forces. *)
 
 From Coq Require Import List Arith Lia Bool.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst.
 
-Inductive phase : Type := ph0 | phc | phe.
+Inductive phase : Type := ph0 | phc | phs.
 
-Definition holds (ph : phase) (P : pred) : bool :=
-  match ph, P with
-  | ph0, _ => false
-  | phc, Pc => true
-  | phc, Pe => false
-  | phe, _ => true
-  end.
+(** Whether [¶] holds. *)
+Definition holds (ph : phase) : bool := match ph with ph0 => false | _ => true end.
 
-Definition phle (p q : phase) : Prop := forall P, holds p P = true -> holds q P = true.
+(** Whether the validity-only type formers are stripped. *)
+Definition strips (ph : phase) : bool := match ph with phs => true | _ => false end.
 
-Fixpoint hasp (G : ctx) (P : pred) : bool :=
+(** The phase at which scrutinees are reduced: stripping happens at the
+    head of a type only. (No eliminator has a scrutinee in a universe, so
+    a well-typed scrutinee is never a type.) *)
+Definition sub (ph : phase) : phase := match ph with phs => phc | p => p end.
+
+Lemma holds_sub ph : holds (sub ph) = holds ph.
+Proof. destruct ph; reflexivity. Qed.
+
+Fixpoint hasp (G : ctx) : bool :=
   match G with
   | [] => false
-  | evar _ _ :: G => hasp G P
-  | ecrisp _ _ :: G => hasp G P
-  | elock _ :: G => hasp G P
-  | erestr Q :: G =>
-      match Q, P with
-      | Pc, Pc | Pe, _ => true
-      | Pc, Pe => hasp G P
-      end || hasp G P
+  | erestr :: _ => true
+  | _ :: G => hasp G
   end.
 
-Lemma hasp_erase G : hasp G Pe = true -> hasp G Pc = true.
-Proof.
-  induction G as [|[A k|Q|A k|m] G IH]; cbn; intros H; auto. destruct Q; reflexivity.
-Qed.
-
-Lemma hasp_haspred G P : hasp G P = true <-> haspred G P.
+Lemma hasp_haspred G : hasp G = true <-> haspred G.
 Proof.
   split.
-  - induction G as [|[A k|Q|A k|m] G IH]; cbn; intros H; [discriminate| constructor; auto | | constructor; auto | constructor; auto].
-    apply orb_true_iff in H as [H|H]; [| apply hp_restr; auto].
-    destruct Q, P; cbn in H; try discriminate.
-    + constructor.
-    + apply hp_restr; auto.
-    + apply hp_erase; constructor.
-    + constructor.
-  - intros H; induction H; cbn; try assumption.
-    + destruct P; reflexivity.
-    + rewrite IHhaspred, orb_true_r. reflexivity.
-    + apply hasp_erase. assumption.
+  - induction G as [|[A k| |A k|m] G IH]; cbn; intros H;
+      [discriminate | constructor; auto | constructor | constructor; auto | constructor; auto].
+  - intros H; induction H; cbn; auto.
 Qed.
 
-(** The phase of a context. *)
-Definition cph (G : ctx) : phase :=
-  if hasp G Pe then phe else if hasp G Pc then phc else ph0.
+Lemma hasp_false_haspred G : hasp G = false -> ~ haspred G.
+Proof. intros H H'. apply hasp_haspred in H'. congruence. Qed.
 
-Lemma holds_cph G P : holds (cph G) P = true <-> haspred G P.
+(** The term phase of a context. *)
+Definition cph (G : ctx) : phase := if hasp G then phc else ph0.
+
+Lemma holds_cph G : holds (cph G) = true <-> haspred G.
 Proof.
-  rewrite <- hasp_haspred. unfold cph.
-  destruct (hasp G Pe) eqn:E.
-  - destruct P; cbn; split; auto. intros _.
-    apply hasp_haspred. apply hp_erase. apply hasp_haspred. assumption.
-  - destruct (hasp G Pc) eqn:E'; destruct P; cbn; split; auto; congruence.
+  rewrite <- hasp_haspred. unfold cph. destruct (hasp G); cbn; split; auto.
 Qed.
 
 (** ** Error points
@@ -84,30 +75,6 @@ Definition errt (k : kind) (A : tm) : tm := texfalso k A tstar.
 
 (** ** Weak-head normal forms *)
 
-(** ** Shape transparency in reduction
-
-    From phase c on, the canonical maps of the validity-only formers are
-    identities on terms (ST-Tm, coe-Irr): [box_c a], [unbox_c a], [a♭],
-    [let u♭ ≔ M in N], [a♯], [M♮], [Λi.u], [f • a], [pack a t],
-    [unpack s] and [coe] reduce to their content ([Λ] and [unpack] at the
-    error point of the domain), and so does [letbox_c s], whose scrutinee
-    is a proof of a proposition (its body at the error point; [letbox_ₑ]
-    does the same at phase e). At phase e the codes [○A], [♭A], [♯A],
-    [∀(i:A).B] and [∃(i:A).B] reduce too (ST-Code under [¶ₑ]); at phase c
-    they stay, since code-level shape transparency under [¶] is
-    inconsistent. *)
-
-(** Whether [unbox_P] / [box_P] compute by [β] at [ph] (rather than being
-    transparent). *)
-Definition opaque (ph : phase) (P : pred) : bool :=
-  match P with Pc => negb (holds ph Pc) | Pe => true end.
-
-(** Whether [letbox_P] computes by [β] at [ph], rather than reducing to its
-    body at the error point, which it does where [¶P] holds: there [●_P A]
-    is a proposition ([●], under [¶]) or a ghost type ([●ₑ], under [¶ₑ]),
-    so its elements are all equal. *)
-Definition lbopen (ph : phase) (P : pred) : bool := negb (holds ph P).
-
 (** Whether [t] is a weak-head normal form at phase [ph]: a canonical form,
     or an eliminator whose scrutinee is a normal form that does not match
     it. [exfalso] is always stuck. *)
@@ -115,36 +82,36 @@ Fixpoint whnf (ph : phase) (t : tm) : Prop :=
   match t with
   | tvar _ => True
   | tsort _ | tpi _ _ _ _ | tlam _ _ _ | tunit | tstar | tempty | tid _ _ _ _ | trefl _ _
-  | tclosed _ _ _ | tcbox _ _ | tdummy _
+  | tclosed _ _ | tcbox _
   | tunitT | tstarT | tsig _ _ _ _ | tpair _ _ _ _
-  | tsum _ _ _ | tinl _ _ | tinr _ _ => True
-  | topen P _ _ => match P with Pc => holds ph Pe = false | Pe => True end
-  | tbox P _ => opaque ph P = true
-  | tflat _ _ | tsharp _ _ | tfall _ _ _ _ | texists _ _ _ _ => holds ph Pe = false
-  | tfint _ | tsint _ | tLam _ _ _ _ | tpack _ _ _ _ => holds ph Pc = false
+  | tsum _ _ _ | tinl _ _ | tinr _ _ | tparam _ _ _ | tplam _ _ _ _ => True
+  | topen _ _ | tflat _ _ | tsharp _ _ | tfall _ _ _ _ | texists _ _ _ _ => strips ph = false
+  | tbox _ | tfint _ | tsint _ | tLam _ _ _ _ | tpack _ _ _ _ => holds ph = false
   | texfalso _ _ _ => True
-  | tapp _ f _ => whnf ph f /\ match f with tlam _ _ _ => False | _ => True end
-  | tinst _ f _ => holds ph Pc = false /\ whnf ph f /\ match f with tLam _ _ _ _ => False | _ => True end
-  | tJ _ _ _ _ _ _ _ e => whnf ph e /\ match e with trefl _ _ => False | _ => True end
-  | tH _ _ _ e => whnf ph e /\ match e with trefl _ _ => False | _ => True end
-  | tunbox P a => opaque ph P = true /\ whnf ph a /\ match a with tbox Q _ => P <> Q | _ => True end
-  | tletbox P _ _ _ _ a _ => lbopen ph P = true /\ whnf ph a /\ match a with tcbox Q _ => P <> Q | _ => True end
-  | tfst _ _ p | tsnd _ _ p => whnf ph p /\ match p with tpair _ _ _ _ => False | _ => True end
-  | tcase _ _ _ _ _ _ _ s => whnf ph s /\ match s with tinl _ _ | tinr _ _ => False | _ => True end
-  | tflet _ _ _ _ M _ => holds ph Pc = false /\ whnf ph M /\ match M with tfint _ => False | _ => True end
-  | tsel M => holds ph Pc = false /\ whnf ph M /\ match M with tsint _ => False | _ => True end
-  | tcoe _ _ _ _ _ _ _ _ => holds ph Pc = false
-  | tunpack _ _ _ _ _ _ _ s => holds ph Pc = false /\ whnf ph s /\ match s with tpack _ _ _ _ => False | _ => True end
+  | tapp _ f _ => whnf (sub ph) f /\ match f with tlam _ _ _ => False | _ => True end
+  | tinst _ f _ => holds ph = false /\ whnf (sub ph) f /\ match f with tLam _ _ _ _ => False | _ => True end
+  | tJ _ _ _ _ _ _ _ e => whnf (sub ph) e /\ match e with trefl _ _ => False | _ => True end
+  | tH _ _ e => whnf (sub ph) e /\ match e with trefl _ _ => False | _ => True end
+  | tunbox a => holds ph = false /\ whnf (sub ph) a /\ match a with tbox _ => False | _ => True end
+  | tletbox _ _ _ _ a _ => holds ph = false /\ whnf (sub ph) a /\ match a with tcbox _ => False | _ => True end
+  | tfst _ _ p | tsnd _ _ p => whnf (sub ph) p /\ match p with tpair _ _ _ _ => False | _ => True end
+  | tcase _ _ _ _ _ _ _ s => whnf (sub ph) s /\ match s with tinl _ _ | tinr _ _ => False | _ => True end
+  | tflet _ _ _ _ M _ => holds ph = false /\ whnf (sub ph) M /\ match M with tfint _ => False | _ => True end
+  | tsel M => holds ph = false /\ whnf (sub ph) M /\ match M with tsint _ => False | _ => True end
+  | tcoe _ _ _ _ _ _ _ _ => holds ph = false
+  | tunpack _ _ _ _ _ _ _ s => holds ph = false /\ whnf (sub ph) s /\ match s with tpack _ _ _ _ => False | _ => True end
+  | tpapp _ _ F _ => whnf (sub ph) F /\ match F with tplam _ _ _ _ => False | _ => True end
   end.
 
 (** Neutral: a whnf that is not canonical. *)
 Definition canonical (t : tm) : Prop :=
   match t with
   | tsort _ | tpi _ _ _ _ | tlam _ _ _ | tunit | tstar | tempty | tid _ _ _ _ | trefl _ _
-  | topen _ _ _ | tbox _ _ | tclosed _ _ _ | tcbox _ _ | tdummy _
+  | topen _ _ | tbox _ | tclosed _ _ | tcbox _
   | tfall _ _ _ _ | tLam _ _ _ _ | tunitT | tstarT | tsig _ _ _ _ | tpair _ _ _ _
   | tsum _ _ _ | tinl _ _ | tinr _ _
-  | tflat _ _ | tfint _ | tsharp _ _ | tsint _ | texists _ _ _ _ | tpack _ _ _ _ => True
+  | tflat _ _ | tfint _ | tsharp _ _ | tsint _ | texists _ _ _ _ | tpack _ _ _ _
+  | tparam _ _ _ | tplam _ _ _ _ => True
   | _ => False
   end.
 
@@ -154,63 +121,64 @@ Definition neutral (ph : phase) (t : tm) : Prop := whnf ph t /\ ~ canonical t.
 Definition stable (t : tm) : Prop :=
   match t with
   | tsort _ | tpi _ _ _ _ | tlam _ _ _ | tunit | tstar | tempty | tid _ _ _ _ | trefl _ _
-  | tclosed _ _ _ | tcbox _ _ | tdummy _ | tunitT | tstarT | tsig _ _ _ _ | tpair _ _ _ _
-  | tsum _ _ _ | tinl _ _ | tinr _ _ | topen Pe _ _ | tbox Pe _ => True
+  | tclosed _ _ | tcbox _ | tunitT | tstarT | tsig _ _ _ _ | tpair _ _ _ _
+  | tsum _ _ _ | tinl _ _ | tinr _ _ | tparam _ _ _ | tplam _ _ _ _ => True
   | _ => False
   end.
 
 (** ** One step of weak-head reduction *)
 
-Inductive red (ph : phase) : tm -> tm -> Prop :=
-| r_beta kB kB' A b a : red ph (tapp kB (tlam kB' A b) a) (inst1 b a)
-| r_app kB f f' a : red ph f f' -> red ph (tapp kB f a) (tapp kB f' a)
-| r_ibeta k kA k' A b a : holds ph Pc = false -> red ph (tinst k (tLam kA k' A b) a) (inst1 b a)
-| r_inst k f f' a : holds ph Pc = false -> red ph f f' -> red ph (tinst k f a) (tinst k f' a)
-| r_Jbeta kA kB A B d a b k x : red ph (tJ kA kB A B d a b (trefl k x)) (inst1 d a)
-| r_J kA kB A B d a b e e' : red ph e e' -> red ph (tJ kA kB A B d a b e) (tJ kA kB A B d a b e')
-| r_Hbeta P k a k' x : red ph (tH P k a (trefl k' x)) (trefl k (tfint a))
-| r_H P k a e e' : red ph e e' -> red ph (tH P k a e) (tH P k a e')
-| r_unboxbeta P a : opaque ph P = true -> red ph (tunbox P (tbox P a)) a
-| r_unbox P a a' : opaque ph P = true -> red ph a a' -> red ph (tunbox P a) (tunbox P a')
-| r_letboxbeta P kA kC A B a b : lbopen ph P = true -> red ph (tletbox P kA kC A B (tcbox P a) b) (inst1 b a)
-| r_letbox P kA kC A B a a' b : lbopen ph P = true -> red ph a a' -> red ph (tletbox P kA kC A B a b) (tletbox P kA kC A B a' b)
-| r_fstbeta kA kB kA' kB' a b : red ph (tfst kA kB (tpair kA' kB' a b)) a
-| r_fst kA kB p p' : red ph p p' -> red ph (tfst kA kB p) (tfst kA kB p')
-| r_sndbeta kA kB kA' kB' a b : red ph (tsnd kA kB (tpair kA' kB' a b)) b
-| r_snd kA kB p p' : red ph p p' -> red ph (tsnd kA kB p) (tsnd kA kB p')
-| r_casel k kC A B C l r k' a : red ph (tcase k kC A B C l r (tinl k' a)) (inst1 l a)
-| r_caser k kC A B C l r k' b : red ph (tcase k kC A B C l r (tinr k' b)) (inst1 r b)
-| r_case k kC A B C l r s s' : red ph s s' -> red ph (tcase k kC A B C l r s) (tcase k kC A B C l r s')
-| r_fletbeta kC k A C a N : holds ph Pc = false -> red ph (tflet kC k A C (tfint a) N) (inst1 N a)
-| r_flet kC k A C M M' N : holds ph Pc = false -> red ph M M' -> red ph (tflet kC k A C M N) (tflet kC k A C M' N)
-| r_selbeta a : holds ph Pc = false -> red ph (tsel (tsint a)) a
-| r_sel M M' : holds ph Pc = false -> red ph M M' -> red ph (tsel M) (tsel M')
-| r_coe kA k A P x y e w : holds ph Pc = true -> red ph (tcoe kA k A P x y e w) w
-| r_unpackbeta kA k kC A B C c kA' k' a t : holds ph Pc = false ->
+Inductive red : phase -> tm -> tm -> Prop :=
+| r_beta ph kB kB' A b a : red ph (tapp kB (tlam kB' A b) a) (inst1 b a)
+| r_app ph kB f f' a : red (sub ph) f f' -> red ph (tapp kB f a) (tapp kB f' a)
+| r_ibeta ph k kA k' A b a : holds ph = false -> red ph (tinst k (tLam kA k' A b) a) (inst1 b a)
+| r_inst ph k f f' a : holds ph = false -> red (sub ph) f f' -> red ph (tinst k f a) (tinst k f' a)
+| r_Jbeta ph kA kB A B d a b k x : red ph (tJ kA kB A B d a b (trefl k x)) (inst1 d a)
+| r_J ph kA kB A B d a b e e' : red (sub ph) e e' -> red ph (tJ kA kB A B d a b e) (tJ kA kB A B d a b e')
+| r_Hbeta ph k a k' x : red ph (tH k a (trefl k' x)) (trefl k (tfint a))
+| r_H ph k a e e' : red (sub ph) e e' -> red ph (tH k a e) (tH k a e')
+| r_unboxbeta ph a : holds ph = false -> red ph (tunbox (tbox a)) a
+| r_unbox ph a a' : holds ph = false -> red (sub ph) a a' -> red ph (tunbox a) (tunbox a')
+| r_letboxbeta ph kA kC A B a b : holds ph = false -> red ph (tletbox kA kC A B (tcbox a) b) (inst1 b a)
+| r_letbox ph kA kC A B a a' b : holds ph = false -> red (sub ph) a a' -> red ph (tletbox kA kC A B a b) (tletbox kA kC A B a' b)
+| r_fstbeta ph kA kB kA' kB' a b : red ph (tfst kA kB (tpair kA' kB' a b)) a
+| r_fst ph kA kB p p' : red (sub ph) p p' -> red ph (tfst kA kB p) (tfst kA kB p')
+| r_sndbeta ph kA kB kA' kB' a b : red ph (tsnd kA kB (tpair kA' kB' a b)) b
+| r_snd ph kA kB p p' : red (sub ph) p p' -> red ph (tsnd kA kB p) (tsnd kA kB p')
+| r_casel ph k kC A B C l r k' a : red ph (tcase k kC A B C l r (tinl k' a)) (inst1 l a)
+| r_caser ph k kC A B C l r k' b : red ph (tcase k kC A B C l r (tinr k' b)) (inst1 r b)
+| r_case ph k kC A B C l r s s' : red (sub ph) s s' -> red ph (tcase k kC A B C l r s) (tcase k kC A B C l r s')
+| r_fletbeta ph kC k A C a N : holds ph = false -> red ph (tflet kC k A C (tfint a) N) (inst1 N a)
+| r_flet ph kC k A C M M' N : holds ph = false -> red (sub ph) M M' -> red ph (tflet kC k A C M N) (tflet kC k A C M' N)
+| r_selbeta ph a : holds ph = false -> red ph (tsel (tsint a)) a
+| r_sel ph M M' : holds ph = false -> red (sub ph) M M' -> red ph (tsel M) (tsel M')
+| r_coe ph kA k A P x y e w : holds ph = true -> red ph (tcoe kA k A P x y e w) w
+| r_unpackbeta ph kA k kC A B C c kA' k' a t : holds ph = false ->
     red ph (tunpack kA k kC A B C c (tpack kA' k' a t)) (inst2 c a t)
-| r_unpack kA k kC A B C c s s' : holds ph Pc = false -> red ph s s' ->
+| r_unpack ph kA k kC A B C c s s' : holds ph = false -> red (sub ph) s s' ->
     red ph (tunpack kA k kC A B C c s) (tunpack kA k kC A B C c s')
-(* shape transparency: terms from phase c on *)
-| r_box_st a : holds ph Pc = true -> red ph (tbox Pc a) a
-| r_unbox_st a : holds ph Pc = true -> red ph (tunbox Pc a) a
-| r_fint_st a : holds ph Pc = true -> red ph (tfint a) a
-| r_flet_st kC k A C M N : holds ph Pc = true -> red ph (tflet kC k A C M N) (inst1 N M)
-| r_sint_st a : holds ph Pc = true -> red ph (tsint a) a
-| r_sel_st M : holds ph Pc = true -> red ph (tsel M) M
-| r_Lam_st kA k A b : holds ph Pc = true -> red ph (tLam kA k A b) (inst1 b (errt kA A))
-| r_inst_st k f a : holds ph Pc = true -> red ph (tinst k f a) f
-| r_pack_st kA k a t : holds ph Pc = true -> red ph (tpack kA k a t) t
-| r_unpack_st kA k kC A B C c s : holds ph Pc = true ->
+| r_pbeta ph kI k kI' k' I T a : red ph (tpapp kI k (tplam kI' k' I T) a) (inst1 T a)
+| r_papp ph kI k F F' a : red (sub ph) F F' -> red ph (tpapp kI k F a) (tpapp kI k F' a)
+(* shape transparency for terms, where [¶] holds *)
+| r_box_st ph a : holds ph = true -> red ph (tbox a) a
+| r_unbox_st ph a : holds ph = true -> red ph (tunbox a) a
+| r_fint_st ph a : holds ph = true -> red ph (tfint a) a
+| r_flet_st ph kC k A C M N : holds ph = true -> red ph (tflet kC k A C M N) (inst1 N M)
+| r_sint_st ph a : holds ph = true -> red ph (tsint a) a
+| r_sel_st ph M : holds ph = true -> red ph (tsel M) M
+| r_Lam_st ph kA k A b : holds ph = true -> red ph (tLam kA k A b) (inst1 b (errt kA A))
+| r_inst_st ph k f a : holds ph = true -> red ph (tinst k f a) f
+| r_pack_st ph kA k a t : holds ph = true -> red ph (tpack kA k a t) t
+| r_unpack_st ph kA k kC A B C c s : holds ph = true ->
     red ph (tunpack kA k kC A B C c s) (inst2 c (errt kA A) s)
-(* the closed modalities where their phase holds ([●] from phase c on,
-   [●ₑ] at phase e): [letbox_P] is its body at the error point *)
-| r_letbox_st P kA kC A B a b : holds ph P = true -> red ph (tletbox P kA kC A B a b) (inst1 b (errt kA A))
-(* shape transparency: codes at phase e *)
-| r_open_st k A : holds ph Pe = true -> red ph (topen Pc k A) A
-| r_flat_st k A : holds ph Pe = true -> red ph (tflat k A) A
-| r_sharp_st k A : holds ph Pe = true -> red ph (tsharp k A) A
-| r_fall_st kA k A B : holds ph Pe = true -> red ph (tfall kA k A B) (inst1 B (errt kA A))
-| r_exists_st kA k A B : holds ph Pe = true -> red ph (texists kA k A B) (inst1 B (errt kA A)).
+(* [●A] is a proposition where [¶] holds: [letbox] is its body at the error point *)
+| r_letbox_st ph kA kC A B a b : holds ph = true -> red ph (tletbox kA kC A B a b) (inst1 b (errt kA A))
+(* shape transparency for types *)
+| r_open_st ph k A : strips ph = true -> red ph (topen k A) A
+| r_flat_st ph k A : strips ph = true -> red ph (tflat k A) A
+| r_sharp_st ph k A : strips ph = true -> red ph (tsharp k A) A
+| r_fall_st ph kA k A B : strips ph = true -> red ph (tfall kA k A B) (inst1 B (errt kA A))
+| r_exists_st ph kA k A B : strips ph = true -> red ph (texists kA k A B) (inst1 B (errt kA A)).
 
 Inductive reds (ph : phase) : tm -> tm -> Prop :=
 | reds_refl t : reds ph t t
@@ -222,15 +190,20 @@ Proof. induction 1; intros; [assumption | econstructor; eauto]. Qed.
 Lemma reds_one ph t u : red ph t u -> reds ph t u.
 Proof. intros; econstructor; [eassumption | constructor]. Qed.
 
+(** Shape reduction contains term reduction. *)
+Lemma red_phc_phs t u : red phc t u -> red phs t u.
+Proof. intros H; inversion H; subst; cbn in *; try discriminate; econstructor; eauto. Qed.
+
+Lemma reds_phc_phs t u : reds phc t u -> reds phs t u.
+Proof. induction 1; econstructor; eauto using red_phc_phs. Qed.
+
 (** ** Normal forms do not reduce *)
 
 Lemma whnf_no_red ph t u : red ph t u -> whnf ph t -> False.
 Proof.
   induction 1; cbn; intros Hw;
     repeat match goal with H : _ /\ _ |- _ => destruct H end;
-    try contradiction; try congruence; auto;
-    try (unfold opaque, lbopen in *; destruct ph; cbn in *; congruence);
-    try (unfold lbopen in *; destruct ph, P; cbn in *; congruence).
+    rewrite ?holds_sub in *; try contradiction; try congruence; auto.
 Qed.
 
 (** Determinism. *)
@@ -242,30 +215,34 @@ Proof.
       | H : red _ (tlam _ _ _) _ |- _ => inversion H; subst; clear H
       | H : red _ (tLam _ _ _ _) _ |- _ => inversion H; subst; clear H
       | H : red _ (trefl _ _) _ |- _ => inversion H; subst; clear H
-      | H : red _ (tbox _ _) _ |- _ => inversion H; subst; clear H
-      | H : red _ (tcbox _ _) _ |- _ => inversion H; subst; clear H
+      | H : red _ (tbox _) _ |- _ => inversion H; subst; clear H
+      | H : red _ (tcbox _) _ |- _ => inversion H; subst; clear H
       | H : red _ (tpair _ _ _ _) _ |- _ => inversion H; subst; clear H
       | H : red _ (tinl _ _) _ |- _ => inversion H; subst; clear H
       | H : red _ (tinr _ _) _ |- _ => inversion H; subst; clear H
       | H : red _ (tfint _) _ |- _ => inversion H; subst; clear H
       | H : red _ (tsint _) _ |- _ => inversion H; subst; clear H
       | H : red _ (tpack _ _ _ _) _ |- _ => inversion H; subst; clear H
+      | H : red _ (tplam _ _ _ _) _ |- _ => inversion H; subst; clear H
       end;
-    try congruence;
-    try (unfold opaque, lbopen in *; destruct ph; cbn in *; congruence);
-    try (unfold lbopen in *; destruct ph, P; cbn in *; congruence);
+    rewrite ?holds_sub in *; try congruence;
     try (repeat f_equal; auto; fail).
 Qed.
 
-(** ** Stability under renaming *)
+Lemma whnf_phs_phc t : whnf phs t -> whnf phc t.
+Proof. destruct t; cbn; tauto. Qed.
 
-Lemma ren_not_box r P x : (forall a, x <> tbox P a) -> forall a, ren r x <> tbox P a.
-Proof. intros H a E. destruct x; cbn in E; try discriminate. injection E as -> _. eapply H; reflexivity. Qed.
+(** Away from the head, shape and term reduction agree: a neutral is the
+    same at both phases. *)
+Lemma neutral_phs_phc t : neutral phs t <-> neutral phc t.
+Proof. unfold neutral; destruct t; cbn; tauto. Qed.
+
+(** ** Stability under renaming *)
 
 Lemma ren_red ph r t u : red ph t u -> red ph (ren r t) (ren r u).
 Proof.
   induction 1; cbn [ren]; try rewrite ren_inst1; try rewrite ren_inst2;
-    econstructor; eauto using ren_not_box.
+    econstructor; eauto.
 Qed.
 
 Lemma ren_reds ph r t u : reds ph t u -> reds ph (ren r t) (ren r u).
@@ -273,7 +250,7 @@ Proof. induction 1; econstructor; eauto using ren_red. Qed.
 
 Lemma ren_whnf ph r t : whnf ph t -> whnf ph (ren r t).
 Proof.
-  induction t; intros; cbn [ren whnf] in *;
+  revert ph r; induction t; intros ph r ?; cbn [ren whnf] in *;
     repeat match goal with H : _ /\ _ |- _ => destruct H end; repeat split; auto;
     try (match goal with |- match ren _ ?x with _ => _ end => destruct x; cbn [ren] in *; auto; try congruence end).
 Qed.

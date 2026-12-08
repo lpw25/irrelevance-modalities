@@ -1,8 +1,8 @@
-(** * Basic properties of the layer-e relation: escape and irrelevance. *)
+(** * Basic properties of the layer-S relation: escape and irrelevance. *)
 
 From Coq Require Import List Arith Lia Setoid.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NCode NLift NLRe.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLift NLRe.
 
 Ltac splits := repeat match goal with |- _ /\ _ => split end.
 
@@ -17,7 +17,7 @@ Proof.
     + assert (u = u0) by (eapply red_det; eassumption). subst. auto.
 Qed.
 
-Lemma redTy_det G A W W' k k' : redTy G A W k -> whnf phe W -> redTy G A W' k' -> whnf phe W' -> W = W'.
+Lemma redTy_det G A W W' k k' : redTy G A W k -> whnf phs W -> redTy G A W' k' -> whnf phs W' -> W = W'.
 Proof. intros [H _] Hw [H' _] Hw'. eapply reds_whnf_det; eassumption. Qed.
 
 (** ** Packs *)
@@ -56,7 +56,7 @@ Ltac conv_case :=
 Section Escape.
   Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
 
-  Lemma LR_wf G A k P : LR l rec G A k P -> wf G /\ haspred G Pe /\ isty G A k.
+  Lemma LR_wf G A k P : LR l rec G A k P -> wf G /\ haspred G /\ isty G A k.
   Proof.
     intros H; induction H; first [ assumption
       | repeat split; try assumption; match goal with H : redTy _ _ _ _ |- _ => apply H end ].
@@ -64,34 +64,34 @@ Section Escape.
 
   Lemma LR_pTm G A k P t : LR l rec G A k P -> pTm P t -> typ G t A k.
   Proof.
-    intros H; induction H; cbn; unfold funTm, sigTm, irrTm, exTm; intros Ht; try apply Ht.
+    intros H; induction H; cbn; unfold funTm, sigTm, irrTm, famTm; intros Ht; try apply Ht.
     match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
   Qed.
 
   Lemma LR_pTmEq G A k P t u : LR l rec G A k P -> pTmEq P t u -> tmeq G t u A k.
   Proof.
-    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq, exTmEq; intros Ht;
+    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq, famTmEq, famTm; intros Ht;
       try (repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption).
     match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
   Qed.
 
   Lemma LR_pTmEq_l G A k P t u : LR l rec G A k P -> pTmEq P t u -> typ G t A k.
   Proof.
-    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq, exTmEq; intros Ht;
+    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq, famTmEq, famTm; intros Ht;
       try (repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption).
     match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
   Qed.
 
   Lemma LR_pTmEq_r G A k P t u : LR l rec G A k P -> pTmEq P t u -> typ G u A k.
   Proof.
-    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq, exTmEq; intros Ht;
+    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq, famTmEq, famTm; intros Ht;
       try (repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption).
     match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
   Qed.
 
   Lemma LR_pEq G A k P B : LR l rec G A k P -> pEq P B -> tyeq G A B k.
   Proof.
-    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq, exTmEq; intros Ht;
+    intros H; induction H; cbn; unfold funTmEq, funTm, sigTmEq, sigTm, irrTm, irrTmEq, binderEq, famTmEq, famTm; intros Ht;
       try (repeat match goal with H : _ /\ _ |- _ => destruct H end; assumption).
     match goal with E : PackEq _ _ |- _ => apply IHLR; apply E; exact Ht end.
   Qed.
@@ -104,7 +104,7 @@ Section Escape.
                                    | eapply LR0unit; eassumption | eapply LR0pi; eassumption
                                    | eapply LR0sig; eassumption
                                    | eapply LR0sum; eassumption | eapply LR0id; eassumption
-                                   | eapply LR0open; eassumption | eapply LR0closed; eassumption ]
+                                   | eapply LR0param; eassumption ]
                            | apply PackEq_refl ]).
     match goal with IH : exists P0, _ /\ _ |- _ => destruct IH as [P0 [X0 E0]] end.
     exists P0. split; [exact X0 | eapply PackEq_trans; eassumption].
@@ -113,7 +113,7 @@ Section Escape.
   Lemma LR0_LR G A k P : LR0 l rec G A k P -> LR l rec G A k P.
   Proof.
     destruct 1; [ eapply LRprop | eapply LRU | eapply LRne | eapply LRunit | eapply LRpi
-                | eapply LRsig | eapply LRsum | eapply LRid | eapply LRopen | eapply LRclosed ];
+                | eapply LRsig | eapply LRsum | eapply LRid | eapply LRparam ];
       eassumption.
   Qed.
 End Escape.
@@ -141,33 +141,6 @@ Section Resp.
       apply (HG D r w a h h'). apply H2.
   Qed.
 
-
-  Lemma exWit_resp a u : exWit G PF PG a u -> exWit G PF' PG' a u.
-  Proof.
-    intros H D r w. destruct (H D r w) as [h Hs]. exists (tm_to D r w _ h). apply (HG D r w _ h). exact Hs.
-  Qed.
-
-  Lemma exWitEq_resp a u b v : exWitEq G PF PG a u b v -> exWitEq G PF' PG' a u b v.
-  Proof.
-    intros H D r w. destruct (H D r w) as [h [h' (Ht & Hu & Hs)]]. exists (tm_to D r w _ h), (tm_to D r w _ h').
-    split; [apply (HG D r w _ h); exact Ht|]. split; [apply (HG D r w _ h'); exact Hu | apply (HG D r w _ h); exact Hs].
-  Qed.
-
-  Lemma exTm_resp kA kB p : exTm G A k PF PG kA kB p -> exTm G A k PF' PG' kA kB p.
-  Proof.
-    unfold exTm. intros [Ht Hr]. split; [assumption|]. intros Hk. destruct (Hr Hk) as [v [Hv [(a & u & -> & W)|Hn]]].
-    - exists (tpack kA kB a u). split; [assumption|]. left. exists a, u. split; [reflexivity | apply exWit_resp; exact W].
-    - exists v. split; [assumption | right; assumption].
-  Qed.
-
-  Lemma exTmEq_resp kA kB p q : exTmEq G A k PF PG kA kB p q -> exTmEq G A k PF' PG' kA kB p q.
-  Proof.
-    unfold exTmEq. intros (Hp & Hq & He & Hr). splits; try assumption. intros Hk.
-    destruct (Hr Hk) as (vp & vq & Hvp & Hvq & [(a & u & b & v & -> & -> & W)|Hn]).
-    - exists (tpack kA kB a u), (tpack kA kB b v). splits; try assumption. left.
-      exists a, u, b, v. splits; try reflexivity. apply exWitEq_resp; exact W.
-    - exists vp, vq. splits; try assumption. right; assumption.
-  Qed.
 
   Variables (elim : tm -> tm -> tm) (Cod : tm) (kC : kind).
 
@@ -227,8 +200,56 @@ Proof.
   - refine (binderEq_resp G A k PF' PF PG' PG _ _ _ _ X); intros; apply PackEq_sym; auto.
 Qed.
 
+Section RespParam.
+  Variables (G : ctx) (A : tm) (k : kind) (rec : ctx -> tm -> kind -> Pack -> Prop).
+  Variables (PI PI' : forall D r, wren D r G -> Pack).
+  Hypothesis HI : forall D r w, PackEq (PI D r w) (PI' D r w).
+  Variables (kI k' : kind).
+
+  Lemma famTm_resp F : famTm G A k rec PI kI k' F -> famTm G A k rec PI' kI k' F.
+  Proof.
+    intros [Ht H]. split; [exact Ht|]. intros D r w a ha.
+    destruct (H D r w a (proj2 (proj1 (proj2 (HI D r w)) a) ha)) as [P [X HP]].
+    exists P. split; [exact X|]. intros b hb. apply HP. apply (HI D r w). exact hb.
+  Qed.
+
+  Lemma famTmEq_resp F F' : famTmEq G A k rec PI kI k' F F' -> famTmEq G A k rec PI' kI k' F F'.
+  Proof.
+    unfold famTmEq. intros (H1 & H2 & H3 & H). splits; [apply famTm_resp; exact H1 | apply famTm_resp; exact H2 | exact H3|].
+    intros D r w a ha. apply (H D r w). apply (HI D r w). exact ha.
+  Qed.
+
+  Lemma paramPack_resp : PackEq (paramPack G A k rec PI kI k') (paramPack G A k rec PI' kI k').
+  Proof.
+    assert (HI' : forall D r w, PackEq (PI' D r w) (PI D r w)) by (intros; apply PackEq_sym; auto).
+    split; [|split]; cbn.
+    - intros B. split; intros (He & I0 & Hr & Hp); split; try exact He; exists I0; split; try exact Hr;
+        intros D r w; [apply (HI D r w) | apply (HI' D r w)]; apply Hp.
+    - intros F. split; [apply famTm_resp|].
+      intros [Ht H]. split; [exact Ht|]. intros D r w a ha.
+      destruct (H D r w a (proj1 (proj1 (proj2 (HI D r w)) a) ha)) as [P [X HP]].
+      exists P. split; [exact X|]. intros b hb. apply HP. apply (HI' D r w). exact hb.
+    - intros F F'. split; [apply famTmEq_resp|].
+      unfold famTmEq. intros (H1 & H2 & H3 & H). splits; [| | exact H3|].
+      + destruct H1 as [Ht Hf]. split; [exact Ht|]. intros D r w a ha.
+        destruct (Hf D r w a (proj1 (proj1 (proj2 (HI D r w)) a) ha)) as [P [X HP]].
+        exists P. split; [exact X|]. intros b hb. apply HP. apply (HI' D r w). exact hb.
+      + destruct H2 as [Ht Hf]. split; [exact Ht|]. intros D r w a ha.
+        destruct (Hf D r w a (proj1 (proj1 (proj2 (HI D r w)) a) ha)) as [P [X HP]].
+        exists P. split; [exact X|]. intros b hb. apply HP. apply (HI' D r w). exact hb.
+      + intros D r w a ha. apply (H D r w). apply (HI' D r w). exact ha.
+  Qed.
+End RespParam.
+
+Ltac param_case :=
+  match goal with
+  | IHI : forall D r w P', LR _ _ D _ _ P' -> PackEq (?PI D r w) P',
+    XI : forall D r w, LR _ _ D _ _ (?PI1 D r w) |- PackEq (paramPack _ _ _ _ ?PI _ _) _ =>
+      apply paramPack_resp; intros; apply IHI; apply XI
+  end.
+
 Lemma canonical_whnf ph t : stable t -> whnf ph t.
-Proof. destruct t; cbn; try tauto; destruct P; cbn; tauto. Qed.
+Proof. destruct t; cbn; tauto. Qed.
 
 Ltac whnf_of W :=
   first [ apply canonical_whnf; cbn; exact I
@@ -264,12 +285,6 @@ Ltac binder_case :=
             | eapply funTmEq_resp; [exact HF | exact HG | assumption]
             | eapply (funTmEq_resp _ _ _ PF1 PF PG1 PG);
                 [intros; apply PackEq_sym; auto | intros; apply PackEq_sym; auto | assumption]
-            | eapply exTm_resp; [exact HF | exact HG | assumption]
-            | eapply (exTm_resp _ _ _ PF1 PF PG1 PG);
-                [intros; apply PackEq_sym; auto | intros; apply PackEq_sym; auto | assumption]
-            | eapply exTmEq_resp; [exact HF | exact HG | assumption]
-            | eapply (exTmEq_resp _ _ _ PF1 PF PG1 PG);
-                [intros; apply PackEq_sym; auto | intros; apply PackEq_sym; auto | assumption]
             | eapply sigTm_resp; [exact HF | exact HG | assumption]
             | eapply (sigTm_resp _ _ _ PF1 PF PG1 PG);
                 [intros; apply PackEq_sym; auto | intros; apply PackEq_sym; auto | assumption]
@@ -303,7 +318,7 @@ Section Irrel.
       (destruct (LR_LR0 _ _ _ _ _ _ Y) as [P0 [Y0 E0]]; eapply PackEq_trans; [|exact E0]); clear Y E0;
       inversion Y0; subst; kill;
       try (same_whnf; subst; kill); try (apply PackEq_refl);
-      first [binder_case | comp_case].
+      first [param_case | binder_case | comp_case].
   Qed.
 End Irrel.
 

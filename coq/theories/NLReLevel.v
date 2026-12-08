@@ -1,4 +1,4 @@
-(** * Level independence of the layer-e relation.
+(** * Level independence of the layer-S relation.
 
     A derivation at kind [k] uses the relation of the level below only at
     kinds of rank below [rank k] (for universes), so it can be moved to
@@ -25,8 +25,8 @@ Proof. destruct kA, kB, k; cbn; intros; try contradiction; lia. Qed.
 Lemma rank_id kA k : kle (kT (lvl kA)) k -> rank kA <= rank k.
 Proof. destruct kA, k; cbn; intros; try contradiction; lia. Qed.
 
-Lemma rank_pred P k0 k : notP k -> kle (kpred P (lvl k0)) k -> rank k0 <= rank k.
-Proof. destruct P, k0, k; cbn; intros; try contradiction; lia. Qed.
+Lemma rank_param kI k' k : kle (kpi kI (usort k')) k -> rank kI <= rank k /\ rank k' < rank k.
+Proof. destruct kI, k', k; cbn; intros; try contradiction; lia. Qed.
 
 (** ** Transfer *)
 
@@ -52,6 +52,38 @@ Section Transfer.
         exists Q0. repeat split; [exact Y0 | exists Q1; constructor; exact Y1 | apply E0; exact E].
       + destruct (Hrr' _ _ _ _ Hk' X0) as [Q0 [Y0 (E0 & _)]]. destruct (Hrr' _ _ _ _ Hk' X1) as [Q1 [Y1 _]].
         exists Q0. repeat split; [exact Y0 | exists Q1; constructor; exact Y1 | apply E0; exact E].
+  Qed.
+
+  Lemma paramPack_transfer G A k PI kI k' : rank k' < N ->
+    PackEq (paramPack G A k rec PI kI k') (paramPack G A k rec' PI kI k').
+  Proof.
+    intros Hk'. split; [|split]; cbn; unfold famTmEq, famTm.
+    - intros B; reflexivity.
+    - intros F. split; intros [Ht Hf]; split; try exact Ht; intros D r w a ha;
+        destruct (Hf D r w a ha) as [P0 [[X0] HP]].
+      + destruct (Hrr _ _ _ _ Hk' X0) as [P1 [X1 (E1 & _)]]. exists P1. split; [constructor; exact X1|].
+        intros b hb. apply E1, HP, hb.
+      + destruct (Hrr' _ _ _ _ Hk' X0) as [P1 [X1 (E1 & _)]]. exists P1. split; [constructor; exact X1|].
+        intros b hb. apply E1, HP, hb.
+    - intros F F'. split; intros ([Ht1 Hf1] & [Ht2 Hf2] & He & Hf); repeat split; try assumption.
+      + intros D r w a ha. destruct (Hf1 D r w a ha) as [P0 [[X0] HP]].
+        destruct (Hrr _ _ _ _ Hk' X0) as [P1 [X1 (E1 & _)]]. exists P1. split; [constructor; exact X1|].
+        intros b hb. apply E1, HP, hb.
+      + intros D r w a ha. destruct (Hf2 D r w a ha) as [P0 [[X0] HP]].
+        destruct (Hrr _ _ _ _ Hk' X0) as [P1 [X1 (E1 & _)]]. exists P1. split; [constructor; exact X1|].
+        intros b hb. apply E1, HP, hb.
+      + intros D r w a ha. destruct (Hf D r w a ha) as [P0 [[X0] HP]].
+        destruct (Hrr _ _ _ _ Hk' X0) as [P1 [X1 (E1 & _)]]. exists P1. split; [constructor; exact X1|].
+        apply E1, HP.
+      + intros D r w a ha. destruct (Hf1 D r w a ha) as [P0 [[X0] HP]].
+        destruct (Hrr' _ _ _ _ Hk' X0) as [P1 [X1 (E1 & _)]]. exists P1. split; [constructor; exact X1|].
+        intros b hb. apply E1, HP, hb.
+      + intros D r w a ha. destruct (Hf2 D r w a ha) as [P0 [[X0] HP]].
+        destruct (Hrr' _ _ _ _ Hk' X0) as [P1 [X1 (E1 & _)]]. exists P1. split; [constructor; exact X1|].
+        intros b hb. apply E1, HP, hb.
+      + intros D r w a ha. destruct (Hf D r w a ha) as [P0 [[X0] HP]].
+        destruct (Hrr' _ _ _ _ Hk' X0) as [P1 [X1 (E1 & _)]]. exists P1. split; [constructor; exact X1|].
+        apply E1, HP.
   Qed.
 
   Theorem LR_transfer G A k P : LR l rec G A k P -> rank k <= N \/ l <= N ->
@@ -136,16 +168,16 @@ Section Transfer.
       exists (idPack G A k Q kA A0 a b). split; [apply LRid; try assumption; apply Eb; assumption|].
       split; [|split]; cbn; intros; [setoid_rewrite Ea; setoid_rewrite Ec
         | setoid_rewrite Eb; setoid_rewrite Ec | setoid_rewrite Ec]; reflexivity.
-    (* open *)
-    - pose proof (rank_kle _ _ k1) as Hk0.
-      destruct (IHLR ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
-      exists (openPack G A k Q k0 P A0). split; [apply LRopen; assumption|].
-      split; [|split]; cbn; intros; [setoid_rewrite Ea | setoid_rewrite Eb | setoid_rewrite Ec]; reflexivity.
-    (* closed *)
-    - pose proof (rank_pred _ _ _ n k1) as Hk0.
-      destruct (IHLR ltac:(lia)) as [Q [Y (Ea & Eb & Ec)]].
-      exists (closedPack G A k Q k0 P A0). split; [apply LRclosed; assumption|].
-      split; [|split]; cbn; intros; [setoid_rewrite Ea | reflexivity | reflexivity]; reflexivity.
+    (* param *)
+    - destruct (rank_param _ _ _ k0) as [HrI Hr'].
+      pose (PI' := fun D r (w : wren D r G) => canon l' rec' D (ren r I) kI).
+      assert (HI : forall D r w, PackEq (PI D r w) (PI' D r w)).
+      { intros D' r' w'. destruct (H D' r' w' ltac:(lia)) as [Q [Y E]].
+        eapply PackEq_trans; [exact E | apply canon_eq; exact Y]. }
+      exists (paramPack G A k rec' PI' kI k'). split.
+      + apply (LRparam _ _ _ _ _ _ _ I PI'); try assumption; [lia|].
+        intros D' r' w'. destruct (H D' r' w' ltac:(lia)) as [Q [Y _]]. exact (LR_canon _ _ _ _ _ _ Y).
+      + eapply PackEq_trans; [apply paramPack_transfer; lia | apply paramPack_resp; exact HI].
     (* conv *)
     - destruct (IHLR Hr) as [Q' [Y E']]. exists Q'. split; [exact Y | eapply PackEq_trans; [apply PackEq_sym; exact E | exact E']].
   Qed.

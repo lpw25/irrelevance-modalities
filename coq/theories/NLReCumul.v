@@ -1,4 +1,4 @@
-(** * Cumulativity of the layer-e relation: a type reducible at a sort is
+(** * Cumulativity of the layer-S relation: a type reducible at a sort is
     reducible at every larger sort of the same class, and its reducible
     terms stay reducible. *)
 
@@ -74,20 +74,6 @@ Section BinderLift.
   Proof.
     intros [H1 [F' [G' [H2 H3]]]]. split; [eapply tyeq_kleq; eassumption|].
     exists F', G'. split; [eapply redTy_kle; eassumption | exact H3].
-  Qed.
-
-  Lemma exTm_kle ka kb p : exTm G A k PF PG ka kb p -> exTm G A k' PF PG ka kb p.
-  Proof.
-    unfold exTm. intros [Ht Hr]. split; [eapply typ_kleq; eassumption|]. intros Hk.
-    destruct (Hr (kle_rel _ _ Hkk Hk)) as [v [Hv Hc]]. exists v. split; [eapply redTm_kle; eassumption | exact Hc].
-  Qed.
-
-  Lemma exTmEq_kle ka kb p q : exTmEq G A k PF PG ka kb p q -> exTmEq G A k' PF PG ka kb p q.
-  Proof.
-    unfold exTmEq. intros (Hp & Hq' & He & Hr). split; [eapply typ_kleq; eassumption|].
-    split; [eapply typ_kleq; eassumption|]. split; [eapply tmeq_kleq; eassumption|]. intros Hk.
-    destruct (Hr (kle_rel _ _ Hkk Hk)) as (vp & vq & Hvp & Hvq & Hc). exists vp, vq.
-    split; [eapply redTm_kle; eassumption|]. split; [eapply redTm_kle; eassumption | exact Hc].
   Qed.
 
   Variables (elim : tm -> tm -> tm) (Cod : tm) (kC : kind).
@@ -192,19 +178,10 @@ Section Cumul.
         * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as [w0 [R0 C0]]. exists w0. split; [lift | exact C0].
         * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as (w0 & w1 & R0 & R1 & C0).
           exists w0, w1. splits; [lift | lift | exact C0].
-    (* open *)
-    - exists (openPack G A kt PA k0 P A0). split.
-      + apply LRopen; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
-      + split; [|split]; cbn; intros; destr; splits; try lift.
-        * eexists; splits; [lift | assumption].
-        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as [Hw Hc]. split; [lift|].
-          exact Hc.
-        * intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as (Hw1 & Hw2 & Hc). split; [lift|]. split; [lift|].
-          exact Hc.
-    (* closed *)
-    - exists (closedPack G A kt PA k0 P A0). split.
-      + apply LRclosed; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
-      + split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr; splits; try lift.
+    (* param *)
+    - exists (paramPack G A kt rec PI kI k'). split.
+      + apply (LRparam _ _ _ _ _ _ _ I PI); try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
+      + split; [|split]; cbn; unfold famTmEq, famTm; intros; destr; splits; try lift; try assumption.
         eexists; splits; [lift | assumption].
     (* conv *)
     - match goal with IH : forall kt, kle _ kt -> exists P', _ |- _ => destruct (IH kt Hkk) as [P' [X' (S1 & S2 & S3)]] end.
@@ -257,22 +234,6 @@ Section Low.
   Hypothesis HA : isty G A k.
   Variable PF : forall D r, wren D r G -> Pack.
   Variable PG : forall D r (w : wren D r G) a, pTm (PF D r w) a -> Pack.
-  Lemma exTm_low ka kb p : typ G p A k -> exTm G A k' PF PG ka kb p -> exTm G A k PF PG ka kb p.
-  Proof.
-    unfold exTm. intros Ht [_ Hr]. split; [exact Ht|]. intros Hk.
-    destruct (Hr (kle_rel_up _ _ Hkk Hk)) as [v [Hv Hc]].
-    exists v. split; [eapply redTm_low; eassumption | exact Hc].
-  Qed.
-
-  Lemma exTmEq_low ka kb p q : typ G p A k -> typ G q A k ->
-    exTmEq G A k' PF PG ka kb p q -> exTmEq G A k PF PG ka kb p q.
-  Proof.
-    unfold exTmEq. intros Hp Hq' (_ & _ & He & Hr). split; [exact Hp|]. split; [exact Hq'|].
-    split; [eapply tmeq_lower; eassumption|]. intros Hk.
-    destruct (Hr (kle_rel_up _ _ Hkk Hk)) as (vp & vq & Hvp & Hvq & Hc). exists vp, vq.
-    split; [eapply redTm_low; eassumption|]. split; [eapply redTm_low; eassumption | exact Hc].
-  Qed.
-
   Variables (elim : tm -> tm -> tm) (Cod : tm) (kC : kind).
 
   Lemma funTm_low irr f : typ G f A k -> funTm G A k' PF PG elim Cod kC irr f -> funTm G A k PF PG elim Cod kC irr f.
@@ -402,22 +363,13 @@ Section CumulRev.
         * split; cbn; intros; destr; splits; try assumption; try low; rev_rel Hkk; destr.
           -- eexists; split; [low | eassumption].
           -- do 2 eexists; splits; [low | low | eassumption].
-    (* open *)
-    - exists (openPack G A kt PA k0 P A0). get_isty. split.
-      + apply LRopen; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
+    (* param *)
+    - exists (paramPack G A kt rec PI kI k'). get_isty. split.
+      + apply (LRparam _ _ _ _ _ _ _ I PI); try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
       + split.
-        * split; [|split]; cbn; intros; destr; splits; try lift.
-          -- eexists; splits; [lift | assumption].
-          -- intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as [Hw Hc]. split; [lift | exact Hc].
-          -- intros Hk. destruct (ltac:(match goal with H : rel _ -> _ |- _ => exact (H (kle_rel _ _ Hkk Hk)) end)) as (Hw1 & Hw2 & Hc). split; [lift|]. split; [lift | exact Hc].
-        * split; cbn; intros; destr; splits; try assumption; try low; rev_rel Hkk; destr; splits; try low; assumption.
-    (* closed *)
-    - exists (closedPack G A kt PA k0 P A0). get_isty. split.
-      + apply LRclosed; try assumption; [eapply kle_notP; eassumption | lift | eapply kle_trans; eassumption].
-      + split.
-        * split; [|split]; cbn; unfold irrTm, irrTmEq; intros; destr; splits; try lift.
+        * split; [|split]; cbn; unfold famTmEq, famTm; intros; destr; splits; try lift; try assumption.
           eexists; splits; [lift | assumption].
-        * split; cbn; unfold irrTm, irrTmEq; intros; destr; splits; try assumption; low.
+        * split; cbn; unfold famTmEq, famTm; intros; destr; splits; try assumption; low.
     (* conv *)
     - match goal with IH : forall kt, kle _ kt -> exists P', _ |- _ => destruct (IH kt Hkk) as [P' [X' ((S1 & S2 & S3) & R1 & R2)]] end.
       exists P'. split; [exact X'|]. split; [split; [|split]; intros;
