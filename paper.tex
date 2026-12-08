@@ -3236,7 +3236,7 @@ the structure-sharing formers are needed to ignore it.
 $\PP{\erase}$, identity types at ghost types carry no information beyond
 their endpoints.
 
-\begin{proposition}\label{prop:ghost-uip}
+\begin{proposition}[mechanised]\label{prop:ghost-uip}
 For every ghost type $G$, SepTT proves uniqueness of identity proofs
 for $G$:
 \[
@@ -3256,8 +3256,8 @@ under $\PP{\contract}$, and by Proposition~\ref{prop:eq-contracted}
 without it. By $\JJname$ on $p$, generalising its endpoints, $J_1 = p$
 and $J_2 = \refl{}$, so every loop is $\refl{}$. For $p, q \types
 \tyid{G}{a}{b}$, $\JJname$ on $q$ reduces $p = q$ to the case $q \termeq
-\refl{}$, a loop. The judgemental step is mechanised for $G \defn \prop$
-(\texttt{jP\_eq\_cP} in \texttt{GhostLoops.v}).
+\refl{}$, a loop. The derivation is mechanised for a ghost-type variable
+$G \types \ghostl{0}$ (\texttt{ghost\_uip} in \texttt{GhostLoops.v}).
 \end{proof}
 
 So SepTT supports only ghost types that are sets. We think the

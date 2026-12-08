@@ -371,7 +371,10 @@ transport:
   `refl` along `p` in `P` is `ap_K p`, so `K` sends every loop to `refl`.
 - `apK_eq_cK`: the same with `J`,
   `J_{x y q. Id(K x, K y)}(refl, X, X, p) ≡ J_{x y q. Id(K x, K x)}(refl, X, X, p)`.
-- `jP_eq_cP`: the same with the motives `Id(ℙ, x, y)` and `Id(ℙ, x, x)`,
+- `ghost_uip`: for a ghost type `G`, any `p q : Id(G, a, b)` are equal
+  (`ghost_loop_refl`: every loop is `refl`); the judgemental step is the
+  same trick with the motives `Id(G, x, y)` and `Id(G, x, x)`.
+- `jP_eq_cP`: that step for `G = ℙ`,
 so every loop in `ℙ` is `refl`.
 
 ## Normalisation and decidability

@@ -53,3 +53,4 @@ Print Assumptions extension.
 Print Assumptions apK_eq_cK.
 Print Assumptions jP_eq_cP.
 Print Assumptions coeK_eq_refl.
+Print Assumptions ghost_uip.
