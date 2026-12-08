@@ -77,5 +77,3 @@ Proof.
     split; [exact Ca | split; [exact Cs |]].
     eapply E_conv; [apply E_unit_eta; eapply T_conv; [exact Ca | apply eq_Elc_errT; auto] | apply E_sym, eq_Elc_errT; auto].
 Qed.
-
-(* degho-done *)

@@ -681,5 +681,3 @@ Proof.
   - split; [exact Ea' | split; [exact Ea' | apply E_refl; exact Ea']].
   - intros Hq1. split; [exact (Ca' Hq1) | split; [exact (Ca' Hq1) | apply E_refl; exact (Ca' Hq1)]].
 Qed.
-
-(* degho-done *)

@@ -133,5 +133,3 @@ Proof.
   intros IH HA q Hq HW. destruct (IH q Hq HW) as (_ & H1 & H2).
   rewrite !Ele_up, !Elc_up in *. split; [exact (HA q Hq HW) | split; [exact H1 | exact H2]].
 Qed.
-
-(* degho-done *)

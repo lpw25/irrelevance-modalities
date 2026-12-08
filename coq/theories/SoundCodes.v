@@ -448,5 +448,3 @@ Proof.
     + apply E_refl, T_sortS. eapply twf_cons; eauto.
   - apply E_refl. eapply ty_lift; [apply T_sortS, HG | lia].
 Qed.
-
-(* degho-done *)

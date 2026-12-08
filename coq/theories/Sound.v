@@ -556,5 +556,3 @@ Proof.
     eapply T_botE; [apply (ty_Elv _ _ (Ev B)); [auto | exact HBv | apply vC_pred; auto | apply ty_erre; auto | apply ty_errc; auto; apply ty_erre; auto] |].
     exact (Ha Hq2).
 Qed.
-
-(* degho-done *)

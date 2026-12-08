@@ -317,5 +317,3 @@ Proof.
   split; [exact V0 | split; [split; [exact E0' | split; [exact E0' | apply E_refl, E0']] |]].
   intros Hq1. specialize (C0' Hq1). split; [exact C0' | split; [exact C0' | apply E_refl, C0']].
 Qed.
-
-(* degho-done *)

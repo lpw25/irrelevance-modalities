@@ -1245,5 +1245,3 @@ Proof.
     rewrite !sg_Ec_sig. cbn [C].
     eapply sg_eq_sigC; eauto.
 Qed.
-
-(* degho-done *)

@@ -354,5 +354,3 @@ Proof.
   replace (E (inst3 B a b (trefl kA x))) with (E (inst3 B a b (trefl kA a))) by (rewrite !E_inst3; reflexivity).
   exact (E_inst3_eqb G A B kA kB a a b (trefl kA a) HwE EA EB Ea Ea Eb (Eab q Hq HW) Er Ex).
 Qed.
-
-(* degho-done *)

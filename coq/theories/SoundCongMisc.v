@@ -389,5 +389,3 @@ Proof.
     fold (closedCc k (Ec A) (C A)) (closedCc k (Ec A') (C A')).
     rewrite !closedCc_inst in H. exact H.
 Qed.
-
-(* degho-done *)

@@ -313,5 +313,3 @@ Proof.
     + rewrite <- Ec_rgc. apply CB; lia.
     + rewrite <- Ec_rgc. apply CBq; lia.
 Qed.
-
-(* degho-done *)

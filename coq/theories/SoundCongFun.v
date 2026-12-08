@@ -222,13 +222,12 @@ Qed.
 
 (** ** Parameterised types
 
-    [Param(I)] is translated like [Π(z : ●ₑI). 𝒰]: its erased code is a
-    single code (the shape of every member), and its contracted family is a
-    family of validity predicates for that code over the erased and
-    contracted components of the index. Its validity is trivial. [λᵖi.T] is
-    [T] at the error point of [I] in the erased layer (like [Λ]), and the
-    family [i ↦ T_c] in the contracted layer; application keeps the erased
-    code and applies the family. *)
+    The erased code of [Param(I)] is a single code (the shape of every
+    member), and its contracted family is a family of validity predicates
+    for that code over the erased and contracted components of the index.
+    Its validity is trivial. [λᵖi.T] is [T] at the error point of [I] in the
+    erased layer (like [Λ]), and the family [i ↦ T_c] in the contracted
+    layer; application keeps the erased code and applies the family. *)
 
 Lemma kpi_usort kI k : kpi kI (usort k) = kT (max (lvl kI) (lvl (usort k))).
 Proof. destruct k; reflexivity. Qed.
@@ -612,5 +611,3 @@ Proof.
   pose proof (s_decode _ _ _ (s_papp G I F b kI k IHI IHF IHb) q Hq HW) as Vb.
   split; [exact Va | split; [exact Vb | split; [cbn [E]; apply E_refl; exact (proj1 Va) | intros; lia]]].
 Qed.
-
-(* degho-done *)

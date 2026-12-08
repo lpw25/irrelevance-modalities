@@ -12,11 +12,9 @@ From IGTT Require Import Syntax Typing TSyntax TTyping TMeta TLemmas Translation
 
 (** ** Phases: 2 = valid, 1 = contracted, 0 = erased
 
-    A context without [¶] has phase 2 and one with [¶] phase 1. Phase 0
-    (the erased layer alone) is the phase of no context any more (it was
-    that of the erased restriction [¶ₑ], which is gone); it survives only
-    as the lowest value of the layer index [q ≤ ph Γ] in the soundness
-    statement. *)
+    A context without [¶] has phase 2 and one with [¶] phase 1. No context
+    has phase 0 (the erased layer alone): it survives only as the lowest
+    value of the layer index [q ≤ ph Γ] in the soundness statement. *)
 
 Fixpoint ph (G : ctx) : nat :=
   match G with
@@ -220,5 +218,3 @@ Lemma embVE G : twf (ctxV G) ->
   (forall t A, tty (ctxE G) t A -> tty (ctxV G) (tren eve t) (tren eve A)) /\
   (forall t u A, teq (ctxE G) t u A -> teq (ctxV G) (tren eve t) (tren eve u) (tren eve A)).
 Proof. intros HG. apply emb; [exact HG|]. intros n B E. now rewrite nthV_eve, E. Qed.
-
-(* degho-done *)

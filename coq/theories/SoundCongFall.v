@@ -122,5 +122,3 @@ Proof.
     + exact (eC_code (evar A kA :: G) B k HwC1c EB).
     + exact (cst_C q G A kA B k ltac:(lia) HW VA IHc).
 Qed.
-
-(* degho-done *)

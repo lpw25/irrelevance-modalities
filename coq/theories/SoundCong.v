@@ -190,5 +190,3 @@ Proof.
     + eapply T_conv; [exact Ca' | apply eq_Elc; [auto | exact EcAq | apply E_refl, Eca']].
     + eapply T_conv; [exact Cb' | apply eq_Elc; [auto | exact EcAq | apply E_refl, Ecb']].
 Qed.
-
-(* degho-done *)

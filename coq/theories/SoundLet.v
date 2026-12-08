@@ -573,5 +573,3 @@ Proof.
     with (C (tletbox k kC A B (tcbox a) b)) in L by reflexivity.
   eapply E_conv; [apply E_sym; exact L | exact Q].
 Qed.
-
-(* degho-done *)

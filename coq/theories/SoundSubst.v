@@ -117,5 +117,3 @@ Proof.
     + eapply subst_ty; [auto | apply SC, Hq1 | exact Cu].
     + eapply subst_eq; [auto | apply SC, Hq1 | exact Ctu].
 Qed.
-
-(* degho-done *)

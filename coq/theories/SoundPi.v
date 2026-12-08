@@ -1259,5 +1259,3 @@ Proof.
         rewrite Ec_app_T, Ec_inst1'. unfold rgc. sn.
     + unfold Elc. split; [|split]; [apply T_tt; auto | apply T_tt; auto | apply E_refl, T_tt; auto].
 Qed.
-
-(* degho-done *)

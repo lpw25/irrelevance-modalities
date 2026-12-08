@@ -377,9 +377,7 @@ Section SumT.
   Qed.
 End SumT.
 
-(** ** The erased code of a ghost sum *)
-
-(** ** Both sorts *)
+(** ** Sums of relevant types *)
 
 Lemma su_ty_sumE Δ k X Y : sumsort k -> twf Δ -> tty Δ X (codeTy k) -> tty Δ Y (codeTy k) -> tty Δ (sumE k X Y) (codeTy k).
 Proof. destruct k as [i|]; intros Hk; [apply su_ty_sumE_T | destruct Hk]. Qed.
@@ -574,5 +572,3 @@ Proof.
     destruct k as [i|]; [| apply E_refl, T_top, HwC].
     apply su_eq_sumC; auto; first [exact I | apply eC_code; auto | apply eC_eqcode; auto].
 Qed.
-
-(* degho-done *)

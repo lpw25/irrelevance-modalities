@@ -1087,5 +1087,3 @@ Proof.
     rewrite s3_0; reflexivity
   end.
 Qed.
-
-(* degho-done *)

@@ -443,5 +443,3 @@ Proof.
     by (apply eq_Elc; [exact HwC | exact HcC | apply E_refl, eC_ty; [exact HwC | exact Ev2]]).
   split; [eapply T_conv; [exact C1 | exact Hc1] | split; [eapply T_conv; [exact C2 | exact Hc2] | eapply E_conv; [exact Cq | exact Hc1]]].
 Qed.
-
-(* degho-done *)

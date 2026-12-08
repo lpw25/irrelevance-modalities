@@ -214,8 +214,3 @@ Proof.
            ++ replace (tinst (Elv k (twk (Cv A)) (twk (Ev a)) (tV 0)) (Cv a)) with (Elv k (Cv A) (Ev a) (Cv a)) by sn. exact Va.
       * apply ty_closedSig; auto.
 Qed.
-
-
-
-
-(* degho-done *)

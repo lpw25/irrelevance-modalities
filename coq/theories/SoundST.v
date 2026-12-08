@@ -127,5 +127,3 @@ Lemma s_st_pack G A B a t kA k : Pisty G A kA -> Pisty (evar A kA :: G) B k ->
   Ptyeq (fctx G A kA) (Syntax.wk B) (ren (Syntax.upr S) B) k -> Ptyp G a A kA -> Ptyp G t (inst1 B a) k ->
   Ptmeq G (tpack kA k a t) t (texists kA k A B) (kpi kA k).
 Proof. intros H1 H2 H3 H4 H5. apply s_st_tm; [reflexivity | reflexivity | exact (s_pack _ _ _ _ _ _ _ H1 H2 H3 H4 H5)]. Qed.
-
-(* degho-done *)

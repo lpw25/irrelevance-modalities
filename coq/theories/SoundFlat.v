@@ -274,5 +274,3 @@ Proof.
   intros IH P1 P2 q Hq HW. destruct (IH q Hq HW) as (_ & _ & H1 & H2).
   split; [exact (P1 q Hq HW) | split; [exact (P2 q Hq HW) | split; [exact H1 | exact H2]]].
 Qed.
-
-(* degho-done *)
