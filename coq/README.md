@@ -387,6 +387,25 @@ MLTT + SProp + funext + UIP for SProp does not prove them equal: in the
 groupoid model with classical SProp, `happly p z := if z then refl else
 swap` at `X := Bool` is a counterexample.
 
+`ParamTypes.v` derives SepTT's parameterised types
+(`../notes/param-types.md`) in the mechanised system, which still has the
+ghost sorts and the erased phase `¶ₑ` that SepTT has dropped.
+`Param(I)` is encoded as `Π(z : ●ₑI). 𝕋ₖ`, application `F a` as
+`F (boxₑ a)`, and `λi. T` as `λz. letbox_ₑ z as boxₑ i in T`.
+- `isty_param`, `ty_plam`, `ty_papp`: Param-Form, Param-Intro (with the
+  constancy premise at `Γ, i, j : I, 🔒♯, ¶`) and Param-Elim.
+- `param_beta`: `(λi. T) a ≡ T[a/i]`.
+- `param_irr`: Param-Irr, `Γ, i, j : I, ¶ ⊢ El(F i) ≅ El(F j)`, from
+  Ghost-Irr on `boxₑ i` and `boxₑ j`.
+
+So every SepTT rule is a rule, or an admissible rule, of the mechanised
+system, and `soundness` and `consistency` cover SepTT. The
+decidability theorems are proved for the larger system. They decide
+the larger system's equality between SepTT terms, which may equate
+more than SepTT itself does: it is not known whether the larger system
+is conservative over SepTT. Decidability of SepTT's own conversion is
+open.
+
 ## Normalisation and decidability
 
 `Decide.v` proves `tmeq_dec` and `tyeq_dec`: judgemental equality of
