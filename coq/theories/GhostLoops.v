@@ -326,3 +326,89 @@ Proof.
   - apply eq_refl'. exact HXc.
   - apply eq_refl'. exact Hpc.
 Qed.
+
+(** ** The same consequence through [coe]
+
+    The family [P k := Id(𝕋₀, K X, K k)] is shape-constant: under [🔒♯, ¶]
+    its instances are equal types, since their codes agree under [¶ₑ]. So
+    [coe_P(X, X, p, refl)] is defined for the loop [p], and by [coe-Irr]
+    and [Eq-Contracted] it is judgementally [refl]. By [J], coercion agrees
+    with transport along any path, and transport of [refl] in [P] along
+    [p] is [ap_K p]; so again [ap_K p = refl]. This route uses no [J]
+    motive: the identification comes from comparing the relevant
+    arguments [K k] of the type [Id(𝕋₀, K X, K k)] under [¶ₑ]. *)
+
+Definition Pfam : tm := tid kU U0 (K (tvar 2)) (K (tvar 0)).
+Definition rK : tm := trefl kU (K (tvar 1)).
+Definition coeK : tm := tcoe kU kU U0 Pfam (tvar 1) (tvar 1) (tvar 0) rK.
+
+(** The constancy premise, in any context [Δ := Pc :: ♯ :: k' :: k :: Γ]
+    where [X] is variable 3. *)
+Lemma Pfam_cst D : wf D -> haspred D Pc -> typ D (tvar 3) U0 kU -> typ D (tvar 1) U0 kU -> typ D (tvar 0) U0 kU ->
+  tyeq D (tid kU U0 (K (tvar 3)) (K (tvar 1))) (tid kU U0 (K (tvar 3)) (K (tvar 0))) kU.
+Proof.
+  intros HD Hc H3 H1 H0. apply tyeq_decode_erased; [exact Hc|].
+  assert (HE : wf (erestr Pe :: D)) by now apply wf_restr.
+  change (tmeq (erestr Pe :: D) (tid kU U0 (K (tvar 3)) (K (tvar 1)))
+            (tid kU U0 (K (tvar 3)) (K (tvar 0))) (tsort (kT (lvl kU))) (usort (kT (lvl kU)))).
+  apply cong_id; [apply eq_refl'; exact (ty_U0 _ HE) | |].
+  - apply eq_refl'. apply ty_K; [exact HE | now apply ty_wkr].
+  - apply K_eq_erased; [exact HE | constructor | now apply ty_wkr | now apply ty_wkr].
+Qed.
+
+Section Coe.
+  Variable G : ctx.
+  Hypothesis HG : wf G.
+  Hypothesis HX : typ G (tvar 1) U0 kU.
+  Hypothesis Hp : typ G (tvar 0) (tid kU U0 (tvar 1) (tvar 1)) (kT (lvl kU)).
+
+  Let HZ : wf (evar U0 kU :: G) := wf_ext G U0 kU HG (ty_U0 G HG).
+
+  Lemma isty_Pfam : isty (evar U0 kU :: G) Pfam kU.
+  Proof.
+    apply decode. unfold Pfam.
+    change (typ (evar U0 kU :: G) (tid kU U0 (K (tvar 2)) (K (tvar 0))) (tsort (kT (lvl kU))) (usort (kT (lvl kU)))).
+    apply ty_idform; [exact (ty_U0 _ HZ) | |]; apply ty_K; try exact HZ.
+    - change (tvar 2) with (wk (tvar 1)). change U0 with (wk U0). apply ty_wk; [exact HX | apply decode; exact (ty_U0 _ HG)].
+    - apply ty_var; [exact HZ | lk].
+  Qed.
+
+  Lemma Pfam_cst_G :
+    tyeq (erestr Pc :: elock Msharp :: evar (wk U0) kU :: evar U0 kU :: G) (wk Pfam) (ren (upr S) Pfam) kU.
+  Proof.
+    set (D := erestr Pc :: elock Msharp :: evar (wk U0) kU :: evar U0 kU :: G).
+    assert (H2 : wf (evar (wk U0) kU :: evar U0 kU :: G)) by (apply wf_ext; [exact HZ | exact (ty_U0 _ HZ)]).
+    assert (HD : wf D) by (apply wf_restr; apply wf_lock; exact H2).
+    assert (HX3 : typ D (tvar 3) U0 kU).
+    { apply ty_wkr. apply typ_sharp_in. change (tvar 3) with (wk (wk (tvar 1))). change U0 with (wk (wk U0)).
+      apply ty_wk; [| apply decode; exact (ty_U0 _ HZ)].
+      apply ty_wk; [exact HX | apply decode; exact (ty_U0 _ HG)]. }
+    exact (Pfam_cst D HD (hp_here _ _) HX3 ltac:(apply ty_var; [exact HD | unfold D; lk])
+             ltac:(apply ty_var; [exact HD | unfold D; lk])).
+  Qed.
+
+  Lemma ty_rK : typ G rK (inst1 Pfam (tvar 1)) kU.
+  Proof.
+    change (typ G (trefl kU (K (tvar 1))) (tid kU U0 (K (tvar 1)) (K (tvar 1))) (kT (lvl kU))).
+    apply ty_refl; [apply decode; exact (ty_U0 _ HG) | exact (ty_K _ _ HG HX)].
+  Qed.
+
+  Lemma ty_coeK : typ G coeK LK kU.
+  Proof.
+    change LK with (inst1 Pfam (tvar 1)). unfold coeK.
+    apply ty_coe; [apply decode; exact (ty_U0 _ HG) | exact isty_Pfam | exact Pfam_cst_G
+                  | exact HX | exact HX | exact Hp | exact ty_rK].
+  Qed.
+End Coe.
+
+(** [coe_P(X, X, p, refl) ≡ refl : Id(𝕋₀, K X, K X)]. *)
+Theorem coeK_eq_refl : tmeq G0 coeK rK LK kU.
+Proof.
+  assert (HC : wf (erestr Pc :: G0)) by (apply wf_restr; exact wf_G0).
+  assert (HXc : typ (erestr Pc :: G0) (tvar 1) U0 kU) by (apply ty_wkr; exact ty_X).
+  assert (Hpc : typ (erestr Pc :: G0) (tvar 0) (tid kU U0 (tvar 1) (tvar 1)) (kT (lvl kU))) by (apply ty_wkr; exact ty_p).
+  apply eq_contracted_adm; [exact (ty_coeK G0 wf_G0 ty_X ty_p) | exact (ty_rK G0 wf_G0 ty_X) |].
+  change LK with (inst1 Pfam (tvar 1)). unfold coeK.
+  apply coe_irr_adm; [constructor | apply decode; exact (ty_U0 _ HC) | exact (isty_Pfam _ HC HXc)
+                     | exact (Pfam_cst_G _ HC HXc) | exact HXc | exact HXc | exact Hpc | exact (ty_rK _ HC HXc)].
+Qed.
