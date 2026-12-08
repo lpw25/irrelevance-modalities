@@ -46,8 +46,8 @@ Proof.
   { intros n B k' Hn. inversion Hn; subst.
     + cbn. rewrite <- wk_ren. apply look_chere.
     + cbn. rewrite <- wk_ren. apply look_cthere. apply Hl. assumption. }
-  assert (Hp' : forall P, haspred (ecrisp A k :: G) P -> haspred (ecrisp (ren r A) k :: D) P).
-  { intros P HP. constructor. apply Hp. eapply haspred_crisp_inv. eassumption. }
+  assert (Hp' : haspred (ecrisp A k :: G) -> haspred (ecrisp (ren r A) k :: D)).
+  { intros HP. constructor. apply Hp. eapply haspred_crisp_inv. eassumption. }
   repeat split; try assumption.
   intros n B k' Hn.
   destruct (clookup_cases _ _ _ _ Hn) as [[L HP] | [(-> & -> & ->) | (n' & A' & -> & -> & Hn')]].
@@ -59,7 +59,7 @@ Qed.
 Lemma wf_app_inv T G : wf (T ++ G) -> wf G.
 Proof.
   induction T as [|e T IH]; cbn; intros H; [exact H|]. apply IH.
-  destruct e; [exact (proj1 (wf_inv_var _ _ _ H)) | exact (wf_inv_restr _ _ H)
+  destruct e; [exact (proj1 (wf_inv_var _ _ _ H)) | exact (wf_inv_restr _ H)
               | exact (proj1 (wf_inv_crisp _ _ _ H)) | exact (wf_inv_lock _ _ H)].
 Qed.
 
@@ -69,11 +69,11 @@ Lemma wren_id_app T D G : wren D (fun n => n) G -> wf (T ++ G) ->
   wren (T ++ D) (fun n => n) (T ++ G).
 Proof.
   intros W. induction T as [|e T IH]; cbn; intros Hw; [exact W|].
-  destruct e as [B k|P|B k|m].
+  destruct e as [B k| |B k|m].
   - destruct (wf_inv_var _ _ _ Hw) as [Hw' HB]. pose proof (IH Hw') as W'.
     pose proof (wren_up_isty _ _ _ _ _ (ren_isty _ _ _ _ _ HB W') W') as W2. rewrite ren_id in W2.
     eapply wren_ext; [|exact W2]. intros [|n]; reflexivity.
-  - apply wren_restr. exact (IH (wf_inv_restr _ _ Hw)).
+  - apply wren_restr. exact (IH (wf_inv_restr _ Hw)).
   - destruct (wf_inv_crisp _ _ _ Hw) as [Hw' HB]. pose proof (IH Hw') as W'.
     pose proof (wren_cup_isty _ _ _ _ _ (ren_isty _ _ _ _ _ HB (wren_lock Mflat _ _ _ W')) W') as W2.
     rewrite ren_id in W2.
@@ -111,7 +111,7 @@ Qed.
 (** ** Part (1): under [¶] neither lock changes the judgements *)
 
 (** Under [¶] a [♯]-lock can be removed (it hides nothing). *)
-Lemma wren_sharp_out_pc G : wf G -> haspred G Pc -> wren G (fun n => n) (elock Msharp :: G).
+Lemma wren_sharp_out_pc G : wf G -> haspred G -> wren G (fun n => n) (elock Msharp :: G).
 Proof.
   intros H HP.
   assert (Hl : forall n A k, lookup (elock Msharp :: G) n A k -> lookup G n A k)
@@ -119,7 +119,7 @@ Proof.
   repeat split.
   - exact H.
   - intros n A k Hn. rewrite ren_id. auto.
-  - intros Q HQ. eapply haspred_lock_inv. eassumption.
+  - intros HQ. eapply haspred_lock_inv. eassumption.
   - intros n A k Hn. rewrite ren_id. apply cl_phase; [apply Hl, clookup_lookup; exact Hn | exact HP].
 Qed.
 
@@ -132,13 +132,13 @@ Theorem sharp_in_judg D : judg_le D (elock Msharp :: D).
 Proof. apply judg_le_of_wren. intros Hw. exact (wren_sharp_in _ Hw). Qed.
 
 (** Lemma (Locks under the phase), part (1). *)
-Theorem locks_phase_flat D : haspred D Pc -> judg_equiv (elock Mflat :: D) D.
+Theorem locks_phase_flat D : haspred D -> judg_equiv (elock Mflat :: D) D.
 Proof.
   intros Hp. split; [exact (flat_out_judg D)|].
   apply judg_le_of_wren. intros Hw. exact (wren_flat_in_phase _ Hw Hp).
 Qed.
 
-Theorem locks_phase_sharp D : haspred D Pc -> judg_equiv D (elock Msharp :: D).
+Theorem locks_phase_sharp D : haspred D -> judg_equiv D (elock Msharp :: D).
 Proof.
   intros Hp. split; [exact (sharp_in_judg D)|].
   apply judg_le_of_wren. intros Hw. exact (wren_sharp_out_pc _ (wf_inv_lock _ _ Hw) Hp).
@@ -146,51 +146,45 @@ Qed.
 
 (** ** Part (2): a variable moves across [🔒♯, ¶] *)
 
-Lemma wren_move_in G A k : wf (evar A k :: erestr Pc :: elock Msharp :: G) ->
-  wren (evar A k :: erestr Pc :: elock Msharp :: G) (fun n => n) (erestr Pc :: elock Msharp :: evar A k :: G).
+Lemma wren_move_in G A k : wf (evar A k :: erestr :: elock Msharp :: G) ->
+  wren (evar A k :: erestr :: elock Msharp :: G) (fun n => n) (erestr :: elock Msharp :: evar A k :: G).
 Proof.
   intros Hw.
-  assert (HL : forall n B k', lookup (erestr Pc :: elock Msharp :: evar A k :: G) n B k' ->
-             lookup (evar A k :: erestr Pc :: elock Msharp :: G) n B k').
+  assert (HL : forall n B k', lookup (erestr :: elock Msharp :: evar A k :: G) n B k' ->
+             lookup (evar A k :: erestr :: elock Msharp :: G) n B k').
   { intros n B k' Hl. apply lookup_restr_inv in Hl. inversion Hl; subst.
     match goal with H : lookup (evar _ _ :: _) _ _ _ |- _ => inversion H; subst end.
     - apply look_here.
     - apply look_there, look_restr, look_sharp. assumption. }
-  assert (HPc : haspred (evar A k :: erestr Pc :: elock Msharp :: G) Pc) by (apply hp_var, hp_here).
+  assert (HPc : haspred (evar A k :: erestr :: elock Msharp :: G)) by (apply hp_var, hp_here).
   repeat split.
   - exact Hw.
   - intros n B k' Hn. rewrite ren_id. apply HL, Hn.
-  - intros P H. apply hp_var. apply haspred_restr_cases in H as [-> | [H | [-> _]]].
-    + apply hp_here.
-    + apply hp_restr, hp_lock. exact (haspred_var_inv _ _ _ _ (haspred_lock_inv _ _ _ H)).
-    + apply hp_here.
+  - intros _. apply hp_var, hp_here.
   - intros n B k' Hn. rewrite ren_id. apply cl_phase; [apply HL, clookup_lookup; exact Hn | exact HPc].
 Qed.
 
-Lemma wren_move_out G A k : wf (erestr Pc :: elock Msharp :: evar A k :: G) ->
-  wren (erestr Pc :: elock Msharp :: evar A k :: G) (fun n => n) (evar A k :: erestr Pc :: elock Msharp :: G).
+Lemma wren_move_out G A k : wf (erestr :: elock Msharp :: evar A k :: G) ->
+  wren (erestr :: elock Msharp :: evar A k :: G) (fun n => n) (evar A k :: erestr :: elock Msharp :: G).
 Proof.
   intros Hw.
-  assert (HL : forall n B k', lookup (evar A k :: erestr Pc :: elock Msharp :: G) n B k' ->
-             lookup (erestr Pc :: elock Msharp :: evar A k :: G) n B k').
+  assert (HL : forall n B k', lookup (evar A k :: erestr :: elock Msharp :: G) n B k' ->
+             lookup (erestr :: elock Msharp :: evar A k :: G) n B k').
   { intros n B k' Hl. inversion Hl; subst.
     - apply look_restr, look_sharp, look_here.
-    - match goal with H : lookup (erestr _ :: _) _ _ _ |- _ => apply lookup_restr_inv in H; inversion H; subst end.
+    - match goal with H : lookup (erestr :: _) _ _ _ |- _ => apply lookup_restr_inv in H; inversion H; subst end.
       apply look_restr, look_sharp, look_there. assumption. }
   repeat split.
   - exact Hw.
   - intros n B k' Hn. rewrite ren_id. apply HL, Hn.
-  - intros P H. apply haspred_var_inv in H. apply haspred_restr_cases in H as [-> | [H | [-> _]]].
-    + apply hp_here.
-    + apply hp_restr, hp_lock, hp_var. exact (haspred_lock_inv _ _ _ H).
-    + apply hp_here.
+  - intros _. apply hp_here.
   - intros n B k' Hn. rewrite ren_id. apply cl_phase; [apply HL, clookup_lookup; exact Hn | apply hp_here].
 Qed.
 
 (** Lemma (Locks under the phase), part (2): [(Γ, x : A), 🔒♯, ¶, Θ] and
     [(Γ, 🔒♯, ¶), x : A, Θ] prove the same judgements. *)
 Theorem locks_phase_move G A k : isty G A k ->
-  judg_equiv (erestr Pc :: elock Msharp :: evar A k :: G) (evar A k :: erestr Pc :: elock Msharp :: G).
+  judg_equiv (erestr :: elock Msharp :: evar A k :: G) (evar A k :: erestr :: elock Msharp :: G).
 Proof.
   intros HA. pose proof (isty_wf _ _ _ HA) as Hw.
   split; apply judg_le_of_wren; intros _.
@@ -201,7 +195,7 @@ Qed.
 
 (** ** The instances without a telescope *)
 
-Corollary locks_phase_typ D t A k : haspred D Pc ->
+Corollary locks_phase_typ D t A k : haspred D ->
   (typ (elock Mflat :: D) t A k <-> typ D t A k) /\ (typ D t A k <-> typ (elock Msharp :: D) t A k).
 Proof.
   intros Hp. destruct (locks_phase_flat D Hp) as [F1 F2]. destruct (locks_phase_sharp D Hp) as [S1 S2].
@@ -209,7 +203,7 @@ Proof.
                          | exact (proj1 (proj2 (proj2 (S1 []))) _ _ _ H) | exact (proj1 (proj2 (proj2 (S2 []))) _ _ _ H)].
 Qed.
 
-Corollary locks_phase_tmeq D a b A k : haspred D Pc ->
+Corollary locks_phase_tmeq D a b A k : haspred D ->
   (tmeq (elock Mflat :: D) a b A k <-> tmeq D a b A k) /\ (tmeq D a b A k <-> tmeq (elock Msharp :: D) a b A k).
 Proof.
   intros Hp. destruct (locks_phase_flat D Hp) as [F1 F2]. destruct (locks_phase_sharp D Hp) as [S1 S2].
@@ -222,5 +216,7 @@ Qed.
 (** The rule [TyEq-Unlock¶] of the paper: [Γ, 🔒♯, ¶ ⊢ A ≅ B] gives
     [Γ, ¶ ⊢ A ≅ B] (an identity renaming, [wren_phase_unsharp]). *)
 Corollary tyeq_unlock_phase G A B k :
-  tyeq (erestr Pc :: elock Msharp :: G) A B k -> tyeq (erestr Pc :: G) A B k.
+  tyeq (erestr :: elock Msharp :: G) A B k -> tyeq (erestr :: G) A B k.
 Proof. apply tyeq_phase_unsharp. Qed.
+
+(* degho-done *)

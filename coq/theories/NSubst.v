@@ -114,12 +114,12 @@ Proof.
   unfold reflinst. rewrite !subst_subst. apply subst_ext. intros [|[|[|n]]]; var_case.
 Qed.
 
-Lemma ren_boxinst r P B : ren (upr r) (boxinst P B) = boxinst P (ren (upr r) B).
+Lemma ren_boxinst r B : ren (upr r) (boxinst B) = boxinst (ren (upr r) B).
 Proof.
   unfold boxinst. rewrite ren_subst, subst_ren. apply subst_ext. intros [|n]; reflexivity.
 Qed.
 
-Lemma subst_boxinst s P B : subst (ups s) (boxinst P B) = boxinst P (subst (ups s) B).
+Lemma subst_boxinst s B : subst (ups s) (boxinst B) = boxinst (subst (ups s) B).
 Proof.
   unfold boxinst. rewrite !subst_subst. apply subst_ext. intros [|[|[|n]]]; var_case.
 Qed.
@@ -190,3 +190,5 @@ Proof. rewrite !ren_ren. apply ren_ext. intros [|[|n]]; reflexivity. Qed.
 
 Lemma inst2_packI kA k C a b : inst2 (subst (packI kA k) C) a b = inst1 C (tpack kA k a b).
 Proof. unfold inst2, inst1. rewrite subst_subst. apply subst_ext. intros [|n]; reflexivity. Qed.
+
+(* degho-done *)

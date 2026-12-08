@@ -1,0 +1,75 @@
+{
+"discharge_typ": [
+1
+],
+"haspred_crisp_inv": [
+3
+],
+"haspred_lock_inv": [
+2
+],
+"haspred_phase_unsharp": [
+0,
+2
+],
+"haspred_var_inv": [
+3
+],
+"lookup_restr_inv": [
+0
+],
+"ren_boxinst": [
+1
+],
+"subst_boxinst": [
+1
+],
+"tmeq_phase_sharp": [
+0
+],
+"tmeq_phase_unsharp": [
+0
+],
+"tyeq_phase_sharp": [
+0
+],
+"tyeq_phase_unsharp": [
+0
+],
+"wf_inv_restr": [
+1
+],
+"wren_discharge": [
+1
+],
+"wren_haspred": [
+3
+],
+"wren_phase_sharp": [
+0
+],
+"wren_phase_unsharp": [
+0
+],
+"wren_restr": [
+0
+],
+"wren_restr_r": [
+0
+],
+"wren_unrestr": [
+0
+],
+"wren_wkr": [
+1
+],
+"wrenc_restr": [
+0
+],
+"wrenc_restr_r": [
+0
+],
+"wrenc_unrestr": [
+0
+]
+}

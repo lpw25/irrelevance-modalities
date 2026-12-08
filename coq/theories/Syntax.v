@@ -1,47 +1,39 @@
 (** * Raw syntax of SepTT, with de Bruijn indices.
 
     This file and Typing.v are a deep embedding of SepTT, independent of the
-    model. Restrictions [¶_P] in contexts do not bind variables. *)
+    model. The restriction [¶] (the contracted phase) in contexts does not
+    bind variables. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 
-Inductive pred : Type := Pc | Pe.
-
 (** The cohesive modalities: [♭] (discrete) and [♯] (codiscrete). *)
 Inductive lockm : Type := Mflat | Msharp.
 
-(** Sorts [𝕋ᵢ], [𝔾ᵢ], [ℙ]. *)
-Inductive kind : Type := kT (i : nat) | kG (i : nat) | kP.
+(** Sorts [𝕋ᵢ] and [ℙ]. *)
+Inductive kind : Type := kT (i : nat) | kP.
 
-Definition lvl (k : kind) : nat := match k with kT i | kG i => i | kP => 0 end.
+Definition lvl (k : kind) : nat := match k with kT i => i | kP => 0 end.
 
 (** The sort of a [Π] or [∀] type: that of its codomain, at the maximum
     level ([ℙ] is impredicative). *)
 Definition kpi (k1 k2 : kind) : kind :=
   match k2 with
   | kT j => kT (max (lvl k1) j)
-  | kG j => kG (max (lvl k1) j)
   | kP => kP
   end.
 
-(** [𝕂(P)]: the sort of closed modalities. *)
-Definition kpred (P : pred) (i : nat) : kind := match P with Pc => kP | Pe => kG i end.
-
-(** The sort of a [Σ] type: the larger of its components' sorts
-    ([ℙ] < [𝔾] < [𝕋]), at the maximum level. *)
+(** The sort of a [Σ] type: relevant unless both components are
+    propositions, at the maximum level. *)
 Definition ksig (k1 k2 : kind) : kind :=
   match k1, k2 with
-  | kT i, _ => kT (max i (lvl k2))
-  | _, kT j => kT (max (lvl k1) j)
-  | kG i, _ => kG (max i (lvl k2))
-  | _, kG j => kG (max (lvl k1) j)
   | kP, kP => kP
+  | _, _ => kT (max (lvl k1) (lvl k2))
   end.
 
-(** The sort of the universe [tsort k] itself. *)
+(** The sort of the universe [tsort k] itself: [𝕋ᵢ : 𝕋ᵢ₊₁] and [ℙ : 𝕋₀]. *)
 Definition usort (k : kind) : kind :=
-  match k with kT i => kT (S i) | kG i => kT (S i) | kP => kG 0 end.
+  match k with kT i => kT (S i) | kP => kT 0 end.
 
 (** Terms carry the sort annotations that the translation into the target
     theory needs (see Translation.v). [kA] is the sort of a domain or of the
@@ -57,15 +49,14 @@ Inductive tm : Type :=
 | tid (kA : kind) (A a b : tm)
 | trefl (kA : kind) (a : tm)
 | tJ (kA kB : kind) (A B d a b e : tm)        (* B binds 3 (x, y, p), d binds 1 (z) *)
-| tH (P : pred) (kA : kind) (a e : tm)       (* a is the left endpoint *)
-| topen (P : pred) (kA : kind) (A : tm)
-| tbox (P : pred) (a : tm)
-| tunbox (P : pred) (a : tm)
-| tclosed (P : pred) (kA : kind) (A : tm)
-| tcbox (P : pred) (a : tm)
-| tletbox (P : pred) (kA kC : kind) (A B a b : tm) (* [a : ●_P A], A of sort kA (an annotation);
-                                                  B binds 1 (y), b binds 1 (x) *)
-| tdummy (B : tm)
+| tH (kA : kind) (a e : tm)                  (* a is the left endpoint *)
+| topen (kA : kind) (A : tm)
+| tbox (a : tm)
+| tunbox (a : tm)
+| tclosed (kA : kind) (A : tm)
+| tcbox (a : tm)
+| tletbox (kA kC : kind) (A B a b : tm)       (* [a : ● A], A of sort kA (an annotation);
+                                                B binds 1 (y), b binds 1 (x) *)
 | tfall (kA kB : kind) (A B : tm)              (* B binds 1 *)
 | tLam (kA kB : kind) (A b : tm)              (* b binds 1 *)
 | tinst (kB : kind) (f a : tm)
@@ -76,7 +67,7 @@ Inductive tm : Type :=
 | tpair (kA kB : kind) (a b : tm)
 | tfst (kA kB : kind) (p : tm)
 | tsnd (kA kB : kind) (p : tm)
-(* sums of relevant or ghost types; [kC] is the sort of the motive *)
+(* sums of relevant types; [kC] is the sort of the motive *)
 | tsum (k : kind) (A B : tm)
 | tinl (k : kind) (a : tm)
 | tinr (k : kind) (b : tm)
@@ -96,7 +87,12 @@ Inductive tm : Type :=
    join over [A] of a family [B] constant under the ♯-lock and [¶] *)
 | texists (kA k : kind) (A B : tm)            (* B binds 1 *)
 | tpack (kA k : kind) (a t : tm)              (* [a] is an annotation *)
-| tunpack (kA k kC : kind) (A B C c s : tm).  (* B binds 1, C binds 1 (z), c binds 2 (i, x) *)
+| tunpack (kA k kC : kind) (A B C c s : tm)   (* B binds 1, C binds 1 (z), c binds 2 (i, x) *)
+(* parameterised types: families of codes in [tsort k] over [I] (of sort
+   [kI]) whose types have one shape *)
+| tparam (kI k : kind) (I : tm)
+| tplam (kI k : kind) (I T : tm)             (* T binds 1 *)
+| tpapp (kI k : kind) (F a : tm).
 
 (** ** Renaming and substitution *)
 
@@ -117,14 +113,13 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
   | tid kA A a b => tid kA (ren r A) (ren r a) (ren r b)
   | trefl kA a => trefl kA (ren r a)
   | tJ kA kB A B d a b e => tJ kA kB (ren r A) (ren (upr_n 3 r) B) (ren (upr r) d) (ren r a) (ren r b) (ren r e)
-  | tH P kA a e => tH P kA (ren r a) (ren r e)
-  | topen P kA A => topen P kA (ren r A)
-  | tbox P a => tbox P (ren r a)
-  | tunbox P a => tunbox P (ren r a)
-  | tclosed P kA A => tclosed P kA (ren r A)
-  | tcbox P a => tcbox P (ren r a)
-  | tletbox P kA kC A B a b => tletbox P kA kC (ren r A) (ren (upr r) B) (ren r a) (ren (upr r) b)
-  | tdummy B => tdummy (ren r B)
+  | tH kA a e => tH kA (ren r a) (ren r e)
+  | topen kA A => topen kA (ren r A)
+  | tbox a => tbox (ren r a)
+  | tunbox a => tunbox (ren r a)
+  | tclosed kA A => tclosed kA (ren r A)
+  | tcbox a => tcbox (ren r a)
+  | tletbox kA kC A B a b => tletbox kA kC (ren r A) (ren (upr r) B) (ren r a) (ren (upr r) b)
   | tfall i kB A B => tfall i kB (ren r A) (ren (upr r) B)
   | tLam kA kB A b => tLam kA kB (ren r A) (ren (upr r) b)
   | tinst kB f a => tinst kB (ren r f) (ren r a)
@@ -148,6 +143,9 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
   | tpack kA k a t => tpack kA k (ren r a) (ren r t)
   | tunpack kA k kC A B C c s =>
       tunpack kA k kC (ren r A) (ren (upr r) B) (ren (upr r) C) (ren (upr_n 2 r) c) (ren r s)
+  | tparam kI k X => tparam kI k (ren r X)
+  | tplam kI k X T => tplam kI k (ren r X) (ren (upr r) T)
+  | tpapp kI k F a => tpapp kI k (ren r F) (ren r a)
   end.
 
 Definition wk (t : tm) : tm := ren S t.
@@ -171,14 +169,13 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
   | trefl kA a => trefl kA (subst s a)
   | tJ kA kB A B d a b e =>
       tJ kA kB (subst s A) (subst (ups_n 3 s) B) (subst (ups s) d) (subst s a) (subst s b) (subst s e)
-  | tH P kA a e => tH P kA (subst s a) (subst s e)
-  | topen P kA A => topen P kA (subst s A)
-  | tbox P a => tbox P (subst s a)
-  | tunbox P a => tunbox P (subst s a)
-  | tclosed P kA A => tclosed P kA (subst s A)
-  | tcbox P a => tcbox P (subst s a)
-  | tletbox P kA kC A B a b => tletbox P kA kC (subst s A) (subst (ups s) B) (subst s a) (subst (ups s) b)
-  | tdummy B => tdummy (subst s B)
+  | tH kA a e => tH kA (subst s a) (subst s e)
+  | topen kA A => topen kA (subst s A)
+  | tbox a => tbox (subst s a)
+  | tunbox a => tunbox (subst s a)
+  | tclosed kA A => tclosed kA (subst s A)
+  | tcbox a => tcbox (subst s a)
+  | tletbox kA kC A B a b => tletbox kA kC (subst s A) (subst (ups s) B) (subst s a) (subst (ups s) b)
   | tfall i kB A B => tfall i kB (subst s A) (subst (ups s) B)
   | tLam kA kB A b => tLam kA kB (subst s A) (subst (ups s) b)
   | tinst kB f a => tinst kB (subst s f) (subst s a)
@@ -202,6 +199,9 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
   | tpack kA k a t => tpack kA k (subst s a) (subst s t)
   | tunpack kA k kC A B C c x =>
       tunpack kA k kC (subst s A) (subst (ups s) B) (subst (ups s) C) (subst (ups_n 2 s) c) (subst s x)
+  | tparam kI k X => tparam kI k (subst s X)
+  | tplam kI k X T => tplam kI k (subst s X) (subst (ups s) T)
+  | tpapp kI k F a => tpapp kI k (subst s F) (subst s a)
   end.
 
 Definition scons (a : tm) (s : nat -> tm) : nat -> tm :=
@@ -231,24 +231,23 @@ Definition arrow (kA kB : kind) (A B : tm) : tm := tpi kA kB A (wk B).
 
 (** ** Contexts *)
 
-(** Entries: ordinary (cohesive) variables, crisp variables, phase
-    restrictions, and locks. Restrictions and locks do not bind. *)
+(** Entries: ordinary (cohesive) variables, crisp variables, the phase
+    restriction [¶], and locks. Restrictions and locks do not bind. *)
 Inductive entry : Type :=
 | evar (A : tm) (k : kind)
-| erestr (P : pred)
+| erestr
 | ecrisp (A : tm) (k : kind)
 | elock (m : lockm).
 Definition ctx := list entry.
 
-(** [Γ ⊢ ¶_P]. Restrictions survive locks: phase propositions are
+(** [Γ ⊢ ¶]. Restrictions survive locks: phase propositions are
     discrete. *)
-Inductive haspred : ctx -> pred -> Prop :=
-| hp_here P G : haspred (erestr P :: G) P
-| hp_var A k G P : haspred G P -> haspred (evar A k :: G) P
-| hp_restr Q G P : haspred G P -> haspred (erestr Q :: G) P
-| hp_erase G : haspred G Pe -> haspred G Pc
-| hp_crisp A k G P : haspred G P -> haspred (ecrisp A k :: G) P
-| hp_lock m G P : haspred G P -> haspred (elock m :: G) P.
+Inductive haspred : ctx -> Prop :=
+| hp_here G : haspred (erestr :: G)
+| hp_var A k G : haspred G -> haspred (evar A k :: G)
+| hp_restr G : haspred G -> haspred (erestr :: G)
+| hp_crisp A k G : haspred G -> haspred (ecrisp A k :: G)
+| hp_lock m G : haspred G -> haspred (elock m :: G).
 
 (** Variable lookup ([lookup]) and crisp lookup ([clookup]: the variable
     may be used crisply). Restrictions and locks do not bind; the type is
@@ -259,7 +258,7 @@ Inductive haspred : ctx -> pred -> Prop :=
 Inductive lookup : ctx -> nat -> tm -> kind -> Prop :=
 | look_here A k G : lookup (evar A k :: G) 0 (wk A) k
 | look_there A k B k' G n : lookup G n A k -> lookup (evar B k' :: G) (S n) (wk A) k
-| look_restr P G n A k : lookup G n A k -> lookup (erestr P :: G) n A k
+| look_restr G n A k : lookup G n A k -> lookup (erestr :: G) n A k
 | look_chere A k G : lookup (ecrisp A k :: G) 0 (wk A) k
 | look_cthere A k B k' G n : lookup G n A k -> lookup (ecrisp B k' :: G) (S n) (wk A) k
 | look_sharp G n A k : lookup G n A k -> lookup (elock Msharp :: G) n A k
@@ -268,10 +267,10 @@ with clookup : ctx -> nat -> tm -> kind -> Prop :=
 | cl_here A k G : clookup (ecrisp A k :: G) 0 (wk A) k
 | cl_there A k B k' G n : clookup G n A k -> clookup (evar B k' :: G) (S n) (wk A) k
 | cl_cthere A k B k' G n : clookup G n A k -> clookup (ecrisp B k' :: G) (S n) (wk A) k
-| cl_restr P G n A k : clookup G n A k -> clookup (erestr P :: G) n A k
+| cl_restr G n A k : clookup G n A k -> clookup (erestr :: G) n A k
 | cl_flat G n A k : clookup G n A k -> clookup (elock Mflat :: G) n A k
 | cl_sharp G n A k : lookup G n A k -> clookup (elock Msharp :: G) n A k
-| cl_phase G n A k : lookup G n A k -> haspred G Pc -> clookup G n A k.
+| cl_phase G n A k : lookup G n A k -> haspred G -> clookup G n A k.
 
 Scheme lookup_mut := Induction for lookup Sort Prop
   with clookup_mut := Induction for clookup Sort Prop.
@@ -281,7 +280,7 @@ Combined Scheme look_mut from lookup_mut, clookup_mut.
 Fixpoint nth_ty (G : ctx) (n : nat) : option (tm * kind) :=
   match G with
   | nil => None
-  | erestr _ :: G => nth_ty G n
+  | erestr :: G => nth_ty G n
   | elock _ :: G => nth_ty G n
   | evar A k :: G | ecrisp A k :: G =>
       match n with
@@ -300,7 +299,7 @@ Fixpoint nolock (G : ctx) : Prop :=
 
 Lemma nth_lookup G n A k : nolock G -> nth_ty G n = Some (A, k) -> lookup G n A k.
 Proof.
-  revert n A k. induction G as [|[B k'|Q|B k'|m] G IH]; intros n A k NL H; cbn in H, NL.
+  revert n A k. induction G as [|[B k'| |B k'|m] G IH]; intros n A k NL H; cbn in H, NL.
   - discriminate.
   - destruct n as [|n].
     + injection H as <- <-. constructor.
@@ -334,10 +333,10 @@ Proof. intros H ->. now constructor. Qed.
     must be reached through visible entries). *)
 Ltac lk :=
   lazymatch goal with
-  | |- lookup (erestr _ :: _) _ _ _ => apply look_restr; lk
+  | |- lookup (erestr :: _) _ _ _ => apply look_restr; lk
   | |- lookup (elock Msharp :: _) _ _ _ => apply look_sharp; lk
   | |- lookup (elock Mflat :: _) _ _ _ => apply look_flat; lk
-  | |- clookup (erestr _ :: _) _ _ _ => apply cl_restr; lk
+  | |- clookup (erestr :: _) _ _ _ => apply cl_restr; lk
   | |- clookup (elock Mflat :: _) _ _ _ => apply cl_flat; lk
   | |- clookup (elock Msharp :: _) _ _ _ => apply cl_sharp; lk
   | |- lookup (evar _ _ :: _) 0 _ _ => eapply look_here'; reflexivity

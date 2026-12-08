@@ -22,7 +22,7 @@
 
     Sorts: [ℙ = tsort kP] has sort [usort kP = 𝔾₀]; [𝟎], [𝟏] are
     propositions ([kP]); [𝟎 → ℙ], [○ℙ] and the [♭]-types over them have
-    sort [𝔾₀]; identity types on them have sort [kT (lvl (kG 0)) = 𝕋₀]. *)
+    sort [𝔾₀]; identity types on them have sort [kT (lvl (kT 0)) = 𝕋₀]. *)
 
 From Coq Require Import List.
 Import ListNotations.
@@ -33,9 +33,9 @@ Ltac lkJ := unfold Jctx; lk.
 (** ** The terms *)
 
 Definition P : tm := tsort kP.
-Definition ZP : tm := tpi kP (kG 0) tempty P.
-Definition f : tm := tlam (kG 0) tempty tunit.
-Definition g : tm := tlam (kG 0) tempty tempty.
+Definition ZP : tm := tpi kP (kT 0) tempty P.
+Definition f : tm := tlam (kT 0) tempty tunit.
+Definition g : tm := tlam (kT 0) tempty tempty.
 
 (** ** Helpers *)
 
@@ -50,16 +50,16 @@ Ltac var := first [ apply ty_var'; [assumption | exact I | reflexivity]
 
 (** ** Basic typings, in any well-formed context *)
 
-Lemma ty_P G : wf G -> typ G P (tsort (kG 0)) (usort (kG 0)).
+Lemma ty_P G : wf G -> typ G P (tsort (kT 0)) (usort (kT 0)).
 Proof. now apply ty_propform. Qed.
 
-Lemma isty_P G : wf G -> isty G P (kG 0).
+Lemma isty_P G : wf G -> isty G P (kT 0).
 Proof. intros. apply decode. now apply ty_P. Qed.
 
-Lemma ty_empty G : wf G -> typ G tempty P (kG 0).
+Lemma ty_empty G : wf G -> typ G tempty P (kT 0).
 Proof. intros. exact (ty_emptyform G H). Qed.
 
-Lemma ty_unit G : wf G -> typ G tunit P (kG 0).
+Lemma ty_unit G : wf G -> typ G tunit P (kT 0).
 Proof. intros. exact (ty_unitform G H). Qed.
 
 Lemma isty_empty G : wf G -> isty G tempty kP.
@@ -71,48 +71,41 @@ Proof. intros H. apply wf_ext; [exact H | now apply ty_emptyform]. Qed.
 Lemma wf_unit G : wf G -> wf (evar tunit kP :: G).
 Proof. intros H. apply wf_ext; [exact H | now apply ty_unitform]. Qed.
 
-Lemma ty_ZP G : wf G -> typ G ZP (tsort (kG 0)) (usort (kG 0)).
+Lemma ty_ZP G : wf G -> typ G ZP (tsort (kT 0)) (usort (kT 0)).
 Proof.
-  intros HG. exact (ty_piform G tempty P kP (kG 0) (ty_emptyform G HG) (ty_P _ (wf_empty G HG))).
+  intros HG. exact (ty_piform G tempty P kP (kT 0) (ty_emptyform G HG) (ty_P _ (wf_empty G HG))).
 Qed.
 
-Lemma isty_ZP G : wf G -> isty G ZP (kG 0).
+Lemma isty_ZP G : wf G -> isty G ZP (kT 0).
 Proof. intros. apply decode. now apply ty_ZP. Qed.
 
-Lemma wf_ZP G : wf G -> wf (evar ZP (kG 0) :: G).
+Lemma wf_ZP G : wf G -> wf (evar ZP (kT 0) :: G).
 Proof. intros. apply wf_ext; [assumption | now apply ty_ZP]. Qed.
 
-Lemma ty_f G : wf G -> typ G f ZP (kG 0).
+Lemma ty_f G : wf G -> typ G f ZP (kT 0).
 Proof.
-  intros HG. exact (ty_lam G tempty tunit P kP (kG 0) (isty_empty G HG) (ty_unit _ (wf_empty G HG))).
+  intros HG. exact (ty_lam G tempty tunit P kP (kT 0) (isty_empty G HG) (ty_unit _ (wf_empty G HG))).
 Qed.
 
-Lemma ty_g G : wf G -> typ G g ZP (kG 0).
+Lemma ty_g G : wf G -> typ G g ZP (kT 0).
 Proof.
-  intros HG. exact (ty_lam G tempty tempty P kP (kG 0) (isty_empty G HG) (ty_empty _ (wf_empty G HG))).
+  intros HG. exact (ty_lam G tempty tempty P kP (kT 0) (isty_empty G HG) (ty_empty _ (wf_empty G HG))).
 Qed.
 
-(** Under [¶], [𝟏 ≅ 𝟎]: by [Ghost-Irr] under [¶ₑ] (since [ℙ : 𝔾₀]) and
-    [Decode-Eq-Erased]. *)
-Lemma one_zero_c G : wf G -> haspred G Pc -> tyeq G tunit tempty kP.
+(** Under [¶], [𝟏 ≅ 𝟎]: Prop-Collapse. *)
+Lemma one_zero_c G : wf G -> haspred G -> tyeq G tunit tempty kP.
 Proof.
-  intros HG Hc. apply (tyeq_decode_erased G tunit tempty kP Hc).
-  assert (HG' : wf (erestr Pe :: G)) by now apply wf_restr.
-  apply (ghost_irr _ _ _ (tsort kP) 0).
-  - constructor.
-  - now apply isty_P.
-  - now apply ty_unitform.
-  - now apply ty_emptyform.
+  intros HG Hc. apply tyeq_prop_collapse; [exact Hc | apply decode, ty_unitform, HG | apply decode, ty_emptyform, HG].
 Qed.
 
-Lemma star_c G : wf G -> haspred G Pc -> typ G tstar tempty kP.
+Lemma star_c G : wf G -> haspred G -> typ G tstar tempty kP.
 Proof. intros. apply ty_conv with (A := tunit); [now apply ty_star | now apply one_zero_c]. Qed.
 
 (** [h ⋆ : ℙ] under [¶]. *)
-Lemma ty_hstar G h : wf G -> haspred G Pc -> typ G h ZP (kG 0) -> typ G (tapp (kG 0) h tstar) P (kG 0).
+Lemma ty_hstar G h : wf G -> haspred G -> typ G h ZP (kT 0) -> typ G (tapp (kT 0) h tstar) P (kT 0).
 Proof.
-  intros HG Hc Hh. change (typ G (tapp (kG 0) h tstar) (inst1 P tstar) (kG 0)).
-  apply (ty_app G h tstar tempty P kP (kG 0)).
+  intros HG Hc Hh. change (typ G (tapp (kT 0) h tstar) (inst1 P tstar) (kT 0)).
+  apply (ty_app G h tstar tempty P kP (kT 0)).
   - exact Hh.
   - now apply star_c.
   - apply isty_P. now apply wf_empty.
@@ -135,58 +128,58 @@ Proof.
 Qed.
 
 (** [𝟏 ≡ f ⋆ : ℙ] under [¶]. *)
-Lemma one_eq_fstar G : wf G -> tmeq (erestr Pc :: G) tunit (tapp (kG 0) f tstar) P (kG 0).
+Lemma one_eq_fstar G : wf G -> tmeq (erestr :: G) tunit (tapp (kT 0) f tstar) P (kT 0).
 Proof.
   intros HG. apply eq_sym.
-  assert (HC : wf (erestr Pc :: G)) by now apply wf_restr.
-  exact (pi_beta (erestr Pc :: G) tempty tunit P tstar kP (kG 0)
-           (ty_unit _ (wf_empty _ HC)) (star_c _ HC (hp_here _ _))).
+  assert (HC : wf (erestr :: G)) by now apply wf_restr.
+  exact (pi_beta (erestr :: G) tempty tunit P tstar kP (kT 0)
+           (ty_unit _ (wf_empty _ HC)) (star_c _ HC (hp_here _))).
 Qed.
 
 (** ** [♭(𝟎 → ℙ)], [♭○ℙ], [♭ℙ] and their crisp points *)
 
-Definition FZP : tm := tflat (kG 0) ZP.
+Definition FZP : tm := tflat (kT 0) ZP.
 Definition fb : tm := tfint f.
 Definition gb : tm := tfint g.
 
-Definition OP : tm := topen Pc (kG 0) P.
-Definition FOP : tm := tflat (kG 0) OP.
-Definition FP : tm := tflat (kG 0) P.
+Definition OP : tm := topen (kT 0) P.
+Definition FOP : tm := tflat (kT 0) OP.
+Definition FP : tm := tflat (kT 0) P.
 
-Lemma ty_FZP G : wf G -> typ G FZP (tsort (kG 0)) (usort (kG 0)).
+Lemma ty_FZP G : wf G -> typ G FZP (tsort (kT 0)) (usort (kT 0)).
 Proof. intros HG. apply ty_flatform. apply ty_ZP. now apply wf_lock. Qed.
 
-Lemma isty_FZP G : wf G -> isty G FZP (kG 0).
+Lemma isty_FZP G : wf G -> isty G FZP (kT 0).
 Proof. intros. apply decode. now apply ty_FZP. Qed.
 
-Lemma ty_fb G : wf G -> typ G fb FZP (kG 0).
+Lemma ty_fb G : wf G -> typ G fb FZP (kT 0).
 Proof. intros HG. apply ty_fint; [apply isty_ZP | apply ty_f]; now apply wf_lock. Qed.
 
-Lemma ty_gb G : wf G -> typ G gb FZP (kG 0).
+Lemma ty_gb G : wf G -> typ G gb FZP (kT 0).
 Proof. intros HG. apply ty_fint; [apply isty_ZP | apply ty_g]; now apply wf_lock. Qed.
 
-Lemma ty_OP G : wf G -> typ G OP (tsort (kG 0)) (usort (kG 0)).
+Lemma ty_OP G : wf G -> typ G OP (tsort (kT 0)) (usort (kT 0)).
 Proof. intros HG. apply ty_openform. apply ty_P. now apply wf_restr. Qed.
 
-Lemma isty_OP G : wf G -> isty G OP (kG 0).
+Lemma isty_OP G : wf G -> isty G OP (kT 0).
 Proof. intros. apply decode. now apply ty_OP. Qed.
 
-Lemma ty_FOP G : wf G -> typ G FOP (tsort (kG 0)) (usort (kG 0)).
+Lemma ty_FOP G : wf G -> typ G FOP (tsort (kT 0)) (usort (kT 0)).
 Proof. intros HG. apply ty_flatform. apply ty_OP. now apply wf_lock. Qed.
 
-Lemma isty_FOP G : wf G -> isty G FOP (kG 0).
+Lemma isty_FOP G : wf G -> isty G FOP (kT 0).
 Proof. intros. apply decode. now apply ty_FOP. Qed.
 
-Lemma ty_FP G : wf G -> typ G FP (tsort (kG 0)) (usort (kG 0)).
+Lemma ty_FP G : wf G -> typ G FP (tsort (kT 0)) (usort (kT 0)).
 Proof. intros HG. apply ty_flatform. apply ty_P. now apply wf_lock. Qed.
 
-Lemma isty_FP G : wf G -> isty G FP (kG 0).
+Lemma isty_FP G : wf G -> isty G FP (kT 0).
 Proof. intros. apply decode. now apply ty_FP. Qed.
 
-Lemma wf_crispZP G : wf G -> wf (ecrisp ZP (kG 0) :: G).
+Lemma wf_crispZP G : wf G -> wf (ecrisp ZP (kT 0) :: G).
 Proof. intros HG. apply wf_crisp; [exact HG | apply isty_ZP; now apply wf_lock]. Qed.
 
-Lemma wf_crispP G : wf G -> wf (ecrisp P (kG 0) :: G).
+Lemma wf_crispP G : wf G -> wf (ecrisp P (kT 0) :: G).
 Proof. intros HG. apply wf_crisp; [exact HG | apply isty_P; now apply wf_lock]. Qed.
 
 (** ** [φ : ♭(𝟎 → ℙ) → ♭○ℙ], [φ x := let u♭ ≔ x in (box(u ⋆))♭]
@@ -194,8 +187,8 @@ Proof. intros HG. apply wf_crisp; [exact HG | apply isty_P; now apply wf_lock]. 
     The crisp variable [u] is usable under the [♭]-lock of [(-)♭] and the
     restriction of [box]; there [⋆ : 𝟎]. *)
 
-Definition Nphi : tm := tfint (tbox Pc (tapp (kG 0) (tvar 0) tstar)).
-Definition phi (x : tm) : tm := tflet (kG 0) (kG 0) ZP FOP x Nphi.
+Definition Nphi : tm := tfint (tbox (tapp (kT 0) (tvar 0) tstar)).
+Definition phi (x : tm) : tm := tflet (kT 0) (kT 0) ZP FOP x Nphi.
 
 Lemma ren_phi r x : ren r (phi x) = phi (ren r x).
 Proof. reflexivity. Qed.
@@ -203,19 +196,19 @@ Proof. reflexivity. Qed.
 Lemma subst_phi s x : subst s (phi x) = phi (subst s x).
 Proof. reflexivity. Qed.
 
-Lemma ty_Nphi G : wf G -> typ (ecrisp ZP (kG 0) :: G) Nphi FOP (kG 0).
+Lemma ty_Nphi G : wf G -> typ (ecrisp ZP (kT 0) :: G) Nphi FOP (kT 0).
 Proof.
   intros HG. pose proof (wf_crispZP G HG) as HC.
-  assert (HL : wf (elock Mflat :: ecrisp ZP (kG 0) :: G)) by now apply wf_lock.
-  assert (HR : wf (erestr Pc :: elock Mflat :: ecrisp ZP (kG 0) :: G)) by now apply wf_restr.
+  assert (HL : wf (elock Mflat :: ecrisp ZP (kT 0) :: G)) by now apply wf_lock.
+  assert (HR : wf (erestr :: elock Mflat :: ecrisp ZP (kT 0) :: G)) by now apply wf_restr.
   apply ty_fint; [now apply isty_OP|].
   apply ty_box. apply ty_hstar; [exact HR | constructor |]. apply ty_var; [exact HR | lk].
 Qed.
 
-Lemma ty_phi G x : wf G -> typ G x FZP (kG 0) -> typ G (phi x) FOP (kG 0).
+Lemma ty_phi G x : wf G -> typ G x FZP (kT 0) -> typ G (phi x) FOP (kT 0).
 Proof.
-  intros HG Hx. change (typ G (tflet (kG 0) (kG 0) ZP FOP x Nphi) (inst1 FOP x) (kG 0)).
-  apply (ty_flet G ZP FOP x Nphi (kG 0) (kG 0)).
+  intros HG Hx. change (typ G (tflet (kT 0) (kT 0) ZP FOP x Nphi) (inst1 FOP x) (kT 0)).
+  apply (ty_flet G ZP FOP x Nphi (kT 0) (kT 0)).
   - apply isty_ZP. now apply wf_lock.
   - apply isty_FOP. apply wf_var; [exact HG | exact (isty_FZP G HG)].
   - exact Hx.
@@ -223,14 +216,14 @@ Proof.
 Qed.
 
 (** [φ(h♭) ≡ (box(h ⋆))♭ ≡ (box c)♭] for [h ⋆ ≡ c] under [¶]. *)
-Lemma phi_beta G h c : wf G -> typ (elock Mflat :: G) h ZP (kG 0) -> typ (elock Mflat :: G) c P (kG 0) ->
-  tmeq (erestr Pc :: elock Mflat :: G) (tapp (kG 0) h tstar) c P (kG 0) ->
-  tmeq G (phi (tfint h)) (tfint (tbox Pc c)) FOP (kG 0).
+Lemma phi_beta G h c : wf G -> typ (elock Mflat :: G) h ZP (kT 0) -> typ (elock Mflat :: G) c P (kT 0) ->
+  tmeq (erestr :: elock Mflat :: G) (tapp (kT 0) h tstar) c P (kT 0) ->
+  tmeq G (phi (tfint h)) (tfint (tbox c)) FOP (kT 0).
 Proof.
   intros HG Hh Hc E. assert (HL : wf (elock Mflat :: G)) by now apply wf_lock.
   apply eq_trans with (b := inst1 Nphi h).
-  - change (tmeq G (tflet (kG 0) (kG 0) ZP FOP (tfint h) Nphi) (inst1 Nphi h) (inst1 FOP (tfint h)) (kG 0)).
-    apply (flat_beta G ZP FOP h Nphi (kG 0) (kG 0)).
+  - change (tmeq G (tflet (kT 0) (kT 0) ZP FOP (tfint h) Nphi) (inst1 Nphi h) (inst1 FOP (tfint h)) (kT 0)).
+    apply (flat_beta G ZP FOP h Nphi (kT 0) (kT 0)).
     + now apply isty_ZP.
     + apply isty_FOP. apply wf_var; [exact HG | exact (isty_FZP G HG)].
     + exact Hh.
@@ -240,54 +233,54 @@ Proof.
 Qed.
 
 (** [𝟎 ≡ g ⋆ : ℙ] under [¶]. *)
-Lemma zero_eq_gstar G : wf G -> tmeq (erestr Pc :: G) tempty (tapp (kG 0) g tstar) P (kG 0).
+Lemma zero_eq_gstar G : wf G -> tmeq (erestr :: G) tempty (tapp (kT 0) g tstar) P (kT 0).
 Proof.
   intros HG. apply eq_sym.
-  assert (HC : wf (erestr Pc :: G)) by now apply wf_restr.
-  exact (pi_beta (erestr Pc :: G) tempty tempty P tstar kP (kG 0)
-           (ty_empty _ (wf_empty _ HC)) (star_c _ HC (hp_here _ _))).
+  assert (HC : wf (erestr :: G)) by now apply wf_restr.
+  exact (pi_beta (erestr :: G) tempty tempty P tstar kP (kT 0)
+           (ty_empty _ (wf_empty _ HC)) (star_c _ HC (hp_here _))).
 Qed.
 
 (** ** [ap φ e : Id(♭○ℙ, (box 𝟏)♭, (box 𝟎)♭)] *)
 
-Definition G1 : ctx := [evar (tid (kG 0) FZP fb gb) (kT 0)].
+Definition G1 : ctx := [evar (tid (kT 0) FZP fb gb) (kT 0)].
 
 Lemma wf_G1 : wf G1.
 Proof.
   apply wf_ext with (k := kT 0); [constructor|].
-  exact (ty_idform nil FZP fb gb (kG 0) (ty_FZP _ wf_nil) (ty_fb _ wf_nil) (ty_gb _ wf_nil)).
+  exact (ty_idform nil FZP fb gb (kT 0) (ty_FZP _ wf_nil) (ty_fb _ wf_nil) (ty_gb _ wf_nil)).
 Qed.
 
-Lemma ty_e : typ G1 (tvar 0) (tid (kG 0) FZP fb gb) (kT 0).
+Lemma ty_e : typ G1 (tvar 0) (tid (kT 0) FZP fb gb) (kT 0).
 Proof. apply ty_var; [exact wf_G1 | unfold G1; lk]. Qed.
 
-Definition Bap : tm := tid (kG 0) FOP (phi (tvar 2)) (phi (tvar 1)).
-Definition dap : tm := trefl (kG 0) (phi (tvar 0)).
-Definition ap : tm := tJ (kG 0) (kT 0) FZP Bap dap fb gb (tvar 0).
+Definition Bap : tm := tid (kT 0) FOP (phi (tvar 2)) (phi (tvar 1)).
+Definition dap : tm := trefl (kT 0) (phi (tvar 0)).
+Definition ap : tm := tJ (kT 0) (kT 0) FZP Bap dap fb gb (tvar 0).
 
-Lemma ty_ap : typ G1 ap (tid (kG 0) FOP (phi fb) (phi gb)) (kT 0).
+Lemma ty_ap : typ G1 ap (tid (kT 0) FOP (phi fb) (phi gb)) (kT 0).
 Proof.
-  pose proof (wf_Jctx G1 FZP (kG 0) wf_G1 (ty_FZP _ wf_G1)) as HJ.
-  assert (HC : wf (evar FZP (kG 0) :: G1)) by (apply wf_ext; [exact wf_G1 | exact (ty_FZP _ wf_G1)]).
-  change (typ G1 (tJ (kG 0) (kT 0) FZP Bap dap fb gb (tvar 0)) (inst3 Bap fb gb (tvar 0)) (kT 0)).
-  apply (ty_J G1 FZP Bap dap fb gb (tvar 0) (kG 0) (kT 0)).
+  pose proof (wf_Jctx G1 FZP (kT 0) wf_G1 (ty_FZP _ wf_G1)) as HJ.
+  assert (HC : wf (evar FZP (kT 0) :: G1)) by (apply wf_ext; [exact wf_G1 | exact (ty_FZP _ wf_G1)]).
+  change (typ G1 (tJ (kT 0) (kT 0) FZP Bap dap fb gb (tvar 0)) (inst3 Bap fb gb (tvar 0)) (kT 0)).
+  apply (ty_J G1 FZP Bap dap fb gb (tvar 0) (kT 0) (kT 0)).
   - exact (isty_FZP _ wf_G1).
-  - apply decode. change (typ (Jctx G1 FZP (kG 0)) Bap (tsort (kT (lvl (kG 0)))) (usort (kT (lvl (kG 0))))).
+  - apply decode. change (typ (Jctx G1 FZP (kT 0)) Bap (tsort (kT (lvl (kT 0)))) (usort (kT (lvl (kT 0))))).
     apply ty_idform; [exact (ty_FOP _ HJ) | |]; apply ty_phi; try exact HJ; apply ty_var; [exact HJ | lkJ | exact HJ | lkJ].
-  - change (typ (evar FZP (kG 0) :: G1) (trefl (kG 0) (phi (tvar 0))) (tid (kG 0) FOP (phi (tvar 0)) (phi (tvar 0))) (kT (lvl (kG 0)))).
+  - change (typ (evar FZP (kT 0) :: G1) (trefl (kT 0) (phi (tvar 0))) (tid (kT 0) FOP (phi (tvar 0)) (phi (tvar 0))) (kT (lvl (kT 0)))).
     apply ty_refl; [exact (isty_FOP _ HC) | apply ty_phi; [exact HC | apply ty_var; [exact HC | lk]]].
   - exact (ty_fb _ wf_G1).
   - exact (ty_gb _ wf_G1).
   - exact ty_e.
 Qed.
 
-Lemma ty_ap' : typ G1 ap (tid (kG 0) FOP (tfint (tbox Pc tunit)) (tfint (tbox Pc tempty))) (kT 0).
+Lemma ty_ap' : typ G1 ap (tid (kT 0) FOP (tfint (tbox tunit)) (tfint (tbox tempty))) (kT 0).
 Proof.
   assert (HL : wf (elock Mflat :: G1)) by (apply wf_lock; exact wf_G1).
-  assert (HLR : wf (erestr Pc :: elock Mflat :: G1)) by now apply wf_restr.
-  apply ty_conv with (A := tid (kG 0) FOP (phi fb) (phi gb)); [exact ty_ap|].
+  assert (HLR : wf (erestr :: elock Mflat :: G1)) by now apply wf_restr.
+  apply ty_conv with (A := tid (kT 0) FOP (phi fb) (phi gb)); [exact ty_ap|].
   apply (tyeq_decode _ _ _ (kT 0)).
-  refine (cong_id _ _ _ _ _ _ _ (kG 0) _ _ _).
+  refine (cong_id _ _ _ _ _ _ _ (kT 0) _ _ _).
   - apply eq_refl'. exact (ty_FOP _ wf_G1).
   - apply phi_beta; [exact wf_G1 | now apply ty_f | now apply ty_unit |]. apply eq_sym. exact (one_eq_fstar _ HL).
   - apply phi_beta; [exact wf_G1 | now apply ty_g | now apply ty_empty |]. apply eq_sym. exact (zero_eq_gstar _ HL).
@@ -295,36 +288,36 @@ Qed.
 
 (** ** [H]: [Id(♭ℙ, 𝟏♭, 𝟎♭)] *)
 
-Definition hp : tm := tH Pc (kG 0) tunit ap.
+Definition hp : tm := tH (kT 0) tunit ap.
 
-Lemma ty_hp : typ G1 hp (tid (kG 0) FP (tfint tunit) (tfint tempty)) (kT 0).
+Lemma ty_hp : typ G1 hp (tid (kT 0) FP (tfint tunit) (tfint tempty)) (kT 0).
 Proof.
   assert (HL : wf (elock Mflat :: G1)) by (apply wf_lock; exact wf_G1).
-  change (typ G1 (tH Pc (kG 0) tunit ap) (tid (kG 0) (tflat (kG 0) P) (tfint tunit) (tfint tempty)) (kT (lvl (kG 0)))).
-  apply (ty_Hc G1 P tunit tempty ap (kG 0)); [now apply isty_P | now apply ty_unit | now apply ty_empty | exact ty_ap'].
+  change (typ G1 (tH (kT 0) tunit ap) (tid (kT 0) (tflat (kT 0) P) (tfint tunit) (tfint tempty)) (kT (lvl (kT 0)))).
+  apply (ty_H G1 P tunit tempty ap (kT 0)); [now apply isty_P | now apply ty_unit | now apply ty_empty | exact ty_ap'].
 Qed.
 
 (** ** The counit [ε : ♭ℙ → ℙ], [ε x := let u♭ ≔ x in u], and transport *)
 
-Definition eps (x : tm) : tm := tflet (kG 0) (kG 0) P (tsort kP) x (tvar 0).
+Definition eps (x : tm) : tm := tflet (kT 0) (kT 0) P (tsort kP) x (tvar 0).
 
-Lemma ty_eps G x : wf G -> typ G x FP (kG 0) -> typ G (eps x) (tsort kP) (usort kP).
+Lemma ty_eps G x : wf G -> typ G x FP (kT 0) -> typ G (eps x) (tsort kP) (usort kP).
 Proof.
-  intros HG Hx. change (typ G (tflet (kG 0) (kG 0) P (tsort kP) x (tvar 0)) (inst1 (tsort kP) x) (kG 0)).
-  apply (ty_flet G P (tsort kP) x (tvar 0) (kG 0) (kG 0)).
+  intros HG Hx. change (typ G (tflet (kT 0) (kT 0) P (tsort kP) x (tvar 0)) (inst1 (tsort kP) x) (kT 0)).
+  apply (ty_flet G P (tsort kP) x (tvar 0) (kT 0) (kT 0)).
   - apply isty_P. now apply wf_lock.
   - apply isty_P. apply wf_var; [exact HG | exact (isty_FP G HG)].
   - exact Hx.
   - pose proof (wf_crispP G HG) as HC. apply ty_var; [exact HC | lk].
 Qed.
 
-Lemma isty_eps G x : wf G -> typ G x FP (kG 0) -> isty G (eps x) kP.
+Lemma isty_eps G x : wf G -> typ G x FP (kT 0) -> isty G (eps x) kP.
 Proof. intros. apply decode. now apply ty_eps. Qed.
 
-Lemma eps_beta G a : wf G -> typ (elock Mflat :: G) a P (kG 0) -> tmeq G (eps (tfint a)) a (tsort kP) (usort kP).
+Lemma eps_beta G a : wf G -> typ (elock Mflat :: G) a P (kT 0) -> tmeq G (eps (tfint a)) a (tsort kP) (usort kP).
 Proof.
-  intros HG Ha. change (tmeq G (tflet (kG 0) (kG 0) P (tsort kP) (tfint a) (tvar 0)) (inst1 (tvar 0) a) (inst1 (tsort kP) (tfint a)) (kG 0)).
-  apply (flat_beta G P (tsort kP) a (tvar 0) (kG 0) (kG 0)).
+  intros HG Ha. change (tmeq G (tflet (kT 0) (kT 0) P (tsort kP) (tfint a) (tvar 0)) (inst1 (tvar 0) a) (inst1 (tsort kP) (tfint a)) (kT 0)).
+  apply (flat_beta G P (tsort kP) a (tvar 0) (kT 0) (kT 0)).
   - apply isty_P. now apply wf_lock.
   - apply isty_P. apply wf_var; [exact HG | exact (isty_FP G HG)].
   - exact Ha.
@@ -333,27 +326,27 @@ Qed.
 
 Definition Btr : tm := tpi kP kP (eps (tvar 2)) (eps (tvar 2)).
 Definition dtr : tm := tlam kP (eps (tvar 0)) (tvar 0).
-Definition tr : tm := tJ (kG 0) kP FP Btr dtr (tfint tunit) (tfint tempty) hp.
+Definition tr : tm := tJ (kT 0) kP FP Btr dtr (tfint tunit) (tfint tempty) hp.
 
 Lemma ty_tr : typ G1 tr (tpi kP kP (eps (tfint tunit)) (eps (tfint tempty))) kP.
 Proof.
-  pose proof (wf_Jctx G1 FP (kG 0) wf_G1 (ty_FP _ wf_G1)) as HJ.
+  pose proof (wf_Jctx G1 FP (kT 0) wf_G1 (ty_FP _ wf_G1)) as HJ.
   assert (HL : wf (elock Mflat :: G1)) by (apply wf_lock; exact wf_G1).
-  assert (HC : wf (evar FP (kG 0) :: G1)) by (apply wf_ext; [exact wf_G1 | exact (ty_FP _ wf_G1)]).
-  change (typ G1 (tJ (kG 0) kP FP Btr dtr (tfint tunit) (tfint tempty) hp) (inst3 Btr (tfint tunit) (tfint tempty) hp) kP).
-  apply (ty_J G1 FP Btr dtr (tfint tunit) (tfint tempty) hp (kG 0) kP).
+  assert (HC : wf (evar FP (kT 0) :: G1)) by (apply wf_ext; [exact wf_G1 | exact (ty_FP _ wf_G1)]).
+  change (typ G1 (tJ (kT 0) kP FP Btr dtr (tfint tunit) (tfint tempty) hp) (inst3 Btr (tfint tunit) (tfint tempty) hp) kP).
+  apply (ty_J G1 FP Btr dtr (tfint tunit) (tfint tempty) hp (kT 0) kP).
   - exact (isty_FP _ wf_G1).
-  - apply decode. change (typ (Jctx G1 FP (kG 0)) Btr (tsort (kpi kP kP)) (usort (kpi kP kP))).
-    assert (Hx : typ (Jctx G1 FP (kG 0)) (eps (tvar 2)) (tsort kP) (usort kP))
+  - apply decode. change (typ (Jctx G1 FP (kT 0)) Btr (tsort (kpi kP kP)) (usort (kpi kP kP))).
+    assert (Hx : typ (Jctx G1 FP (kT 0)) (eps (tvar 2)) (tsort kP) (usort kP))
       by (apply ty_eps; [exact HJ | apply ty_var; [exact HJ | lkJ]]).
     apply ty_piform; [exact Hx|].
-    assert (HJ' : wf (evar (eps (tvar 2)) kP :: Jctx G1 FP (kG 0))) by (apply wf_ext; [exact HJ | exact Hx]).
+    assert (HJ' : wf (evar (eps (tvar 2)) kP :: Jctx G1 FP (kT 0))) by (apply wf_ext; [exact HJ | exact Hx]).
     apply ty_eps; [exact HJ' | apply ty_var; [exact HJ' | lkJ]].
-  - change (typ (evar FP (kG 0) :: G1) (tlam kP (eps (tvar 0)) (tvar 0)) (tpi kP kP (eps (tvar 0)) (eps (tvar 1))) (kpi kP kP)).
-    assert (Hz : typ (evar FP (kG 0) :: G1) (eps (tvar 0)) (tsort kP) (usort kP))
+  - change (typ (evar FP (kT 0) :: G1) (tlam kP (eps (tvar 0)) (tvar 0)) (tpi kP kP (eps (tvar 0)) (eps (tvar 1))) (kpi kP kP)).
+    assert (Hz : typ (evar FP (kT 0) :: G1) (eps (tvar 0)) (tsort kP) (usort kP))
       by (apply ty_eps; [exact HC | apply ty_var; [exact HC | lk]]).
     apply ty_lam; [now apply decode|].
-    assert (HC' : wf (evar (eps (tvar 0)) kP :: evar FP (kG 0) :: G1)) by (apply wf_ext; [exact HC | exact Hz]).
+    assert (HC' : wf (evar (eps (tvar 0)) kP :: evar FP (kT 0) :: G1)) by (apply wf_ext; [exact HC | exact Hz]).
     apply ty_var; [exact HC'|]. replace (eps (tvar 1)) with (wk (eps (tvar 0))) by reflexivity. apply look_here.
   - apply ty_fint; [now apply isty_P | now apply ty_unit].
   - apply ty_fint; [now apply isty_P | now apply ty_empty].
@@ -383,30 +376,30 @@ Qed.
 
 (** [⊢ λ(e : Id(♭(𝟎 → ℙ), f♭, g♭)). bot : Id(♭(𝟎 → ℙ), f♭, g♭) → 𝟎]. *)
 Theorem id_fb_gb_refuted :
-  typ nil (tlam kP (tid (kG 0) FZP fb gb) bot) (tpi (kT 0) kP (tid (kG 0) FZP fb gb) tempty) kP.
+  typ nil (tlam kP (tid (kT 0) FZP fb gb) bot) (tpi (kT 0) kP (tid (kT 0) FZP fb gb) tempty) kP.
 Proof.
-  change (typ nil (tlam kP (tid (kG 0) FZP fb gb) bot) (tpi (kT 0) kP (tid (kG 0) FZP fb gb) tempty) (kpi (kT 0) kP)).
-  apply (ty_lam nil (tid (kG 0) FZP fb gb) bot tempty (kT 0) kP); [|exact ty_bot].
-  apply decode. exact (ty_idform nil FZP fb gb (kG 0) (ty_FZP _ wf_nil) (ty_fb _ wf_nil) (ty_gb _ wf_nil)).
+  change (typ nil (tlam kP (tid (kT 0) FZP fb gb) bot) (tpi (kT 0) kP (tid (kT 0) FZP fb gb) tempty) (kpi (kT 0) kP)).
+  apply (ty_lam nil (tid (kT 0) FZP fb gb) bot tempty (kT 0) kP); [|exact ty_bot].
+  apply decode. exact (ty_idform nil FZP fb gb (kT 0) (ty_FZP _ wf_nil) (ty_fb _ wf_nil) (ty_gb _ wf_nil)).
 Qed.
 
 (** Structural function extensionality for [f] and [g] (pointwise
     identity implies identity at [♭(𝟎 → ℙ)]) is refuted. *)
-Definition Idx : tm := tid (kG 0) P (tapp (kG 0) f (tvar 0)) (tapp (kG 0) g (tvar 0)).
+Definition Idx : tm := tid (kT 0) P (tapp (kT 0) f (tvar 0)) (tapp (kT 0) g (tvar 0)).
 Definition Pw : tm := tpi kP (kT 0) tempty Idx.
-Definition FE : tm := tpi (kT 0) (kT 0) Pw (tid (kG 0) FZP fb gb).
+Definition FE : tm := tpi (kT 0) (kT 0) Pw (tid (kT 0) FZP fb gb).
 Definition pointwise : tm := tlam (kT 0) tempty (texfalso (kT 0) Idx (tvar 0)).
-Definition refuter : tm := tlam kP (tid (kG 0) FZP fb gb) bot.
+Definition refuter : tm := tlam kP (tid (kT 0) FZP fb gb) bot.
 
 Lemma ty_Idx G : wf G -> typ (evar tempty kP :: G) Idx (tsort (kT 0)) (usort (kT 0)).
 Proof.
   intros HG. pose proof (wf_empty G HG) as HC.
   assert (Hx : typ (evar tempty kP :: G) (tvar 0) tempty kP) by (apply ty_var; [exact HC | lk]).
-  assert (HP : isty (evar tempty kP :: evar tempty kP :: G) P (kG 0)) by (apply isty_P; now apply wf_empty).
-  change (typ (evar tempty kP :: G) Idx (tsort (kT (lvl (kG 0)))) (usort (kT (lvl (kG 0))))).
+  assert (HP : isty (evar tempty kP :: evar tempty kP :: G) P (kT 0)) by (apply isty_P; now apply wf_empty).
+  change (typ (evar tempty kP :: G) Idx (tsort (kT (lvl (kT 0)))) (usort (kT (lvl (kT 0))))).
   apply ty_idform; [now apply ty_P | |].
-  - exact (ty_app _ f (tvar 0) tempty P kP (kG 0) (ty_f _ HC) Hx HP).
-  - exact (ty_app _ g (tvar 0) tempty P kP (kG 0) (ty_g _ HC) Hx HP).
+  - exact (ty_app _ f (tvar 0) tempty P kP (kT 0) (ty_f _ HC) Hx HP).
+  - exact (ty_app _ g (tvar 0) tempty P kP (kT 0) (ty_g _ HC) Hx HP).
 Qed.
 
 Lemma ty_Pw G : wf G -> typ G Pw (tsort (kT 0)) (usort (kT 0)).
@@ -417,10 +410,10 @@ Qed.
 
 Lemma ty_FE : typ nil FE (tsort (kT 0)) (usort (kT 0)).
 Proof.
-  change (typ nil (tpi (kT 0) (kT 0) Pw (tid (kG 0) FZP fb gb)) (tsort (kpi (kT 0) (kT 0))) (usort (kpi (kT 0) (kT 0)))).
+  change (typ nil (tpi (kT 0) (kT 0) Pw (tid (kT 0) FZP fb gb)) (tsort (kpi (kT 0) (kT 0))) (usort (kpi (kT 0) (kT 0)))).
   apply ty_piform; [exact (ty_Pw _ wf_nil)|].
   assert (HC : wf (evar Pw (kT 0) :: nil)) by (apply wf_ext; [constructor | exact (ty_Pw _ wf_nil)]).
-  exact (ty_idform _ FZP fb gb (kG 0) (ty_FZP _ HC) (ty_fb _ HC) (ty_gb _ HC)).
+  exact (ty_idform _ FZP fb gb (kT 0) (ty_FZP _ HC) (ty_fb _ HC) (ty_gb _ HC)).
 Qed.
 
 Theorem flat_funext_refuted :
@@ -430,16 +423,16 @@ Proof.
   change (typ nil (tlam kP FE (tapp kP refuter (tapp (kT 0) (tvar 0) pointwise)))
             (tpi (kT 0) kP FE tempty) (kpi (kT 0) kP)).
   apply (ty_lam nil FE _ tempty (kT 0) kP); [apply decode; exact ty_FE|].
-  assert (HidC : typ (evar FE (kT 0) :: nil) (tid (kG 0) FZP fb gb) (tsort (kT 0)) (usort (kT 0)))
-    by exact (ty_idform _ FZP fb gb (kG 0) (ty_FZP _ HC) (ty_fb _ HC) (ty_gb _ HC)).
+  assert (HidC : typ (evar FE (kT 0) :: nil) (tid (kT 0) FZP fb gb) (tsort (kT 0)) (usort (kT 0)))
+    by exact (ty_idform _ FZP fb gb (kT 0) (ty_FZP _ HC) (ty_fb _ HC) (ty_gb _ HC)).
   change (typ (evar FE (kT 0) :: nil) (tapp kP refuter (tapp (kT 0) (tvar 0) pointwise))
             (inst1 tempty (tapp (kT 0) (tvar 0) pointwise)) kP).
-  apply (ty_app _ _ _ (tid (kG 0) FZP fb gb) tempty (kT 0) kP).
-  - change (typ (evar FE (kT 0) :: nil) (wk refuter) (wk (tpi (kT 0) kP (tid (kG 0) FZP fb gb) tempty)) kP).
+  apply (ty_app _ _ _ (tid (kT 0) FZP fb gb) tempty (kT 0) kP).
+  - change (typ (evar FE (kT 0) :: nil) (wk refuter) (wk (tpi (kT 0) kP (tid (kT 0) FZP fb gb) tempty)) kP).
     apply (ty_wk nil refuter _ kP FE (kT 0) id_fb_gb_refuted). apply decode. exact ty_FE.
   - change (typ (evar FE (kT 0) :: nil) (tapp (kT 0) (tvar 0) pointwise)
-              (inst1 (tid (kG 0) FZP fb gb) pointwise) (kT 0)).
-    apply (ty_app _ _ _ Pw (tid (kG 0) FZP fb gb) (kT 0) (kT 0)).
+              (inst1 (tid (kT 0) FZP fb gb) pointwise) (kT 0)).
+    apply (ty_app _ _ _ Pw (tid (kT 0) FZP fb gb) (kT 0) (kT 0)).
     + apply ty_var; [exact HC | lk].
     + change (typ (evar FE (kT 0) :: nil) (tlam (kT 0) tempty (texfalso (kT 0) Idx (tvar 0)))
                 (tpi kP (kT 0) tempty Idx) (kpi kP (kT 0))).
@@ -449,12 +442,14 @@ Proof.
       * apply decode. now apply ty_Idx.
     + apply decode.
       assert (HC' : wf (evar Pw (kT 0) :: evar FE (kT 0) :: nil)) by (apply wf_ext; [exact HC | now apply ty_Pw]).
-      exact (ty_idform _ FZP fb gb (kG 0) (ty_FZP _ HC') (ty_fb _ HC') (ty_gb _ HC')).
+      exact (ty_idform _ FZP fb gb (kT 0) (ty_FZP _ HC') (ty_fb _ HC') (ty_gb _ HC')).
   - apply decode.
-    assert (HC' : wf (evar (tid (kG 0) FZP fb gb) (kT 0) :: evar FE (kT 0) :: nil)) by (apply wf_ext; [exact HC | exact HidC]).
+    assert (HC' : wf (evar (tid (kT 0) FZP fb gb) (kT 0) :: evar FE (kT 0) :: nil)) by (apply wf_ext; [exact HC | exact HidC]).
     exact (ty_emptyform _ HC').
 Qed.
 
 Print Assumptions ty_bot.
 Print Assumptions id_fb_gb_refuted.
 Print Assumptions flat_funext_refuted.
+
+(* degho-done *)
