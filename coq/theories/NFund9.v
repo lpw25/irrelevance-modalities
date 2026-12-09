@@ -1,4 +1,4 @@
-(** * Fundamental lemma, layer e: the premises of [Λ] at a substitution. *)
+(** * Fundamental lemma, layer S: the premises of [Λ] at a substitution. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -108,4 +108,3 @@ Proof.
 Qed.
 
 
-(* degho-done *)

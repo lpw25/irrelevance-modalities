@@ -1,6 +1,6 @@
-(** * Fundamental lemma, layer e: [coe].
+(** * Fundamental lemma, layer S: [coe].
 
-    At [¶ₑ] (hence [¶]) every [coe] reduces to its argument, and the
+    At a [¶]-world every [coe] reduces to its argument, and the
     family is constant on reducible arguments ([Cst_fam]), so
     [coe e v : P(y)] is reducible as [v : P(x)]. *)
 
@@ -146,4 +146,3 @@ Proof.
   exact (f_eq_trans _ _ _ _ _ _ E1 (f_eq_trans _ _ _ _ _ _ E2 E3')).
 Qed.
 
-(* degho-done *)

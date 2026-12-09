@@ -1,4 +1,4 @@
-(** * Fundamental lemma, layer e: helpers and structural rules. *)
+(** * Fundamental lemma, layer S: helpers and structural rules. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -47,4 +47,3 @@ Proof. intros X Y E H. apply (LRl_conv _ _ _ _ _ _ _ X Y E). exact H. Qed.
 Lemma pEq_conv l G A B C k P Q : LRl l G A k P -> LRl l G B k Q -> pEq P B -> pEq P C -> pEq Q C.
 Proof. intros X Y E H. apply (LRl_conv _ _ _ _ _ _ _ X Y E). exact H. Qed.
 
-(* degho-done *)

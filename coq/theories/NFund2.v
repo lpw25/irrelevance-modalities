@@ -1,4 +1,4 @@
-(** * Fundamental lemma, layer e: equality structure, irrelevance, universes, cumulativity. *)
+(** * Fundamental lemma, layer S: equality structure, irrelevance, universes, cumulativity. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -153,4 +153,3 @@ Lemma f_eq_cumulT G A B i : VTmEq G A B (tsort (kT i)) (usort (kT i)) ->
 Proof. apply f_eq_cumul; [exact I | apply kle_S_T | intros; apply ty_cumulT; assumption | intros; apply eq_cumulT; assumption]. Qed.
 Lemma f_cumulT G A i : VTm G A (tsort (kT i)) (usort (kT i)) -> VTm G A (tsort (kT (S i))) (usort (kT (S i))).
 Proof. apply f_eq_cumulT. Qed.
-(* degho-done *)

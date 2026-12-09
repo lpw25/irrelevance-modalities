@@ -55,4 +55,3 @@ Proof. destruct k, k'; cbn; intros; try contradiction; eauto using typ_lowerT_le
 Lemma tmeq_lower G a b A k k' : kleq k k' -> isty G A k -> tmeq G a b A k' -> tmeq G a b A k.
 Proof. destruct k, k'; cbn; intros; try contradiction; eauto using tmeq_lowerT_le. Qed.
 
-(* degho-done *)

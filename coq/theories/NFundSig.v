@@ -1,4 +1,4 @@
-(** * Fundamental lemma, layer e: [Σ] introduction and elimination. *)
+(** * Fundamental lemma, layer S: [Σ] introduction and elimination. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -633,4 +633,3 @@ Proof.
   exact (LRl_tmtrans _ _ _ _ _ _ _ _ PI H (sig_eta_sem _ _ _ _ _ _ _ _ Hk VA VB Hw Hp Vl Tp' h')).
 Qed.
 
-(* degho-done *)

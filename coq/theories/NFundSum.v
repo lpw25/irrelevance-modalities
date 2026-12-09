@@ -1,4 +1,4 @@
-(** * Fundamental lemma, layer e: sums. *)
+(** * Fundamental lemma, layer S: sums. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -476,4 +476,3 @@ Proof.
            (f_tyeq_refl _ _ _ VC) Vl Vr Ve).
 Qed.
 
-(* degho-done *)

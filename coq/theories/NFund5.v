@@ -1,4 +1,4 @@
-(** * Fundamental lemma, layer e: units, the empty type, exfalso. *)
+(** * Fundamental lemma, layer S: units, the empty type, exfalso. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -130,4 +130,3 @@ Qed.
 Lemma f_exfalso G a B k : VTm G a tempty kP -> VTy G B k -> VTm G (texfalso k B a) B k.
 Proof. intros Va VB. exact (f_cong_exfalso _ _ _ _ _ _ (f_tyeq_refl _ _ _ VB) Va). Qed.
 
-(* degho-done *)

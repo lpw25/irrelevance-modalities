@@ -202,7 +202,7 @@ Proof. intros H Hr. apply (proj1 (proj2 (proj2 (proj2 renaming))) _ _ _ _ H). as
 Lemma ren_tmeq G a b A k D r : tmeq G a b A k -> wren D r G -> tmeq D (ren r a) (ren r b) (ren r A) k.
 Proof. intros H Hr. apply (proj2 (proj2 (proj2 (proj2 renaming))) _ _ _ _ _ H). assumption. Qed.
 
-(** Judgements in a context that proves [P] hold without the restriction. *)
+(** Judgements in a context that proves [¶] hold without the restriction. *)
 Lemma discharge_typ G t A k : haspred G -> typ (erestr :: G) t A k -> typ G t A k.
 Proof. intros; eapply ty_discharge; eassumption. Qed.
 
@@ -365,7 +365,7 @@ Proof.
            (tyeq_phase_sharp _ _ _ _ H5)).
 Qed.
 
-(** ** Every type is a code, possibly only under [¶ₑ] *)
+(** ** Every type is a code *)
 
 Lemma ren_upr_id0 t : ren (upr (fun n => n)) t = t.
 Proof. rewrite (ren_ext t (upr (fun n => n)) (fun n => n)); [apply ren_id | intros [|n]; reflexivity]. Qed.
@@ -626,4 +626,3 @@ Proof.
   exact (st_pack _ _ _ _ _ _ _ HA0 HB' Hc' Ha' Ht' Ht2').
 Qed.
 
-(* degho-done *)

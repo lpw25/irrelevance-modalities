@@ -1,4 +1,4 @@
-(** * Fundamental lemma, layer e: [Π] application, β, η. *)
+(** * Fundamental lemma, layer S: [Π] application, β, η. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -154,4 +154,3 @@ Proof.
   exact (pTmEq_irr _ _ _ _ _ _ _ _ Y XR HQ).
 Qed.
 
-(* degho-done *)

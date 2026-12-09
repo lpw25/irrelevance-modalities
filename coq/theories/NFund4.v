@@ -1,4 +1,4 @@
-(** * Fundamental lemma, layer e: the constancy premise of [∀] and [∃]; [Σ] formation. *)
+(** * Fundamental lemma, layer S: the constancy premise of [∀] and [∃]; [Σ] formation. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -211,4 +211,3 @@ Lemma f_sigform G A B kA kB :
   VTm G (tsig kA kB A B) (tsort (ksig kA kB)) (usort (ksig kA kB)).
 Proof. apply f_cong_sig. Qed.
 
-(* degho-done *)

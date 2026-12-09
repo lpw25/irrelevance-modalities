@@ -1,7 +1,7 @@
-(** * Fundamental lemma, layer e: the indexed join [∃].
+(** * Fundamental lemma, layer S: the indexed join [∃].
 
     The type is a binder like [∀] (a constant family over a reducible
-    domain), and at [¶ₑ] it is its family at the error point of the
+    domain), and at a [¶]-world it is its family at the error point of the
     domain ([NFundST.v]); [pack a t] reduces to [t], and [unpack s] to the
     body at the error point and [s]. The body premise moves the body
     between witnesses. *)
@@ -655,4 +655,3 @@ Proof.
   exact (LRl_tmtrans _ _ _ _ _ _ _ _ X0 G1 (LRl_tmtrans _ _ _ _ _ _ _ _ X0 Hmid (LRl_tmsym _ _ _ _ _ _ _ X0 G2))).
 Qed.
 
-(* degho-done *)

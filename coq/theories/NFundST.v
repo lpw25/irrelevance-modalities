@@ -176,7 +176,7 @@ Proof.
     exact (ty_conv _ _ _ _ _ Ha (tyeq_sym _ _ _ _ (st_flat_ty _ _ _ Hpc HA))) | exact (st_fint_gen _ _ _ _ Hpc HAf Haf)].
 Qed.
 
-(** The pack of [♭A] at [¶ₑ] is that of [A]; [u♭] is [u]. *)
+(** The pack of [♭A] at a [¶]-world is that of [A]; [u♭] is [u]. *)
 Lemma flat_LR L D A k PA : haspred D -> LRl L D A k PA ->
   exists PF, LRl L D (tflat k A) k PF /\ pEq PA (tflat k A) /\ pEq PF A /\ (forall C, pEq PA C <-> pEq PF C) /\
     (forall t u, pTmEq PA t u <-> pTmEq PF t u) /\ (forall t u, pTmEq PA t u -> pTmEq PF (tfint t) (tfint u)).
@@ -894,4 +894,3 @@ Proof.
   exact (LRl_tmtrans _ _ _ _ _ _ _ _ XFO (LRl_tmsym _ _ _ _ _ _ _ XFO H1) (LRl_tmtrans _ _ _ _ _ _ _ _ XFO H H2)).
 Qed.
 
-(* degho-done *)

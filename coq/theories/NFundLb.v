@@ -239,4 +239,3 @@ Proof.
              (f_eq_sym _ _ _ _ _ (f_eq_conv _ _ _ _ _ _ E4 (f_tyeq_sym _ _ _ _ VT)))))).
 Qed.
 
-(* degho-done *)

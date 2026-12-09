@@ -341,4 +341,3 @@ Lemma f_lam G A b B kA kB : isty G A kA -> VTy G A kA -> VTm (evar A kA :: G) b 
   VTm G (tlam kB A b) (tpi kA kB A B) (kpi kA kB).
 Proof. intros _ VA Vb. exact (f_cong_lam _ _ _ _ _ _ _ _ (f_tyeq_refl _ _ _ VA) Vb). Qed.
 
-(* degho-done *)

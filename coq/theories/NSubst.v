@@ -191,4 +191,3 @@ Proof. rewrite !ren_ren. apply ren_ext. intros [|[|n]]; reflexivity. Qed.
 Lemma inst2_packI kA k C a b : inst2 (subst (packI kA k) C) a b = inst1 C (tpack kA k a b).
 Proof. unfold inst2, inst1. rewrite subst_subst. apply subst_ext. intros [|n]; reflexivity. Qed.
 
-(* degho-done *)

@@ -10,7 +10,7 @@ Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLRe NLReProps NLReWk
   NLReRefl NLReConv NLReReflect NLReLevel NValid NFundMain.
 
-(** ** Layer e at any level above the sort *)
+(** ** Layer S at any level above the sort *)
 
 Lemma e_transfer l G A k P0 P : LRl (rank k) G A k P0 -> LRl l G A k P -> rank k <= l -> PackEq P0 P.
 Proof.

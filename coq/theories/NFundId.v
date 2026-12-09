@@ -1,4 +1,4 @@
-(** * Fundamental lemma, layer e: [refl]; substitution identities for [J]. *)
+(** * Fundamental lemma, layer S: [refl]; substitution identities for [J]. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -812,4 +812,3 @@ Proof.
   exact (LRl_tmtrans _ _ _ _ _ _ _ _ X0 H1 HR0).
 Qed.
 
-(* degho-done *)

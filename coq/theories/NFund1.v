@@ -1,4 +1,4 @@
-(** * Fundamental lemma, layer e: universes and structural rules. *)
+(** * Fundamental lemma, layer S: universes and structural rules. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -231,4 +231,3 @@ Proof.
   intros VB Va. vstart. rewrite !subst_inst1'. exact (VB D _ _ Hw Hp (VSubEq_inst _ _ _ _ _ _ _ Hw Hp V Va)).
 Qed.
 
-(* degho-done *)

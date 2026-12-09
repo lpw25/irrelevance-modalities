@@ -1,4 +1,4 @@
-(** * Fundamental lemma, layer e: binder infrastructure and [Π] formation. *)
+(** * Fundamental lemma, layer S: binder infrastructure and [Π] formation. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -392,4 +392,3 @@ Lemma f_lowerT G t A i : VTm G t A (kT (S i)) -> VTy G A (kT i) -> VTm G t A (kT
 Proof. apply f_eq_lower. cbn; lia. Qed.
 Lemma f_eq_lowerT G a b A i : VTmEq G a b A (kT (S i)) -> VTy G A (kT i) -> VTmEq G a b A (kT i).
 Proof. apply f_eq_lower. cbn; lia. Qed.
-(* degho-done *)

@@ -689,4 +689,3 @@ Proof.
   - ren_case eq_csubst.
 Qed.
 
-(* degho-done *)
