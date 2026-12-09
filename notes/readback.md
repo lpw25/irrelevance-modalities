@@ -987,3 +987,23 @@ SProp + funext is false. The candidates are statements that use ∃-Irr
 across abstract Param families, or H at types with negative
 propositions. This is worth a targeted search before more proof
 attempts.
+
+**Addendum to §17: the reviewer's answers to the §14–§15 questions.**
+- (a) and (b) typecheck under leaf abstraction.
+- (c) fails in its real form. The paper's cons,
+  `c : ∀k. El(F k) → El(F(h k))`, needs the leaf `F(h k)`, which is
+  not a function of `F k` and a squashed `k`.
+- Leaves *grow* under substitution. After `G := λZ. Σ b. El(H Z)`,
+  the maximal leaf is `H(M i) : Ω`, not `M i`.
+- Path leaves inside `coe` must be the whole `coe` term.
+- The totality problem is real. Uniform total shapes need decidability
+  of crisp propositions, because `¬¬` does not help when the codomain is
+  `U`.
+  - **Plausible repair:** partial shapes `σ_x := need P (λπ. η(x π))`,
+    used only inside the crisp layer, with
+    `R^L(x, σ) := Π(δ : σ.w ⊤). R(x, σ.v δ)`. This quantifies over
+    definedness, so it needs no propext.
+  - **It needs an unproved adequacy lemma** for inputs at error points.
+- No MLTT statement forcing this H instance was found. Paths in `♭○A`
+  that come from MLTT data reduce to refl or to J along constant crisp
+  maps.
