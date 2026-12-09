@@ -153,7 +153,7 @@ theories/CFundSig.v
 theories/CFundST.v
 theories/CFundSum.v
 theories/CFundId.v
-theories/CFundMod.v
+theories/CFundClosed.v
 theories/CFundFlat.v
 theories/CFundCoe.v
 theories/CFundEx.v

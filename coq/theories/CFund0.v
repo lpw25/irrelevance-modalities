@@ -220,17 +220,17 @@ Proof. exact (f_eq_csubstC G A k t t B k' a). Qed.
 
 (** ** Proof irrelevance *)
 
-Lemma f_prop_irrC G a b A : isty G A kP -> typ G a A kP -> typ G b A kP -> VTmEqC G a b A kP.
+(** Every equation at sort [ℙ] is valid: at a [¶]-world all proofs are related. *)
+Lemma f_propC G a b A : tmeq G a b A kP -> VTmEqC G a b A kP.
 Proof.
-  intros HA Ta Tb. vstartC.
-  destruct (ty_pack_c _ _ _ Hw Hp _ _ _ HA V) as [? (X & E)].
-  eexists. split; [exact X|]. split; [exact E|].
-  pose proof (proj1 (subst_typ_c _ _ _ Hw Hp _ _ _ _ Ta V)) as Ha.
-  pose proof (proj1 (subst_typ_c _ _ _ Hw Hp _ _ _ _ Tb (VSubC_refl_r _ _ _ _ V))) as Hb.
-  pose proof (ty_conv _ _ _ _ _ Hb (tyeq_sym _ _ _ _ (LRC_pEq _ _ _ _ _ X E))) as Hb'.
+  intros E. vstartC.
+  pose proof (subst_tmeq_c _ _ _ Hw Hp _ _ _ _ _ E V) as Es.
+  pose proof (subst_tmeq_ty_c _ _ _ Hw Hp _ _ _ _ _ E V) as EA.
+  destruct (c_tmeq_typ _ _ _ _ _ Hp Es) as [Ha Hb].
+  pose proof (packability_canon _ _ _ Hp (c_typ_isty _ _ _ _ Hp Ha)) as X.
+  eexists. split; [exact X|]. split; [exact (LRC_pEq_complete _ _ _ _ X _ EA)|].
   apply (PE_tmeq2 _ _ _ _ (inv_propC _ _ _ _ X eq_refl)).
-  cbn. unfold irrTmEq. split; [exact Ha|]. split; [exact Hb'|].
-  exact (prop_irr _ _ _ _ Hp (proj2 (proj2 (LRC_wf _ _ _ _ X))) Ha Hb').
+  cbn. unfold irrTmEq. split; [exact Ha|]. split; [exact Hb|]. exact Es.
 Qed.
 
 (** ** Substitutions under binders *)
