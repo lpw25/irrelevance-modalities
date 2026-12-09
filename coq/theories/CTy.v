@@ -460,6 +460,23 @@ Section Cong.
     apply isty_sig_c; [exact HF' | exact (isty_ctx_conv _ _ _ _ _ _ HB' HF' (tyeq_sym _ _ _ _ EF))].
   Qed.
 
+  Lemma tyeq_sum_c k A A' B B' : sumsort k -> tyeq D A A' k -> tyeq D B B' k ->
+    tyeq D (tsum k A B) (tsum k A' B') k.
+  Proof.
+    intros Hk EA EB. destruct (c_tyeq_isty _ _ _ _ Hp EA) as [HA HA'].
+    destruct (c_tyeq_isty _ _ _ _ Hp EB) as [HB HB'].
+    apply tyeq_sum; [exact EA | exact EB | apply isty_sum_c; assumption ..].
+  Qed.
+
+  Lemma tyeq_id_c k A A' a a' b b' : tyeq D A A' k -> tmeq D a a' A k -> tmeq D b b' A k ->
+    tyeq D (tid k A a b) (tid k A' a' b') (kT (lvl k)).
+  Proof.
+    intros EA Ea Eb. destruct (c_tyeq_isty _ _ _ _ Hp EA) as [HA HA'].
+    destruct (c_tmeq_typ _ _ _ _ _ Hp Ea) as [Ta Ta']. destruct (c_tmeq_typ _ _ _ _ _ Hp Eb) as [Tb Tb'].
+    apply tyeq_id; [exact EA | exact Ea | exact Eb | apply isty_id_c; assumption |].
+    apply isty_id_c; [exact HA' | eapply ty_conv; eassumption ..].
+  Qed.
+
   Lemma tyeq_param_c kI k I I' : tyeq D I I' kI -> tyeq D (tparam kI k I) (tparam kI k I') (kpi kI (usort k)).
   Proof.
     intros E. destruct (c_tyeq_isty _ _ _ _ Hp E) as [HI HI'].
