@@ -5,7 +5,10 @@
     constancy premise of [∀] makes the shape of [B] the same at every
     point of [A]: semantically, its validity relates [B[a]] and [B[e]]
     for any two valid points; syntactically, it is the premise of the
-    shape-transparency rule. *)
+    shape-transparency rule.
+
+    The type-level results are proved once for both binder types, [∀]
+    and [∃], which reduce alike; [CFundEx] instantiates them at [∃]. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -169,19 +172,10 @@ Proof.
   apply (proj2 (LRC_kind _ _ _ _ _ _ K X Y)). exact H.
 Qed.
 
-(** ** The type [∀] *)
+(** ** Binder types: [∀] and [∃]
 
-Lemma fall_redTy D A B kA k : haspred D -> isty D A kA -> isty (evar A kA :: D) B k ->
-  tyeq (cctx D A kA) (wk B) (ren (upr S) B) k -> redTy D (tfall kA k A B) (inst1 B (errt kA A)) (kpi kA k).
-Proof. exact (binder_redTy tfall r_fall_st (fun _ _ _ _ _ => eq_refl) ty_fallform st_fall_ty D A B kA k). Qed.
-
-Lemma fall_nfT D A B kA k v : haspred D -> isty D A kA -> isty (evar A kA :: D) B k ->
-  tyeq (cctx D A kA) (wk B) (ren (upr S) B) k -> nfT D (inst1 B (errt kA A)) k v ->
-  nfT D (tfall kA k A B) (kpi kA k) v.
-Proof.
-  intros Hp HA HB C N. destruct (fall_redTy _ _ _ _ _ Hp HA HB C) as (R & HX & _ & E).
-  exact (nfT_anti _ _ _ _ (nfT_kle _ _ _ _ _ (kle_kpi kA k) N) _ R HX E).
-Qed.
+    Both formers reduce to their family at the error point under [¶], so
+    their types and codes are treated once, for a former [mk]. *)
 
 (** The family at a world. *)
 Lemma fam_at G A B kA k D s s' : isty G A kA -> VTyC (evar A kA :: G) B k -> wf D -> haspred D -> VSubC D s s' G ->
@@ -192,87 +186,142 @@ Proof.
   exact (nfT_isty _ _ _ _ N).
 Qed.
 
-Lemma f_tyeq_fallC G A A' B B' kA k : isty G A kA -> tyeq G A A' kA -> tyeq (evar A kA :: G) B B' k ->
-  tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> VTyEqC G A A' kA -> VTyEqC (evar A kA :: G) B B' k ->
-  VTyEqC G (tfall kA k A B) (tfall kA k A' B') (kpi kA k).
-Proof.
-  intros HA EA EB C VA VB.
-  pose proof (f_tyeq_subst2C _ _ _ _ _ _ _ _ VB (f_errtC _ _ _ _ VA EA)) as VE.
-  vstartC. destruct (VE D s s' Hw Hp V) as (v & N1 & N2). rewrite subst_inst1 in N1, N2.
-  pose proof (VSubC_refl_r _ _ _ _ V) as Vr.
-  pose proof (subst_tyeq_c _ _ _ Hw Hp _ _ _ _ EA Vr) as EAr.
-  destruct (c_tyeq_isty _ _ _ _ Hp EAr) as [HAr HA'r].
-  pose proof (proj1 (subst_isty_c _ _ _ Hw Hp _ _ _ HA V)) as HAs.
-  pose proof (subst_tyeq_c _ _ _ (wf_extC _ _ _ _ _ _ HA Hw Hp V) (hp_var _ _ _ Hp) _ _ _ _ EB
-                (VSubC_up _ _ _ _ _ _ HA Hw Hp V)) as EBs.
-  pose proof (subst_tyeq_c _ _ _ (wf_extC _ _ _ _ _ _ HA Hw Hp Vr) (hp_var _ _ _ Hp) _ _ _ _ EB
-                (VSubC_up _ _ _ _ _ _ HA Hw Hp Vr)) as EBr.
-  pose proof (cst_at _ _ _ _ _ _ _ _ HA C Hw Hp V) as Cs.
-  pose proof (cst_cong _ _ _ _ _ _ _ Hp EAr EBr (cst_at _ _ _ _ _ _ _ _ HA C Hw Hp Vr)) as Cr.
-  exists v. cbn [subst]. split.
-  - exact (fall_nfT _ _ _ _ _ _ Hp HAs (proj1 (c_tyeq_isty _ _ _ _ (hp_var _ _ _ Hp) EBs)) Cs N1).
-  - apply (fall_nfT _ _ _ _ _ _ Hp HA'r); [| exact Cr | exact N2].
-    exact (isty_ctx_conv _ _ _ _ _ _ (proj2 (c_tyeq_isty _ _ _ _ (hp_var _ _ _ Hp) EBr)) HA'r (tyeq_sym _ _ _ _ EAr)).
-Qed.
+Section BinderC.
+  Variable mk : kind -> kind -> tm -> tm -> tm.
+  Hypothesis Hred : forall ph kA k A B, strips ph = true -> red ph (mk kA k A B) (inst1 B (errt kA A)).
+  Hypothesis Hsubst : forall s kA k A B, subst s (mk kA k A B) = mk kA k (subst s A) (subst (ups s) B).
+  Hypothesis Hren : forall r kA k A B, ren r (mk kA k A B) = mk kA k (ren r A) (ren (upr r) B).
+  Hypothesis Hform : forall G A B kA k, typ G A (tsort kA) (usort kA) -> typ (evar A kA :: G) B (tsort k) (usort k) ->
+    tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> typ G (mk kA k A B) (tsort (kpi kA k)) (usort (kpi kA k)).
+  Hypothesis Hst : forall G A B a kA k, haspred G -> isty G A kA -> isty (evar A kA :: G) B k ->
+    tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> typ G a A kA -> tyeq G (mk kA k A B) (inst1 B a) (kpi kA k).
+  Hypothesis Hcong : forall G A A' B B' kA k, tmeq G A A' (tsort kA) (usort kA) ->
+    tmeq (evar A kA :: G) B B' (tsort k) (usort k) ->
+    tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> tyeq (cctx G A' kA) (wk B') (ren (upr S) B') k ->
+    tmeq G (mk kA k A B) (mk kA k A' B') (tsort (kpi kA k)) (usort (kpi kA k)).
+  Hypothesis Hnfc : forall G kA k F B k' vF vB, kle (kpi kA k) k' -> nfC G F (tsort kA) (usort kA) vF ->
+    nfC (evar F kA :: G) B (tsort k) (usort k) vB -> tyeq (cctx G F kA) (wk B) (ren (upr S) B) k ->
+    nfcC G (mk kA k F B) k' (mk kA k vF vB).
 
-(** [∀(i:A).B] has the shape of [B] at the error point of [A]. *)
-Lemma fall_errC G A B kA k : isty G A kA -> tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
-  VTyC G A kA -> VTyC (evar A kA :: G) B k -> VTyEqC G (tfall kA k A B) (inst1 B (errt kA A)) (kpi kA k).
-Proof.
-  intros HA C VA VB. pose proof (f_tyeq_subst2C _ _ _ _ _ _ _ _ VB (f_errtC _ _ _ _ VA (tyeq_refl _ _ _ HA))) as VE.
-  vstartC. destruct (VE D s s' Hw Hp V) as (v & N1 & N2). rewrite subst_inst1 in N1.
-  destruct (fam_at _ _ _ _ _ _ _ _ HA VB Hw Hp V) as [HAs HBs].
-  exists v. split; [| exact (nfT_kle _ _ _ _ _ (kle_kpi kA k) N2)].
-  exact (fall_nfT _ _ _ _ _ _ Hp HAs HBs (cst_at _ _ _ _ _ _ _ _ HA C Hw Hp V) N1).
-Qed.
+  Lemma binder_nfT D A B kA k v : haspred D -> isty D A kA -> isty (evar A kA :: D) B k ->
+    tyeq (cctx D A kA) (wk B) (ren (upr S) B) k -> nfT D (inst1 B (errt kA A)) k v ->
+    nfT D (mk kA k A B) (kpi kA k) v.
+  Proof using All.
+    intros Hp HA HB C N. destruct (binder_redTy mk Hred Hsubst Hform Hst _ _ _ _ _ Hp HA HB C) as (R & HX & _ & E).
+    exact (nfT_anti _ _ _ _ (nfT_kle _ _ _ _ _ (kle_kpi kA k) N) _ R HX E).
+  Qed.
 
-Lemma f_tyeq_st_fallC G A B a kA k : isty G A kA -> tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
-  VTyC G A kA -> VCstC G A B kA k -> VTmC G a A kA -> VTyEqC G (tfall kA k A B) (inst1 B a) (kpi kA k).
-Proof.
-  intros HA C VA VC Va. eapply VTyEqC_trans; [exact (fall_errC _ _ _ _ _ HA C VA (VCstC_ty _ _ _ _ _ VC))|].
-  exact (VTyEqC_kle _ _ _ _ _ (kle_kpi kA k) (VCstC_inst _ _ _ _ _ _ _ VC (f_errtC _ _ _ _ VA (tyeq_refl _ _ _ HA)) Va)).
-Qed.
+  Lemma f_tyeq_binderC G A A' B B' kA k : isty G A kA -> tyeq G A A' kA -> tyeq (evar A kA :: G) B B' k ->
+    tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> VTyEqC G A A' kA -> VTyEqC (evar A kA :: G) B B' k ->
+    VTyEqC G (mk kA k A B) (mk kA k A' B') (kpi kA k).
+  Proof using All.
+    intros HA EA EB C VA VB.
+    pose proof (f_tyeq_subst2C _ _ _ _ _ _ _ _ VB (f_errtC _ _ _ _ VA EA)) as VE.
+    vstartC. destruct (VE D s s' Hw Hp V) as (v & N1 & N2). rewrite subst_inst1 in N1, N2.
+    pose proof (VSubC_refl_r _ _ _ _ V) as Vr.
+    pose proof (subst_tyeq_c _ _ _ Hw Hp _ _ _ _ EA Vr) as EAr.
+    destruct (c_tyeq_isty _ _ _ _ Hp EAr) as [HAr HA'r].
+    pose proof (proj1 (subst_isty_c _ _ _ Hw Hp _ _ _ HA V)) as HAs.
+    pose proof (subst_tyeq_c _ _ _ (wf_extC _ _ _ _ _ _ HA Hw Hp V) (hp_var _ _ _ Hp) _ _ _ _ EB
+                  (VSubC_up _ _ _ _ _ _ HA Hw Hp V)) as EBs.
+    pose proof (subst_tyeq_c _ _ _ (wf_extC _ _ _ _ _ _ HA Hw Hp Vr) (hp_var _ _ _ Hp) _ _ _ _ EB
+                  (VSubC_up _ _ _ _ _ _ HA Hw Hp Vr)) as EBr.
+    pose proof (cst_at _ _ _ _ _ _ _ _ HA C Hw Hp V) as Cs.
+    pose proof (cst_cong _ _ _ _ _ _ _ Hp EAr EBr (cst_at _ _ _ _ _ _ _ _ HA C Hw Hp Vr)) as Cr.
+    exists v. rewrite !Hsubst. split.
+    - exact (binder_nfT _ _ _ _ _ _ Hp HAs (proj1 (c_tyeq_isty _ _ _ _ (hp_var _ _ _ Hp) EBs)) Cs N1).
+    - apply (binder_nfT _ _ _ _ _ _ Hp HA'r); [| exact Cr | exact N2].
+      exact (isty_ctx_conv _ _ _ _ _ _ (proj2 (c_tyeq_isty _ _ _ _ (hp_var _ _ _ Hp) EBr)) HA'r (tyeq_sym _ _ _ _ EAr)).
+  Qed.
 
-(** ** The code [∀] *)
+  (** The binder type has the shape of its family at the error point. *)
+  Lemma binder_errC G A B kA k : isty G A kA -> tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
+    VTyC G A kA -> VTyC (evar A kA :: G) B k -> VTyEqC G (mk kA k A B) (inst1 B (errt kA A)) (kpi kA k).
+  Proof using All.
+    intros HA C VA VB. pose proof (f_tyeq_subst2C _ _ _ _ _ _ _ _ VB (f_errtC _ _ _ _ VA (tyeq_refl _ _ _ HA))) as VE.
+    vstartC. destruct (VE D s s' Hw Hp V) as (v & N1 & N2). rewrite subst_inst1 in N1.
+    destruct (fam_at _ _ _ _ _ _ _ _ HA VB Hw Hp V) as [HAs HBs].
+    exists v. rewrite Hsubst. split; [| exact (nfT_kle _ _ _ _ _ (kle_kpi kA k) N2)].
+    exact (binder_nfT _ _ _ _ _ _ Hp HAs HBs (cst_at _ _ _ _ _ _ _ _ HA C Hw Hp V) N1).
+  Qed.
 
-Lemma f_cong_fallC G A A' B B' kA k : tmeq G A A' (tsort kA) (usort kA) ->
-  tmeq (evar A kA :: G) B B' (tsort k) (usort k) ->
-  tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> tyeq (cctx G A' kA) (wk B') (ren (upr S) B') k ->
-  VTmEqC G A A' (tsort kA) (usort kA) -> VTmEqC (evar A kA :: G) B B' (tsort k) (usort k) ->
-  VTmEqC G (tfall kA k A B) (tfall kA k A' B') (tsort (kpi kA k)) (usort (kpi kA k)).
-Proof.
-  intros EA0 EB0 C C' VA VB. pose proof (cctx_isty _ _ _ (tyeq_wf _ _ _ _ C)) as HA.
-  pose proof (cctx_isty _ _ _ (tyeq_wf _ _ _ _ C')) as HA'.
-  pose proof (f_tyeq_fallC _ _ _ _ _ _ _ HA (tyeq_decode _ _ _ _ EA0) (tyeq_decode _ _ _ _ EB0) C
-                (f_tyeq_decodeC _ _ _ _ VA) (f_tyeq_decodeC _ _ _ _ VB)) as VT.
-  apply codeVC. intros D s s' Hw Hp V. cbn [subst].
-  destruct (codeVC_out _ _ _ _ _ _ _ VA Hw Hp V) as (TA & TA' & EAs & NA & _).
-  pose proof (VSubC_up _ _ _ _ _ _ HA Hw Hp V) as VU. pose proof (wf_extC _ _ _ _ _ _ HA Hw Hp V) as Hw1.
-  destruct (codeVC_out _ _ _ _ _ _ _ VB Hw1 (hp_var _ _ _ Hp) VU) as (TB & TB' & EBs & NB & _).
-  pose proof (tyeq_decode _ _ _ _ EAs) as EAt.
-  pose proof (typ_ctx_conv _ _ _ _ _ _ _ TB' (decode _ _ _ TA') (tyeq_sym _ _ _ _ EAt)) as TB''.
-  pose proof (cst_at _ _ _ _ _ _ _ _ HA C Hw Hp V) as Cs.
-  pose proof (cst_at _ _ _ _ _ _ _ _ HA' C' Hw Hp (VSubC_refl_r _ _ _ _ V)) as Cs'.
-  pose proof (ty_fallform _ _ _ _ _ TA TB Cs) as T1. pose proof (ty_fallform _ _ _ _ _ TA' TB'' Cs') as T2.
-  split; [exact T1|]. split; [exact T2|].
-  split; [exact (cong_fall _ _ _ _ _ _ _ EAs EBs Cs Cs')|]. split.
-  - apply nfK2_whnf_code; [exact T1 | exact T2|]. intros E r w. cbn [ren].
-    pose proof (wren_haspred _ _ _ w Hp) as HpE.
-    destruct (NA E r w) as (vA & nA1 & nA2). cbn [ren] in nA1, nA2.
-    pose proof (ren_isty _ _ _ _ _ (decode _ _ _ TA) w) as HAr. pose proof (ren_isty _ _ _ _ _ (decode _ _ _ TA') w) as HA'r.
-    destruct (NB _ _ (wren_up_isty _ _ _ _ _ HAr w)) as (vB & nB1 & nB2). cbn [ren] in nB1, nB2.
-    pose proof (nfC_ctx _ _ _ _ _ _ _ _ nB2 HpE HA'r (ren_tyeq _ _ _ _ _ _ (tyeq_sym _ _ _ _ EAt) w)) as nB2'.
-    exists (tfall kA k vA vB). split.
-    + apply nfcC_fall; [apply kle_refl | exact nA1 | exact nB1 | exact (cst_ren_st _ _ _ _ _ _ _ w (decode _ _ _ TA) Cs)].
-    + apply nfcC_fall; [apply kle_refl | exact nA2 | exact nB2' | exact (cst_ren_st _ _ _ _ _ _ _ w (decode _ _ _ TA') Cs')].
-  - exact (VTyEqC_K _ _ _ _ _ _ _ VT Hw Hp V).
-Qed.
+  Lemma f_tyeq_st_binderC G A B a kA k : isty G A kA -> tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
+    VTyC G A kA -> VCstC G A B kA k -> VTmC G a A kA -> VTyEqC G (mk kA k A B) (inst1 B a) (kpi kA k).
+  Proof using All.
+    intros HA C VA VC Va. eapply VTyEqC_trans; [exact (binder_errC _ _ _ _ _ HA C VA (VCstC_ty _ _ _ _ _ VC))|].
+    exact (VTyEqC_kle _ _ _ _ _ (kle_kpi kA k) (VCstC_inst _ _ _ _ _ _ _ VC (f_errtC _ _ _ _ VA (tyeq_refl _ _ _ HA)) Va)).
+  Qed.
 
-Lemma f_fallformC G A B kA k : typ G A (tsort kA) (usort kA) -> typ (evar A kA :: G) B (tsort k) (usort k) ->
-  tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
-  VTmC G A (tsort kA) (usort kA) -> VTmC (evar A kA :: G) B (tsort k) (usort k) ->
-  VTmC G (tfall kA k A B) (tsort (kpi kA k)) (usort (kpi kA k)).
-Proof. intros TA TB C VA VB. exact (f_cong_fallC _ _ _ _ _ _ _ (eq_refl' _ _ _ _ TA) (eq_refl' _ _ _ _ TB) C C VA VB). Qed.
+  Lemma f_cong_binderC G A A' B B' kA k : tmeq G A A' (tsort kA) (usort kA) ->
+    tmeq (evar A kA :: G) B B' (tsort k) (usort k) ->
+    tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> tyeq (cctx G A' kA) (wk B') (ren (upr S) B') k ->
+    VTmEqC G A A' (tsort kA) (usort kA) -> VTmEqC (evar A kA :: G) B B' (tsort k) (usort k) ->
+    VTmEqC G (mk kA k A B) (mk kA k A' B') (tsort (kpi kA k)) (usort (kpi kA k)).
+  Proof using All.
+    intros EA0 EB0 C C' VA VB. pose proof (cctx_isty _ _ _ (tyeq_wf _ _ _ _ C)) as HA.
+    pose proof (cctx_isty _ _ _ (tyeq_wf _ _ _ _ C')) as HA'.
+    pose proof (f_tyeq_binderC _ _ _ _ _ _ _ HA (tyeq_decode _ _ _ _ EA0) (tyeq_decode _ _ _ _ EB0) C
+                  (f_tyeq_decodeC _ _ _ _ VA) (f_tyeq_decodeC _ _ _ _ VB)) as VT.
+    apply codeVC. intros D s s' Hw Hp V. rewrite !Hsubst.
+    destruct (codeVC_out _ _ _ _ _ _ _ VA Hw Hp V) as (TA & TA' & EAs & NA & _).
+    pose proof (VSubC_up _ _ _ _ _ _ HA Hw Hp V) as VU. pose proof (wf_extC _ _ _ _ _ _ HA Hw Hp V) as Hw1.
+    destruct (codeVC_out _ _ _ _ _ _ _ VB Hw1 (hp_var _ _ _ Hp) VU) as (TB & TB' & EBs & NB & _).
+    pose proof (tyeq_decode _ _ _ _ EAs) as EAt.
+    pose proof (typ_ctx_conv _ _ _ _ _ _ _ TB' (decode _ _ _ TA') (tyeq_sym _ _ _ _ EAt)) as TB''.
+    pose proof (cst_at _ _ _ _ _ _ _ _ HA C Hw Hp V) as Cs.
+    pose proof (cst_at _ _ _ _ _ _ _ _ HA' C' Hw Hp (VSubC_refl_r _ _ _ _ V)) as Cs'.
+    pose proof (Hform _ _ _ _ _ TA TB Cs) as T1. pose proof (Hform _ _ _ _ _ TA' TB'' Cs') as T2.
+    split; [exact T1|]. split; [exact T2|].
+    split; [exact (Hcong _ _ _ _ _ _ _ EAs EBs Cs Cs')|]. split.
+    - apply nfK2_whnf_code; [exact T1 | exact T2|]. intros E r w. rewrite !Hren.
+      pose proof (wren_haspred _ _ _ w Hp) as HpE.
+      destruct (NA E r w) as (vA & nA1 & nA2). cbn [ren] in nA1, nA2.
+      pose proof (ren_isty _ _ _ _ _ (decode _ _ _ TA) w) as HAr. pose proof (ren_isty _ _ _ _ _ (decode _ _ _ TA') w) as HA'r.
+      destruct (NB _ _ (wren_up_isty _ _ _ _ _ HAr w)) as (vB & nB1 & nB2). cbn [ren] in nB1, nB2.
+      pose proof (nfC_ctx _ _ _ _ _ _ _ _ nB2 HpE HA'r (ren_tyeq _ _ _ _ _ _ (tyeq_sym _ _ _ _ EAt) w)) as nB2'.
+      exists (mk kA k vA vB). split.
+      + apply Hnfc; [apply kle_refl | exact nA1 | exact nB1 | exact (cst_ren_st _ _ _ _ _ _ _ w (decode _ _ _ TA) Cs)].
+      + apply Hnfc; [apply kle_refl | exact nA2 | exact nB2' | exact (cst_ren_st _ _ _ _ _ _ _ w (decode _ _ _ TA') Cs')].
+    - pose proof (VTyEqC_K _ _ _ _ _ _ _ VT Hw Hp V) as K. rewrite !Hsubst in K. exact K.
+  Qed.
+
+  Lemma f_binderformC G A B kA k : typ G A (tsort kA) (usort kA) -> typ (evar A kA :: G) B (tsort k) (usort k) ->
+    tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
+    VTmC G A (tsort kA) (usort kA) -> VTmC (evar A kA :: G) B (tsort k) (usort k) ->
+    VTmC G (mk kA k A B) (tsort (kpi kA k)) (usort (kpi kA k)).
+  Proof using All.
+    intros TA TB C VA VB. exact (f_cong_binderC _ _ _ _ _ _ _ (eq_refl' _ _ _ _ TA) (eq_refl' _ _ _ _ TB) C C VA VB).
+  Qed.
+End BinderC.
+
+(** ** The type [∀] *)
+
+Section Fall.
+  Let Hs s kA k A B : subst s (tfall kA k A B) = tfall kA k (subst s A) (subst (ups s) B). Proof. reflexivity. Qed.
+  Let Hr r kA k A B : ren r (tfall kA k A B) = tfall kA k (ren r A) (ren (upr r) B). Proof. reflexivity. Qed.
+
+  Lemma f_tyeq_fallC G A A' B B' kA k : isty G A kA -> tyeq G A A' kA -> tyeq (evar A kA :: G) B B' k ->
+    tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> VTyEqC G A A' kA -> VTyEqC (evar A kA :: G) B B' k ->
+    VTyEqC G (tfall kA k A B) (tfall kA k A' B') (kpi kA k).
+  Proof. exact (f_tyeq_binderC tfall r_fall_st Hs Hr ty_fallform st_fall_ty cong_fall nfcC_fall G A A' B B' kA k). Qed.
+
+  Lemma f_tyeq_st_fallC G A B a kA k : isty G A kA -> tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
+    VTyC G A kA -> VCstC G A B kA k -> VTmC G a A kA -> VTyEqC G (tfall kA k A B) (inst1 B a) (kpi kA k).
+  Proof. exact (f_tyeq_st_binderC tfall r_fall_st Hs Hr ty_fallform st_fall_ty cong_fall nfcC_fall G A B a kA k). Qed.
+
+  Lemma f_cong_fallC G A A' B B' kA k : tmeq G A A' (tsort kA) (usort kA) ->
+    tmeq (evar A kA :: G) B B' (tsort k) (usort k) ->
+    tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> tyeq (cctx G A' kA) (wk B') (ren (upr S) B') k ->
+    VTmEqC G A A' (tsort kA) (usort kA) -> VTmEqC (evar A kA :: G) B B' (tsort k) (usort k) ->
+    VTmEqC G (tfall kA k A B) (tfall kA k A' B') (tsort (kpi kA k)) (usort (kpi kA k)).
+  Proof. exact (f_cong_binderC tfall r_fall_st Hs Hr ty_fallform st_fall_ty cong_fall nfcC_fall G A A' B B' kA k). Qed.
+
+  Lemma f_fallformC G A B kA k : typ G A (tsort kA) (usort kA) -> typ (evar A kA :: G) B (tsort k) (usort k) ->
+    tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
+    VTmC G A (tsort kA) (usort kA) -> VTmC (evar A kA :: G) B (tsort k) (usort k) ->
+    VTmC G (tfall kA k A B) (tsort (kpi kA k)) (usort (kpi kA k)).
+  Proof. exact (f_binderformC tfall r_fall_st Hs Hr ty_fallform st_fall_ty cong_fall nfcC_fall G A B kA k). Qed.
+End Fall.
 
 (** ** Reduction at a [¶]-world *)
 
