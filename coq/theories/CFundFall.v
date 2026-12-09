@@ -331,12 +331,6 @@ Proof.
   split; [exact R|]. split; [exact T1|]. split; [exact T2 | exact E].
 Qed.
 
-Lemma redTmC_conv D t t' A B k : redTmC D t t' A k -> tyeq D A B k -> redTmC D t t' B k.
-Proof.
-  intros (R & T1 & T2 & E) EAB. split; [exact R|].
-  split; [exact (ty_conv _ _ _ _ _ T1 EAB)|]. split; [exact (ty_conv _ _ _ _ _ T2 EAB) | exact (eq_conv _ _ _ _ _ _ E EAB)].
-Qed.
-
 (** A reduction step that is a judgemental equality in [G] holds at every world. *)
 Lemma RedAtC_of_eq G t t' A k : (forall s, red phc (subst s t) (subst s t')) -> tmeq G t t' A k -> RedAtC G t t' A k.
 Proof.
