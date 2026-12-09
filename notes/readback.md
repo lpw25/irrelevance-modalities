@@ -840,3 +840,31 @@ needed only for crisp code-terms. Their free variables are crisp,
 because ordinary ones are hidden under `🔒♭` and discarded under
 `🔒♯` (§13). So `CrispStruct` is demanded only of crisp variables,
 whose stand-ins we choose, and of constructed codes.
+
+**Problem found while writing §15: totality of shapes.** The
+injectivity of `R_A` at Π uses "every ordinary `x` of the domain has
+some shape `s_x`".
+- **Where it works.** It holds at proposition domains, where the shape
+  is `⋆`. It holds at crisp variables, through their stand-ins.
+- **Where it fails.** It fails constructively for ordinary `x` of a
+  type with a *negative* proposition, e.g. `x : El P → Bool`. Its shape
+  is a function `1 → Bool`, whose value is `x π`, and that needs a proof
+  of `P`. When `P` is false any shape relates to `x`. Choosing one would
+  need a case split on `P`.
+- **Consequence for H.** H at `A := (El P → Bool) → Bool` needs: from a
+  path between the phase-c readings of crisp `a, b : A`, a path
+  `⟦a⟧ = ⟦b⟧`.
+  - By funext this needs `⟦a⟧ x = ⟦b⟧ x` for arbitrary ordinary `x`.
+  - That follows from `¬¬(P ∨ ¬P)` when the final codomain has decidable
+    equality (Bool).
+  - It does not follow in general, e.g. for codomain `U`.
+- **Why the models escape this.** The structural and groupoid models
+  never meet it, because there every value carries its raw part
+  compositionally. The MLTT reading of an ordinary variable has no raw
+  part.
+
+This is the remaining hard point of the crisp layer. Candidates:
+- shapes as partial (`L`-valued) functions of ordinary values, used
+  only inside the H readback;
+- a Kripke structure over propositions;
+- or a restriction of H. The last is a SepTT design question.
