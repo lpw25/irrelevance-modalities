@@ -297,8 +297,8 @@ End BinderC.
 (** ** The type [∀] *)
 
 Section Fall.
-  Let Hs s kA k A B : subst s (tfall kA k A B) = tfall kA k (subst s A) (subst (ups s) B). Proof. reflexivity. Qed.
-  Let Hr r kA k A B : ren r (tfall kA k A B) = tfall kA k (ren r A) (ren (upr r) B). Proof. reflexivity. Qed.
+  Let Hs s kA k A B : subst s (tfall kA k A B) = tfall kA k (subst s A) (subst (ups s) B). Proof. reflexivity. Defined.
+  Let Hr r kA k A B : ren r (tfall kA k A B) = tfall kA k (ren r A) (ren (upr r) B). Proof. reflexivity. Defined.
 
   Lemma f_tyeq_fallC G A A' B B' kA k : isty G A kA -> tyeq G A A' kA -> tyeq (evar A kA :: G) B B' k ->
     tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> VTyEqC G A A' kA -> VTyEqC (evar A kA :: G) B B' k ->
@@ -393,26 +393,51 @@ Proof.
            (tyeq_sym _ _ _ _ (st_fall_ty _ _ _ _ _ _ Hp HA HB C Ta))).
 Qed.
 
+(** ** Elements of binder types
+
+    At a [¶]-world the elements of [∀(i:A).B] and of [∃(i:A).B] are those
+    of [B[a]], for any [a : A]. *)
+
+Section BinderEl.
+  Variable mk : kind -> kind -> tm -> tm -> tm.
+  Hypothesis Hsubst : forall s kA k A B, subst s (mk kA k A B) = mk kA k (subst s A) (subst (ups s) B).
+  Hypothesis Hform : forall G A B kA k, typ G A (tsort kA) (usort kA) -> typ (evar A kA :: G) B (tsort k) (usort k) ->
+    tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> typ G (mk kA k A B) (tsort (kpi kA k)) (usort (kpi kA k)).
+  Hypothesis Hst : forall G A B a kA k, haspred G -> isty G A kA -> isty (evar A kA :: G) B k ->
+    tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> typ G a A kA -> tyeq G (mk kA k A B) (inst1 B a) (kpi kA k).
+
+  Lemma VTmEqC_binder_out G f f' a A B kA k : isty (evar A kA :: G) B k ->
+    tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
+    (forall D s s', wf D -> haspred D -> VSubC D s s' G ->
+       typ D (subst s a) (subst s A) kA /\ tyeq D (subst s (inst1 B a)) (subst s' (inst1 B a)) k) ->
+    VTmEqC G f f' (mk kA k A B) (kpi kA k) -> VTmEqC G f f' (inst1 B a) k.
+  Proof using Hsubst Hst.
+    intros HB C Ha Vf. destruct (wf_inv_var _ _ _ (isty_wf _ _ _ HB)) as [_ HA].
+    apply (VTmEqC_unkpi kA).
+    { intros D s s' Hw Hp V. destruct (Ha D s s' Hw Hp V) as [_ E].
+      split; [exact (proj1 (c_tyeq_isty _ _ _ _ Hp E)) | exact E]. }
+    apply (VTmEqC_conv_at _ _ _ (mk kA k A B)); [exact Vf|].
+    intros D s s' Hw Hp V _ _. destruct (Ha D s s' Hw Hp V) as [Tas E].
+    split; [| exact (tyeq_kleq _ _ _ _ _ (kleq_kpi kA k) E)].
+    destruct (fam_isty_at _ _ _ _ _ _ _ _ HB Hw Hp V) as [HAs HBs]. rewrite subst_inst1, Hsubst.
+    exact (tyeq_sym _ _ _ _ (Hst _ _ _ _ _ _ Hp HAs HBs (cst_at _ _ _ _ _ _ _ _ HA C Hw Hp V) Tas)).
+  Qed.
+
+  Lemma VTmEqC_binder_in G t t' a A B kA k : isty (evar A kA :: G) B k ->
+    tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
+    (forall D s s', wf D -> haspred D -> VSubC D s s' G -> typ D (subst s a) (subst s A) kA) ->
+    VTmEqC G t t' (inst1 B a) k -> VTmEqC G t t' (mk kA k A B) (kpi kA k).
+  Proof using Hsubst Hform Hst.
+    intros HB C Ha Vt. destruct (wf_inv_var _ _ _ (isty_wf _ _ _ HB)) as [_ HA].
+    pose proof (decode _ _ _ (Hform _ _ _ _ _ (isty_code _ _ _ HA) (isty_code _ _ _ HB) C)) as HM.
+    apply (VTmEqC_conv_at _ _ _ (inst1 B a)); [exact (VTmEqC_kpi kA _ _ _ _ _ Vt)|].
+    intros D s s' Hw Hp V _ _. split; [| exact (proj2 (subst_isty_c _ _ _ Hw Hp _ _ _ HM V))].
+    destruct (fam_isty_at _ _ _ _ _ _ _ _ HB Hw Hp V) as [HAs HBs]. rewrite subst_inst1, Hsubst.
+    exact (Hst _ _ _ _ _ _ Hp HAs HBs (cst_at _ _ _ _ _ _ _ _ HA C Hw Hp V) (Ha D s s' Hw Hp V)).
+  Qed.
+End BinderEl.
+
 (** ** Elements of [∀] *)
-
-(** Elements of [∀(i:A).B] are elements of [B[a]], at every [¶]-world. *)
-Lemma VTmEqC_fall_inst G f f' a A B kA k : isty (evar A kA :: G) B k ->
-  tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
-  (forall D s s', wf D -> haspred D -> VSubC D s s' G ->
-     typ D (subst s a) (subst s A) kA /\ tyeq D (subst s (inst1 B a)) (subst s' (inst1 B a)) k) ->
-  VTmEqC G f f' (tfall kA k A B) (kpi kA k) -> VTmEqC G f f' (inst1 B a) k.
-Proof.
-  intros HB C Ha Vf. destruct (wf_inv_var _ _ _ (isty_wf _ _ _ HB)) as [_ HA].
-  apply (VTmEqC_unkpi kA).
-  { intros D s s' Hw Hp V. destruct (Ha D s s' Hw Hp V) as [_ E].
-    split; [exact (proj1 (c_tyeq_isty _ _ _ _ Hp E)) | exact E]. }
-  apply (VTmEqC_conv_at _ _ _ (tfall kA k A B)); [exact Vf|].
-  intros D s s' Hw Hp V _ _. destruct (Ha D s s' Hw Hp V) as [Tas E].
-  split; [| exact (tyeq_kleq _ _ _ _ _ (kleq_kpi kA k) E)].
-  destruct (fam_isty_at _ _ _ _ _ _ _ _ HB Hw Hp V) as [HAs HBs]. rewrite subst_inst1.
-  exact (tyeq_sym _ _ _ _ (st_fall_ty _ _ _ _ _ _ Hp HAs HBs (cst_at _ _ _ _ _ _ _ _ HA C Hw Hp V) Tas)).
-Qed.
-
 Lemma f_cong_LamC G A A' b b' B kA k :
   tmeq G (tLam kA k A b) (tLam kA k A' b') (tfall kA k A B) (kpi kA k) ->
   tmeq (evar A kA :: G) b b' B k ->
@@ -476,7 +501,7 @@ Proof.
     rewrite subst_inst1. cbn [subst].
     apply (redTmC_conv _ _ _ _ _ _ (inst_redC _ _ _ _ _ _ _ Hp (Hf _ (VTmEqC_refl_r _ _ _ _ _ Vf) D s s' Hw Hp V) Ta' HBs Cs)).
     exact (cst_inst_c _ _ _ _ _ _ _ Hp Cs Ta' Ta).
-  - apply (VTmEqC_fall_inst _ _ _ _ _ _ _ _ HB C); [| exact Vf].
+  - apply (VTmEqC_binder_out tfall (fun _ _ _ _ _ => eq_refl) st_fall_ty _ _ _ _ _ _ _ _ HB C); [| exact Vf].
     intros D s s' Hw Hp V. split; [exact (proj1 (Hat D s s' Hw Hp V)) | exact (subst_tmeq_ty_c _ _ _ Hw Hp _ _ _ _ _ E0 V)].
 Qed.
 
@@ -503,7 +528,7 @@ Proof.
   apply (VTmEqC_red2 _ _ f _ f);
     [apply RedAtC_of_eq; [intros s; cbn [subst]; apply r_inst_st; reflexivity | exact E1]
     |apply RedAtC_of_eq; [intros s; cbn [subst]; apply r_inst_st; reflexivity | exact E2] |].
-  apply (VTmEqC_fall_inst _ _ _ _ _ _ _ _ HB C); [| exact Vf].
+  apply (VTmEqC_binder_out tfall (fun _ _ _ _ _ => eq_refl) st_fall_ty _ _ _ _ _ _ _ _ HB C); [| exact Vf].
   intros D s s' Hw Hp' V. split; [exact (proj1 (subst_typ_c _ _ _ Hw Hp' _ _ _ _ Ta V))|].
   exact (subst_tyeq_c _ _ _ Hw Hp' _ _ _ _ (tyeq_refl _ _ _ (isty_subst _ _ _ _ _ _ HB Ta)) V).
 Qed.
