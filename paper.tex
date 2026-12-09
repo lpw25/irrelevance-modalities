@@ -261,6 +261,7 @@
 \newcommand{\todo}[1]{{\color{red}TODO: #1}}
 
 \usepackage{mathpartir}
+\usepackage{array}
 \newcommand{\ruleheader}[1]{\par\bigskip\framebox{\textsc{#1}}}
 
 \begin{document}
@@ -330,6 +331,8 @@ imposed on \emph{structural} equality only: judgementally, through
 internally for structural identity types (rule \textsc{H}). It is not
 imposed on the identity type itself, and this is what allows SepTT to
 be consistent with function extensionality.
+Section~\ref{sec:related} relates SepTT to irrelevant quantification
+as implemented in Agda, to sorts of strict propositions and to erasure.
 
 \paragraph{Notation.} We write $\PP{\contract}$ for the contracted
 phase, and $\openm{\contract}$ and $\closedm{\contract}$ for its open
@@ -527,7 +530,7 @@ coercions are the identity (Section~\ref{sec:vec-example}).
 
 \paragraph{Shape-irrelevant parameters.} A function is
 shape-irrelevant in a parameter when the shape of its result does not
-depend on it. For a function into a type of data, such as $c$ above,
+depend on it~\citep{abel2017normalization,nuyts2018degrees}. For a function into a type of data, such as $c$ above,
 that is an intersection. For a function into a universe, such as
 $\vect{A}{-}$, the codes may depend on the parameter and only the types
 they denote must have one shape. The premise of the structure-sharing
@@ -639,10 +642,14 @@ level, and we treat $\prop_i$ as $\prop$ for every $i$. There is no
 cumulativity between sorts: a type in $\prop$ is not also in
 $\typel{i}$. Downward cumulativity would be unsound: $\prop$ comes with
 an irrelevance rule (\textsc{Prop-Irr}), which would then apply to
-relevant types.  Upward cumulativity is sound, since a type only loses
-its irrelevance rule; but the translations of Section~\ref{sec:model}
-are directed by the sort of each type and codes of different sorts are
-represented differently, so we make the embedding explicit:
+relevant types. Upward cumulativity looks harmless, since a type
+would only lose its irrelevance rule, but we do not claim it: none of
+our models or proofs covers it, the translations of
+Section~\ref{sec:model} are directed by the sort of each type, and in
+Agda the cumulativity of $\mathsf{Prop}$ into $\mathsf{Set}$ has broken
+canonicity and subject reduction~\citep{agda7503,agda7963}, while Rocq
+forbids cumulativity for $\SProp$~\citep{rocqmanual}. We make the
+embedding explicit instead:
 $\tysig{x}{A}{\tyunitT}$ is a relevant type for any $A$
 (Fig.~\ref{fig:pairs}).  Weakening (including by a restriction
 $\PP{\contract}$ or a lock) and substitution are admissible.
@@ -4935,7 +4942,8 @@ $\Gamma \turn A, B$, it is decidable whether $\Gamma \turn a \termeq b
 \types A$ and whether $\Gamma \turn A \tyeq B$. In a context that
 proves $\PP{\contract}$, every well-typed term has a normal form and
 every type a shape normal form, and two terms, or two types, are equal
-if and only if their normal forms coincide.
+if and only if their normal forms coincide. In normal forms, elements
+of propositions are erased rather than normalised.
 \end{theorem}
 
 The proof has two passes of a Kripke logical relation in the style of
@@ -4968,7 +4976,13 @@ prove $\PP{\contract}$ (\texttt{NLRe.v} and the files that follow it).
 It analyses types by shape reduction and terms by reduction in the
 contracted phase. Propositions carry no structure: under
 $\PP{\contract}$ they are all equal as types, and so are their
-elements. Elements of a universe are codes whose decoding has a
+elements. The relation asks nothing of proofs, and it could not ask for
+weak-head normal forms: by \textsc{Prop-Collapse} a proof can be
+applied to itself under $\PP{\contract}$, so
+$(\lambda z.\,z\,z)\,(\lambda z.\,z\,z)$ is a well-typed proof with no
+normal form, the phenomenon that~\citet{abel2020failure} exhibit for
+impredicative proof-irrelevant equality. As
+in~\citet{pujet2023impredicative}, proofs are never reduced. Elements of a universe are codes whose decoding has a
 reducibility pack: two are related when they are equal as codes and
 their decodings have equal packs. Elements of $\Paramn{n}{I}$ are
 families whose application to every reducible argument has a pack, the
@@ -4984,8 +4998,8 @@ a locked, restricted context of the same kind as those of
 fundamental lemmas use them to relate the reduct at the default element
 to the eliminator at any argument. The fundamental theorem
 (\texttt{fundamental} in \texttt{NFundMain.v}; parameterised types in
-\texttt{NFundParam.v}) gives weak-head normalisation of terms and
-shapes, injectivity and no-confusion of type formers up to shape
+\texttt{NFundParam.v}) gives weak-head normalisation of terms of
+relevant types and of shapes, injectivity and no-confusion of type formers up to shape
 reduction (\texttt{NEInv.v}), and packability: every type at every world
 has a pack.
 
@@ -5071,6 +5085,315 @@ We collect what this paper states without a complete proof.
   uniform paths in parameterised types.
 \end{itemize}
 
+
+\section{Related work}
+\label{sec:related}
+
+SepTT combines three lines of work that are usually kept apart:
+irrelevant quantification in the tradition
+of~\citet{pfenning2001intensionality}, which Agda implements;
+definitional proof irrelevance attached to a sort, as in
+$\SProp$~\citep{gilbert2019definitional}; and phase distinctions
+expressed by open and closed modalities~\citep{sterling2021logical}.
+Table~\ref{tab:related} summarises the comparison, including the
+status of uniqueness of identity proofs (UIP) in each system.
+
+\begin{table}[t]
+\caption{Irrelevance in related systems. ``Codomain'' says how the
+  codomain of an irrelevant quantifier may depend on the bound variable.
+  ``n/a'' in the UIP column means that the system has no identity
+  type.}
+\label{tab:related}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}@{}}
+\toprule
+System & Irrelevance by & Ignored by conversion & Codomain & UIP; metatheory \\
+\midrule
+\citet{pfenning2001intensionality}, \citet{abel2012irrelevance}
+  & proof variables, resurrection & yes & irrelevant & n/a; decidability (paper) \\
+\citet{abel2017normalization}
+  & as above, types resurrected & yes & shape-irrelevant (sizes only) & n/a; decidability (paper) \\
+\citet{nuyts2018degrees}
+  & modal annotations & yes (erasure) & shape-irrelevant & model validates UIP; soundness (paper) \\
+Agda
+  & annotations & yes & irrelevant; shape-irrelevant is unsafe & not forced by irrelevance or $\mathsf{Prop}$; implementation \\
+$\SProp$~\citep{gilbert2019definitional}
+  & a sort & proofs & --- & avoided; consistency via a model with UIP \\
+Observational TT~\citep{pujet2023impredicative}
+  & a sort & proofs & --- & forced; decidability (Agda) \\
+QTT~\citep{atkey2018syntax}, \citet{abel2023graded}
+  & quantities & no & unrestricted & n/a; erasure, decidability (Agda) \\
+ICC$^*$~\citep{barras2008implicit}
+  & extraction & yes, untyped & unrestricted & n/a; decidability (paper) \\
+DCOI~\citep{liu2025consistency}
+  & observer levels & yes, untyped & unrestricted & not discussed; decidability (Rocq) \\
+Ghost TT~\citep{winterhalter2024dependent}
+  & a universe & casts & --- & for ghost equality only; consistency (Rocq) \\
+SepTT
+  & constancy premises under $\lockglyph_{\sharp}$ and $\PP{\contract}$
+  & under $\PP{\contract}$ & shape-constant (a judgement) & not assumed; normalisation, decidability (Rocq) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Irrelevant quantification.}
+\citet{pfenning2001intensionality} extends LF with proof variables
+$x \div A$, which no term may use. An irrelevant argument is checked in
+the \emph{resurrected} context $\Gamma^{\oplus}$, where every proof
+variable becomes an ordinary one, and two irrelevant arguments are
+equal as soon as both are well typed there. The algorithm skips
+irrelevant arguments. The codomain of $\Pi x \div A.\,B$ may mention $x$
+only inside further irrelevant arguments, so $B[a] = B[b]$ on the nose.
+\citet{reed2003extending} checks the type of an irrelevant argument in
+the unpromoted context, and \citet{abel2011irrelevance} extends the
+system to universes and large eliminations with a heterogeneous
+equality judgement. \citet{abel2012irrelevance} drop the heterogeneous
+judgement, repair a gap in the conference proof of transitivity, and
+prove decidability for a predicative type theory, IITT, with two Kripke
+models: one for soundness and one for completeness of algorithmic
+equality. They exclude polymorphism over irrelevant types,
+$(X \div \mathsf{Set}_0) \to X \to X$, and observe that a strong
+irrelevant $\Sigma$ with a first projection is inconsistent.
+
+SepTT reconstructs this setting from its modalities. The lock
+$\locks{\Gamma}$ plays the role of $\Gamma^{\oplus}$: under it every
+variable is usable, crisply. \textsc{$\tyfallname$-Irr} is the
+congruence for irrelevant application. There are two differences.
+First, SepTT has no proof variables. The bound variable of $\fall{i}{u}$
+is an ordinary variable, and irrelevance is the positive premise $u
+\termeq \subst{u}{i}{j}$ in $\crestrict{\locks{\Gamma}}{\contract}$. So
+$i$ may be used wherever the structure of $u$ does not depend on it: in
+proofs, in instantiations of other intersections, and as the index of a
+union. Second, the irrelevant equation is homogeneous. It is stated in
+the contracted phase, where $\subst{T}{i}{a} \tyeq \subst{T}{i}{b}$
+holds by the constancy premise, and reaches $\Gamma$ only where the two
+sides have one type (\textsc{Eq-Contracted}). This is the problem that
+the heterogeneous judgement of~\citet{abel2011irrelevance} addressed, and
+it reappears below with shape-irrelevance.
+
+\paragraph{Shape-irrelevance.}
+\citet{abel2017normalization} introduce shape-irrelevance for sized
+types. Types are checked in the resurrected context, so a size may
+occur in $\mathsf{Nat}\,i$, provided that $F\,i$ and $F\,j$ ``have the
+same shape''. Their normaliser needs only a shape to drive
+$\eta$-expansion, given by a semantic relation in which
+$\mathsf{Nat}\,\alpha$ and $\mathsf{Nat}\,\beta$ share a shape. They
+state that they ``do not (and cannot) develop a general theory of shape
+irrelevance'': the notion is restricted to the type $\mathsf{Size}$,
+relies on its closed inhabitant $\infty$, and is not a judgement of the
+system. \citet{nuyts2018degrees} give a general account, in which
+shape-irrelevance is the degree of the codomain of an irrelevant
+function type, and encode binary intersections and unions by irrelevant
+quantification over $\mathrm{Bool}$. Their formation rule asks for equal
+$1$-erasures and their introduction rule for equal $0$-erasures, the
+counterparts of our two constancy premises. They note that these
+intersections and unions satisfy no definitional laws and cannot be
+compared with their components. Their model validates UIP and equality
+reflection, and they give no decidability result.
+\citet{nuyts2017parametric} criticise irrelevant quantifiers with an
+unrestricted codomain, as in ICC$^*$, because then nothing says how
+$f\,a_1 \types B\,a_1$ and $f\,a_2 \types B\,a_2$ are to be compared.
+
+In SepTT shape is a judgement: $A$ and $B$ have the same shape in
+$\Gamma$ when $\crestrict{\locks{\Gamma}}{\contract} \turn A \tyeq B$.
+The formation premises of $\tyfallname$, $\tyexname$ and $\coename$
+check shape-constancy of a concrete family, and $\Param{I}$ records it
+in the type of an abstract family, over any index type. The role of
+$\infty$ is played by the default element $\epsilon_I \defn
+\exfalso{I}{\unit}$, which exists for every $I$ under $\PP{\contract}$.
+The decision procedure compares types by their shape normal forms,
+which correspond to the shapes of~\citet{abel2017normalization}.
+Intersections and unions are primitive, indexed by any type, and
+shape-transparent, so under $\PP{\contract}$ they are equal, as types,
+to their bodies.
+
+A note on notation: in ParamDTT~\citep{nuyts2017parametric}, $\P$ is the
+\emph{pointwise} modality and $\sharp$ the \emph{parametric} one, which
+is the cohesive sharp of its model. In SepTT, $\PP{\contract}$ is a phase
+and $\sharp$ is the sharp of spatial type theory.
+
+\paragraph{Irrelevance in Agda.}
+Agda implements irrelevant arguments $.(x : A) \to B$ following
+\citet{abel2012irrelevance}, and shape-irrelevant ones $..(x : A) \to B$
+following \citet{abel2017normalization}, the latter under the flag
+\texttt{--experimental-irrelevance}. The manual describes that flag as
+enabling ``potentially unsound irrelevance features'', and says that
+\texttt{--irrelevant-projections} ``makes Agda
+inconsistent''~\citep{agdamanual}. Both are excluded by
+\texttt{--safe}. Agda's issue tracker records proofs of $\bot$ of
+several kinds.
+\begin{itemize}
+\item \emph{Projections from irrelevant data.} An irrelevant
+  projection that computes, together with the identification of all
+  squashed values, proves $\bot$~\citep{agda543}. Projections were made
+  unsafe in Agda~2.6.0 because of ``consistency issues that may be
+  systemic''~\citep{agda2170}, and were later found to be obtainable
+  without the flag~\citep{agda7193}. Resurrecting a pattern variable in a
+  copattern proved squashed global choice, which univalence refutes,
+  under \texttt{--cubical --safe}~\citep{agda8557}.
+\item \emph{Heterogeneity.} Skipping irrelevant and shape-irrelevant
+  arguments in conversion, while later types depend on them, let the
+  constraint solver produce ill-typed solutions, and so derive $\bot$
+  and Hurkens' paradox~\citep{agda2595}. Projecting a field that depends
+  shape-irrelevantly on an irrelevant field breaks the property that
+  replacing a subterm by an equal one preserves typing. The proposed fix
+  is to allow elimination only by matching, as for System F's
+  existential~\citep{agda6707}.
+\item \emph{Analyses that inspect what conversion ignores.} Forcing
+  analysis, the unifier's cycle check and the termination checker
+  looked inside irrelevant or $\mathsf{Prop}$-typed arguments that
+  conversion identifies, and each gave
+  $\bot$~\citep{agda2819,agda8694,agda8699}.
+\item \emph{Sorts and modalities.} Cumulativity of $\mathsf{Prop}$ into
+  $\mathsf{Set}$ lost canonicity~\citep{agda7503} and subject
+  reduction~\citep{agda7963}, and Rocq forbids cumulativity for
+  $\SProp$ ``to keep conversion tractable''~\citep{rocqmanual}. A
+  variable available only under $\sharp$ escaped through a definition
+  alias~\citep{agda8834}.
+\end{itemize}
+SepTT avoids the first two classes by design. It has no projection out
+of irrelevant data: elimination of an intersection takes a relevant
+argument, and unions and $\closedm{\contract}$ are eliminated only by
+$\mathsf{unpack}$ and $\mathsf{letbox}$, whose premises require the
+branch to be structure-constant in the hidden index. This is the
+elimination by matching proposed in~\citep{agda6707}. Its irrelevant
+equations are homogeneous, as described above, and it has no
+cumulativity between sorts. The third class concerns an elaborator,
+which we have not formalised. Our normal forms say what such analyses
+must ignore: exactly what shape normal forms erase.
+
+\paragraph{Sorts of strict propositions.}
+\citet{gilbert2019definitional} add a sort $\SProp$ whose inhabitants
+are definitionally equal, and restrict elimination from it to the empty
+type, because an identity type in $\SProp$ with its eliminator would
+imply UIP. They prove consistency by a translation into extensional type
+theory, which validates UIP. They prove compatibility with univalence by
+a translation into a homotopy type system, for the predicative sort only.
+Agda's $\mathsf{Prop}$ is predicative and Rocq's $\SProp$ impredicative.
+Rocq's optional \emph{definitional UIP} admits identity types in $\SProp$
+and so forces UIP, and its manual warns that, combined with an
+impredicative proof-relevant sort, it breaks
+termination~\citep{rocqmanual}. \citet{abel2020failure} explain why.
+Impredicative $\mathsf{Prop}$ together with a proof-irrelevant equality,
+whose cast reduces whenever its endpoints are convertible without
+inspecting the proof, loses normalisation, though not consistency or
+canonicity. \citet{carneiro2019type} shows that Lean's subsingleton
+elimination of accessibility makes definitional equality undecidable
+and its algorithm non-transitive. Observational type
+theory~\citep{pujet2022observational} places equality in a sort of
+strict propositions, so UIP is forced, and transports by a cast that
+computes on the structure of the types. \citet{pujet2023impredicative}
+prove normalisation and decidability for an impredicative universe of
+strict propositions by never reducing proofs. They also show that a
+further proof-relevant impredicative sort makes conversion undecidable.
+\citet{pujet2025observational} encode vectors as lists with a
+propositional length constraint. Their cast commutes with the list
+constructors but still recurses into the elements.
+
+SepTT has an impredicative sort of strict propositions, but its
+identity type is relevant, $\JJname$ computes only on reflexivity, and no
+reduction depends on conversion. \textsc{Coe-Irr} makes coercion the
+identity on structure, but only in the contracted phase and only for a
+shape-constant family. The decision procedure erases coercions there
+unconditionally instead of testing their endpoints. As
+in~\citet{pujet2023impredicative}, proofs are never normalised, and
+this is necessary: under $\PP{\contract}$, \textsc{Prop-Collapse} makes all
+propositions one type, so a proof can be applied to itself and
+$(\lambda z.\,z\,z)\,(\lambda z.\,z\,z)$ is a well-typed proof there.
+Normal forms erase proofs instead. For vectors, coercion along $e
+\types \tyid{\tynat}{n}{m}$ is the identity on the underlying list, and
+it commutes with cons by definition (Section~\ref{sec:vec-example}).
+
+\paragraph{Erasure and quantities.}
+Quantitative type theory~\citep{atkey2018syntax}, building
+on~\citet{mcbride2016plenty}, erases arguments of quantity $0$, but its
+conversion rule is that of MLTT, so erased arguments are not ignored by
+conversion. The same holds of EPTS~\citep{mishralinger2008erasure},
+whose conversion compares unerased terms, and of graded modal dependent
+type theory~\citep{moon2021graded}. \citet{abel2023graded} formalise
+erasure for a graded type theory in Agda, and state that it ``does not
+support instances that affect the definitional equality, like
+(compile-time) irrelevance''. The implicit calculus of
+constructions~\citep{miquel2001implicit} has an intersection-type
+binder. Its terms are untyped and never carry implicit arguments, and
+the bound variable of an implicit abstraction must not occur free in its
+body. Miquel conjectures that type checking is undecidable, and already
+gives vectors as a subtype of lists. ICC$^*$~\citep{barras2008implicit}
+annotates terms to recover decidability, requires the bound variable not
+to occur in the extraction of the body, and compares extractions. In
+System DC~\citep{weirich2017specification} an irrelevant abstraction
+follows ICC$^*$, and definitional equality compares terms whose
+irrelevant arguments are erased. Its successor notes that ``because our
+equality judgment is not type directed, our system does not need to
+distinguish between irrelevant and shape-irrelevant
+quantification''~\citep{weirich2019role}. The dependent dependency
+calculus~\citep{choudhury2022dependent} separates compile-time from
+run-time irrelevance by levels in a lattice. DCOI
+\citep{liu2024internalizing,liu2025consistency} makes irrelevance
+relative to an observer and internalises the resulting
+indistinguishability. \citet{liu2025consistency} note that their
+unrestricted codomains would break a typed equality, and point to the
+restriction of~\citet{abel2012irrelevance}. In SepTT the contracted
+phase is such an observer, which sees structure and not validity. Its
+conversion is typed and has $\eta$, so it needs the shape-constancy
+premise that untyped systems do without.
+
+Ghost type theory~\citep{winterhalter2024dependent} has a universe of
+ghost data that is erased at run time but is not proof-irrelevant, with
+an equality in $\SProp$ eliminated by casts that conversion removes.
+Its model, like ours, combines the exceptional
+translation~\citep{pedrot2018failure} with parametricity into MLTT with
+$\SProp$. Normalisation is conjectured there. The parametric exceptional
+translation refutes function extensionality~\citep{pedrot2018failure},
+which is why consistency with it needs the separate setoid model of
+Section~\ref{sec:obs-model}.
+
+\paragraph{Phases, modalities and refinement.}
+The open and closed modalities of a phase are those
+of~\citet{sterling2021logical}. There, dynamic types become trivial
+under the phase; in SepTT, propositions become one type under
+$\PP{\contract}$. Calf~\citep{niu2022cost} uses the same machinery for
+cost. $\flat$ and $\sharp$ follow spatial type
+theory~\citep{shulman2018brouwer}, and $\flat$ descends from the
+modality $\Box$ of \citet{pfenning2001judgmental}, whose ``validity'' is
+unrelated to ours. The split of a type into structure and validity
+resembles a type refinement system~\citep{mellies2015functors}, a
+functor from refinements to the types they refine. There, weighted
+intersections and unions are formed from refinements of one type and
+introduced by one expression~\citep{mellies2013type}. SepTT's
+$\tyfallname$ and $\tyexname$ are their dependent, indexed
+counterparts over one shape.
+
+\paragraph{Mechanised normalisation.}
+Our proof follows the Kripke logical relations
+of~\citet{abel2018decidability}, ported to Rocq
+by~\citet{adjedj2024martin}, and used for strict propositions
+by~\citet{pujet2023impredicative} and for erasure
+by~\citet{abel2023graded}. What is new is that the relation must
+validate a conversion that ignores intersection arguments, propositions
+and the arguments of parameterised types. It does so by working at
+worlds that prove $\PP{\contract}$ and computing shape normal forms.
+
+\paragraph{Uniqueness of identity proofs.}
+Pfenning's system, IITT and the sized type theory
+of~\citet{abel2017normalization} have no identity type. Agda's
+irrelevance and $\mathsf{Prop}$ do not force UIP, since a
+$\mathsf{Prop}$-valued equality has no eliminator into
+$\mathsf{Set}$~\citep{agdamanual}. ParamDTT and the degrees
+of~\citet{nuyts2018degrees} have presheaf models that validate UIP and
+equality reflection. Observational type theory forces UIP, as does
+Rocq's definitional UIP. $\SProp$ avoids UIP by restricting
+elimination, although its consistency proof uses a model that
+validates UIP, and its compatibility with univalence is proved only in
+the predicative case. Ghost type theory forces UIP only for its ghost
+equality, which lives in $\SProp$. SepTT assumes no UIP. Its identity
+type is relevant, coercion applies only to shape-constant families, and
+the target of the model of Section~\ref{sec:model} is MLTT with $\SProp$
+without UIP. Its setoid model validates UIP, and whether SepTT proves
+UIP is part of the conservativity conjecture
+(Section~\ref{sec:conservativity}). SepTT's $\prop$ is impredicative,
+so the univalent model of~\citet{gilbert2019definitional} does not
+apply directly. That is one more reason the conjecture is open.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
