@@ -8,8 +8,7 @@
     ([φ] below needs a crisp argument, [H] a [♭]-type), and SepTT is
     consistent with function extensionality.
 
-    1. Under [¶], [⋆ : 𝟎], since [𝟏 ≅ 𝟎] by [Ghost-Irr] and
-       [Decode-Eq-Erased].
+    1. Under [¶], [⋆ : 𝟎], since [𝟏 ≅ 𝟎] by [Prop-Collapse].
     2. [φ : ♭(𝟎 → ℙ) → ♭○ℙ], [φ z := let u♭ ≔ z in (box(u ⋆))♭], with [u]
        crisp. By [♭-β] and [Π-β] under [¶], [φ(f♭) ≡ (box 𝟏)♭] and
        [φ(g♭) ≡ (box 𝟎)♭].
@@ -20,9 +19,9 @@
 
     No extension types are involved.
 
-    Sorts: [ℙ = tsort kP] has sort [usort kP = 𝔾₀]; [𝟎], [𝟏] are
+    Sorts: [ℙ = tsort kP] has sort [usort kP = 𝕋₀]; [𝟎], [𝟏] are
     propositions ([kP]); [𝟎 → ℙ], [○ℙ] and the [♭]-types over them have
-    sort [𝔾₀]; identity types on them have sort [kT (lvl (kT 0)) = 𝕋₀]. *)
+    sort [𝕋₀]; identity types on them have sort [kT (lvl (kT 0)) = 𝕋₀]. *)
 
 From Coq Require Import List.
 Import ListNotations.
@@ -452,4 +451,3 @@ Print Assumptions ty_bot.
 Print Assumptions id_fb_gb_refuted.
 Print Assumptions flat_funext_refuted.
 
-(* degho-done *)

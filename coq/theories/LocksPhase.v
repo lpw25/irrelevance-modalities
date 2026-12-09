@@ -219,4 +219,3 @@ Corollary tyeq_unlock_phase G A B k :
   tyeq (erestr :: elock Msharp :: G) A B k -> tyeq (erestr :: G) A B k.
 Proof. apply tyeq_phase_unsharp. Qed.
 
-(* degho-done *)
