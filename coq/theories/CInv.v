@@ -1,12 +1,12 @@
-(** * Phase c: inversion of packs.
+(** * Layer C: inversion of packs.
 
     A pack for a type whose weak-head normal form is a given former is
     equivalent to the pack of that former. *)
 
 From Coq Require Import List Arith Lia Setoid Morphisms.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NLRe NNfE
-  MLReProps CTy CNf CLR CLRProps.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NLRe NLReProps
+  CTy CNf CLR CLRProps.
 
 Ltac inv_start X :=
   let P0 := fresh "P0" in let X0 := fresh "X0" in let E0 := fresh "E0" in
@@ -16,7 +16,7 @@ Ltac inv_start X :=
 Tactic Notation "inv_fin" int_or_var(n) :=
   intros ? ?; match goal with X : LRC _ _ _ _ |- _ => inv_start X end;
   do n eexists; repeat match goal with |- _ /\ _ => split end;
-  [eassumption .. | apply PackEq_sym2; eassumption].
+  [eassumption .. | apply PackEq_sym; eassumption].
 
 Section Inv.
   Variables (G : ctx) (A : tm) (k : kind) (P : Pack) (X : LRC G A k P).
@@ -28,7 +28,7 @@ Section Inv.
       (forall D r (w : wren D r G) a b (ha : pTm (PF D r w) a), pTm (PF D r w) b ->
          pTmEq (PF D r w) a b -> pEq (PG D r w a ha) (inst1 (ren (upr r) B) b)) /\
       PackEq P (mkPack (fun C => binderEqC G A k PF PG C (tpi kA kB))
-                       (funTmC G A k PF PG (tapp kB) B kB False) (funTmEqC G A k PF PG (tapp kB) B kB False)).
+                       (funTmC G A k PF PG (tapp kB) B kB) (funTmEqC G A k PF PG (tapp kB) B kB)).
   Proof. inv_fin 2. Qed.
 
   Lemma inv_sigC kA kB F B : notP k -> redTy G A (tsig kA kB F B) k ->
@@ -49,11 +49,8 @@ Section Inv.
     exists PA, LRC G A0 kA PA /\ PackEq P (idPackC G A k PA kA A0 a b).
   Proof. inv_fin 1. Qed.
 
-  Lemma inv_openeC k0 A0 : notP k -> redTy G A (topen Pe k0 A0) k -> PackEq P (openePackC G A k A0 k0).
-  Proof. inv_fin 0. Qed.
-
-  Lemma inv_closedC k0 A0 : notP k -> redTy G A (tclosed Pe k0 A0) k ->
-    exists PA, LRC G A0 k0 PA /\ PackEq P (closedPackC G A k PA k0 A0).
+  Lemma inv_paramC kI k' I : notP k -> redTy G A (tparam kI k' I) k ->
+    exists PI, (forall D r (w : wren D r G), LRC D (ren r I) kI (PI D r w)) /\ PackEq P (paramPackC G A k PI kI k').
   Proof. inv_fin 1. Qed.
 
   Lemma inv_UC k' : notP k -> redTy G A (tsort k') k -> PackEq P (uPackC G A k k').
@@ -63,5 +60,5 @@ Section Inv.
   Proof. inv_fin 0. Qed.
 
   Lemma inv_propC : k = kP -> PackEq P (propPack G A kP).
-  Proof. intros ->. inv_start X; try (destruct n). apply PackEq_sym2. exact E0. Qed.
+  Proof. intros ->. inv_start X; try (destruct n). apply PackEq_sym. exact E0. Qed.
 End Inv.

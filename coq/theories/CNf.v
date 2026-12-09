@@ -8,7 +8,9 @@
     - propositions are irrelevant: their elements are erased to [⋆];
     - elements of [Π], [Σ] and the relevant unit are η-expanded;
     - elements of sums, identity types, [Param(I)] and neutral types are
-      weak-head normalised;
+      weak-head normalised; a family [λᵖ(i:X).T] records the domain and
+      the constancy of its body, as [∀] and [∃] codes do, for the
+      congruence of [λᵖ];
     - universe elements (codes) are normalised structurally ([nfcC]); the
       code [○A] by the shape of [A], since its code depends only on the
       type [A] under [¶] ([cong_open]);
@@ -23,7 +25,12 @@
     (Param-Irr).
 
     Neutrals infer their type and sort; inferred and used types are
-    compared at some level of the inferred sort's class ([tyeqk]). *)
+    compared at some level of the inferred sort's class ([tyeqk]). The
+    type inferred for [H a e] is that of [e]: under [¶] the types
+    [Id(♭○A, (box a)♭, (box b)♭)] and [Id(♭A, a♭, b♭)] are equal, and only
+    the former is determined by [e]. Likewise [a] is normalised at the
+    shape [X] of [♭○A], which is determined by [e], rather than at [A],
+    which [H a e] does not record. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -62,8 +69,9 @@ Inductive nfC : ctx -> tm -> tm -> kind -> tm -> Prop :=
 | nfC_refl G t A k kA A0 a b x vx : notP k -> redTy G A (tid kA A0 a b) k -> redTmC G t (trefl kA x) A k ->
     nfC G x A0 kA vx -> nfC G t A k (trefl kA vx)
 | nfC_plam G t A k kI k0 I0 X T vT : notP k -> redTy G A (tparam kI k0 I0) k ->
-    redTmC G t (tplam kI k0 X T) A k -> nfC (evar I0 kI :: G) T (tsort k0) (usort k0) vT ->
-    nfC G t A k (tplam kI k0 tstar vT)
+    redTmC G t (tplam kI k0 X T) A k -> tyeq G X I0 kI ->
+    tyeq (erestr :: elock Msharp :: evar (wk X) kI :: evar X kI :: G) (wk T) (ren (upr S) T) k0 ->
+    nfC (evar I0 kI :: G) T (tsort k0) (usort k0) vT -> nfC G t A k (tplam kI k0 tstar vT)
 | nfC_ne G t A k X n v T kn : notP k -> redTy G A X k -> neDataC X -> redTmC G t n A k -> neutral phc n ->
     nfneC G n v T kn -> samecls kn k -> tyeqk G T A kn -> nfC G t A k v
 
@@ -125,12 +133,12 @@ with nfneC : ctx -> tm -> tm -> tm -> kind -> Prop :=
     nfT (Jctx G A kA) B kB vB -> nfC (evar A kA :: G) d (reflinst kA B) kB vd ->
     nfC G a A kA va -> nfC G b A kA vb ->
     nfneC G (tJ kA kB A B d a b e) (tJ kA kB tstar vB vd va vb ve) (inst3 B a b e) kB
-| nfneC_H G k A a b e ve T kn va : nfneC G e ve T kn -> notP kn ->
+| nfneC_H G k A a b e ve T kn X x y va : nfneC G e ve T kn -> notP kn -> redTy G T (tid k X x y) kn ->
     tyeqk G T (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b))) kn ->
     typ G e (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b))) (kT (lvl k)) ->
     isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) b A k ->
-    nfC (elock Mflat :: G) a A k va ->
-    nfneC G (tH k a e) (tH k va ve) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
+    nfC (elock Mflat :: G) a X k va ->
+    nfneC G (tH k a e) (tH k va ve) T kn
 | nfneC_papp G kI k F a vF va T kn I0 : nfneC G F vF T kn -> notP kn -> redTy G T (tparam kI k I0) kn ->
     typ G F (tparam kI k I0) (kpi kI (usort k)) -> nfC G a I0 kI va ->
     nfneC G (tpapp kI k F a) (tpapp kI k vF va) (tsort k) (usort k)
@@ -152,7 +160,7 @@ with nfT : ctx -> tm -> kind -> tm -> Prop :=
 | nfT_unit G A k : notP k -> redTy G A tunitT k -> nfT G A k tunitT
 | nfT_param G A k kI k0 I vI : notP k -> redTy G A (tparam kI k0 I) k -> nfT G I kI vI ->
     nfT G A k (tparam kI k0 vI)
-| nfT_papp G A k kI k0 F a vF T kn I0 : notP k -> redTy G A (tpapp kI k0 F a) k -> neutral phs F ->
+| nfT_papp G A k kI k0 F a vF T kn I0 : notP k -> redTy G A (tpapp kI k0 F a) k -> kle k0 k -> neutral phs F ->
     nfneC G F vF T kn -> notP kn -> redTy G T (tparam kI k0 I0) kn ->
     typ G F (tparam kI k0 I0) (kpi kI (usort k0)) -> typ G a I0 kI ->
     nfT G A k (tpapp kI k0 vF tstar)
