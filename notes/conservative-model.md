@@ -1619,3 +1619,84 @@ Open questions:
    rules (`tflat`, `tsharp`, `tparam` as codes).
 3. The step-1 fundamental lemma with proof-relevant relations.
 4. ∀/∃ pushing as a strict iso of setoids.
+
+## 29. Correction to §28.3–§28.5: the universe condition is an artefact (9 Dec 2026)
+
+§28 read conservativity off a model in which every SepTT value has an
+MLTT⁺ meaning, compositionally. That is what forced every code to have a
+faithful MLTT⁺ copy. The §28.4 failures are failures of that strategy,
+not of SepTT or of conservativity.
+
+**Why no compositional strategy can work.** A compositional translation
+into MLTT-like syntax must translate H. H's premise is a path in
+♭○A between `(box a)♭` and `(box b)♭`, and its conclusion a path in
+♭A. If ○A is translated with its observational meaning (⊥ → A,
+contractible under funext), there is nothing to translate H to. If it is
+translated structurally, as `⊥ → A` with intensional paths, no MLTT type
+has those paths. So the proof must be non-compositional.
+
+**Conservativity only needs stand-ins where they are used.** A SepTT
+term of an MLTT type in an MLTT context contains exotic material only
+*inside* it. After normalisation, exotic codes and elements occur in
+three places:
+- as arguments to MLTT variables (the rank ≥ 2 case);
+- as motives and intermediate types of eliminations;
+- under the phase.
+
+Each needs *some* well-typed MLTT stand-in, chosen on the normal form.
+None needs to be faithful.
+
+### 29.1 Strategy: normalisation, then readback by choice
+
+1. **Normalise** at phase 0, i.e. outside ¶, keeping proofs, so that
+   normal forms of MLTT types contain MLTT proof terms. This extends
+   the existing layer-S/C relations to worlds that do not prove ¶.
+2. **Read normal forms back into MLTT⁺**, by recursion on the normal form,
+   with these choices for exotic material:
+   - **∀, ∃ over a family where i occurs only in propositions:** the
+     pushed MLTT type (§28.4). Instantiation is then judgementally
+     irrelevant by SProp proof irrelevance, so ∀-Irr needs no work.
+   - **○A ↦ ⊥ → ⟨A⟩**, box a ↦ λk. ⟨a⟩.
+   - **♭X ↦ the *raw* structure of X, with an error point.** For
+     example ♭○A ↦ ⟨A⟩ + 1, with `(box a)♭` ↦ inl ⟨a⟩ when a is a valid
+     (phase-0) term, and inr ★ otherwise. On normal forms it is
+     decidable whether a ¶-term is a weakening of a valid one.
+     - **H then becomes injectivity of inl**, which MLTT proves.
+     - Inhabited-but-empty cases such as ♭○⊥ are covered by the error
+       point.
+   - **Param(I) ↦ I → U**, F·a ↦ F a. Param-β is Π's β. Param-Irr is
+     only needed under ¶.
+   - **Under ¶** readback happens in a context with k : ⊥. Any missing
+     type equality (Prop-Collapse, Param-Irr, shape transparency) is
+     bridged by an exfalso cast. Structure under ¶ does not matter for
+     inhabitation.
+   - **MLTT variables stay neutral.** g applied to an exotic code c reads
+     back as g ⟨c⟩. Nothing has to be extended to the larger universe,
+     so rank does not matter.
+3. **Back to MLTT.** Collapse MLTT⁺ (pushed types are already MLTT; the
+   remaining copies are renamed MLTT formers), and use uniformity where
+   SepTT conversion on MLTT terms is coarser than MLTT's.
+
+### 29.2 Obligations, in order of risk
+
+1. **Readback typing.** The readback of a normal form is well typed at
+   the readback of its type. The danger is substitution: the choice for
+   `(box M)♭` depends on whether M is a weakening of a valid term, which
+   is not stable under substitution of variables in M (e.g.
+   `M := f (exfalso k)` with `f := λ_. true`).
+   - So readback must commute with the substitutions that occur in the
+     types of normal forms, up to MLTT⁺ conversion.
+   - In crisp positions only crisp variables occur, and in an MLTT
+     context the crisp variables are bound by ♭-let on neutrals. Check
+     that this is enough.
+2. **Normalisation at phase 0 with proofs.** This is engineering on the
+   existing Coq relations (task #48).
+3. **Uniformity.** It is still needed, for MLTT terms that SepTT
+   identifies through Eq-Contracted (the paper's f/g example).
+
+### 29.3 What remains of §28
+
+Steps 1–2 of §28 (S, T, q) give **models of SepTT over any model T of
+MLTT + SProp + funext**, and so consistency of SepTT with T's internal
+logic. That is a separate theorem, as intended, and it needs no
+universe condition. Conservativity no longer goes through step 3.
