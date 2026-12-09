@@ -41,6 +41,7 @@ theories/NTyping.v
 theories/NSubst.v
 theories/NRen.v
 theories/NRenC.v
+theories/NSubstTyp.v
 theories/NRed.v
 theories/NDecl.v
 theories/NLift.v
