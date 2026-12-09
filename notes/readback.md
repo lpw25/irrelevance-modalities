@@ -541,3 +541,83 @@ separate crisp points (H). So:
 No counterexample to conservativity itself has been found. Every
 H-based separation needs crispness, which MLTT statements cannot
 express.
+
+## 12. Answers on Open-Cong and propext, and the change of direction (9 Dec 2026)
+
+**Open-Cong is unlike the other congruences.**
+- **It is the only rule that turns a type equality under `¶` into a
+  code (term) equality.** Every other type-level congruence concludes a
+  type equality. Code equalities otherwise come only from code
+  equalities, and Prop-Collapse is a type equality only.
+- **It is load-bearing in the metatheory.** It makes type equality at
+  phase 0 coincide with code equality, so phase 0 needs no type
+  relation of its own (`ghost-free.md`). Uses:
+  - `f_openformC` (the phase-c validity of the code `○A` goes through
+    the shape of `A`);
+  - `STEscape.v` (`○○A ≅ ○A`, `○♭A ≅ ○A`, `○(∀i.T) ≅ ○T[a]`);
+  - `DeclAdm.v`;
+  - the paper's "`○` depends only on shape" and `box a ≡ a : ○B`.
+- **It holds in the groupoid model, paths included.** The code `○A` is
+  the raw category of `A` with every point and path valid. Types that
+  are equal under `¶` have the same raw category and the same raw
+  action on paths. So `○A` and `○A'` are equal codes, and they also act
+  the same on context paths. This is unlike the ghost rules of §26:
+  - here the collapsed propositions sit where they contribute nothing
+    (propositions have no raw paths, and `○` makes validity total);
+  - there the collapse reached a relevant term's action on paths.
+- **So the obstruction of §11.1 is to the readback, not to SepTT.**
+  Open-Cong stays.
+
+**Propext.**
+- **Funext is needed by the statement.** SepTT proves `Id(f, g)` for
+  MLTT terms `f`, `g` that MLTT cannot identify without funext (paper
+  f/g).
+- **The analogue for propext** would be SepTT proving `Id_Ω(P, Q)` for
+  MLTT propositions that MLTT cannot identify. SepTT identifies prop
+  codes only through annotation differences in embedded terms. Those
+  are bridged by uniformity paths (funext) and `ap`. No instance is
+  known.
+- **So propext is not needed by the statement as far as we know.** In
+  §1–§11 it came from the stand-in (definedness predicates compared as
+  elements of Ω), which is an artefact.
+- **A shape-plus-validity reading would compare validity predicates
+  `S → Ω`.** Extensional equality of those is funext *plus* propext, for
+  the same reason funext is needed for functions. So propext could be
+  convenient for a model-following proof, without being needed by the
+  theorem.
+
+**Change of direction.** §9–§10 read a shape-constant family `T(i)` as
+separate MLTT types `⟦T(a)⟧` joined by transports. That contradicts
+what shape-constancy means. The readback must follow the models
+(paper's structural and setoid models; `groupoid-model.md`; §28):
+- a type is a **shape** (raw structure) together with **validity**;
+- a shape-constant family is *one* shape with a varying validity
+  predicate;
+- `coe` is the identity on the shape;
+- `∀` and `∃` are intersection and union of validity on the shared
+  shape;
+- `Param(I)` is a shape together with a family of validity
+  predicates;
+- `○A` is the shape of `A` with total validity, which makes Open-Cong
+  hold by construction;
+- `♭` keeps the shape with structural identity, and H is structural.
+
+The open problem moves to relating an MLTT type `A`, read as itself,
+to its split reading `(S_A, V_A)`, uniformly enough for higher-rank
+quantification over `U`.
+
+The working idea is to separate the two places where `○` is used:
+- **Non-crisp `○`** (λ-bound codes, the setting of §11.1) never needs
+  to separate points. There `○ ↦ 1`, which is constant, so Open-Cong
+  holds trivially.
+- **Crisp codes** (from `let X♭ := y`) can carry their shape and an
+  embedding as part of the stand-in of `♭𝕋`. Then `♭○X ↦ S_X`, and H
+  becomes shape-injectivity on valid elements, which is a component of
+  the stand-in.
+
+The subtle points are:
+- `♯`, under whose lock ordinary variables are crisp-usable. Candidate:
+  the content of `♯in` is discarded in ordinary readback, since `sel`
+  needs a crisp argument;
+- maps from shapes back to valid elements at negative propositions,
+  which is where partiality appeared before.
