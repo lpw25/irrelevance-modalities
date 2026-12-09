@@ -23,7 +23,12 @@
     (Param-Irr).
 
     Neutrals infer their type and sort; inferred and used types are
-    compared at some level of the inferred sort's class ([tyeqk]). *)
+    compared at some level of the inferred sort's class ([tyeqk]). The
+    type inferred for [H a e] is that of [e]: under [¶] the types
+    [Id(♭○A, (box a)♭, (box b)♭)] and [Id(♭A, a♭, b♭)] are equal, and only
+    the former is determined by [e]. Likewise [a] is normalised at the
+    shape [X] of [♭○A], which is determined by [e], rather than at [A],
+    which [H a e] does not record. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -125,12 +130,12 @@ with nfneC : ctx -> tm -> tm -> tm -> kind -> Prop :=
     nfT (Jctx G A kA) B kB vB -> nfC (evar A kA :: G) d (reflinst kA B) kB vd ->
     nfC G a A kA va -> nfC G b A kA vb ->
     nfneC G (tJ kA kB A B d a b e) (tJ kA kB tstar vB vd va vb ve) (inst3 B a b e) kB
-| nfneC_H G k A a b e ve T kn va : nfneC G e ve T kn -> notP kn ->
+| nfneC_H G k A a b e ve T kn X x y va : nfneC G e ve T kn -> notP kn -> redTy G T (tid k X x y) kn ->
     tyeqk G T (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b))) kn ->
     typ G e (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b))) (kT (lvl k)) ->
     isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) b A k ->
-    nfC (elock Mflat :: G) a A k va ->
-    nfneC G (tH k a e) (tH k va ve) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
+    nfC (elock Mflat :: G) a X k va ->
+    nfneC G (tH k a e) (tH k va ve) T kn
 | nfneC_papp G kI k F a vF va T kn I0 : nfneC G F vF T kn -> notP kn -> redTy G T (tparam kI k I0) kn ->
     typ G F (tparam kI k I0) (kpi kI (usort k)) -> nfC G a I0 kI va ->
     nfneC G (tpapp kI k F a) (tpapp kI k vF va) (tsort k) (usort k)
