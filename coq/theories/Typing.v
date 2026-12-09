@@ -222,7 +222,8 @@ with tyeq : ctx -> tm -> tm -> kind -> Prop :=
 (* under [¶] all propositions are equal as types *)
 | tyeq_prop_collapse G A B : haspred G -> isty G A kP -> isty G B kP -> tyeq G A B kP
 (* type-level congruences: type arguments equal as types, term arguments as
-   terms; both sides are well formed. [○] has a code-level congruence
+   terms; both sides are well formed, and the family of [∀] and [∃] is
+   constant, as in their formation rules. [○] has a code-level congruence
    ([cong_open]), from which its type-level one follows. *)
 | tyeq_pi G A A' B B' kA kB : tyeq G A A' kA -> tyeq (evar A kA :: G) B B' kB ->
     isty G (tpi kA kB A B) (kpi kA kB) -> isty G (tpi kA kB A' B') (kpi kA kB) ->
@@ -242,9 +243,11 @@ with tyeq : ctx -> tm -> tm -> kind -> Prop :=
 | tyeq_sharp G A A' k : tyeq G A A' k -> isty G (tsharp k A) k -> isty G (tsharp k A') k ->
     tyeq G (tsharp k A) (tsharp k A') k
 | tyeq_fall G A A' B B' kA k : tyeq G A A' kA -> tyeq (evar A kA :: G) B B' k ->
+    tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
     isty G (tfall kA k A B) (kpi kA k) -> isty G (tfall kA k A' B') (kpi kA k) ->
     tyeq G (tfall kA k A B) (tfall kA k A' B') (kpi kA k)
 | tyeq_exists G A A' B B' kA k : tyeq G A A' kA -> tyeq (evar A kA :: G) B B' k ->
+    tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
     isty G (texists kA k A B) (kpi kA k) -> isty G (texists kA k A' B') (kpi kA k) ->
     tyeq G (texists kA k A B) (texists kA k A' B') (kpi kA k)
 | tyeq_param G I I' kI k : tyeq G I I' kI ->

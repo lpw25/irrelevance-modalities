@@ -6,40 +6,16 @@ From IGTT Require Import Syntax Typing NSubst TSyntax TTyping TMeta TFunc TLemma
   Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul SoundSubst SoundCongFall SoundCongJ SoundCongMisc SoundCongFun SoundUnit SoundSig SoundSum SoundSumCase SoundCoe SoundExists
   SoundFlat SoundST.
 
-(** ** The type-level congruences of ∀ and ∃
-
-    The rules [tyeq_fall] and [tyeq_exists] have no premise saying that the
-    family [B] is constant under [¶] and [♯] (the premise of [ty_fallform]
-    and [ty_existsform]). At phase 2 their conclusion includes the equality
-    of the validity predicates [fallC]/[existsC] of the two sides. Typing
-    those bodies uses the conversion [E B[a] ≡ E B[err]] (the constancy),
-    which the target theory, having no inversion of typing, cannot recover
-    from the well-formedness premises [isty G (∀A.B)]. With the constancy
-    of [B], the congruences hold: [s_tyeq_fall_cst] and [s_tyeq_exists_cst].
-    So the theorem takes the soundness of these two rules as hypotheses; they
-    are discharged as soon as the rules carry the premise
-    [tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k]. *)
-
-Definition fall_tyeq_sound : Prop := forall G A A' B B' kA k,
-  Ptyeq G A A' kA -> Ptyeq (evar A kA :: G) B B' k ->
-  Pisty G (tfall kA k A B) (kpi kA k) -> Pisty G (tfall kA k A' B') (kpi kA k) ->
-  Ptyeq G (tfall kA k A B) (tfall kA k A' B') (kpi kA k).
-
-Definition exists_tyeq_sound : Prop := forall G A A' B B' kA k,
-  Ptyeq G A A' kA -> Ptyeq (evar A kA :: G) B B' k ->
-  Pisty G (texists kA k A B) (kpi kA k) -> Pisty G (texists kA k A' B') (kpi kA k) ->
-  Ptyeq G (texists kA k A B) (texists kA k A' B') (kpi kA k).
-
 (** ** The theorem *)
 
-Theorem soundness : fall_tyeq_sound -> exists_tyeq_sound ->
+Theorem soundness :
   (forall G, wf G -> Pwf G) /\
   (forall G A k, isty G A k -> Pisty G A k) /\
   (forall G t A k, typ G t A k -> Ptyp G t A k) /\
   (forall G A B k, tyeq G A B k -> Ptyeq G A B k) /\
   (forall G a b A k, tmeq G a b A k -> Ptmeq G a b A k).
 Proof.
-  intros Hfall Hexists. apply igtt_mut; intros.
+  apply igtt_mut; intros.
   (* wf *)
   - apply s_wf_nil.
   - eapply s_wf_var; eassumption.
@@ -128,8 +104,8 @@ Proof.
   - eapply s_tyeq_closed; eassumption.
   - eapply sr_tyeq_flat; eassumption.
   - eapply sr_tyeq_sharp; eassumption.
-  - (* tyeq_fall: see [fall_tyeq_sound] *) eapply Hfall; eassumption.
-  - (* tyeq_exists: see [exists_tyeq_sound] *) eapply Hexists; eassumption.
+  - eapply s_tyeq_fall_cst; eassumption.
+  - eapply s_tyeq_exists_cst; eassumption.
   - eapply s_tyeq_param; eassumption.
   - eapply s_tyeq_st_open; eassumption.
   - eapply s_tyeq_st_flat; eassumption.
@@ -230,10 +206,10 @@ Print Assumptions soundness.
     A closed SepTT proof of [𝟎] translates to a closed target term of
     type [⊥] (the validity layer of [𝟎] is the empty proposition). So
     SepTT is consistent if MLTT + SProp + unit-η is. *)
-Corollary relative_consistency t : fall_tyeq_sound -> exists_tyeq_sound ->
+Corollary relative_consistency t :
   typ [] t tempty kP -> tty [] (V t) tBot.
 Proof.
-  intros Hf Hx H. destruct (soundness Hf Hx) as (_ & _ & S & _).
+  intros H. destruct soundness as (_ & _ & S & _).
   destruct (S _ _ _ _ H 2 (le_n _) s_wf_nil) as (_ & _ & _ & HV).
   exact (HV (le_n 2)).
 Qed.

@@ -197,9 +197,11 @@ with tyeqT : ctx -> tm -> tm -> kind -> Type :=
 | Ttyeq_sharp G A A' k : tyeqT G A A' k -> istyT G (tsharp k A) k -> istyT G (tsharp k A') k ->
     tyeqT G (tsharp k A) (tsharp k A') k
 | Ttyeq_fall G A A' B B' kA k : tyeqT G A A' kA -> tyeqT (evar A kA :: G) B B' k ->
+    tyeqT (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
     istyT G (tfall kA k A B) (kpi kA k) -> istyT G (tfall kA k A' B') (kpi kA k) ->
     tyeqT G (tfall kA k A B) (tfall kA k A' B') (kpi kA k)
 | Ttyeq_exists G A A' B B' kA k : tyeqT G A A' kA -> tyeqT (evar A kA :: G) B B' k ->
+    tyeqT (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
     istyT G (texists kA k A B) (kpi kA k) -> istyT G (texists kA k A' B') (kpi kA k) ->
     tyeqT G (texists kA k A B) (texists kA k A' B') (kpi kA k)
 | Ttyeq_param G I I' kI k : tyeqT G I I' kI ->
