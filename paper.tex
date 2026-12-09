@@ -27,8 +27,6 @@
 \newcommand{\PP}[1]{\text{\small{$\P$}}\predsub{#1}}
 
 \newcommand{\prop}{\mathbb{P}}
-\newcommand{\ghost}{\mathbb{G}}
-\newcommand{\ghostl}[1]{\ghost_{#1}}
 \newcommand{\type}{\mathbb{T}}
 \newcommand{\typel}[1]{\type_{#1}}
 \newcommand{\kind}{K}
@@ -41,11 +39,7 @@
 \newcommand{\isctx}{\;\textrm{ctx}}
 \newcommand{\isty}[1]{\;\textrm{type}_{#1}}
 \newcommand{\isprop}{\isty{\prop}}
-\newcommand{\isghost}{\isty{\ghost}}
 \newcommand{\istype}{\isty{\type}}
-\newcommand{\predkind}[1]{\mathbb{K}(\PP{#1})}
-\newcommand{\predkindl}[2]{\mathbb{K}(\PP{#1})_{#2}}
-\newcommand{\ispred}[1]{\isty{\predkind{#1}}}
 \newcommand{\types}{:}
 \newcommand{\tyeq}{\cong}
 \newcommand{\termeq}{\equiv}
@@ -121,9 +115,6 @@
 \newcommand{\inext}[2]{\inextname\predsubsub{#1}(#2)}
 \newcommand{\outextname}{\textrm{outS}}
 \newcommand{\outext}[2]{\outextname\predsubsub{#1}(#2)}
-\newcommand{\dummyname}{\textrm{dummy}}
-\newcommand{\dummy}[1]{\dummyname_{#1}}
-\newcommand{\septtg}{\mathrm{SepTT}_{\ghost}}
 \newcommand{\Paramname}{\mathrm{Param}}
 \newcommand{\Param}[1]{\Paramname(#1)}
 \newcommand{\Paramn}[2]{\Paramname_{#1}(#2)}
@@ -177,7 +168,6 @@
 \newcommand{\morph}[1]{\morphname(#1)}
 \newcommand{\glue}[2]{{#1 \downarrow #2}}
 \newcommand{\gmod}{\glue{\model}{\nodel}}
-\newcommand{\gerase}{\glue{\erase}{\initial}}
 \newcommand{\gcontract}{\glue{\contract}{\initial}}
 \newcommand{\mCont}{\Cont_{\model}}
 \newcommand{\mSub}[2]{\Subname_{\model}\;#1\;#2}
@@ -216,8 +206,6 @@
 \newcommand{\gtermf}[1]{\proj{#1}{\gtermfname}}
 \newcommand{\gtermmk}[2]{\{ \gtermgname = #1; \gtermfname = #2 \}}
 
-\newcommand{\era}[1]{[#1]_{\erase}}
-\newcommand{\erat}[1]{\llbracket #1 \rrbracket_{\erase}}
 \newcommand{\md}[1]{[#1]_{\model}}
 \newcommand{\mdt}[1]{\llbracket #1 \rrbracket_{\model}}
 \newcommand{\nd}[1]{[#1]_{\nodel}}
@@ -382,7 +370,7 @@ not mechanised.
 \subsection{Language}
 
 The language looks like other languages built from gluing with open and
-closed modalities (e.g. Calf~\cite{niu2022cost}). The core has one
+closed modalities (e.g. Calf~\cite{niu2022cost}). It has one
 semantic predicate, the contracted phase $\PP{\contract}$, which
 indicates that the contraction transformation has been applied.
 
@@ -1745,8 +1733,8 @@ Neither type is defined from the other. $\closedm{\contract}$ is
 primitive, and its eliminator is primitive too:
 \textsc{$\closedname$-Elim} (Fig.~\ref{fig:closed}) takes a motive of
 any sort, with the constancy premise of \textsc{$\tyexname$-Elim} in
-the context locked and restricted by the predicate of the modality. So
-the two closed modalities and unions eliminate in the same way, and an
+the context locked and restricted by $\PP{\contract}$. So
+the closed modality and unions eliminate in the same way, and an
 elimination of $\closedm{\contract}$ need not go through
 $\mathrm{cex}$. Where $\PP{\contract}$ holds, the eliminator computes
 at any element: $\letboxc{y}{B}{\contract}{x}{s}{b} \termeq
@@ -3266,18 +3254,13 @@ derivable.
 \section{A model of SepTT in MLTT with strict propositions}
 \label{sec:model}
 
-We give a syntactic model of $\septtg$ (Section~\ref{sec:ghost-system}),
-and hence of SepTT, in the target theory of
+We give a syntactic model of SepTT in the target theory of
 Appendix~\ref{sec:target}: Martin-L\"of type theory with a universe
 $\SProp$ of definitionally proof-irrelevant propositions. Every
 judgement is translated to target judgements, and every equality to a
 target judgemental equality. Consistency of SepTT then follows from
-consistency of the target. Most of the model has been checked in Coq
-(Section~\ref{sec:model-coq}). SepTT is interpreted through
-Proposition~\ref{prop:param-encoding}: its $\prop$ is the embedded form
-$\tysig{x}{\tyunitT}{\prop}$, and a parameterised type is a function out
-of $\closedm{\erase}{I}$. In the rest of this section ``rule'' means a
-rule of $\septtg$.
+consistency of the target. The translation and its soundness are
+mechanised in Coq (Section~\ref{sec:model-coq}).
 
 In this model every equality is structural, so $\flat$ and $\sharp$
 are both read as the identity: crisp variables are ordinary variables,
@@ -3287,34 +3270,42 @@ trivially, and refutes function extensionality
 (Proposition~\ref{prop:funext-model}). A model in which $\flat$ and
 $\sharp$ are not trivial is discussed in Section~\ref{sec:obs-model}.
 
-The model has three layers, one for each phase:
+The model has three layers:
 \begin{description}
-\item[Erased ($\mathsf{e}$)] What is visible under $\PP{\erase}$: the
-  relevant data, with ghost data and proofs removed. Every relevant
-  type has an extra error point, as in the exceptional translation of
+\item[Shape ($\mathsf{e}$)] What types under $\PP{\contract}$ are
+  compared by: the relevant data, with proofs removed, and for a code
+  only the shape of the type it denotes. Every relevant type has an
+  extra error point, as in the exceptional translation of
   \citet{pedrot2018failure}.
 \item[Contracted ($\mathsf{c}$)] What is visible under
-  $\PP{\contract}$: the erased data together with the ghost data,
-  still with error points. Proofs are still removed.
+  $\PP{\contract}$: the shape together with the data beyond it. Only
+  codes carry such data: the validity predicate of the type that a code
+  denotes, and so the strict proposition that a code in $\prop$ stands
+  for. Proofs are still removed.
 \item[Valid ($\mathsf{v}$)] What is visible with no restriction: a
   proof, in $\SProp$, that the contracted data is valid. Validity
   rules out error points, and it is where proofs live.
 \end{description}
+A context that proves $\PP{\contract}$ sees layers $\mathsf{e}$ and
+$\mathsf{c}$, and one that does not sees all three. No context sees
+layer $\mathsf{e}$ alone; it is a layer of its own because two types
+are equal under $\PP{\contract}$ exactly when their shapes are. The
+mechanisation calls it the erased layer.
+
 The interpretation is directed by the sort annotations in the syntax.
 Every variable and every term has a component in each layer.  Where its
 sort has no data in a layer, the component lives in the unit type
-$\tyunit$: a ghost term has erased component $\unit$, and a proof has
-erased and contracted components $\unit$.  So \textsc{Ghost-Irr} and
-\textsc{Prop-Irr} hold by $\eta$ for $\tyunit$: in the layers where
-the data is irrelevant, all components are equal to $\unit$.
+$\tyunit$: a proof has shape and contracted components $\unit$. So
+\textsc{Prop-Irr} holds by $\eta$ for $\tyunit$: in the layers where
+proofs are irrelevant, all components are equal to $\unit$.
 
 Both steps between layers are gluings, but neither needs a coherence
 equation.
 \begin{itemize}
-\item From erased to contracted, the contracted data is a type family
-  over the erased data. This is the fibred form of gluing along the
-  erasure map: the fibre over an erased value $e$ plays the role of
-  $\{c \mid \mathrm{erase}(c) = e\}$.
+\item From shape to contracted, the contracted data is a type family
+  over the shape. This is the fibred form of gluing along the map that
+  forgets the data beyond shape: the fibre over a shape $e$ plays the
+  role of $\{c \mid \mathrm{shape}(c) = e\}$.
 \item From contracted to valid, the gluing map is a projection out of
   a $\Sigma$-type with an $\SProp$ component. This is a gluing along a
   mono. In this model \textsc{Eq-Contracted}
@@ -3329,24 +3320,23 @@ following features of the target.
 \begin{itemize}
 \item Universes $\Uni{i}$ with cumulative subtyping, as in Rocq
   ($\Uni{i} \le \Uni{j}$ for $i \le j$, covariant in $\Sigma$ and in
-  the codomain of $\Pi$), so that code records are cumulative. And $\SProp$ as an
-  impredicative universe of strict propositions. $\SProp$ contains
+  the codomain of $\Pi$), so that code records are cumulative. And $\SProp
+  \types \Uni{0}$ as an impredicative universe of strict propositions. $\SProp$ contains
   $\top$, $\bot$ (with elimination into every sort), $\Sigma$-types of
   strict propositions (the conjunctions $\wedge$ in the validity of
   pairs), and the truncation $\truncated{-}$ into $\SProp$; the
   $\SProp$-valued existential is $\exists x.\,P \defn \truncated{\Sigma x.\,P}$.
 \item $\Pi$-types and $\Sigma$-types with definitional $\eta$.
 \item Binary sums with dependent case analysis into every sort. They
-  give the erased identity type ($\tyid{}{}{} + \tyunit$ in the
-  mechanisation) and the erased carriers of sums.
-\item A unit type $\tyunit$ with definitional $\eta$. It is the erased
-  part of ghost and propositional data, the trivial contracted data of
-  identity types and of $\openm{\erase}$, and the carriers of
-  $\tyunitT$.
+  give the shape identity type ($\tyid{}{}{} + \tyunit$ in the
+  mechanisation) and the shape carriers of sums.
+\item A unit type $\tyunit$ with definitional $\eta$. It is the shape
+  and contracted part of propositional data, the trivial contracted
+  data of identity types, and the carrier of $\tyunitT$.
 \item Identity types $\tyidname$ with $\JJname$ eliminating into all
   sorts, including $\SProp$. We write $\trsp{q}{u}$ for transport
   along $q$.
-\item The erased identity type of Fig.~\ref{fig:target-aux}: identity
+\item The shape identity type of Fig.~\ref{fig:target-aux}: identity
   plus an error point.  The mechanisation takes it to be the sum
   $\tyid{}{a}{b} + \tyunit$, with $\eidvalname = \mathrm{inl}$ and
   $\eiderrname = \mathrm{inr}\,\unit$.
@@ -3363,67 +3353,63 @@ following features of the target.
 \codes{\typel{i}} &\defn& \Sigma\,(\mathsf{E} : \Uni{i})\,(\mathsf{e}_0 : \mathsf{E})\,
   (\mathsf{C} : \mathsf{E} \to \Uni{i}).\; \Pi\,(e : \mathsf{E}).\; \mathsf{C}\,e \\
 \Pred{\alpha} &\defn& \Pi\,(e : \alpha.\mathsf{E})\,(c : \alpha.\mathsf{C}\,e).\; \SProp
-  \qquad (\alpha : \codes{\typel{i}}) \\[0.5em]
-\codes{\ghostl{i}} &\defn& \Sigma\,(\mathsf{C} : \Uni{i}).\; \mathsf{C} \\
-\Pred{\alpha} &\defn& \alpha.\mathsf{C} \to \SProp
-  \qquad (\alpha : \codes{\ghostl{i}})
+  \qquad (\alpha : \codes{\typel{i}})
 \end{array}
 \end{array}
 \]
-\caption{Target definitions: the erased identity type, and erased
-  codes and validity predicates for relevant and ghost types. The
-  unnamed last field of each code record is called $\mathsf{c}_0$.}
+\caption{Target definitions: the shape identity type, and shape codes
+  and validity predicates for relevant types. The unnamed last field of
+  a shape code is called $\mathsf{c}_0$.}
 \label{fig:target-aux}
 \end{figure}
 
 \subsection{Layers, contexts and judgements}
 
 \paragraph{Phases.} The \emph{phase} of a context $\Gamma$ is
-$\mathsf{e}$ if $\Gamma$ contains $\PP{\erase}$, otherwise
-$\mathsf{c}$ if it contains $\PP{\contract}$, and otherwise
+$\mathsf{c}$ if $\Gamma$ contains $\PP{\contract}$, and otherwise
 $\mathsf{v}$. A judgement in a context of phase $\mathsf{v}$ is
-interpreted in all three layers. In phase $\mathsf{c}$ it is
-interpreted only in layers $\mathsf{e}$ and $\mathsf{c}$, and in
-phase $\mathsf{e}$ only in layer $\mathsf{e}$. Each clause below is
-therefore given layer by layer, and a clause is only used where its
-layer exists.  Soundness is stated for every phase $q$ at most the
-context's: a judgement in a context of phase $\mathsf{v}$ also holds in
-layers $\mathsf{e}$ and $\mathsf{c}$ alone, assuming only that the
-context's target layers up to $q$ are well formed and its types valid up
-to $q$.  This is what weakening by a restriction and discharge need.  A
-type's validity predicate is only needed in phase $\mathsf{v}$, a term's
-interpretation includes the validity of its type, and an equation is
-checked in layers $\mathsf{e}$ and $\mathsf{c}$ only (layer $\mathsf{v}$
-is automatic).
+interpreted in all three layers, and in phase $\mathsf{c}$ only in
+layers $\mathsf{e}$ and $\mathsf{c}$. Each clause below is therefore
+given layer by layer, and a clause is only used where its layer exists.
+Soundness is stated for every phase $q$ at most the context's, layer
+$\mathsf{e}$ alone included: a judgement in a context of phase
+$\mathsf{v}$ also holds in layers $\mathsf{e}$ and $\mathsf{c}$ alone,
+assuming only that the context's target layers up to $q$ are well
+formed and its types valid up to $q$.  This is what weakening by a
+restriction and discharge need.  A type's validity predicate is only
+needed in phase $\mathsf{v}$, a term's interpretation includes the
+validity of its type, and an equation between terms is checked in
+layers $\mathsf{e}$ and $\mathsf{c}$ only (layer $\mathsf{v}$ is
+automatic).
 
 \paragraph{Types and codes.} Types are codes (via
 \textsc{Decode}), so we interpret codes and derive the interpretation
-of types from them. A code $A$ is interpreted by an erased code
+of types from them. A code $A$ is interpreted by a shape code
 $A_{\mathsf{e}} \defn \de{A}$ and a validity predicate
-$A_{\mathsf{c}} \defn \dc{A}$. Their shape depends on the sort of
+$A_{\mathsf{c}} \defn \dc{A}$. Their form depends on the sort of
 $A$:
 \begin{center}
 \begin{tabular}{l|l|l|l}
-sort of $A$ & erased code $A_{\mathsf{e}}$ & validity $A_{\mathsf{c}}$ & decoding of $\el{A}$ \\ \hline
+sort of $A$ & shape code $A_{\mathsf{e}}$ & validity $A_{\mathsf{c}}$ & decoding of $\el{A}$ \\ \hline
 $\typel{i}$ & $\codes{\typel{i}}$ & $\Pred{A_{\mathsf{e}}}$ &
   carrier $A_{\mathsf{e}}.\mathsf{E}$, family $A_{\mathsf{e}}.\mathsf{C}$, validity $A_{\mathsf{c}}$ \\
-$\ghostl{i}$ & $\codes{\ghostl{i}}$ & $\Pred{A_{\mathsf{e}}}$ &
-  contracted type $A_{\mathsf{e}}.\mathsf{C}$, validity $A_{\mathsf{c}}$ \\
 $\prop$ & $\tyunit$ (the code is $\unit$) & $\SProp$ & validity $A_{\mathsf{c}}$
 \end{tabular}
 \end{center}
-A code's own validity is always trivial, so it is omitted.  Decoding
-gives, for each sort, the types of the three components of an element:
+The shape code of a relevant type records its shape carrier, the
+contracted family over it and their error points, so it determines the
+shape and contracted layers of the type's elements. A code's own
+validity is always trivial, so it is omitted.  Decoding gives, for each
+sort, the types of the three components of an element:
 \begin{center}
 \begin{tabular}{l|l|l|l}
-sort of $A$ & erased & contracted, over $e$ & validity, over $e$ and $c$ \\ \hline
+sort of $A$ & shape & contracted, over $e$ & validity, over $e$ and $c$ \\ \hline
 $\typel{i}$ & $A_{\mathsf{e}}.\mathsf{E}$ & $A_{\mathsf{e}}.\mathsf{C}\,e$ & $A_{\mathsf{c}}\,e\,c$ \\
-$\ghostl{i}$ & $\tyunit$ & $A_{\mathsf{e}}.\mathsf{C}$ & $A_{\mathsf{c}}\,c$ \\
 $\prop$ & $\tyunit$ & $\tyunit$ & $A_{\mathsf{c}}$
 \end{tabular}
 \end{center} The points
 $\mathsf{e}_0$ and $\mathsf{c}_0$ are the error points, which
-interpret $\exfalsoname$ in the erased and contracted layers.
+interpret $\exfalsoname$ in the shape and contracted layers.
 
 \paragraph{Contexts.} A context $\Gamma$ is sent to three target
 contexts $\Gamma_{\mathsf{e}} \subseteq \Gamma_{\mathsf{c}} \subseteq
@@ -3434,41 +3420,38 @@ sort of $A$ & to $\Gamma_{\mathsf{e}}$ & to $\Gamma_{\mathsf{c}}$ & to $\Gamma_{
 $\typel{i}$ & $x_{\mathsf{e}} : A_{\mathsf{e}}.\mathsf{E}$ &
   $x_{\mathsf{c}} : A_{\mathsf{e}}.\mathsf{C}\,x_{\mathsf{e}}$ &
   $x_{\mathsf{v}} : A_{\mathsf{c}}\,x_{\mathsf{e}}\,x_{\mathsf{c}}$ \\
-$\ghostl{i}$ & $x_{\mathsf{e}} : \tyunit$ & $x_{\mathsf{c}} : A_{\mathsf{e}}.\mathsf{C}$ &
-  $x_{\mathsf{v}} : A_{\mathsf{c}}\,x_{\mathsf{c}}$ \\
 $\prop$ & $x_{\mathsf{e}} : \tyunit$ & $x_{\mathsf{c}} : \tyunit$ & $x_{\mathsf{v}} : A_{\mathsf{c}}$
 \end{tabular}
 \end{center}
 Each layer also contains the variables of the layers below it. A
 restriction $\PP{\contract}$ adds nothing. It only lowers the phase, so
-the layers above it are not used. A crisp variable $u \mathrel{::} A$
+layer $\mathsf{v}$ is not used. A crisp variable $u \mathrel{::} A$
 is interpreted as an ordinary variable $u : A$, and a lock
-$\lockm{\Gamma}{\mu}$ as $\Gamma$. Erased codes live
+$\lockm{\Gamma}{\mu}$ as $\Gamma$. Shape codes live
 over $\Gamma_{\mathsf{e}}$ and validity predicates over
 $\Gamma_{\mathsf{c}}$.
 
 \paragraph{Terms and equality.} A term $t : A$ has components
 $t_{\mathsf{e}}$, $t_{\mathsf{c}}$ and $t_{\mathsf{v}}$, typed as the
-variable in the table above.  For a ghost term $t_{\mathsf{e}} = \unit$,
-and for a proof $t_{\mathsf{e}} = t_{\mathsf{c}} = \unit$; the figures
-below list only the other components.
+variable in the table above.  For a proof $t_{\mathsf{e}} =
+t_{\mathsf{c}} = \unit$; the figures below list only the other
+components.
 
 Term equality $t \termeq u$ is judgemental equality of the components
 in every layer of the phase. In layer $\mathsf{v}$ this is automatic,
 because the components inhabit strict propositions. Type equality $A
-\tyeq B$ is equality of the interpretations in every layer: in layers
-$\mathsf{e}$ and $\mathsf{c}$, equality of the whole erased codes
-$A_{\mathsf{e}} \termeq B_{\mathsf{e}}$, error points included (they
-interpret $\exfalsoname$ and the error branch of $\JJname$, so
-conversion must preserve them); in layer $\mathsf{v}$, $A_{\mathsf{c}}
-\termeq B_{\mathsf{c}}$.
+\tyeq B$ is equality of the whole shape codes $A_{\mathsf{e}} \termeq
+B_{\mathsf{e}}$, error points included (they interpret $\exfalsoname$
+and the error branch of $\JJname$, so conversion must preserve them),
+and in phase $\mathsf{v}$ also of the validity predicates,
+$A_{\mathsf{c}} \termeq B_{\mathsf{c}}$.
 
 The following invariant holds by construction and drives the whole
 model.
 
-\begin{lemma}[Types are erased]\label{lem:types-erased}
-The erased and contracted layers of every type are determined by its
-erased code, and hence depend only on the erased variables
+\begin{lemma}[Types are shapes]\label{lem:types-shapes}
+The shape and contracted layers of every type are determined by its
+shape code, and hence depend only on the shape variables
 $\Gamma_{\mathsf{e}}$. Only validity predicates mention contracted
 variables.
 \end{lemma}
@@ -3476,15 +3459,18 @@ variables.
 \paragraph{Code equality and type equality.}
 \begin{itemize}
 \item In phase $\mathsf{c}$, two codes are equal as types when their
-  erased codes agree. As codes they must also have equal validity
+  shape codes agree. As codes they must also have equal validity
   predicates. This is exactly the split between $\tyeq$ and
   $\termeq$:
   \begin{itemize}
   \item for $F \types \Param{\tynat}$, the codes $\papp{F}{4}$ and
-    $\papp{F}{7}$ have the same erased code but different validity
+    $\papp{F}{7}$ have the same shape code but different validity
     predicates;
   \item the propositions $\tyunit$ and $\tyempty$ have the same,
-    trivial, erased code $\unit$, and validity predicates $\top$ and $\bot$.
+    trivial, shape code $\unit$, and validity predicates $\top$ and $\bot$;
+  \item the code $\openm{\contract}{A}$ has the shape code of $A$ and
+    the validity predicate $\top$, so it is determined by $A$ as a type
+    under $\PP{\contract}$, in every phase (\textsc{$\openname$-Cong}).
   \end{itemize}
 \item In phase $\mathsf{v}$ the two notions coincide.
 \end{itemize}
@@ -3497,11 +3483,8 @@ variables.
 \multicolumn{3}{l}{\textbf{Universes}} \\
 \de{\typel{i}} &\defn& \rec{\codes{\typel{i}},\; \rec{\tyunit, \unit, \lambda\_.\,\tyunit, \lambda\_.\,\unit},\;
   \lambda \alpha.\, \Pred{\alpha},\; \lambda \alpha\,e\,c.\,\top} \;:\; \codes{\typel{i+1}} \\
-\de{\ghostl{i}} &\defn& \rec{\codes{\ghostl{i}},\; \rec{\tyunit, \unit},\;
-  \lambda \alpha.\, \Pred{\alpha},\; \lambda \alpha\,c.\,\top} \;:\; \codes{\typel{i+1}} \\
-\de{\prop} &\defn& \rec{\SProp,\; \top} \;:\; \codes{\ghostl{0}} \\
-\dc{\typel{i}} \;=\; \dc{\ghostl{i}} &\defn& \lambda \alpha\,P.\,\top \qquad
-\dc{\prop} \defn \lambda P.\,\top \\[0.8em]
+\de{\prop} &\defn& \rec{\tyunit,\; \unit,\; \lambda\_.\,\SProp,\; \lambda\_.\,\top} \;:\; \codes{\typel{0}} \\
+\dc{\typel{i}} \;=\; \dc{\prop} &\defn& \lambda \alpha\,P.\,\top \\[0.8em]
 \multicolumn{3}{l}{\textbf{Unit and empty}} \\
 \dc{\tyunit} &\defn& \top \qquad
   \dc{\tyempty} \defn \bot \qquad
@@ -3514,10 +3497,9 @@ variables.
   \begin{array}{l|l|l|l}
   \text{sort of } A & \Theta^{\mathsf{e}}_A & \Theta^{\mathsf{c}}_A & \Theta^{\mathsf{v}}_A \\ \hline
   \typel{i} & a : A_{\mathsf{e}}.\mathsf{E} & c : A_{\mathsf{e}}.\mathsf{C}\,a & v : A_{\mathsf{c}}\,a\,c \\
-  \ghostl{i} & a : \tyunit & c : A_{\mathsf{e}}.\mathsf{C} & v : A_{\mathsf{c}}\,c \\
   \prop & a : \tyunit & c : \tyunit & v : A_{\mathsf{c}}
   \end{array}
-  \qquad a,\ c,\ v: \text{the variables of the telescopes}} \\[2.5em]
+  \qquad a,\ c,\ v: \text{the variables of the telescopes}} \\[2em]
 \multicolumn{3}{l}{\textbf{Dependent products} \quad (B_{\mathsf{e}}[a] \text{ and } B_{\mathsf{c}}[a, c]
   \text{ substitute the domain's components)}} \\
 \multicolumn{3}{l}{\quad B \types \typel{j}:} \\
@@ -3527,12 +3509,8 @@ variables.
   \lambda f\,a\,c.\, B_{\mathsf{e}}[a].\mathsf{c}_0\,(f\,a) \rangle \\
 \dc{\typi{x}{A}{B}} &\defn& \lambda f\,g.\; \Pi \Theta^{\mathsf{e}}_A\,\Theta^{\mathsf{c}}_A\,\Theta^{\mathsf{v}}_A.\;
   B_{\mathsf{c}}[a,c]\,(f\,a)\,(g\,a\,c) \\
-\multicolumn{3}{l}{\quad B \types \ghostl{j}:} \\
-\de{\typi{x}{A}{B}} &\defn& \rec{\Pi \Theta^{\mathsf{e}}_A\,\Theta^{\mathsf{c}}_A.\,B_{\mathsf{e}}[a].\mathsf{C},\;
-  \lambda a\,c.\,B_{\mathsf{e}}[a].\mathsf{c}_0} \\
-\dc{\typi{x}{A}{B}} &\defn& \lambda g.\; \Pi \Theta^{\mathsf{e}}_A\,\Theta^{\mathsf{c}}_A\,\Theta^{\mathsf{v}}_A.\;
-  B_{\mathsf{c}}[a,c]\,(g\,a\,c) \\
 \multicolumn{3}{l}{\quad B \types \prop:\quad
+  \de{\typi{x}{A}{B}} \defn \unit \qquad
   \dc{\typi{x}{A}{B}} \defn \Pi \Theta^{\mathsf{e}}_A\,\Theta^{\mathsf{c}}_A\,\Theta^{\mathsf{v}}_A.\; B_{\mathsf{c}}[a,c]} \\
 \llbracket \lam{x}{A}{b} \rrbracket &\defn& (\lambda a.\, b_{\mathsf{e}}[a],\;
   \lambda a\,c.\, b_{\mathsf{c}}[a,c],\;
@@ -3541,9 +3519,9 @@ variables.
   f_{\mathsf{c}}\,t_{\mathsf{e}}\,t_{\mathsf{c}},\;
   f_{\mathsf{v}}\,t_{\mathsf{e}}\,t_{\mathsf{c}}\,t_{\mathsf{v}}) \\[0.8em]
 \multicolumn{3}{l}{\textbf{Intersections} \quad \text{layers } \mathsf{e}, \mathsf{c} \text{ at the default element of } A\text{, validity over } \Theta_A
-  \text{ (}B \types \typel{j}\text{; similarly for } \ghostl{j}, \prop\text{):}} \\
-\multicolumn{3}{l}{\quad (\epsilon_{\mathsf{e}}, \epsilon_{\mathsf{c}}) \defn (A_{\mathsf{e}}.\mathsf{e}_0,\, A_{\mathsf{e}}.\mathsf{c}_0\,A_{\mathsf{e}}.\mathsf{e}_0),\;
-  (\unit, A_{\mathsf{e}}.\mathsf{c}_0) \text{ or } (\unit, \unit) \text{ for } A \text{ in } \typel{i}, \ghostl{i} \text{ or } \prop} \\
+  \text{ (}B \types \typel{j}\text{; similarly for } \prop\text{):}} \\
+\multicolumn{3}{l}{\quad (\epsilon_{\mathsf{e}}, \epsilon_{\mathsf{c}}) \defn (A_{\mathsf{e}}.\mathsf{e}_0,\, A_{\mathsf{e}}.\mathsf{c}_0\,A_{\mathsf{e}}.\mathsf{e}_0)
+  \text{ for } A \text{ in } \typel{i}\text{, and } (\unit, \unit) \text{ for } A \text{ in } \prop} \\
 \de{\tyfall{x}{A}{B}} &\defn& B_{\mathsf{e}}[\epsilon_{\mathsf{e}}] \qquad
 \dc{\tyfall{x}{A}{B}} \defn \lambda f\,g.\; \Pi \Theta^{\mathsf{e}}_A\,\Theta^{\mathsf{c}}_A\,\Theta^{\mathsf{v}}_A.\;
   B_{\mathsf{c}}[a,c]\,f\,g \\
@@ -3564,9 +3542,7 @@ variables.
 \[
 \begin{array}{r@{\;}c@{\;}l}
 \multicolumn{3}{l}{\textbf{Identity types, } A \types \typel{i}
-  \quad (\text{ghost } A\text{: erased carrier } \tyunit + \mathsf{err}\text{, validity }
-  \eidvalname \mapsto \truncated{\tyid{}{a_{\mathsf{c}}}{b_{\mathsf{c}}}} \mid \eiderrname \mapsto \bot\text{;}} \\
-\multicolumn{3}{l}{\quad \text{propositional } A\text{: erased carrier } \tyunit + \mathsf{err}\text{, validity }
+  \quad (\text{propositional } A\text{: shape carrier } \tyunit + \mathsf{err}\text{, validity }
   \eidvalname \mapsto \top \mid \eiderrname \mapsto \bot\text{, and } \llbracket\refl{a}\rrbracket_{\mathsf{v}} = \mathsf{tt})} \\
 \de{\tyid{A}{a}{b}} &\defn& \rec{\eidname{}\,A_{\mathsf{e}}.\mathsf{E}\,a_{\mathsf{e}}\,b_{\mathsf{e}},\;
   \eiderrname,\; \lambda\_.\,\tyunit,\; \lambda\_.\,\unit} \\
@@ -3579,20 +3555,20 @@ variables.
   \eidvalname\,q \mapsto \trsp{q}{d_{\mathsf{e}}[a_{\mathsf{e}}]}
   \mid \eiderrname \mapsto B_{\mathsf{e}}[a_{\mathsf{e}},b_{\mathsf{e}},\eiderrname].\mathsf{e}_0} \\
 \multicolumn{3}{l}{\quad \text{transporting in } \lambda y\,q.\,B_{\mathsf{e}}[a_{\mathsf{e}},y,\eidvalname\,q].\mathsf{E}
-  \text{; for ghost or propositional } A \text{ the } \eidvalname \text{ branch is } d_{\mathsf{e}}[a_{\mathsf{e}}]} \\
+  \text{; for propositional } A \text{ the } \eidvalname \text{ branch is } d_{\mathsf{e}}[a_{\mathsf{e}}]} \\
 \multicolumn{3}{l}{\llbracket \JJ{B}{d}{a}{b}{p} \rrbracket_{\mathsf{c}} \defn
   \textbf{case } p_{\mathsf{e}} \textbf{ of }
   \eidvalname\,q \mapsto \trsp{q}{d_{\mathsf{c}}[a_{\mathsf{e}},a_{\mathsf{c}}]}
   \mid \eiderrname \mapsto B_{\mathsf{e}}[a_{\mathsf{e}},b_{\mathsf{e}},\eiderrname].\mathsf{c}_0\,J_{\mathsf{e}}} \\
 \multicolumn{3}{l}{\quad \text{transporting in } \lambda y\,q.\,B_{\mathsf{e}}[a_{\mathsf{e}},y,\eidvalname\,q].\mathsf{C}\,(J_{\mathsf{e}}[y,\eidvalname\,q])
-  \text{, a family over the erased } J_{\mathsf{e}}} \\
+  \text{, a family over the shape component } J_{\mathsf{e}}} \\
 \multicolumn{3}{l}{\llbracket \JJ{B}{d}{a}{b}{p} \rrbracket_{\mathsf{v}} \defn
   \text{case on } p_{\mathsf{e}} \text{ under } \lambda p_{\mathsf{v}}\text{: for } \eidvalname\,q\text{, untruncate the
   contracted path } h \text{ in } p_{\mathsf{v}}\text{,}} \\
 \multicolumn{3}{l}{\quad \text{then } \JJname \text{ on } q \text{ generalising } b_{\mathsf{c}}, h, b_{\mathsf{v}}\text{, then }
   \JJname \text{ on } h \text{ generalising } b_{\mathsf{v}}\text{, ending at } d_{\mathsf{v}}[a_{\mathsf{e}}, a_{\mathsf{c}}, a_{\mathsf{v}}]
   \text{; for } \eiderrname\text{, } \bot\text{-elimination on } p_{\mathsf{v}}} \\
-\multicolumn{3}{l}{\quad \text{(ghost } A\text{: one } \JJname \text{ on the contracted path; propositional } A\text{: } d_{\mathsf{v}} \text{ directly)}} \\
+\multicolumn{3}{l}{\quad \text{(propositional } A\text{: } d_{\mathsf{v}} \text{ directly)}} \\
 \llbracket \HH{\contract}{e} \rrbracket &\defn& \llbracket e \rrbracket \\[0.8em]
 \multicolumn{3}{l}{\textbf{Flat and sharp}} \\
 \llbracket \flatty{A} \rrbracket &\defn& \llbracket A \rrbracket \qquad
@@ -3601,29 +3577,18 @@ variables.
 \llbracket \sharpty{A} \rrbracket &\defn& \llbracket A \rrbracket \qquad
 \llbracket \sharpin{a} \rrbracket \defn \llbracket a \rrbracket \qquad
 \llbracket \sel{t} \rrbracket \defn \llbracket t \rrbracket \\[0.8em]
-\multicolumn{3}{l}{\textbf{Open modalities} \quad (A \types \typel{i}\text{; similarly for the other sorts})} \\
+\multicolumn{3}{l}{\textbf{Open modality} \quad (A \types \typel{i}\text{; for a proposition the predicate is } \top)} \\
 \de{\openm{\contract} A} &\defn& A_{\mathsf{e}} \qquad
 \dc{\openm{\contract} A} \defn \lambda\_\,\_.\,\top \\
 \llbracket \boxo{\contract}{a} \rrbracket &\defn& (a_{\mathsf{e}}, a_{\mathsf{c}}, \mathsf{tt}) \qquad
-\llbracket \unboxo{\contract}{t} \rrbracket \defn (t_{\mathsf{e}}, t_{\mathsf{c}}) \\
-\de{\openm{\erase} A} &\defn& \rec{A_{\mathsf{e}}.\mathsf{E}, A_{\mathsf{e}}.\mathsf{e}_0, \lambda\_.\,\tyunit, \lambda\_.\,\unit} \qquad
-\dc{\openm{\erase} A} \defn \lambda\_\,\_.\,\top \\
-\llbracket \boxo{\erase}{a} \rrbracket &\defn& (a_{\mathsf{e}}, \unit, \mathsf{tt}) \qquad
-\llbracket \unboxo{\erase}{t} \rrbracket \defn t_{\mathsf{e}} \\
-\multicolumn{3}{l}{\quad \text{for ghost } A\text{, } \de{\openm{\erase} A} \defn \rec{\tyunit, \unit}\text{; for a proposition it is } \unit} \\[0.8em]
-\multicolumn{3}{l}{\textbf{Closed modalities} \quad (A \types \typel{i}\text{; for the other sorts the components } A \text{ lacks are } \unit)} \\
+\llbracket \unboxo{\contract}{t} \rrbracket \defn (t_{\mathsf{e}}, t_{\mathsf{c}}) \\[0.8em]
+\multicolumn{3}{l}{\textbf{Closed modality} \quad (A \types \typel{i}\text{; for a proposition the components } A \text{ lacks are } \unit)} \\
 \dc{\closedm{\contract} A} &\defn& \exists (e : A_{\mathsf{e}}.\mathsf{E})\,(c : A_{\mathsf{e}}.\mathsf{C}\,e).\, A_{\mathsf{c}}\,e\,c
   \qquad \llbracket \boxc{\contract}{a} \rrbracket \defn (a_{\mathsf{e}}, a_{\mathsf{c}}, a_{\mathsf{v}}) \\
 \llbracket \letboxc{y}{B}{\contract}{x}{t}{b} \rrbracket &\defn&
   (b_{\mathsf{e}}[\epsilon_{\mathsf{e}}],\; b_{\mathsf{c}}[\epsilon],\;
   \letsquash{}{(e,c,v)}{t_{\mathsf{v}}}{b_{\mathsf{v}}[e,c,v]}) \\
-\de{\closedm{\erase} A} &\defn& \rec{\Sigma (e : A_{\mathsf{e}}.\mathsf{E}).\,A_{\mathsf{e}}.\mathsf{C}\,e,\;
-  (A_{\mathsf{e}}.\mathsf{e}_0, A_{\mathsf{e}}.\mathsf{c}_0\,A_{\mathsf{e}}.\mathsf{e}_0)} \qquad
-\dc{\closedm{\erase} A} \defn \lambda (e,c).\; A_{\mathsf{c}}\,e\,c \\
-\llbracket \boxc{\erase}{a} \rrbracket &\defn& ((a_{\mathsf{e}}, a_{\mathsf{c}}),\; a_{\mathsf{v}}) \\
-\llbracket \letboxc{y}{B}{\erase}{x}{t}{b} \rrbracket &\defn&
-  (b_{\mathsf{e}}[\epsilon_{\mathsf{e}}],\; b_{\mathsf{c}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2],\; b_{\mathsf{v}}[t_{\mathsf{c}}.1, t_{\mathsf{c}}.2, t_{\mathsf{v}}]) \\
-\multicolumn{3}{l}{\quad \text{(}\epsilon \text{ the default element of } A\text{; for a ghost or propositional motive } B \text{ the erased component is } \unit\text{)}} \\[0.8em]
+\multicolumn{3}{l}{\quad \text{(}\epsilon \text{ the default element of } A\text{, as for intersections)}} \\[0.8em]
 \multicolumn{3}{l}{\textbf{Unions} \quad \text{layers } \mathsf{e}, \mathsf{c} \text{ at the default element of } I\text{, validity an existential over } \Theta_I
   \text{ (}T \types \typel{j}\text{)}} \\
 \de{\tyex{i}{I}{T}} &\defn& T_{\mathsf{e}}[\epsilon_{\mathsf{e}}] \qquad
@@ -3633,20 +3598,27 @@ variables.
   \squash{(a_{\mathsf{e}}, a_{\mathsf{c}}, a_{\mathsf{v}}, t_{\mathsf{v}})}) \\
 \llbracket \exopen{s}{i}{x}{c} \rrbracket &\defn& (c_{\mathsf{e}}[\epsilon_{\mathsf{e}}, s_{\mathsf{e}}],\;
   c_{\mathsf{c}}[\epsilon, s_{\mathsf{e}}, s_{\mathsf{c}}],\;
-  \letsquash{}{(a,c,v,w)}{s_{\mathsf{v}}}{c_{\mathsf{v}}[a,c,v,s_{\mathsf{e}},s_{\mathsf{c}},w]}) \\
-\multicolumn{3}{l}{\quad \text{(}\epsilon \text{ the default element of } I\text{, as for intersections)}} \\[0.8em]
+  \letsquash{}{(a,c,v,w)}{s_{\mathsf{v}}}{c_{\mathsf{v}}[a,c,v,s_{\mathsf{e}},s_{\mathsf{c}},w]}) \\[0.8em]
 \multicolumn{3}{l}{\textbf{Coercion} \quad (e \types \tyid{T}{a}{b},\; P \types \typel{j}\text{; validity transported along } e\text{)}} \\
 \llbracket \coek{k}{P}{e}{v} \rrbracket &\defn& (v_{\mathsf{e}},\; v_{\mathsf{c}},\;
   \textbf{case } e_{\mathsf{e}} \textbf{ of }
   \eidvalname\,q \mapsto w_q
   \mid \eiderrname \mapsto \exfalsoname_{\bot}(e_{\mathsf{v}})) \\
 \multicolumn{3}{l}{\quad w_q\text{: } \JJname \text{ on } q\text{, then on the contracted path in } e_{\mathsf{v}}\text{, applied to } v_{\mathsf{v}}} \\[0.8em]
-\multicolumn{3}{l}{\textbf{Erased value}} \\
-\llbracket \dummy{B} \rrbracket &\defn& (\unit, \ldots) \quad \text{(a ghost term in phase } \mathsf{e}\text{: only its erased component } \unit \text{ is used)}
+\multicolumn{3}{l}{\textbf{Parameterised types} \quad (\text{families in } \typel{n}\text{; } \Theta_I \text{ the telescopes of the index})} \\
+\de{\Paramn{n}{I}} &\defn& \rec{\codes{\typel{n}},\; \rec{\tyunit, \unit, \lambda\_.\,\tyunit, \lambda\_.\,\unit},\;
+  \lambda \alpha.\, \Pi \Theta^{\mathsf{e}}_I\,\Theta^{\mathsf{c}}_I.\,\Pred{\alpha},\;
+  \lambda \alpha\,a\,c\,e\,c'.\,\top} \\
+\dc{\Paramn{n}{I}} &\defn& \lambda F\,P.\,\top \\
+\llbracket \plam{i}{T} \rrbracket &\defn& (T_{\mathsf{e}}[\epsilon_{\mathsf{e}}],\;
+  \lambda a\,c.\, T_{\mathsf{c}}[a,c],\; \mathsf{tt}) \\
+\llbracket \papp{F}{t} \rrbracket &\defn& (F_{\mathsf{e}},\;
+  F_{\mathsf{c}}\,t_{\mathsf{e}}\,t_{\mathsf{c}},\; \mathsf{tt})
 \end{array}
 \]
-\caption{The model: identity types, modalities, unions, coercion and erased values.
-  Components a term's sort lacks are $\unit$ and not listed.}
+\caption{The model: identity types, modalities, unions, coercion and
+  parameterised types. Components a term's sort lacks are $\unit$ and
+  not listed.}
 \label{fig:model-modal}
 \end{figure}
 
@@ -3669,11 +3641,8 @@ variables.
   B_{\mathsf{c}}[\pi_1 p, \pi_1 c]\,(\pi_2 p)\,(\pi_2 c) \\
 \llbracket \pair{a}{b} \rrbracket &\defn& \text{componentwise} \qquad
   \llbracket \pi_i\,p \rrbracket \defn \text{componentwise} \\
-\multicolumn{3}{l}{\quad \text{ghost } \tysig{x}{A}{B}\text{: } \de{-} \defn
-  \rec{\Sigma(c \types A_{\mathsf{e}}.\mathsf{C}).\,B_{\mathsf{e}}.\mathsf{C},\; (A_{\mathsf{e}}.\mathsf{c}_0, B_{\mathsf{e}}.\mathsf{c}_0)}
-  \text{ and } \dc{-} \defn \lambda c.\,A_{\mathsf{c}}\,(\pi_1 c) \wedge B_{\mathsf{c}}[\pi_1 c]\,(\pi_2 c)\text{;}} \\
 \multicolumn{3}{l}{\quad \text{propositional } \tysig{x}{A}{B}\text{: } \dc{-} \defn A_{\mathsf{c}} \wedge B_{\mathsf{c}}} \\[0.8em]
-\multicolumn{3}{l}{\textbf{Sums} \quad (\text{relevant } \tysum{A}{B})} \\
+\multicolumn{3}{l}{\textbf{Sums} \quad (A, B \types \typel{i})} \\
 \de{\tysum{A}{B}} &\defn& \rec{A_{\mathsf{e}}.\mathsf{E} + B_{\mathsf{e}}.\mathsf{E},\;
   \inl{A_{\mathsf{e}}.\mathsf{e}_0},\;
   \lambda s.\,\casename(s;\, a.\,A_{\mathsf{e}}.\mathsf{C}\,a;\, b.\,B_{\mathsf{e}}.\mathsf{C}\,b),\;
@@ -3691,41 +3660,37 @@ variables.
 \end{array}
 \]
 \caption{The model: the relevant unit, dependent pairs and sums.  The
-  conjunction $\wedge$ is a $\Sigma$-type in $\SProp$.  A ghost sum has
-  code $\rec{A_{\mathsf{e}}.\mathsf{C} + B_{\mathsf{e}}.\mathsf{C}, \inl{A_{\mathsf{e}}.\mathsf{c}_0}}$,
-  validity by cases on the contracted part, injections $(\inl{a_{\mathsf{c}}}, a_{\mathsf{v}})$,
-  and case analysis on the contracted part (its motive is ghost or a
-  proposition).  A case into a proposition has erased and contracted
-  components $\unit$.  The error point of a sum need not be invalid.}
+  conjunction $\wedge$ is a $\Sigma$-type in $\SProp$.  A case into a
+  proposition has shape and contracted components $\unit$.  The error
+  point of a sum need not be invalid.}
 \label{fig:model-pairs}
 \end{figure}
 
 \subsection{Interpretation of the type formers}
 
-Figures~\ref{fig:model-core} and~\ref{fig:model-modal} give the
-interpretation. Codes are listed by their erased code and validity
-predicate. Terms are listed by the components their sort has data in. We now
-walk through the main clauses.
+Figures~\ref{fig:model-core}, \ref{fig:model-modal}
+and~\ref{fig:model-pairs} give the interpretation. Codes are listed by
+their shape code and validity predicate. Terms are listed by the
+components their sort has data in. We now walk through the main clauses.
 
 \paragraph{Universes and propositions.}
 \begin{itemize}
-\item An element of $\typel{i}$ has erased component an erased code
+\item An element of $\typel{i}$ has shape component a shape code
   $\alpha : \codes{\typel{i}}$ and contracted component a validity
   predicate $\Pred{\alpha}$.
-\item $\ghostl{i}$ is interpreted the same way. The erased code of a
-  ghost type is the pointed type of its contracted values. So erasure
-  removes ghost \emph{values}, but not ghost \emph{types}: the codes
-  in $\ghostl{i}$ are relevant, since $\ghostl{i} \types
-  \typel{i+1}$.
-\item $\prop$ is a ghost type whose contracted values are strict
-  propositions. A proposition therefore has trivial erased code $\unit$,
-  and its contracted component is the proposition itself.
+\item $\prop$ is a relevant code, in $\typel{0}$, whose shape carrier is
+  $\tyunit$ and whose contracted fibre is $\SProp$. An element of
+  $\prop$ therefore has trivial shape component $\unit$, and its
+  contracted component is a strict proposition. As a type, a
+  proposition has the trivial shape code $\unit$, and that strict
+  proposition as its validity predicate.
 \end{itemize}
 So in layer $\mathsf{e}$ propositions are invisible, while in layer
 $\mathsf{c}$ they are distinct codes, none of whose types have any
 data. This is the behaviour of $\PP{\contract}$ described in the
-introduction, and of $\PP{\erase}$ in $\septtg$. In particular $\tyempty$ is inhabited
-under $\PP{\contract}$.
+introduction: all propositions are equal as types, by their shape
+codes, and not as codes. In particular $\tyempty$ is inhabited under
+$\PP{\contract}$.
 
 \paragraph{Exceptions.} Since proofs are invisible below layer
 $\mathsf{v}$, $\exfalsoname$ cannot inspect its argument there. It
@@ -3754,32 +3719,28 @@ for each sort of domain.
 \begin{itemize}
 \item The formation premise of $\tyfall{x}{A}{B}$ is interpreted in
   phase $\mathsf{c}$, with both $x$ and $y$ in scope. Type equality there
-  is equality of erased codes, so the erased code of $B$ is the same at
-  every index. (For a ghost index this is Lemma~\ref{lem:types-erased}:
-  the erased code of $B$ depends on $x$ only through $x_{\mathsf{e}} :
-  \tyunit$.)
-\item So $\tyfall{x}{A}{B}$ has the erased code of $B$ at any one index;
+  is equality of shape codes, so the shape code of $B$ is the same at
+  every index.
+\item So $\tyfall{x}{A}{B}$ has the shape code of $B$ at any one index;
   we choose the default element $(\epsilon_{\mathsf{e}},
-  \epsilon_{\mathsf{c}})$ of $A$, built from its error points. Its erased
+  \epsilon_{\mathsf{c}})$ of $A$, built from its error points. Its shape
   and contracted components do not take an argument. Only validity
   quantifies over the index, as a $\Pi$-type over all three of its
   components.
 \item The introduction rule's premise says that $b_{\mathsf{e}}$ and
   $b_{\mathsf{c}}$ do not depend on the index. We use that to
   instantiate it with the default element.
-\item An ordinary function differs in taking the argument in its erased
-  and contracted layers. With a ghost domain it differs only in its
-  contracted layer, which does take the argument. This is the difference
-  between erasure and irrelevance.
+\item An ordinary function differs in taking the argument in its shape
+  and contracted layers.
 \end{itemize}
 
 \paragraph{Unions and coercion.}
 \begin{itemize}
-\item A union has the same erased code as the intersection of the same
+\item A union has the same shape code as the intersection of the same
   family, that of $T$ at the default element $\epsilon$ of $I$. Its
   validity is the $\SProp$-truncated $\Sigma$-type over the three
   components of the index, $\exists \Theta_I.\,T_{\mathsf{c}}[a,c]$.
-\item $\expack{a}{t}$ has the erased and contracted components of $t$,
+\item $\expack{a}{t}$ has the shape and contracted components of $t$,
   which are of the right type because $T_{\mathsf{e}}[a_{\mathsf{e}}]
   \termeq T_{\mathsf{e}}[\epsilon_{\mathsf{e}}]$; the index appears only
   in the validity witness.
@@ -3790,74 +3751,75 @@ for each sort of domain.
   hidden in the validity of $s$. That index is used only in layer
   $\mathsf{v}$, where the goal is an $\SProp$ and the truncation can be
   eliminated.
-\item A coercion has the erased and contracted components of its
-  argument: the erased code of $P$ does not depend on $k$, by the
+\item A coercion has the shape and contracted components of its
+  argument: the shape code of $P$ does not depend on $k$, by the
   constancy premise, so they are already of the right type. Its validity
-  is that of $v$, transported along the erased path in $e$ and then
+  is that of $v$, transported along the shape path in $e$ and then
   along the contracted path in $e_{\mathsf{v}}$, as in the validity
   component of $\JJname$.
 \end{itemize}
 
 \paragraph{Identity types.}
 \begin{itemize}
-\item The identity type compares erased parts. Its erased carrier is
-  the erased identity type with an error point, and its contracted
+\item The identity type compares shapes. Its shape carrier is
+  the shape identity type with an error point, and its contracted
   data is trivial.
 \item Its validity says the identity is not the error, and that the
   contracted parts agree over it, truncated into $\SProp$.
-\item $\JJname$ transports the erased and contracted components of
-  $d$ along the erased path. By Lemma~\ref{lem:types-erased} that is
+\item $\JJname$ transports the shape and contracted components of
+  $d$ along the shape path. By Lemma~\ref{lem:types-shapes} that is
   enough, because the contracted family of the motive depends only on
-  erased variables.
-\item On a ghost type there is no erased data to compare, so the
-  erased carrier is a single point plus the error point. The
-  contracted values are compared directly, and $\JJname$ needs no
-  transport outside layer $\mathsf{v}$.
+  shape variables.
 \end{itemize}
 
 \paragraph{Modalities.}
 \begin{itemize}
-\item $\openm{\contract} A$ keeps the erased code of $A$ and forgets
-  its validity. $\openm{\erase} A$ also forgets the contracted data.
+\item $\openm{\contract} A$ keeps the shape code of $A$ and forgets
+  its validity. So its code depends on $A$ only through the shape code
+  of $A$, which is what \textsc{$\openname$-Cong} says.
 \item $\closedm{\contract} A$ is a proposition whose validity is the
   $\SProp$-truncation of a valid element of $A$. Its eliminator takes
-  the erased and contracted layers of the body at the default element
+  the shape and contracted layers of the body at the default element
   of $A$, since the scrutinee has neither; only the validity layer uses
   the scrutinee, by eliminating its truncation, which is allowed
   because validity is in $\SProp$. The constancy premise, interpreted
   in phase $\mathsf{c}$, makes $b_{\mathsf{e}}$ and $b_{\mathsf{c}}$
   independent of $x$, so $b_{\mathsf{v}}[e,c,v]$ lies over them.
-\item $\closedm{\erase} A$ is a ghost type whose contracted values
-  are the full erased and contracted values of $A$. Its eliminator
-  substitutes the contracted value of the scrutinee for $x_{\mathsf{e}}$
-  and $x_{\mathsf{c}}$ in the contracted and validity layers of the
-  body, but its erased layer is that of the body at the default
-  element of $A$: the scrutinee has no erased data to offer. The
-  constancy premise, interpreted in phase $\mathsf{e}$, makes
-  $b_{\mathsf{e}}$ independent of $x_{\mathsf{e}}$, so the other two
-  layers lie over it. For a ghost motive there is no erased layer, and
-  the premise is vacuous. This is the semantic content of ``ghost data
-  may only be used in ghost positions'': the erased layer, the shape,
-  may not depend on it.
+\end{itemize}
+
+\paragraph{Parameterised types.}
+\begin{itemize}
+\item An element of $\Paramn{n}{I}$ has one shape code, a single code
+  for every index, and as its contracted component a family of
+  validity predicates for that code, over the shape and contracted
+  components of the index. Its own validity is trivial.
+\item $\plam{i}{T}$ has the shape code of $T$ at the default element of
+  $I$, which is its shape code at every index by the premise of
+  \textsc{Param-Intro}, interpreted in phase $\mathsf{c}$ with both
+  indices in scope; and the family of the validity predicates of $T$.
+\item An application $\papp{F}{a}$ has the shape code of $F$ and the
+  validity predicate of $F$ at the components of $a$. So $\papp{F}{a}$
+  and $\papp{F}{b}$ have one shape code, and are equal types in phase
+  $\mathsf{c}$, while as codes they differ in their validity predicates.
 \end{itemize}
 
 \paragraph{Unit-$\eta$.} The model needs $\tyunit$ to have
-definitional $\eta$: the components that ghost and propositional data
-lack are $\unit$ and must be equal (\textsc{Ghost-Irr},
-\textsc{Prop-Irr}); the contracted data of identity types and of
-$\openm{\erase} A$ is $\unit$, which \textsc{$\openname$-$\eta$} at
-$\PP{\erase}$ and the validity of $\JJname$ need to be trivial definitionally.  Unit-$\eta$ is standard (Agda and Lean have it); Rocq
-lacks a unit with $\eta$ only because its conversion checker is untyped,
-and obtains the same effect from a record over a strict proposition.  The
-relevant unit $\tyunitT$ of SepTT is interpreted by this unit.
+definitional $\eta$: the components that propositional data lack are
+$\unit$ and must be equal (\textsc{Prop-Irr}), and the contracted data
+of identity types is $\unit$, which the validity of $\JJname$ needs to
+be trivial definitionally.  Unit-$\eta$ is standard (Agda and Lean have
+it); Rocq lacks a unit with $\eta$ only because its conversion checker
+is untyped, and obtains the same effect from a record over a strict
+proposition.  The relevant unit $\tyunitT$ of SepTT is interpreted by
+this unit.
 
 \subsection{Soundness}
 \label{sec:soundness}
 
 \begin{theorem}[Soundness]\label{thm:soundness}
-Every rule of $\septtg$ (Figs.~\ref{fig:mltt-core}--\ref{fig:st} and~\ref{fig:erased})
-is validated by the interpretation. That is, derivable judgements are
-sent to derivable target judgements.
+Every rule of SepTT (Figs.~\ref{fig:mltt-core}--\ref{fig:st}
+and~\ref{fig:param}) is validated by the interpretation. That is,
+derivable judgements are sent to derivable target judgements.
 \end{theorem}
 
 \begin{proof}[Proof sketch]
@@ -3867,10 +3829,11 @@ holds layerwise by the target's $\beta$ and $\eta$, and in layer
 $\mathsf{v}$ by definitional irrelevance. We discuss the non-standard
 rules.
 \begin{description}
-\item[\textsc{Pred-Hyp}, \textsc{Pred-Erase}, \textsc{Restrict-Discharge}]
+\item[\textsc{Pred-Hyp}, \textsc{Restrict-Discharge}]
   $\Gamma \turn \PP{\contract}$ holds exactly when the phase of $\Gamma$
-  is at most $\contract$ (soundness uses only the left-to-right direction). Restricting $\Gamma$ when it already proves
-  $\PP{\contract}$ does not change its phase.
+  is $\mathsf{c}$ (soundness uses only the left-to-right direction).
+  Restricting $\Gamma$ when it already proves $\PP{\contract}$ does not
+  change its phase.
 \item[\textsc{Eq-Structural}, \textsc{Eq-Contracted$\sharp$}] Locks
   are interpreted as nothing, so \textsc{Eq-Structural} is trivial. For
   \textsc{Eq-Contracted$\sharp$} the premise gives equality of the
@@ -3882,27 +3845,24 @@ rules.
   of substitution, or of reflexivity. In particular
   \textsc{$\flat$-$\beta$} and \textsc{$\sharp$-$\beta$},
   \textsc{$\sharp$-$\eta$} hold syntactically.
-\item[\textsc{Decode-Erased}, \textsc{Decode-Eq-Erased}] In phase
-  $\mathsf{c}$ a type is interpreted from its erased code alone. The
-  premises provide that code, or the equation between two such codes
-  (Lemma~\ref{lem:types-erased}).
-\item[\textsc{Prop-Irr}, \textsc{Ghost-Irr}, \textsc{Dummy}] In
-  phase $\mathsf{c}$ the components of a proof are $\unit$, and in phase
-  $\mathsf{e}$ so is the erased component of a ghost term. They are
-  equal by unit-$\eta$, and $\dummy{B}$ is $\unit$.
+\item[\textsc{Prop-Irr}] In phase $\mathsf{c}$ the components of a
+  proof are $\unit$, and they are equal by unit-$\eta$.
 \item[\textsc{Prop-Collapse}] In phase $\mathsf{c}$ type equality is
-  equality of erased codes, and the erased code of every proposition is
+  equality of shape codes, and the shape code of every proposition is
   $\unit$.
 \item[Type-level congruences] In phase $\mathsf{c}$ type equality is
-  equality of erased codes, and the erased code of a type former is
-  built from the erased codes of its type arguments and the erased
+  equality of shape codes, and the shape code of a type former is
+  built from the shape codes of its type arguments and the shape
   components of its term arguments (for $\tyfallname$ and $\tyexname$,
-  at the default element of the index). In phase $\mathsf{v}$ type equality is code
-  equality, and each premise equates the layers of its argument that
-  the code of the former reads: all of them for an argument in the same
-  phase, the erased and contracted ones for an argument under
-  $\PP{\contract}$ (in $\openname$-Cong). Each rule of Fig.~\ref{fig:tycong} then holds by congruence
-  in the target.
+  at the default element of the index). In phase $\mathsf{v}$ type
+  equality is code equality, and each premise equates all the layers of
+  its argument. Each rule of Fig.~\ref{fig:tycong} then holds by
+  congruence in the target. The premise of
+  \textsc{$\openname$-Cong}, in phase $\mathsf{c}$, equates the shape
+  codes of $A$ and $A'$, which are those of $\openm{\contract}{A}$ and
+  $\openm{\contract}{A'}$, and both have the validity predicate
+  $\top$: so the conclusion holds as an equation of codes in every
+  phase.
 \item[$\tyfallname$] The structural premises of
   \textsc{$\tyfallname$-Form}, \textsc{$\tyfallname$-Intro} and
   \textsc{$\tyfallname$-$\beta$} are interpreted in phase $\mathsf{c}$,
@@ -3929,16 +3889,24 @@ rules.
   element. \textsc{$\tyexname$-Irr} holds trivially: in phase
   $\mathsf{c}$ the components of $\expack{a}{t}$ do not mention $a$.
 \item[\textsc{Coe}, \textsc{Coe-Irr}] The constancy premise makes the
-  erased code of $P$ independent of $k$, so $v_{\mathsf{e}}$ and
+  shape code of $P$ independent of $k$, so $v_{\mathsf{e}}$ and
   $v_{\mathsf{c}}$ have the types required of the result. Its validity
   is built in $\SProp$ by cases on $e_{\mathsf{e}}$ (the error case is
-  refuted by $e_{\mathsf{v}}$), path induction on the erased path, and
+  refuted by $e_{\mathsf{v}}$), path induction on the shape path, and
   path induction on the untruncated contracted path, as for $\JJname$
   below. \textsc{Coe-Irr} holds trivially: in phase $\mathsf{c}$ the
   components of a coercion are those of its argument.
+\item[Parameterised types] The premise of \textsc{Param-Intro} and
+  \textsc{Param-$\beta$}, in phase $\mathsf{c}$, gives
+  $T_{\mathsf{e}}[x_{\mathsf{e}}] \termeq T_{\mathsf{e}}[y_{\mathsf{e}}]$,
+  so \textsc{Param-$\beta$} holds in layer $\mathsf{e}$ by the premise
+  instantiated at $a_{\mathsf{e}}$ and the default element, and in
+  layer $\mathsf{c}$ by $\beta$. \textsc{Param-Irr} holds because in
+  phase $\mathsf{c}$ type equality compares shape codes, and the shape
+  code of $\papp{F}{a}$ is that of $F$.
 \item[Shape transparency] All the rules of Fig.~\ref{fig:st} are in
   phase $\mathsf{c}$, so only layers $\mathsf{e}$ and $\mathsf{c}$ are
-  compared, and type equality there is equality of erased codes. For
+  compared, and type equality there is equality of shape codes. For
   the type-level rules: $\de{\openm{\contract}{A}} = A_{\mathsf{e}}$;
   $\flat$ and $\sharp$ are interpreted as the identity; and
   $\de{\tyfall{i}{I}{T}} = \de{\tyex{i}{I}{T}} =
@@ -3946,36 +3914,25 @@ rules.
   $T_{\mathsf{e}}[a_{\mathsf{e}}] = \de{\subst{T}{i}{a}}$ because the
   formation premise, interpreted in phase $\mathsf{c}$ with both indices
   in scope, makes $T_{\mathsf{e}}$ independent of the index. For the
-  term-level rules the erased and contracted components of the two
+  term-level rules the shape and contracted components of the two
   sides coincide: $\llbracket \unboxo{\contract}{r} \rrbracket =
   (r_{\mathsf{e}}, r_{\mathsf{c}})$, $\flatin{a}$ and $\sel{M}$ are
   interpreted as $a$ and $M$, $\inst{g}{a}$ has the components of $g$,
-  and $\expack{a}{t}$ those of $t$. \textsc{ST-Code} under
-  $\PP{\erase}$ compares layer $\mathsf{e}$ only, where the erased codes
-  agree as above. Code-level shape transparency under $\PP{\contract}$
+  and $\expack{a}{t}$ those of $t$. Code-level shape transparency
   fails in this model, as it must (Section~\ref{sec:st-danger}): in
   phase $\mathsf{c}$ code equality also compares validity predicates,
   $\top$ for $\openm{\contract}{A}$ against $A_{\mathsf{c}}$.
-\item[\textsc{H}, \textsc{H-$\erase$}, \textsc{H-$\beta$}]
+\item[\textsc{H}, \textsc{H-$\beta$}]
   These hold because $\flat$ is read as the identity, and the
   identity types of $\openm{\contract} A$ at $\boxo{\contract}{a}$,
   $\boxo{\contract}{b}$ and of $A$ at $a$, $b$ have identical
-  interpretations in every layer
-  of the phase, and because the interpretation of $\refl{c}$ does not
-  mention $c$. For $\PP{\contract}$, validity of an identity does not
-  mention the validity of $A$. For $\PP{\erase}$ we are in phase
-  $\mathsf{c}$, where the contracted data of identities is trivial.
+  interpretations in every layer: validity of an identity does not
+  mention the validity of $A$. The interpretation of $\refl{c}$ does not
+  mention $c$.
 \item[$\openname$, $\closedname$] The $\beta$ and $\eta$ rules hold
-  componentwise; \textsc{$\openname$-$\eta$} at $\PP{\erase}$ uses
-  unit-$\eta$. The premise of \textsc{$\closedname$-Elim} is
-  interpreted in the phase of $\contract$ with both variables in scope. At
-  $\PP{\erase}$ it gives $b_{\mathsf{e}}[x_{\mathsf{e}}] \termeq
-  b_{\mathsf{e}}[x'_{\mathsf{e}}]$, so $b_{\mathsf{c}}[t_{\mathsf{c}}.1,
-  t_{\mathsf{c}}.2]$ lies over $b_{\mathsf{e}}[\epsilon_{\mathsf{e}}]$,
-  and \textsc{$\closedname$-$\beta$} holds in layer $\mathsf{e}$ by the
-  premise instantiated at $a_{\mathsf{e}}$ and $\epsilon_{\mathsf{e}}$,
-  and in the other layers by substitution. At $\PP{\contract}$ it gives
-  the same for layers $\mathsf{e}$ and $\mathsf{c}$, so
+  componentwise. The premise of \textsc{$\closedname$-Elim} is
+  interpreted in phase $\mathsf{c}$ with both variables in scope. It
+  makes $b_{\mathsf{e}}$ and $b_{\mathsf{c}}$ independent of $x$, so
   $b_{\mathsf{v}}[e,c,v]$ lies over $(b_{\mathsf{e}}[\epsilon_{\mathsf{e}}],
   b_{\mathsf{c}}[\epsilon])$ for every valid $(e,c,v)$, and $\beta$
   holds in these layers by the premise instantiated at $a$ and
@@ -3991,18 +3948,15 @@ rules.
     Untruncating is allowed because the goal is in $\SProp$.
   \end{enumerate}
   This leaves $d_{\mathsf{v}}$. \textsc{$\tyidname$-$\beta$} holds
-  because $\refl{a}$ has erased component $\eidvalname\,\refl{}$, on
-  which transport computes.  \textsc{$\tyidname$-$\beta$-Erased} reduces to
-  it: $\refl{c}$ has the same components as $\refl{a}$, the premise under
-  $\PP{\erase}$ makes $b_{\mathsf{e}} \termeq a_{\mathsf{e}}$, and the
-  contracted component of $\JJname$ reads only the erased components of
-  $b$ and of the path.
+  because $\refl{a}$ has shape component $\eidvalname\,\refl{}$, on
+  which transport computes.  \textsc{$\tyidname$-$\beta$-Refl} reduces
+  to it: $\refl{c}$ has the same components as $\refl{a}$, and the
+  premise $a \termeq b$ gives $b_{\mathsf{e}} \termeq a_{\mathsf{e}}$.
 \end{description}
 \end{proof}
 
 \begin{corollary}[Consistency]
-There is no closed term $\cempty \turn t \types \tyempty$ in $\septtg$,
-nor, by Proposition~\ref{prop:param-encoding}, in SepTT.
+There is no closed term $\cempty \turn t \types \tyempty$ in SepTT.
 \end{corollary}
 \begin{proof}
 Its valid component would be a closed target proof of $\bot$.
@@ -4029,178 +3983,127 @@ SepTT itself refutes only its structural form
 \label{sec:model-coq}
 
 The model is mechanised in Coq (directory \texttt{coq/} of the
-accompanying development), in two forms.
-
-\paragraph{Translation and soundness.}
-Both $\septtg$, with sort annotations, and the target theory MLTT with
-$\SProp$ and unit-$\eta$ (Appendix~\ref{sec:target}) are deep-embedded
-with de Bruijn syntax. The model is a syntactic translation into three
-target layers: erased, contracted and validity. Each variable becomes
-one, two or three target variables, and a context of phase $q$ provides
-the layers up to $q$. We prove:
+accompanying development). Both SepTT, with sort annotations
+(\texttt{Syntax.v}, \texttt{Typing.v}), and the target theory MLTT with
+$\SProp$ and unit-$\eta$ of Appendix~\ref{sec:target}
+(\texttt{TSyntax.v}, \texttt{TTyping.v}) are deep-embedded with de
+Bruijn syntax. The model is a syntactic translation into the three
+target layers (\texttt{Translation.v}): each variable becomes one, two
+or three target variables, and a context of phase $q$ provides the
+layers up to $q$. We prove:
 \begin{theorem}[Soundness, mechanised]
-For every derivable judgement of $\septtg$ in a context of phase $p$, and every
-$q \le p$, the translated judgement is derivable in the target for the
-layers up to $q$.
+For every derivable judgement of SepTT in a context of phase $p$, and
+every $q \le p$, the translated judgement is derivable in the target
+for the layers up to $q$.
 \end{theorem}
-The proof is by induction on derivations, one lemma per rule, and uses
-no axioms.
-The deep embedding is of $\septtg$ as presented
-in Sections~\ref{sec:septt} and~\ref{sec:ghost-system}, including
-cumulativity, $\flat$, $\sharp$, crisp variables and locks,
-intersections over an index of any sort (with the constancy premise as
-a type equality under $\sharp$ and $\PP{\contract}$, and
-$\forall$-\textsc{Irr} stated in a context with the $\sharp$-lock and
-$\PP{\contract}$), unions (\texttt{texists}, \texttt{tpack}, \texttt{tunpack}, with
-$\beta$ and \textsc{$\tyexname$-Irr}) and coercion (\texttt{tcoe}, with
-\texttt{coe\_irr}; the computation rule is admissible), and a congruence rule for each term former.
-Extension types, which earlier versions of the deep embedding had, are
-removed. The shape-transparency rules of
-Section~\ref{sec:shape-transparency} are included: code-level
-transparency under $\PP{\erase}$ for the contracted $\openm{\contract}{}$,
-$\flat$, $\sharp$, $\forall$ and $\exists$ (\texttt{st\_open},
-\texttt{st\_flat}, \texttt{st\_sharp}, \texttt{st\_fall},
-\texttt{st\_exists}), from which the type-level rules under
-$\PP{\contract}$ follow by \textsc{Decode-Eq-Erased}
-(\texttt{tyeq\_st\_*}), and the five term-level rules in
-$\lockc{\Gamma}$ (\texttt{SoundST.v}). The derived rules of
-Section~\ref{sec:shape-transparency} are proved in
-\texttt{ShapeTransparency.v}, among them judgemental $\exists$-$\eta$ in
-every context (\texttt{exists\_eta}). The
-type-level congruences of Fig.~\ref{fig:tycong} are admissible in the
-full system (\texttt{TyCong.v}: \texttt{tyeq\_pi}, \texttt{tyeq\_sig},
-\texttt{tyeq\_fall}, \texttt{tyeq\_exists}, \ldots). The proof uses that type equality is code
-equality in a context without $\PP{\contract}$, and code equality under
-$\PP{\erase}$ in a context with it. One rule is mechanised only in part:
-the congruence for $\openm{\contract}$ is admissible in contexts that
-prove $\PP{\contract}$, but not in general. For instance
-$\openm{\contract}\tyunit \tyeq \openm{\contract}\tyempty$ follows from
-\textsc{Prop-Collapse} under $\PP{\contract}$ in its premise, but the
-two codes differ in a context without $\PP{\contract}$. The rule holds
-in the translation, where the erased layer of $\openm{\contract}{A}$ is
-that of $A$ and its contracted layer is trivial. Adding it as a primitive
-rule, however, would need a new algorithm for comparing types in contexts
-without $\PP{\contract}$. In the
-full system \textsc{Prop-Collapse} is admissible, by
-\textsc{Ghost-Irr} on codes and \textsc{Decode-Eq-Erased}
-(\texttt{tyeq\_prop\_collapse}); the old ghost-index formation rule
-(\texttt{ty\_fallform\_ghost}) and the old unlocked form of
-$\forall$-\textsc{Irr} (\texttt{fall\_irr\_adm}) are admissible too.
-SepTT is covered through Proposition~\ref{prop:param-encoding}: its
-$\prop : \typel{0}$ through the embedded form, and its parameterised
-types through their encoding (\texttt{ParamTypes.v}). We have not
-mechanised SepTT separately.
-The elimination of both closed modalities is one rule set generic in
-the predicate, with the constancy premise in the context locked and
-restricted by it and a motive of any sort (\texttt{ty\_letbox},
-\texttt{closed\_beta}, \texttt{cong\_letbox}, whose congruence asks the
-premise of both bodies). Its translation is that of
-Fig.~\ref{fig:model-modal}; the premise makes the erased layer, and at
-$\PP{\contract}$ also the contracted layer, independent of the
-variable (\texttt{lbcst}, \texttt{lbcst\_C}, \texttt{SoundLet.v}). The
-earlier rules without the premise, at $\PP{\contract}$ into
-propositions and at $\PP{\erase}$ into ghost types and propositions,
-are derived (\texttt{ty\_letbox\_irr}, \texttt{closed\_beta\_irr},
-\texttt{cong\_letbox\_irr}, \texttt{ClosedElim.v}), and so is the
-computation at any element where the predicate holds
-(\texttt{letbox\_st\_at}, \texttt{letbox\_st},
-\texttt{ShapeTransparency.v}). Both directions of the isomorphism
-$\closedm{\contract}{A} \cong \tyex{a}{A}{\tyunit}$ of
-Section~\ref{sec:forall} are instances of the primitive eliminators
-(\texttt{ty\_cex}, \texttt{cex\_beta}, \texttt{ty\_xce},
-\texttt{xce\_beta}). The shallow model below, of an earlier version (\texttt{Closed.v}), keeps
-only the eliminators into propositions and ghost types.
-Lemma~\ref{lem:decode-converse} is \texttt{tyeq\_code} and
-\texttt{tyeq\_code\_pc}, and Proposition~\ref{prop:closed-descend} is
-\texttt{closedE\_descend}. Intersections are translated as in
-Fig.~\ref{fig:model-core}: their erased and contracted layers are those
-of the body at the index's default element, and their validity is a
-$\Pi$-type over the index. Unions and coercion are translated as in
-Fig.~\ref{fig:model-modal}. Over a ghost index this is the translation of
-the irrelevant functions of earlier versions, whose formation premise is
-derivable in $\septtg$ by \textsc{Ghost-Irr} and \textsc{Decode-Eq-Erased}.
-\textsc{Eq-Contracted} is replaced by \textsc{Eq-Structural} and
-\textsc{Eq-Contracted$\sharp$} (constructors \texttt{eq\_structural}
-and \texttt{eq\_contracted\_sharp}). The old rule is the admissible lemma
-\texttt{eq\_contracted\_adm}, and the old forms of the moved premises are
-admissible too (\texttt{ty\_Lam\_adm}, \ldots). It deviates from the
-presentation in a few places:
-\begin{itemize}
-\item every typing judgement records the sort of its type, and terms
-  carry the sort annotations described in Section~\ref{sec:base};
-\item $\tyfallname$ and $\tyexname$ record the sort and level of their index;
-\item the elimination of $\flat$ carries its motive and the type of
-  its scrutinee, and that of the closed modalities the sort of its motive;
-\item weakening (by a variable, a restriction or a lock), substitution
-  and crisp substitution, which are admissible, are taken as primitive
-  rules and proved sound like the others.
-\end{itemize} Because target judgemental equality is syntactic, no
-coherence between different derivations of the same SepTT judgement is
-needed. Restriction is phase lowering and locks are erased, so
-\textsc{Eq-Structural}, \textsc{Eq-Contracted$\sharp$},
-\textsc{Decode-Erased} and discharge are proved like any other rule.
-Restricting a context by $\PP{\contract}$ leaves the erased and
-contracted layers unchanged and makes the validity layer vacuous; this
-is how the congruence rules reuse the typing cases (an equation only
-needs the erased and contracted layers).  Cumulativity of codes needs the
-target's subtyping to be covariant in $\Sigma$ and in $\Pi$-codomains:
-plain cumulativity of universes does not make a variable of type
-$\codes{\typel{i}}$ one of type $\codes{\typel{i+1}}$.
-The target's typing rules are exactly what the model relies on.
-Weakening, single substitution and functionality are primitive target
-rules; they are admissible in standard presentations. $\JJname$ is
-translated through closed generic terms, typed once and instantiated by
-substitution.
-\begin{corollary}[Relative consistency]
+\begin{corollary}[Relative consistency, mechanised]
 If $\cempty \turn t : \tyempty$ in SepTT, then the validity layer of $t$
 is a closed target term of type $\bot$. So SepTT is consistent if
 MLTT with $\SProp$ and unit-$\eta$ is.
 \end{corollary}
+The proof is by induction on derivations, one lemma per rule, in the
+files \texttt{Sound*.v}, assembled in \texttt{SoundMain.v}
+(\texttt{soundness} and \texttt{relative\_consistency}). Both results
+are closed under the global context: they use no axioms and no
+admitted lemmas.
 
-\paragraph{Shallow model.}
-The translation was prototyped as a shallow embedding, for the earlier
-version of SepTT without $\flat$ and $\sharp$ (in which
-\textsc{Eq-Contracted} was a rule, and $\tyfallname$ had a ghost
-index).
+The deep embedding is of SepTT as presented in
+Sections~\ref{sec:septt} and~\ref{sec:param}: $\prop \types \typel{0}$
+relevant, cumulativity, $\flat$, $\sharp$, crisp variables and locks,
+intersections over an index of any sort (with the constancy premise as
+a type equality under $\sharp$ and $\PP{\contract}$, and
+$\forall$-\textsc{Irr} stated in a context with the $\sharp$-lock and
+$\PP{\contract}$), unions (\texttt{texists}, \texttt{tpack},
+\texttt{tunpack}), coercion (\texttt{tcoe}), parameterised types
+(\texttt{tparam}, \texttt{tplam}, \texttt{tpapp}, with
+\textsc{Param-$\beta$}, \textsc{Param-Irr} and congruences),
+\textsc{Prop-Collapse}, the type-level congruences of
+Fig.~\ref{fig:tycong} with the code-level \textsc{$\openname$-Cong}
+(\texttt{cong\_open}), the ten rules of shape transparency, and a
+congruence rule for each term former. The rules are primitive, and
+none goes through an encoding. The translation is that of
+Figs.~\ref{fig:model-core}--\ref{fig:model-pairs}; the code of $\prop$
+has shape carrier $\tyunit$ and contracted fibre $\SProp$, and an
+element of $\Paramn{n}{I}$ is one shape code with a family of validity
+predicates. The type-level rules are checked layerwise: in phase
+$\mathsf{c}$ a type equality is an equality of shape codes, so
+\textsc{Prop-Collapse}, \textsc{Param-Irr} and the type-level rules of
+shape transparency hold by computation of the translation
+(\texttt{Sound.v}, \texttt{SoundCongFun.v}, \texttt{SoundST.v}), and the
+term-level rules of shape transparency by reflexivity of the left-hand
+side. The elimination of $\closedm{\contract}$ has the constancy premise
+in the context locked and restricted by $\PP{\contract}$ and a motive of
+any sort (\texttt{ty\_letbox}, \texttt{closed\_beta},
+\texttt{cong\_letbox}, whose congruence asks the premise of both
+bodies); the premise makes the shape and contracted layers independent
+of the variable (\texttt{lbcst}, \texttt{lbcst\_C}, \texttt{SoundLet.v}).
+The computation at any element where $\PP{\contract}$ holds is derived
+(\texttt{letbox\_st\_at}, \texttt{letbox\_st},
+\texttt{ShapeTransparency.v}), and so are the elimination into a
+proposition without the premise (\texttt{ty\_letbox\_irr}) and both
+directions of the isomorphism $\closedm{\contract}{A} \cong
+\tyex{a}{A}{\tyunit}$ of Section~\ref{sec:forall} (\texttt{ty\_cex},
+\texttt{cex\_beta}, \texttt{ty\_xce}, \texttt{xce\_beta},
+\texttt{ClosedElim.v}). \textsc{Eq-Contracted} is replaced by
+\textsc{Eq-Structural} and \textsc{Eq-Contracted$\sharp$} (constructors
+\texttt{eq\_structural} and \texttt{eq\_contracted\_sharp}); the old
+rule is the admissible lemma \texttt{eq\_contracted\_adm}, and the
+unlocked forms of the irrelevance rules are admissible too
+(\texttt{fall\_irr\_adm}, \texttt{coe\_irr\_adm},
+\texttt{exists\_irr\_adm}, \texttt{NDecl.v}).
+
+The mechanised rule set deviates from the presentation in a few places:
 \begin{itemize}
-\item Contexts, types and terms of each sort are Coq records of their
-  components, and substitution is composition.
-\item SepTT rules that are judgemental equalities hold by
-  \texttt{reflexivity}, so Coq's conversion checker validates them.
-  This includes $\beta$, $\eta$ and stability under substitution for
-  each type former, \textsc{Id-$\beta$}, \textsc{H},
-  \textsc{H-$\erase$} and \textsc{$\tyfallname$-Irr}. Coq accepts the
-  statement of \textsc{$\tyfallname$-Irr} only because $B[a/x]$ and
-  $B[b/x]$ are convertible in phase $\mathsf{c}$.
-\item Rules with judgemental-equality premises, such as
-  \textsc{Eq-Contracted}, \textsc{$\tyfallname$-Intro} and the
-  introduction rule of the extension types of that version, take their
-  premises as Coq equations.
-\item Proposition~\ref{prop:funext-model} is proved there.
+\item every typing judgement records the sort of its type, and terms
+  carry the sort annotations described in Section~\ref{sec:base};
+\item $\tyfallname$ and $\tyexname$ record the sort and level of their
+  index, and parameterised types the sorts of their index and of their
+  values, which may also be $\prop$;
+\item the elimination of $\flat$ carries its motive and the type of
+  its scrutinee, and that of the closed modality the sort of its motive;
+\item weakening (by a variable or a restriction), substitution and
+  crisp substitution, which are admissible, are taken as primitive
+  rules and proved sound like the others;
+\item some rules carry premises that the figures leave to
+  presupposition, such as the well-formedness of both sides of a
+  type-level congruence;
+\item the type-level \textsc{$\openname$-Cong} is not a rule: it
+  follows from the code-level one by \textsc{Decode-Eq}.
 \end{itemize}
-No axioms are used. Coq has no type in $\mathsf{Type}$ with definitional
-$\eta$ and a single element. So in the shallow model the trivial
-contracted data of identity types and of $\openm{\erase}$ is an ordinary
-unit type, and \textsc{$\openname$-$\eta$} at $\PP{\erase}$ is proved only
-pointwise. The translation does not have this limitation, because the
-target has unit-$\eta$.
+Because target judgemental equality is syntactic, no coherence between
+different derivations of the same SepTT judgement is needed. Restriction
+is phase lowering and locks are erased, so \textsc{Eq-Structural},
+\textsc{Eq-Contracted$\sharp$} and discharge are proved like any other
+rule. Restricting a context by $\PP{\contract}$ leaves the shape and
+contracted layers unchanged and makes the validity layer vacuous; this
+is how the congruence rules reuse the typing cases (an equation only
+needs the shape and contracted layers).  Cumulativity of codes needs
+the target's subtyping to be covariant in $\Sigma$ and in
+$\Pi$-codomains: plain cumulativity of universes does not make a
+variable of type $\codes{\typel{i}}$ one of type
+$\codes{\typel{i+1}}$. The target's typing rules are exactly what the
+model relies on. Weakening, single substitution and functionality are
+primitive target rules; they are admissible in standard presentations.
+$\JJname$ and the validity of $\mathrm{coe}$ are translated through
+closed generic terms, typed once and instantiated by substitution.
 
 Separately, structural function extensionality is refuted by an
 explicit SepTT typing derivation in the deep embedding, at the type
 $\flatty{(\tyempty \to \prop)}$, following the proof of
-Theorem~\ref{thm:funext} via \textsc{H}
-(\texttt{flat\_funext\_refuted}, \texttt{FunextDerivation.v}). An earlier derivation went through the crisp extension types of
-an earlier rule set, and so did the derivation of \textsc{H} in
-Remark~\ref{rem:h-derivable}; both were mechanised for that rule set.
+Theorem~\ref{thm:funext} via \textsc{H} (\texttt{flat\_funext\_refuted},
+\texttt{FunextDerivation.v}). An earlier derivation went through the
+crisp extension types of an earlier rule set, and so did the derivation
+of \textsc{H} in Remark~\ref{rem:h-derivable}; both were mechanised for
+that rule set.
 
 \paragraph{Remaining checks.}
 \begin{itemize}
-\item \emph{Universe levels.} $\de{\prop} : \codes{\ghostl{0}}$
+\item \emph{Universe levels.} $\de{\prop} : \codes{\typel{0}}$
   requires $\SProp$ to live in $\Uni{0}$, as in the target's
   \textsc{Prop-Form}. Otherwise the levels must be shifted by one.
 \item \emph{Inductive types} will
   follow the same pattern. For example, vectors as a primitive
-  parameterised family over $\tynat$ have a list as their erased
+  parameterised family over $\tynat$ have a list as their shape
   carrier at every index, and the length constraint in their validity.
 \end{itemize}
 
@@ -4309,11 +4212,7 @@ $\mathcal{T}$ the comparison is faithful but not full.
 Neither $\mathcal{S}$ nor $\mathcal{E}$ is a topos. In $\mathcal{S}$ the
 map $U \to (1, 1)$ is mono and epi but not iso, so $\mathcal{S}$ is not
 balanced. $\Delta$ preserves monos and epis and reflects isos, so the
-same holds of its image in $\mathcal{E}$. For the erased phase of
-$\septtg$, the objects of $\mathcal{S}$ become $(X_{\mathsf{e}}, X_{\mathsf{c}}, V)$
-with $p : X_{\mathsf{c}} \to X_{\mathsf{e}}$ and $V \hookrightarrow
-X_{\mathsf{c}}$, only the last being mono, and $\mathcal{E}$ is built
-on these in the same way.
+same holds of its image in $\mathcal{E}$.
 
 \paragraph{Casts by shape.} The construction gives a cohesive setting
 with the right phases. A model of SepTT needs in addition chosen error
@@ -4420,7 +4319,8 @@ $\mathrm{Pi}(A, B)$, $\mathrm{Sg}(A, B)$ & $A$ a code, $B : |\sigma A| \to \math
 $\mathrm{Sum}(A, B)$ & & $\sigma A \oplus \sigma B$ \\
 $\mathrm{Id}(A, a, b)$ & $a, b \in |\sigma A|$ & $\mathbb{I}$ \\
 $\mathrm{U}_m$ ($m < n$), $\mathrm{Prop}$ & & $\mathcal{U}_m$, $\prop$ \\
-$\mathrm{Op}(A)$, $\mathrm{Fl}(A)$, $\mathrm{Sh}(A)$ & & $\sigma A$ \\
+$\mathrm{Op}(\sigma)$ & $\sigma \in \mathfrak{S}_n$ & $\sigma$ \\
+$\mathrm{Fl}(A)$, $\mathrm{Sh}(A)$ & & $\sigma A$ \\
 $\mathrm{All}(I, T)$, $\mathrm{Ex}(I, T)$ & $T : |\sigma I| \to \mathrm{Code}_n$, $\sigma(T\,x) = \sigma(T\,y)$ for all raw $x, y$ & $\sigma(T\,\mathsf{err})$
 \end{tabular}
 \end{center}
@@ -4453,7 +4353,7 @@ $\mathrm{Sg}(A,B)$, $\mathrm{Sg}(A',B')$ & as for $\mathrm{Pi}$ & $x \approx_{A,
 $\mathrm{Sum}(A,B)$, $\mathrm{Sum}(A',B')$ & $A \sim A'$ and $B \sim B'$ & $\mathrm{inl}$ with $\mathrm{inl}$ by $\approx_{A,A'}$, $\mathrm{inr}$ with $\mathrm{inr}$ by $\approx_{B,B'}$ \\
 $\mathrm{Id}(A,a,b)$, $\mathrm{Id}(A',a',b')$ & $A \sim A'$, $a \approx_{A,A'} a'$, $b \approx_{A,A'} b'$ & $p = p' = \mathsf{refl}$, $a \sim_A b$ and $a' \sim_{A'} b'$ \\
 $\mathrm{U}_m$, $\mathrm{U}_m$; $\mathrm{Prop}$, $\mathrm{Prop}$ & always & $A \sim B$ at level $m$; $P = Q$ \\
-$\mathrm{Op}\,A$, $\mathrm{Op}\,B$ & always, for any $A$ and $B$ & always \\
+$\mathrm{Op}\,\sigma$, $\mathrm{Op}\,\sigma'$ & always, for any $\sigma$ and $\sigma'$ & always \\
 $\mathrm{Fl}\,A$, $\mathrm{Fl}\,B$ & $A \sim B$ and $\sigma A = \sigma B$ & $a = b$ and $a \in V_A$ \\
 $\mathrm{Sh}\,A$, $\mathrm{Sh}\,B$ & $A \sim B$ & $a \in V_A$ and $b \in V_B$ \\
 $\mathrm{All}(I,T)$, $\mathrm{All}(I',T')$ & $I \sim I'$ and $T\,i \sim T'\,i'$ for all $i \approx_{I,I'} i'$ & $g \approx_{T i, T' i'} g'$ for all $i \approx_{I,I'} i'$ \\
@@ -4466,7 +4366,7 @@ Every clause uses $\sim$ and $\approx$ only at proper subcodes, or at a
 lower level for $\mathrm{U}_m$, so the recursion is well founded. The
 resulting validity structures are those of the hyperdoctrine: a function
 is valid when it respects $\sim$, heterogeneously; $\mathsf{refl}$ is
-valid in $\mathrm{Id}(A,a,b)$ when $a \sim_A b$; $\mathrm{Op}\,A$ has
+valid in $\mathrm{Id}(A,a,b)$ when $a \sim_A b$; $\mathrm{Op}\,\sigma$ has
 everything valid and related; $\mathrm{Fl}\,A$ has $V_A$ with raw
 equality and $\mathrm{Sh}\,A$ has $V_A$ with the total relation; an
 element of $\mathrm{All}(I,T)$ is valid when it is valid in $T\,i$ for
@@ -4699,9 +4599,14 @@ Corollary~\ref{cor:casts}.
   the code of $\tyempty$; $\star$ is the only raw proof, which gives
   \textsc{Prop-Irr}.
 \item $\openm{\contract}$: $\boxo{\contract}{a} \mapsto a$ and
-  $\unboxo{\contract}{r} \mapsto r$. $\mathrm{Op}(A\gamma)$ is a valid
-  code for \emph{any} raw $A$, which is what \textsc{$\openname$-Form},
-  with $A$ typed only under $\PP{\contract}$, needs.
+  $\unboxo{\contract}{r} \mapsto r$, and the code of
+  $\openm{\contract}{A}$ is $\mathrm{Op}(\sigma(A\gamma))$, built from
+  the shape of $A$ alone. It is a valid code for \emph{any} raw $A$,
+  which is what \textsc{$\openname$-Form}, with $A$ typed only under
+  $\PP{\contract}$, needs. The premise of \textsc{$\openname$-Cong}
+  says that $A$ and $A'$ have the same shape at every raw point, so the
+  codes $\mathrm{Op}(\sigma(A\gamma))$ and $\mathrm{Op}(\sigma(A'\gamma))$
+  are raw-equal.
 \item $\closedm{\contract}$: $\mathrm{Prf}[V_A \neq \emptyset]$, with
   introduction $\star$; if $A \sim B$ then $V_A \neq
   \emptyset$ iff $V_B \neq \emptyset$, by Corollary~\ref{cor:casts}(1).
@@ -4899,9 +4804,7 @@ shape-constant family is a fixed carrier with a varying validity
 predicate, and a loop in the index acts only on validity, which is a
 proposition.
 So SepTT makes no commitment to UIP, and the conservativity conjecture
-(Section~\ref{sec:conservativity}) has none in its base theory. The
-larger system $\septtg$ does commit to UIP for ghost types
-(Proposition~\ref{prop:ghost-uip}), which is one reason it is not SepTT.
+(Section~\ref{sec:conservativity}) has none in its base theory.
 Cast is an extension outside SepTT, and we expect
 the model of Section~\ref{sec:model} to validate it only if its target
 has uniqueness of identity proofs for the universe of codes.
@@ -4942,12 +4845,11 @@ $\locks{\Gamma}$, \textsc{Prop-Irr} gives
 $\crestrict{\locks{\Gamma}}{\contract} \turn a \termeq b \types A$,
 \textsc{Eq-Contracted$\sharp$} removes the restriction and
 \textsc{Eq-Structural} removes the lock. This is the mechanised
-proof (\texttt{Extension}, via \texttt{eq\_contracted\_adm}). It is
-carried out in $\septtg$ but uses only rules of SepTT. It omits a code
-for $\SProp$ itself in a relevant universe, since $\prop$ is a ghost
-type in $\septtg$; in SepTT $\prop \types \typel{0}$ is that code, and
-the argument above is unchanged. The truncation $\truncated{A}$ is the closed modality
-$\closedm{\contract}{A}$.
+proof (\texttt{extension} in \texttt{Extension.v}, via
+\texttt{eq\_contracted\_adm}). The mechanised fragment omits a code for
+$\SProp$ itself in a universe; in SepTT $\prop \types \typel{0}$ is that
+code, and the argument above is unchanged. The truncation
+$\truncated{A}$ is the closed modality $\closedm{\contract}{A}$.
 The extension also covers the relevant unit, $\Sigma$-types (in $\SProp$
 when both components are propositions) and sums of relevant types.
 
@@ -4962,26 +4864,24 @@ SepTT with function extensionality is conservative over MLTT with
 $\SProp$ and function extensionality.
 \end{conjecture}
 
-The base theory embeds in SepTT (Theorem~\ref{thm:extension}). The
-conjecture fails for $\septtg$: it proves uniqueness of identity proofs
-for $\SProp$ (Proposition~\ref{prop:ghost-uip} at $G \defn \prop$) and
-that families of paths indexed by propositions are constant
-(Section~\ref{sec:ghost-system}), and MLTT with $\SProp$ and function
-extensionality proves neither. We do not expect it to prove uniqueness
-of identity proofs for $\SProp$: a model refutes that principle in which every type
-carries a label, a map into a type with a non-trivial loop, which terms
-ignore, with $\typiname$, $\tyidname$ and $\truncated{-}$ taking the
-label of their first argument and the universes classifying labelled
-types. SepTT lacks the rules that the proofs in $\septtg$ use, and keeps
-the codes of propositions, and of parameterised types at different
-arguments, apart; whether it proves either principle by other means is
-part of the conjecture. Proving the conjecture needs at least a model of
-SepTT that validates function extensionality and not uniqueness of
-identity proofs. The setoid model of Section~\ref{sec:obs-model} does
-not suffice, since its identity types are propositions; its
-proof-relevant generalisation, with uniform paths in parameterised types
-(Section~\ref{sec:param}), is the natural candidate. Conservativity
-itself is open.
+The base theory embeds in SepTT (Theorem~\ref{thm:extension}). The base
+theory does not prove uniqueness of identity proofs for $\SProp$: a
+model refutes that principle in which every type carries a label, a map
+into a type with a non-trivial loop, which terms ignore, with
+$\typiname$, $\tyidname$ and $\truncated{-}$ taking the label of their
+first argument and the universes classifying labelled types. So
+conservativity needs SepTT not to prove it either. The principles that
+would give it identify codes that denote different types, and SepTT
+keeps the codes of propositions, and of parameterised types at
+different arguments, apart: \textsc{Prop-Collapse} and
+\textsc{Param-Irr} are type equalities only. Whether SepTT proves such
+a principle by other means is part of the conjecture. Proving the
+conjecture needs at least a model of SepTT that validates function
+extensionality and not uniqueness of identity proofs. The setoid model
+of Section~\ref{sec:obs-model} does not suffice, since its identity
+types are propositions; its proof-relevant generalisation, with uniform
+paths in parameterised types (Section~\ref{sec:param}), is the natural
+candidate. Conservativity itself is open.
 
 Function extensionality must be part of the base theory. SepTT ignores
 propositions occurring in annotations, so it identifies terms that MLTT
@@ -5009,157 +4909,145 @@ example is a counterexample only to conservativity over MLTT with
 $\SProp$ without function extensionality, which we do not expect.
 
 \subsection{Normalisation and decidability of conversion}
+\label{sec:decidability}
 
-\begin{theorem}[mechanised]\label{thm:decidable}
-In the deep embedding of $\septtg$, judgemental equality is decidable: for
-every context $\Gamma$, well-typed terms $\Gamma \turn a, b \types A$ and
-well-formed types $\Gamma \turn A, B$, it is decidable whether
-$\Gamma \turn a \termeq b \types A$ and whether $\Gamma \turn A \tyeq B$.
-Every well-typed term has a normal form, and two well-typed terms are
-equal if and only if their normal forms coincide.
+\begin{theorem}\label{thm:decidable}
+Judgemental equality of SepTT is decidable: for every context $\Gamma$,
+well-typed terms $\Gamma \turn a, b \types A$ and well-formed types
+$\Gamma \turn A, B$, it is decidable whether $\Gamma \turn a \termeq b
+\types A$ and whether $\Gamma \turn A \tyeq B$. In a context that
+proves $\PP{\contract}$, every well-typed term has a normal form and
+every type a shape normal form, and two terms, or two types, are equal
+if and only if their normal forms coincide.
 \end{theorem}
 
-The deep embedding is the mechanised rule set of
-Section~\ref{sec:model-coq}, with unions, coercion and shape
-transparency, and without extension types. Shape transparency is
-implemented by reduction: wherever $\PP{\contract}$ holds, box and
-unbox, $\flatin{(-)}$, $\sharp$-introduction and elimination,
-instantiation and packing reduce to their argument, $\Lambda$ and
-$\textsf{open}$ and the elimination of $\closedm{\contract}$ reduce to their body at the default element, and in the
-erased phase the codes of $\openm{\contract}{}$, $\flat$, $\sharp$,
-$\forall$ and $\exists$ reduce to their bodies. Normal forms therefore
+The proof has two passes of a Kripke logical relation in the style of
+Abel et al., with universes by levels and a fundamental lemma for every
+rule, followed by a reduction of all judgements to contexts that prove
+$\PP{\contract}$. The first pass is mechanised with no axioms; the
+second pass and the decision procedure follow the design below and are
+being completed in the mechanisation (Section~\ref{sec:open}).
+
+\paragraph{Reduction.} Weak-head reduction is indexed by a phase
+(\texttt{NRed.v}). Where $\PP{\contract}$ does not hold it is ordinary.
+Where it holds, shape transparency is implemented by reduction: box and
+unbox, $\flatin{(-)}$ and the elimination of $\flat$, $\sharp$-introduction
+and elimination, instantiation, packing and coercion reduce to their
+argument, and $\Lambda$, $\textsf{open}$ and the elimination of
+$\closedm{\contract}$ reduce to their body at the default element
+$\epsilon_I \defn \exfalso{I}{\unit}$ of their domain. So normal forms
 are exactly shape erasures (Lemma~\ref{lem:erasure}) where the phase
-holds, and the fundamental lemma for each transparency rule is
-anti-reduction plus conversion along the corresponding type equation
-(\texttt{CFundST.v}, \texttt{NFundST.v}, \texttt{MFundST.v}). A coercion reduces to its argument in the erased and
-contracted phases, and a pair of a union is compared by its second
-component only, its witness being erased in normal forms; the
-fundamental lemmas for both use the constancy premises
-(\texttt{CFundCoe.v}, \texttt{CFundEx.v}). The elimination of a
-closed modality reduces to its body at the default element in every
-phase where its predicate holds (\texttt{r\_letbox\_st}): that of
-$\closedm{\contract}$ in both phases, that of $\closedm{\erase}$ in the
-erased phase, with fundamental lemmas in \texttt{NFundLb.v} and
-\texttt{MFundLb.v}, generic in the predicate, and, for
-$\closedm{\contract}$ in the contracted phase, \texttt{lbc\_red},
-\texttt{lbc\_cst\_body} and \texttt{f\_letboxC} in
-\texttt{CFundMod.v}. The reduct is related to the eliminator at any
-scrutinee by the constancy premise, as for unions. In the contracted
-phase the elimination of $\closedm{\erase}$ is neutral on a neutral
-scrutinee, and its normal form records the sort of its motive
-(\texttt{nfneC\_letbox}). The premises of
-\textsc{$\tyexname$-Elim}, \textsc{Coe} and
-\textsc{$\closedname$-Elim} are conversion problems in a
-locked, restricted context of the same kind as those of
-\textsc{$\tyfallname$-Intro} and \textsc{$\tyfallname$-Form}.
+holds. \emph{Shape reduction} of types, where $\PP{\contract}$ holds,
+adds the type-level rules: $\openm{\contract}{A}$, $\flatty{A}$ and
+$\sharpty{A}$ reduce to $A$, and $\tyfall{i}{I}{T}$ and
+$\tyex{i}{I}{T}$ to $\subst{T}{i}{\epsilon_I}$. It is a reduction of
+types only: as codes, $\openm{\contract}{A}$ and $A$ stay apart
+(Section~\ref{sec:st-danger}). In every phase $\JJname$ and
+$\HHname$ compute on any $\refl{x}$, from their annotations
+(\textsc{$\tyidname$-$\beta$-Refl}, \textsc{H-$\beta$}).
 
-The proof uses no axioms. A context either proves $\PP{\erase}$ or it
-does not.
-\begin{itemize}
-\item \emph{Under $\PP{\erase}$} ghost and proof arguments are irrelevant.
-  Normal forms are $\eta$-long, with irrelevant positions erased, and are
-  computed by weak-head reduction in the erased phase. Completeness is a
-  Kripke logical relation in the style of Abel et al., with universes
-  by levels and a fundamental lemma for every rule.
-\item \emph{Without $\PP{\erase}$} equality is decided in the contracted
-  phase. By weakening and the admissible \textsc{Eq-Contracted}
-  (Proposition~\ref{prop:eq-contracted}),
-  $\Gamma \turn a \termeq b \types A$ holds if and only if
-  $\crestrict{\Gamma}{\contract} \turn a \termeq b \types A$.
-  There propositions are irrelevant, ghosts are relevant, the
-  arguments of $\tyfallname$ and the annotations of $\tyexname$ are
-  ignored by the irrelevance rules, and coercions are ignored by
-  \textsc{Coe-Irr}.
-  Types are compared as codes under $\PP{\erase}$
-  (\textsc{Decode-Eq-Erased}), so the first case decides them.
-\end{itemize}
+\paragraph{First pass: shapes.} The first relation lives at worlds that
+prove $\PP{\contract}$ (\texttt{NLRe.v} and the files that follow it).
+It analyses types by shape reduction and terms by reduction in the
+contracted phase. Propositions carry no structure: under
+$\PP{\contract}$ they are all equal as types, and so are their
+elements. Elements of a universe are codes whose decoding has a
+reducibility pack: two are related when they are equal as codes and
+their decodings have equal packs. Elements of $\Paramn{n}{I}$ are
+families whose application to every reducible argument has a pack, the
+same pack at any two arguments, which is \textsc{Param-Irr}. The
+formers $\openm{\contract}$, $\flat$, $\sharp$, $\tyfallname$ and
+$\tyexname$ have no case of their own, since shape reduction strips
+them; the constancy premise of $\tyfallname$ and $\tyexname$ relates
+the family at the default element to the family at any reducible
+argument. The premises of \textsc{$\tyexname$-Elim},
+\textsc{Coe} and \textsc{$\closedname$-Elim} are conversion problems in
+a locked, restricted context of the same kind as those of
+\textsc{$\tyfallname$-Intro} and \textsc{$\tyfallname$-Form}, and their
+fundamental lemmas use them to relate the reduct at the default element
+to the eliminator at any argument. The fundamental theorem
+(\texttt{fundamental} in \texttt{NFundMain.v}; parameterised types in
+\texttt{NFundParam.v}) gives weak-head normalisation of terms and
+shapes, injectivity and no-confusion of type formers up to shape
+reduction (\texttt{NEInv.v}), and packability: every type at every world
+has a pack.
 
-A second logical relation lives at contracted contexts. It analyses types
-by erased-phase reduction and terms by contracted-phase reduction. A type
-may be known only through $\PP{\erase}$ (\textsc{Decode-Erased}). So every
-type at every world needs a reducibility pack, and these packs are built
-by induction on the erased-phase relation's derivations (packability).
+\paragraph{Second pass: normal forms.} The second relation, at the same
+worlds, takes its packs from the first, and computes normal forms
+(\texttt{CNf.v}). The judgement $\mathrm{nf}_{\mathsf{C}}$ gives
+$\eta$-long normal forms of terms: elements of propositions are erased
+to $\unit$; elements of $\Pi$, $\Sigma$ and the relevant unit are
+$\eta$-expanded; elements of sums, identity types, $\Param{I}$ and
+neutral types are weak-head normalised; codes are normalised
+structurally, the code $\openm{\contract}{A}$ by the shape normal form
+of $A$ (\textsc{$\openname$-Cong}); and types occurring in terms, such
+as motives, by their shape normal forms. The judgement
+$\mathrm{nf}_{\mathsf{T}}$ gives shape normal forms of types: all
+propositions have one shape normal form (\textsc{Prop-Collapse}), the
+validity-only formers are stripped by shape reduction (shape
+transparency), and the argument of a neutral application
+$\papp{F}{a}$ of a parameterised type is ignored (\textsc{Param-Irr}).
+Type packs carry shape normal forms, so equal types have equal ones.
+Neutrals infer their type and sort, and the inferred type is compared
+with the type at which a neutral is used.
 
-Normal-form data is required at every weakening of a world, so that
-packs are stable under weakening. The index domain of $\tyfallname$ is a
-family of reducibility packs, as for $\Pi$, with applications at any two
-reducible arguments related. A domain of merely typed arguments would
-not validate $\Lambda$, because indices, ghost ones included, are
-relevant in the contracted phase. The constancy premise of $\tyfallname$ is part of its reducibility
-data, giving equal codomains at any two reducible arguments; in the
-contracted relation it is recovered by inversion, using
-\textsc{Prop-Collapse} when the codomain is a proposition.
+\paragraph{Deciding.} In a context that proves $\PP{\contract}$, terms
+are decided by their normal forms and types by their shape normal
+forms. In a context that does not, both reduce to the contracted phase.
+For terms, $\Gamma \turn a \termeq b \types A$ holds if and only if
+$\crestrict{\Gamma}{\contract} \turn a \termeq b \types A$, by
+weakening and the admissible \textsc{Eq-Contracted}
+(Proposition~\ref{prop:eq-contracted}). For types, a type equality in a
+context without $\PP{\contract}$ is the decoding of an equality of
+codes, by induction on its derivation: \textsc{Prop-Collapse},
+\textsc{Param-Irr} and the type-level rules of shape transparency need
+a context that proves $\PP{\contract}$; each type-level congruence
+follows from the code-level one; and the congruence of
+$\openm{\contract}$, whose premise is a type equality under
+$\PP{\contract}$, is itself a code-level rule. So such types are
+compared as codes, that is as terms, in the contracted phase. This is
+why \textsc{$\openname$-Cong} concludes an equality of codes: with only
+a type-level form, type equality without $\PP{\contract}$ would need a
+relation of its own.
 
-Judgements in contexts proving $\PP{\erase}$ are excluded from the
-contracted relation: there the equations include irrelevance rules
-that contracted normal forms do not respect, and the first case decides
-them instead.
-
-Type equality in a context without $\PP{\contract}$ reduces to code
-equality in the context itself, since such a context has no
-restrictions.
-
-The modalities $\flat$ and $\sharp$ add little. Normal forms of
-$\flatty{A}$ are $\flatin{a}$ or neutral; the elimination of $\flat$
-carries an annotation, and reduces on $\flatin{a}$. $\sharpty{A}$ has
-$\eta$, so its normal forms are $\sharpin{a}$, like a record. Locks
-constrain which variables a substitution may use across them, and
-under $\PP{\contract}$ every variable is crisp, so the contracted
-relation needs no separate treatment of crisp variables. The
-fundamental lemmas have a case for each of \textsc{Eq-Structural} and
-\textsc{Eq-Contracted$\sharp$}; the $\sharp$-lock is transparent in
-every validity relation, and soundness of normal forms uses the
-admissible \texttt{eq\_contracted\_adm}.
-
-The normal forms are computed by fuelled functions that are complete
-for the normal-form judgements, which gives the decision procedures.
-Decidability of type \emph{checking} needs, in addition, a bidirectional
-algorithm. We have not formalised one.
-(Ghost type theory leaves normalisation open and assumes injectivity of
-its $\Pi$-types.)
-
-\paragraph{SepTT.} Through Proposition~\ref{prop:param-encoding} the
-theorem decides the equality of $\septtg$ between SepTT terms. That
-equality may identify more terms than SepTT does, since $\septtg$ is not
-known to be conservative over SepTT, and it compares types under
-$\PP{\contract}$ through their codes under $\PP{\erase}$, which SepTT
-lacks. Decidability of conversion for SepTT itself is open. A procedure
-for it must compare types under $\PP{\contract}$ directly, by
-\textsc{Prop-Collapse}, the type-level congruences, shape transparency
-and \textsc{Param-Irr}; the contracted-phase relation above already
-analyses terms without $\PP{\erase}$, and what has to change is the
-treatment of types.
+The modalities $\flat$ and $\sharp$ add little. The elimination of
+$\flat$ carries an annotation, and under $\PP{\contract}$ every variable
+is crisp, so the relations need no separate treatment of crisp
+variables; the $\sharp$-lock is transparent in every validity relation,
+and the fundamental lemmas have a case for each of
+\textsc{Eq-Structural} and \textsc{Eq-Contracted$\sharp$}. Decidability
+of type \emph{checking} needs, in addition, a bidirectional algorithm.
+We have not formalised one. (The ghost type theory
+of~\citet{winterhalter2024dependent} leaves normalisation open and
+assumes injectivity of its $\Pi$-types.)
 
 \subsection{Open problems}
 \label{sec:open}
 
 We collect what this paper states without a complete proof.
 \begin{itemize}
+\item \emph{Decidability} (Theorem~\ref{thm:decidable}). The first
+  pass of the normalisation proof is mechanised; the second pass, and
+  the reduction of judgements in contexts without $\PP{\contract}$ to
+  the contracted phase, are being completed.
 \item \emph{Functionality} (Lemma~\ref{lem:functionality}) is
   mechanised with its presuppositions as hypotheses
   (\texttt{functionality\_ty}, \texttt{functionality\_tm}): $\Delta
   \turn a, a' \types A$, and $\cbind{\Delta}{z}{A} \turn B \isty{\kind}$ for
-  terms. Without them it is mechanised in contexts of $\septtg$ that prove
-  $\PP{\erase}$ (\texttt{functionality\_ty\_e},
-  \texttt{functionality\_tm\_e}). Removing the hypotheses in general
-  needs a syntactic presupposition theorem for contexts that prove no
-  phase. Every use in this paper has the presuppositions at hand.
+  terms. Removing the hypotheses in general needs a syntactic
+  presupposition theorem for contexts that do not prove
+  $\PP{\contract}$. Every use in this paper has the presuppositions at
+  hand.
 \item \emph{Non-derivability.} That $\openm{\contract}{A} \le
   \tyfall{i}{\tyempty}{A}$ is not derivable with shape transparency
   (Section~\ref{sec:shape-transparency}) is argued on paper and has a
   gap: it needs to exclude a shape-constant family relating
-  $\openm{\contract}{A}$ to $A$ by a coercion. The mechanised normal
-  forms are for contexts proving $\PP{\erase}$ or $\PP{\contract}$ only,
-  and do not cover the context of the argument.
+  $\openm{\contract}{A}$ to $A$ by a coercion. The normal forms of
+  Section~\ref{sec:decidability} are for contexts proving
+  $\PP{\contract}$, and do not cover the context of the argument.
 \item \emph{The setoid model} is on paper only. Indexed inductive
   families and primitive parameterised families are not treated, and
   W-types are sketched (Section~\ref{sec:obs-model}).
-\item \emph{SepTT without $\septtg$.} Soundness, normalisation and
-  decidability are mechanised for $\septtg$, and reach SepTT through
-  Proposition~\ref{prop:param-encoding}. A mechanisation of SepTT on
-  its own, with $\prop$ relevant and \textsc{Prop-Collapse}, the
-  type-level congruences and parameterised types primitive, and a
-  decision procedure for its conversion, are future work.
 \item \emph{The positive $\flat$-$\eta$} derived in
   Section~\ref{sec:st-escape} holds in both of our models. We have not
   checked it against the sheaf models intended for spatial type theory.
