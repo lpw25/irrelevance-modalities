@@ -1651,8 +1651,11 @@ None needs to be faithful.
 1. **Normalise** at phase 0, i.e. outside ¶, keeping proofs, so that
    normal forms of MLTT types contain MLTT proof terms. This extends
    the existing layer-S/C relations to worlds that do not prove ¶.
-2. **Read normal forms back into MLTT⁺**, by recursion on the normal form,
-   with these choices for exotic material:
+2. **Read normal forms back into MLTT + SProp + funext** (written MLTT
+   below) directly, by recursion on the normal form, with these choices
+   for exotic material. Every stand-in is built from formers MLTT already
+   has (Π, +, 1, ⊥, U, SProp squash), so the extended theory MLTT⁺ of
+   §28 is not needed: it existed only to hold faithful copies.
    - **∀, ∃ over a family where i occurs only in propositions:** the
      pushed MLTT type (§28.4). Instantiation is then judgementally
      irrelevant by SProp proof irrelevance, so ∀-Irr needs no work.
@@ -1664,6 +1667,8 @@ None needs to be faithful.
      - **H then becomes injectivity of inl**, which MLTT proves.
      - Inhabited-but-empty cases such as ♭○⊥ are covered by the error
        point.
+   - **♯A ↦ ⟨A⟩**, a♯ ↦ ⟨a⟩, as in the structural model. §28 needed a
+     relevant truncation (a HIT) here only to make the copy faithful.
    - **Param(I) ↦ I → U**, F·a ↦ F a. Param-β is Π's β. Param-Irr is
      only needed under ¶.
    - **Under ¶** readback happens in a context with k : ⊥. Any missing
@@ -1673,9 +1678,11 @@ None needs to be faithful.
    - **MLTT variables stay neutral.** g applied to an exotic code c reads
      back as g ⟨c⟩. Nothing has to be extended to the larger universe,
      so rank does not matter.
-3. **Back to MLTT.** Collapse MLTT⁺ (pushed types are already MLTT; the
-   remaining copies are renamed MLTT formers), and use uniformity where
-   SepTT conversion on MLTT terms is coarser than MLTT's.
+3. **Transport.** The readback of the normal form of an MLTT type A is
+   an MLTT type A' that may differ from A, because SepTT's conversion on
+   MLTT terms is coarser than MLTT's (Eq-Contracted). Uniformity gives
+   Id(U, A, A') in MLTT + funext, so the readback of a term transports
+   to an inhabitant of A. No collapse step remains.
 
 ### 29.2 Obligations, in order of risk
 
@@ -1685,7 +1692,7 @@ None needs to be faithful.
    is not stable under substitution of variables in M (e.g.
    `M := f (exfalso k)` with `f := λ_. true`).
    - So readback must commute with the substitutions that occur in the
-     types of normal forms, up to MLTT⁺ conversion.
+     types of normal forms, up to MLTT conversion.
    - In crisp positions only crisp variables occur, and in an MLTT
      context the crisp variables are bound by ♭-let on neutrals. Check
      that this is enough.
@@ -1700,3 +1707,5 @@ Steps 1–2 of §28 (S, T, q) give **models of SepTT over any model T of
 MLTT + SProp + funext**, and so consistency of SepTT with T's internal
 logic. That is a separate theorem, as intended, and it needs no
 universe condition. Conservativity no longer goes through step 3.
+Its syntactic S can be presheaves on plain MLTT + SProp + funext
+extended by T's internal language: the ⁺ was only there for step 3.
