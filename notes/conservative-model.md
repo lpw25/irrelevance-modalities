@@ -1709,3 +1709,86 @@ logic. That is a separate theorem, as intended, and it needs no
 universe condition. Conservativity no longer goes through step 3.
 Its syntactic S can be presheaves on plain MLTT + SProp + funext
 extended by T's internal language: the ⁺ was only there for step 3.
+
+## 30. Proof plan for §29 (9 Dec 2026)
+
+**Statement.** Let Γ ⊢ A be MLTT. If SepTT + funext ⊢ t : A in Γ, then
+MLTT + SProp + funext ⊢ t' : A in Γ for some t'. The funext constants
+are context variables (§25.1), so neither side has to interpret them.
+
+### 30.1 A problem found while planning: the validity test is not stable
+
+§29's stand-in for ♭○A reads `(box M)♭` as `inl ⟨M⟩` if M is a phase-0
+term and as `inr ★` otherwise. Substitution can turn a non-phase-0 term
+into a phase-0 one.
+- Take a crisp z : ○Bool, e.g. from `let z♭ := y` with y : ♭○Bool
+  λ-bound. `M := not (unbox z)` is not phase-0, so
+  `(box M)♭ ↦ inr ★`.
+- After `z := box true`, `M ≡ false`, and `(box M)♭ ↦ inl false`.
+- A stuck J along a neutral path `y = (box true)♭` instantiates its
+  motive at both ends. The readback motive must agree with both
+  readbacks, `Id(inr ★, …)` at one end and `Id(inl false, …)` at the
+  other. No MLTT family does that, since MLTT cannot test whether z is
+  a box.
+
+(Boxes alone do not break validity: `box (exfalso k)` is a phase-0
+term. Only k used outside a box, through unbox, exfalso or a ¶-only
+type equality, makes a term non-phase-0.)
+
+**Candidate fix: partial elements.** Read ○A as
+`L A := Σ(d : SProp). d → A`, compositionally:
+- box M ↦ the L-computation of M;
+- k ↦ undefined, `(⊥, absurd)`;
+- unbox ↦ bind; phase-0 terms ↦ `(⊤, λ_. a)`.
+
+Then `not (unbox z) ↦ map not z'`, which commutes with `z := box true`.
+- H is injectivity of `a ↦ (⊤, λ_. a)`. That needs no UIP for SProp:
+  transport in `d ↦ (d → A)` along a loop at ⊤ is the identity, by
+  proof irrelevance.
+- **Sub-risk.** Readback under ¶ must respect ¶'s judgemental
+  equalities up to Id: Prop-Collapse, ○A ≅ A, Param-Irr and
+  ∀/∃-transparency. Partial coercions do this for one derivation. But
+  Id in L A compares definedness propositions, and without propext two
+  derivations can give different ones. This may need a normal-form-
+  directed choice of definedness again, which reopens the stability
+  question one level down.
+
+**Fallback.** Define the readback inside the phase-0 logical relation,
+with an MLTT witness in each pack, instead of by recursion on normal
+forms. Substitution stability then comes from Kripke monotonicity and
+the fundamental lemma. This merges WP3 and WP4.
+
+### 30.2 Work packages
+
+- **WP0 (sanity, paper).** A model of SepTT that refutes UIP for SProp:
+  §28 step 1 with T the labelled model of paper §"Conservativity". The
+  conjecture needs it, and it is cheap. If it fails, stop.
+- **WP1 (gate, paper).** Fix the readback on a test suite:
+  - the f/g example;
+  - the z example above;
+  - H on λ-bound crisp variables;
+  - Param under ∀;
+  - exfalso of a real ⊥-proof under a box;
+  - Prop-Collapse casts inside boxes.
+  
+  Decide between partial elements and the fallback.
+- **WP2 (paper, in parallel; pure MLTT).** CONV and uniformity. The
+  ghost-free system should be simpler than §25.3: the §26
+  counterexample used Ghost-Irr reaching through opaque functions, and
+  Prop-Collapse is only a type equality. So the irrelevant leaves are
+  proposition *types* in annotation positions, never arguments of
+  neutral codes. Steps: derive CONV from the decision procedure, then
+  redo the §25.3 parametricity argument with these leaves.
+- **WP3 (Coq).** Phase-0 normalisation keeping proofs. Extend the
+  layer-C relation (`CLR.v`, `CFund*.v`) to worlds that do not prove
+  ¶. Normal forms keep proof terms.
+- **WP4 (Coq).** Readback as a second translation into the existing
+  target (`TSyntax.v`, `TTyping.v`), on phase-0 normal forms. Prove
+  typing by induction on normal forms, reusing the translation's
+  commutation lemmas. Funext enters as context constants, and
+  uniformity as a hypothesis until WP2 is mechanised.
+- **WP5.** Paper: conservativity as a theorem, and §28 steps 1–2 as the
+  models-over-any-T theorem.
+
+Order: WP0 and WP1 first, since either can kill or reshape the rest.
+WP2 runs alongside. Then WP3, then WP4.
