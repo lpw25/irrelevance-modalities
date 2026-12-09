@@ -1332,3 +1332,77 @@ this case wants `η`-short ones.
   **Next step:** classify normal forms of paths in `♭○A` and read
   `H` by cases. This would avoid any general injectivity, and hence
   totality.
+
+### 21.2 Why the structural model validates H, and what that means for the readback
+
+**Translation.v.** In the structural model, H's justification is
+trivial. `⟦○A⟧` keeps the E and C components of `A` and sets validity
+to `truePred`. `H e := e` in every layer. Identity types compare E/C
+components only, because validity is SProp. So "crisp values are
+determined by their shapes" is *built into* the model's carriers.
+
+**Readback consequence.** The obligation is injectivity of the
+standard-to-shape relation `R_A(x, s)` on the values of crisp terms:
+`R(a,s) ∧ R(b,s) → Id(⟦A⟧, a, b)`. At Π this needs a shape for every
+standard argument (totality), as §21.1 says.
+
+**Where paths between boxes come from, in normal forms.**
+- (a) **Box-trees.** Eliminators (`case`, `J`, `coe`, …) over
+  *ordinary* data, whose motive endpoints are trees with canonical
+  leaves `(box a_i)♭`.
+  - H can be pushed into the motive. Decode each tree leafwise, and
+    guard non-box leaves (`z♭` with `z :: ○A`) by a domain type
+    `Dom(z♭) := ⊥`, `Dom((box a)♭) := 1`. The readback motive is
+    `Π(c : Dom E(y)). Id(⟦a⟧, δ(E(y), c))`.
+  - This is plain MLTT transport, with no injectivity.
+  - Example: `q : Id(Bool,true,false)` with motive
+    `Id(box a, if y then box a else box b)`.
+- (b) **Crisp `¶`-paths.** `Id(♭○A, (box a)♭, (box b)♭) ≃ ♭○Id(A,a,b)`.
+  So the path is a crisp `¶`-proof `r : Id(A, a, b)`. It can use only
+  crisp data, which per normal form is let-bound to concrete terms, plus
+  closed constants such as funext. Ordinary hypotheses are hidden by
+  `🔒♭`. So a hypothesis `h : Π f. Id(a f, b f)` *cannot* feed H.
+
+**Approach A: semantic injectivity via `¬¬`-totality.**
+- Shapes exist under `P ∨ ¬P` for the negative propositions in
+  argument positions:
+  - if `P`, then `f ↦ λ_. f p`;
+  - if `¬P`, the relation is vacuous and any shape works;
+  - higher-order arguments are handled the same way.
+- So `¬¬ Id(a f, b f)`. This gives `Id` when the codomain's identity
+  types are `¬¬`-stable: Bool, sums, Σ, Π with funext, props, and Id
+  over these.
+- **It fails in two cases:**
+  - (i) Codomain `U`, whose code equality is not stable. Shapes of
+    codes are rich (the C layer of `ℙ` holds the SProp), so
+    injectivity of `R_U` may still hold, but it needs its own argument.
+  - (ii) Propositions quantified over infinite domains,
+    e.g. `X = Π(Y:U₀). (El(Q Y) → Bool)`. That needs
+    `¬¬∀Y. Q Y ∨ ¬Q Y`, i.e. a double-negation shift, which is not
+    constructive.
+
+**Approach B (next): syntactic admissibility of H on normal
+`¶`-paths.** By (b), H's argument is a crisp `¶`-normal path `r`.
+Lift it to a phase-0 path by recursion on `r`'s normal form:
+- `refl`: Eq-Contracted gives judgemental equality.
+- `funext(λf. r'(f))`: recurse with `f` a *generic* phase-0 variable.
+  `a f` and `b f` are phase-0 even though `f` is not crisp, so the
+  invariant is "free variables are crisp or funext-bound", not
+  "crisp".
+- `J`/`ap`/`coe` over crisp or closed paths: recurse.
+- **Variables:** crisp path variables only, which are let-bound to
+  concrete terms.
+
+The point is that injectivity is never needed for *arbitrary* standard
+arguments. The arguments are generic variables, and the `¶`-path `r'(f)`
+is given uniformly in `f`.
+
+**Open question for B.** Which `¶`-only steps can appear in `r'(f)`
+between phase-0 endpoints:
+- Prop-Collapse transports;
+- Param-Irr;
+- `unbox` of crisp `○`-variables;
+- `f ⋆` (only `¶`-valid).
+
+Each needs a phase-0 replacement, or a proof that it cannot change a
+phase-0 endpoint. This is where the work is.

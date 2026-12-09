@@ -848,3 +848,6 @@ This supersedes the "not adopted" status in §13.1 and in
   `λF.(Π̂ F)^♯ : (A→𝒰) → ♯𝒰` lets helpers be written on ordinary
   arguments, but decoding still needs the composite crisp, so codes for
   families over ordinary F are lost. Not pursued.
+
+**Naming (9 Dec 2026).** Keep "SepTT" for now. IrrTT is already in
+casual use elsewhere. A better name is to be found later.
