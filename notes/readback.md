@@ -349,3 +349,65 @@ does not (WP0).
 - **WP3** (phase-0 normalisation) is dropped.
 - **WP4 (Coq).** The translation of WP1′, reusing the existing target
   syntax and the phase-c normal forms.
+
+## 9. ∀, ∃ and the readback as a graph model (9 Dec 2026)
+
+**∀ and ∃ over general shape-constant families.** §28.4's "pushed"
+stand-ins cover families in which `i` occurs only in propositions.
+Shape-constancy also allows `i` in:
+- annotations of embedded terms, e.g. `T(i) := El(G(J_{Σ(z:Bool).El(P i)}(d, p)))`;
+- arguments of `Param` families.
+
+So `T(a)` and `T(b)` are *different* MLTT types, connected by a
+uniformity path `w(a, b) : Id_U(⟦T(a)⟧, ⟦T(b)⟧)` (`uniformity.md`).
+Candidates:
+- **∀(i:I).T ↦ uniform functions,**
+  `Σ(f : Π i. ⟦T(i)⟧). Π i j. Id(tr_{w(i,j)}(f i), f j)`.
+  - `Λi.t ↦ (λi. ⟦t⟧, λ i j. t^r(i, j))`;
+  - `u•a ↦ u.1 a`;
+  - ∀-η holds judgementally (the relational part of `Λi. u•i` is
+    `u.2`);
+  - ∀-Irr (`u•a ≡ u•b` when `T(a) ≡ T(b)`) holds up to `u.2 a b` and
+    `w(a, b) = refl`.
+- **∃(i:I).T ↦ spread elements,** `pack(a, t) ↦ λi. tr_{w(a,i)}(t)`.
+  - ∃-Irr, transferred to phase 0 by Eq-Contracted♯, equates
+    `pack(a, t)` and `pack(b, t)`. Their readbacks are Id-equal iff
+    `w(b, i) · w(a, b) = w(a, i)`.
+
+**New obligation: coherence of uniformity paths.** For leaf-variants
+`T(a), T(b), T(c)`:
+- `w(b, c) · w(a, b) = w(a, c)`;
+- `w(a, a) = refl`.
+
+The second is identity extension. The first should follow because the
+translation never inspects leaves (it puts `⊤` there), so `w` is one
+term `W[P a, P b]`, and a *ternary* version of the translation gives the
+composite. To check. It is the only place so far where
+paths-between-paths appear.
+
+**The emerging picture.** The readback interprets each SepTT type as:
+- an MLTT type (its stand-in);
+- a heterogeneous relation between leaf-variants (the uniformity
+  relation);
+- `Id` on the diagonal (identity extension).
+
+Each term is interpreted as a value together with its relational
+witness. This is a reflexive-graph (binary parametricity) model of
+SepTT inside MLTT + SProp + funext:
+- the phase is read through `L` on box bodies;
+- MLTT types are interpreted by themselves, with `Id`.
+
+It is the §28 picture in a different form: the graph structure plays
+the role of `S` (structure, with leaf-variants as the "raw" variation),
+and MLTT with `Id` plays the role of `T`. The universe condition of
+§28.3 does not arise, because exotic codes are interpreted by stand-ins
+(`L A`, uniform functions) and not by faithful copies.
+
+**Open, in order of risk.**
+1. Coherence of uniformity paths (above).
+2. `Param(I)` stand-in with loop-triviality witness (§7) as part of the
+   graph structure: `Param(I) ↦` families with a relation between
+   `El(F a)` and `El(F b)` that is `Id` when `a ≡ b`. This is the same
+   shape as ∀'s uniform functions, one level up.
+3. Adequacy (§8), and H through the relation (`Id(♭○A₁, …)` against
+   `Id(♭○A₂, …)` for leaf-variants `A₁`, `A₂`).
