@@ -1007,3 +1007,122 @@ attempts.
 - No MLTT statement forcing this H instance was found. Paths in `♭○A`
   that come from MLTT data reduce to refl or to J along constant crisp
   maps.
+
+## 18. Step 1: search for a counterexample to full-rank conservativity (9 Dec 2026)
+
+**What a counterexample needs.** It needs an MLTT type `Φ`, possibly of
+higher rank, inhabited in SepTT + funext but not in MLTT + SProp +
+funext. The extra power of SepTT is a set of judgemental laws on
+exotic codes: ∃-Irr, ∀-Irr, Coe-Irr, Param-Irr, Open-Cong and H. `Φ`
+can reach them only by quantifying over types,
+`h : Π(Y : U). Ψ(Y) → …`. A SepTT proof then instantiates `Y` at an
+exotic code and supplies the operations `Ψ` asks for. MLTT must supply
+its own `Y` and operations satisfying `Ψ`.
+
+**Candidates examined.**
+1. **∃-Irr across abstract Param families, with negative propositions**
+   (`mk Q := plam b. El(Q b) → Bool`, packs at different indices).
+   - MLTT picks `Y₀ := Σ(F : Bool → U). (fields for ∃op, pack, ∀op, ev,
+     and the Irr law)`. For each family that `Φ` lets the proof
+     construct, it fills the fields by pushing:
+     `∃b.(Q b → Bool) ↦ (Π b. Q b) → Bool`, with
+     `pack b x := λπ. x (π b)`, equal at all `b` by irrelevance.
+   - `Φ` is finite, so the record is finite.
+2. **Loop-triviality of concrete shape-constant MLTT families**
+   (SepTT proves `tr_T(e, v) = v` for loops `e`, by J and Coe-Irr).
+   - It is MLTT-provable for:
+     - proposition leaves, by J on a free endpoint (`apd` of a
+       function that is constant up to its type is refl);
+     - annotation leaves, by uniformity and `apd`;
+     - Id-families over concrete codes, by naturality.
+3. **H with Open-Cong-identified `♭○A = ♭○A'`** (shape-equal `A`, `A'`
+   with incomparable negative propositions `P`, `Q`).
+   - H relates only boxes of terms that are valid at *one* phase-0
+     type. A path between `(box a)♭` with `a : A` and `(box a')♭` with
+     `a' : A'` does not feed H.
+   - Crisp elements arise only from hypotheses (`let` on `h`-supplied
+     `♭`-values) or from constructions on them. So MLTT chooses the
+     representations of `♭A`, `♭A'` and `♭○A` itself. Example: given a
+     SepTT conversion `τ : A → A'` with `τ a ≡_¶ a`, pick `♭A' := A` with
+     counit `τ`, so that `φ' ∘ t = φ` and both are injective. No
+     injectivity of `τ`, which MLTT cannot prove, is required.
+4. **Totality of shapes (§15).** No statement found that forces an H
+   instance at a type with negative propositions beyond what refl or J
+   along constant crisp maps gives. This agrees with the reviewer.
+5. **Higher coherence of uniformity.** Without ghosts, propositions in
+   term position are not collapsed. The §26 mechanism (a proposition as
+   an argument of a relevant `x : ℙ → U` inside a J motive) is not an
+   equation of SepTT.
+
+**Conclusion of step 1.** No counterexample. The obstructions of §11–§17
+are about *uniform* stand-ins. In each candidate, MLTT can meet the
+demands of a given statement by choosing representations for the
+exotic types it is forced to imitate, because:
+- the operations a statement can reach are finitely many;
+- crisp and Param data reach MLTT positions only through hypotheses,
+  whose types MLTT chooses, or through concrete constructions, which
+  have computable structure.
+
+This is the idea behind step 2.
+
+## 19. Step 2: readback by interfaces, chosen per normal form
+
+**Idea.** Read each exotic code occurring in a normal form by an MLTT
+type chosen *for that normal form*, as a record of the operations and
+laws the normal form uses on its elements. Do not use one uniform
+stand-in per former.
+
+**Why this escapes §11–§17.**
+- **Abstract exotic data** (variables of exotic type) occur in a phase-0
+  normal form of an MLTT type in an MLTT context only as variables bound
+  by λs that are passed to MLTT variables (rank ≥ 2). Their types are
+  `El(c)` for codes `c` that *the normal form itself* passes. So every
+  stand-in is ours to choose.
+- **Laws that fail uniformly hold for a chosen interface.**
+  - ∃-Irr across code leaves: choose the `Param` stand-in to carry the
+    pushed operations as fields.
+  - Open-Cong plus H across `A`/`A'`: choose the representation of `♭A'`
+    to be `A` when the normal form only needs `τ`.
+- **Concrete constructions** (`plam b. T(b)`, boxes of concrete crisp
+  terms) have computable structure (shapes, pushing), so they can fill
+  the fields.
+
+**What must be made precise.**
+1. **The signature of a normal form.** For each code occurrence `c`
+   passed to an MLTT variable, list:
+   - the exotic operations applied to variables of `El(c)` in the bodies
+     passed alongside it;
+   - the judgemental laws used in typing those bodies;
+   - the concrete elements of `El(c)` passed in.
+   
+   This is finite. Codes equal in SepTT (Open-Cong, Param-β) must get
+   one stand-in. That calls for a union-find over the code occurrences
+   of the normal form.
+2. **Interfaces as MLTT records.** For each class, an MLTT type with
+   fields for the operations, and Id-fields for the laws, up to the
+   coherence level the normal form uses.
+3. **Satisfiability.** For each class, a choice of carrier that
+   satisfies the laws and admits the concrete elements. The cases above
+   are examples. A general construction is needed. Candidate: start
+   from the *ordinary* reading of one representative of the class, and
+   add a summand or factor per extra concrete element. Where §15 needs
+   a shape, use the shape of the concrete term, which exists
+   structurally.
+4. **Phase-0 normalisation is back.** The signature is read off normal
+   forms. Task: phase-0 normal forms of SepTT, keeping proofs, for the
+   current system (the old WP3).
+5. **Typing of the readback.** It is the normal form with each code
+   occurrence replaced by its interface type, and each exotic operation
+   replaced by a field projection. Substitution in the typing of normal
+   forms (argument types, motives) must respect the choice. Since the
+   choice is made per code class and laws are fields, this is
+   transport along Id-fields, as in §7–§8.
+
+**First concrete task.** Settle item 3 (satisfiability) on the cases of
+§11, §16 and §17:
+- packs at different indices (`Q`, `π`);
+- the paper's cons with two leaves `F k` and `F(h k)`;
+- `Λi.(u•i)(v•i)`;
+- the H instances of §18.3.
+
+Then extract a general construction.
