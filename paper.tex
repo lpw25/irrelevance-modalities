@@ -4924,9 +4924,9 @@ if and only if their normal forms coincide.
 The proof has two passes of a Kripke logical relation in the style of
 Abel et al., with universes by levels and a fundamental lemma for every
 rule, followed by a reduction of all judgements to contexts that prove
-$\PP{\contract}$. The first pass is mechanised with no axioms; the
-second pass and the decision procedure follow the design below and are
-being completed in the mechanisation (Section~\ref{sec:open}).
+$\PP{\contract}$. Both passes and the decision procedure are
+mechanised with no axioms (\texttt{conversion\_decidable} in
+\texttt{Decide.v}).
 
 \paragraph{Reduction.} Weak-head reduction is indexed by a phase
 (\texttt{NRed.v}). Where $\PP{\contract}$ does not hold it is ordinary.
@@ -4989,7 +4989,14 @@ transparency), and the argument of a neutral application
 $\papp{F}{a}$ of a parameterised type is ignored (\textsc{Param-Irr}).
 Type packs carry shape normal forms, so equal types have equal ones.
 Neutrals infer their type and sort, and the inferred type is compared
-with the type at which a neutral is used.
+with the type at which a neutral is used. Normal forms are unique, stable
+under renaming and sound (\texttt{CNfDet.v}, \texttt{CNfRen.v},
+\texttt{CNfSound.v}); the fundamental lemma of the second relation
+(\texttt{fundamentalC} in \texttt{CFundMain.v}) makes them complete: in a
+context that proves $\PP{\contract}$, two terms are equal if and only if
+they have the same normal form, and two types if and only if they have
+the same shape normal form (\texttt{conv\_iff\_nf\_c},
+\texttt{tyeq\_iff\_nfT\_c} in \texttt{CComplete.v}).
 
 \paragraph{Deciding.} In a context that proves $\PP{\contract}$, terms
 are decided by their normal forms and types by their shape normal
@@ -5005,7 +5012,9 @@ a context that proves $\PP{\contract}$; each type-level congruence
 follows from the code-level one; and the congruence of
 $\openm{\contract}$, whose premise is a type equality under
 $\PP{\contract}$, is itself a code-level rule. So such types are
-compared as codes, that is as terms, in the contracted phase. This is
+compared as codes, that is as terms, in the contracted phase
+(\texttt{tyeq\_code\_nopc}). A normaliser with fuel computes the normal
+forms (\texttt{CDecide.v}). This is
 why \textsc{$\openname$-Cong} concludes an equality of codes: with only
 a type-level form, type equality without $\PP{\contract}$ would need a
 relation of its own.
@@ -5026,10 +5035,6 @@ assumes injectivity of its $\Pi$-types.)
 
 We collect what this paper states without a complete proof.
 \begin{itemize}
-\item \emph{Decidability} (Theorem~\ref{thm:decidable}). The first
-  pass of the normalisation proof is mechanised; the second pass, and
-  the reduction of judgements in contexts without $\PP{\contract}$ to
-  the contracted phase, are being completed.
 \item \emph{Functionality} (Lemma~\ref{lem:functionality}) is
   mechanised with its presuppositions as hypotheses
   (\texttt{functionality\_ty}, \texttt{functionality\_tm}): $\Delta
