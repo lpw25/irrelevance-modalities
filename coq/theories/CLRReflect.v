@@ -34,9 +34,6 @@ Proof.
           | split; cbn; tauto ].
 Qed.
 
-Lemma notP_usort k : notP (usort k).
-Proof. destruct k; exact Logic.I. Qed.
-
 (** Sorts are injective. *)
 Lemma sort_inj D k0 k1 kk : haspred D -> notP kk -> tyeq D (tsort k0) (tsort k1) kk -> k0 = k1.
 Proof.

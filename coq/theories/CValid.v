@@ -363,13 +363,11 @@ End Subst.
 
 (** ** Valid judgements *)
 
-Definition VTyC (G : ctx) (A : tm) (k : kind) : Prop :=
-  forall D s s', wf D -> haspred D -> VSubC D s s' G ->
-    exists v, nfT D (subst s A) k v /\ nfT D (subst s' A) k v.
-
 Definition VTyEqC (G : ctx) (A B : tm) (k : kind) : Prop :=
   forall D s s', wf D -> haspred D -> VSubC D s s' G ->
     exists v, nfT D (subst s A) k v /\ nfT D (subst s' B) k v.
+
+Definition VTyC (G : ctx) (A : tm) (k : kind) : Prop := VTyEqC G A A k.
 
 Definition VTmEqC (G : ctx) (t u A : tm) (k : kind) : Prop :=
   forall D s s', wf D -> haspred D -> VSubC D s s' G ->
@@ -386,13 +384,6 @@ Proof.
 Qed.
 
 (** Shapes at every weakening. *)
-Lemma VTyC_K G A k D s s' : VTyC G A k -> wf D -> haspred D -> VSubC D s s' G ->
-  nfTK2 D (subst s A) (subst s' A) k.
-Proof.
-  intros V Hw Hp Vs E r w. rewrite !ren_subst.
-  exact (V E _ _ (wren_wf _ _ _ w) (wren_haspred _ _ _ w Hp) (VSubC_wk _ _ _ _ _ _ w Vs)).
-Qed.
-
 Lemma VTyEqC_K G A B k D s s' : VTyEqC G A B k -> wf D -> haspred D -> VSubC D s s' G ->
   nfTK2 D (subst s A) (subst s' B) k.
 Proof.
