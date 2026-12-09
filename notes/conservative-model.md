@@ -1416,3 +1416,206 @@ without identifying codes.
     `Param(I) → (I → 𝕋)` has no inverse.
   - Stage II (`uniformity.md`) has to be redone for SepTT's conversion,
     which no longer goes through `¶ₑ`.
+
+## 28. Attempt 4: structure, observation, and the universe condition (9 Dec 2026)
+
+The proof is organised in three steps.
+
+1. **Generic construction.** From a structure category S and an
+   observational model T that is S "quotiented", build a model of SepTT.
+2. **A syntactic S for any T.** Build S from syntax.
+3. **T := MLTT⁺.** Read conservativity over MLTT⁺ off the T side of the
+   model. MLTT⁺ → MLTT is then a separate, purely syntactic step.
+
+T is a **model of MLTT + SProp + funext**, not necessarily a topos.
+- An ordinary topos is the instance where UIP holds.
+- An ∞-topos (or a type-theoretic model topos presenting one) is the
+  instance where univalence holds.
+
+The paper should mention both as examples. The proof uses neither: in
+step 3, T is MLTT⁺ itself.
+
+### 28.1 Step 1: the data
+
+- **S**, a category with the type structure used below. Its morphisms
+  are *structural* maps, and equality in S is structural equality.
+- **U ↪ 1, the phase.** It satisfies:
+  - **(P1)** U is a subterminal of S;
+  - **(P2)** separation: for every Γ, the projection Γ × U → Γ is epi.
+    This is Eq-Contracted;
+  - **(P3)** q(U) ≅ 0 in T (so U is not 1 in S unless T is trivial).
+  
+  So U → 1 is mono and epi but not iso: S is not balanced. In the paper,
+  U = (1, 0) in S = Sep(T^→).
+- **q : S → T**, lex and preserving Π, Σ and the SProp structure.
+- **Relations.** For each S-type A over Γ, a T-type family R_A over pairs
+  of valid elements, with a reflexivity section r_A. R_A is
+  proof-relevant: it is a T-type, not a subobject, so UIP is not forced.
+  - "T is S quotiented" means that q(A) is the quotient of the valid part
+    of A by R_A. In T's own terms, Id_{q A}(q a, q b) ≃ R_A(a, b).
+- **Shapes with regular casts.** S has a universe of shapes 𝔖, and for
+  σ, σ' : 𝔖 a structural map cast_{σ,σ'} with cast_{σ,σ} = id strictly
+  (strict regularity, Lemma `strict-regularity` of the paper).
+
+A type of the model is an S-object X (its raw carrier, of some shape)
+together with:
+- a validity subobject V ↪ X — this is a *proposition*, so that valid
+  elements are determined by their structure;
+- the relation R on V × V, with reflexivity;
+- transport along R, given by cast on the raw part and by T's J on the
+  relation part.
+
+The interpretation of the formers:
+- **Id_A(a, b) := R_A(a, b).** J's raw component is the cast, which is the
+  identity when the shapes agree. Its relation component is T's J. J on
+  refl computes because the cast is strictly regular and T's J has β.
+- **♭A:** R := structural equality, i.e. q applied to the equaliser in S.
+  This needs T to have a type for each S-equality of raw elements; see
+  §28.4.
+- **♯A:** R := total.
+- **○A := A^U.** Its relation is total, by (P3).
+- **●A:** a truncation, sort P.
+- **∀ and ∃:** validity is the intersection or union of the validities of
+  T(i) on the common shape. Relations are the intersection, or the
+  equivalence closure of the union, as in M_set's table. Elements are
+  shared, because the cast between equal shapes is the identity.
+- **Param(I):** a shape code plus a family of validity structures. Its
+  relation is uniform (paper, §Param "Semantics").
+
+This is M_set with the set of relations replaced by T-types.
+
+**Obligations of step 1.** The fundamental lemma of M_set, (L1)–(L4),
+redone with proof-relevant relations: symmetry, transitivity, and
+relatedness of casts become T-terms. Coherence between them is needed
+only up to what J and coe use. Note that UIP-free versions of (L3) need
+the composite of relations to be associative only up to R, not strictly.
+
+### 28.2 Step 2: syntactic S for a model T
+
+- **The syntax.** MLTT⁺_T is MLTT⁺ extended by T's internal language:
+  constants for T's objects and maps, and identity-type axioms for T's
+  equations. For a T built from syntax (step 3) there is nothing to add.
+- **S_T** is the U-separated presheaves on the syntactic category of
+  MLTT⁺_T, where U is the presheaf inhabited exactly at inconsistent
+  contexts (`Γ ⊢ k : ⊥`).
+- **(P1)** holds trivially. **(P2) is ⊥-strengthening** modulo erasure.
+  **(P3) is automatic**: the interpretation of an inconsistent context is
+  the initial object of T.
+- **q** is interpretation into T, extended from representables.
+- **R_A := Id_A** of MLTT⁺_T, which is proof-relevant. Completeness of
+  the equation axioms makes q's kernel R_A.
+- **Raw carriers** are terms in Γ, k:⊥ modulo erasure, which is
+  realigned so that Prop-Collapse and shape transparency hold strictly
+  at U-stages. **Shapes** are erased types at U-stages, and casts between
+  equal shapes are the identity.
+
+### 28.3 Step 3: T := MLTT⁺ and the universe condition
+
+A SepTT term t of an MLTT⁺ type A gives q⟦t⟧ : q⟦A⟧. If q⟦A⟧ is A's own
+term model, this is an MLTT⁺ term, up to Id.
+
+For this to hold at every rank, q must send SepTT's universe to U⁺,
+compatibly with El. Otherwise `Π(X:𝒯). B` means more than
+`Π(X:U⁺). B`, and a hypothesis g : Π(X:U⁺).B cannot be interpreted. In
+S-side terms: an MLTT⁺ variable g, instantiated at a SepTT code c,
+produces MLTT⁺ terms of El(c), and these must all be valid elements of
+the model's El⟦c⟧, with MLTT⁺'s Id on them being the model's relation.
+
+> **Universe condition.** For every SepTT code former, there is an
+> MLTT⁺ type former (the "copy") whose terms are exactly the valid
+> elements of the SepTT type, and whose identity type is the SepTT
+> type's relation. Under the phase, its raw carrier is realigned to the
+> SepTT type's raw carrier.
+
+MLTT⁺ → MLTT (collapse) then needs each copy to be *definable* in MLTT,
+or at least conservative over it.
+
+### 28.4 The universe condition, former by former
+
+- **Π, Σ, Id, sums, ⊤, ⊥, the universe, SProp:** these are MLTT's own.
+- **○A ↦ ⊥ → A.**
+  - Terms of ⊥ → A in Γ are the terms of A in Γ, k:⊥, which are the
+    raw elements of A. They are all valid in ○A.
+  - With funext, Id on ⊥ → A is total, matching ○'s total relation.
+  - Shape transparency at U-stages (○A ≅ A) is a realignment along the
+    canonical iso (⊥ → A) ≅ A in a context containing k : ⊥.
+- **●A ↦ ‖A‖ in SProp.**
+- **∀ over a family T that is a concrete MLTT⁺ type expression,
+  shape-constant in i:** push the index into the propositions, giving
+  types that are definable in MLTT.
+  - ∀(i:I). A, for A not depending on i ↦ ‖I‖ → A.
+    - The intersection of a constant family is A if I is inhabited and
+      1 if not, which is ‖I‖ → A with funext.
+    - g•a := g |a|, so g•a ≡ g•b *judgementally*, by SProp irrelevance.
+      That is ∀-Irr outright.
+  - ∀(i:I). Σ(x:A). P(i,x) ↦ ‖I‖ → Σ(x:A). Π(i:I). P(i,x).
+  - ∀(i:I). (P(i) → B) ↦ ‖Σ(i:I). P(i)‖ → B, with g•a := λp. g |a,p|.
+  
+  These are recursion on the (shape-normal) structure of T, with Π_i at
+  positive proposition positions and ∃_i at negative ones, as in the
+  hyperdoctrine. **To do:** verify that this is a strict iso of
+  setoids in general (dead branches with error points are the doubtful
+  case), and that it commutes with substitution.
+- **∃:** dual, Σ_i at positive positions and Π_i at negative ones. Same
+  to-do.
+- **coe:** in a concrete family it is the identity on the pushed type,
+  so nothing is needed.
+- **♯A:** the copy needs terms = the terms of A and a total Id. An SProp
+  truncation has only one term, so it is wrong: ♯A has as many valid
+  elements as A, with distinct structures. The copy is the propositional
+  truncation as a *relevant* type (a HIT). So MLTT⁺ needs propositional
+  truncation, and collapse needs truncation to be conservative over
+  MLTT + funext for truncation-free statements. Plausible, unchecked.
+- **♭A: fails.** H forces the relation on ♭○A to be structural.
+  - With an observational relation on ♭○A = Id on ○A (total), H would
+    give Id(♭A, a♭, b♭), hence Id(A, a, b), for every crisp a and b, so
+    true = false.
+  - So the copy of ♭○Bool would need terms = the terms of Bool in
+    Γ, k:⊥, with Id reflecting judgemental equality.
+  - Every MLTT type family respects Id, and with funext Id on such terms
+    (⊥ → Bool) is total. So no MLTT-definable type family can be
+    inhabited at (box true, box true) and empty at (box true, box false).
+  - The universe condition cannot hold for ♭ codes. MLTT⁺ would need a
+    strict-equality type former (2LTT's outer equality), and collapse
+    would then fail.
+- **Param(I): fails as stated.**
+  - Its copy needs terms = the shape-constant families, with uniform
+    Id. Two candidate copies:
+    - *I → U⁺:* has non-shape-constant terms. An MLTT⁺ hypothesis
+      g : Π(X:U⁺). El X at X := Param(I) yields an arbitrary family,
+      which is not a valid element.
+    - *A shape code with validity predicates, Σ(S:U⁺). (I → El S → Prop):*
+      breaks Param-β, (plam i.T)·a ≡ T[a]. The decoded type
+      Σ(s : shape T). V(a,s) is not T[a]. It is not even isomorphic
+      when T[a] is a function type with a proposition domain, since
+      that needs a PER, not a subset.
+  - Realignment would fix the iso, but T = MLTT⁺ is syntax and cannot be
+    realigned.
+
+### 28.5 Consequences
+
+This route proves full-rank conservativity only for SepTT with *no codes*
+for ♭ and Param(I) in its universes, and with ♯ codes only if
+propositional truncation is added to the base. ♭A and Param(I) would
+remain types, but not elements of 𝒯. This is two-level type theory's
+answer: outer types are not in the inner universe.
+
+The failures are specific:
+- for ♭, it is **H** (structural identity must be visible in the
+  universe);
+- for Param, it is **Param-β with uniform paths** (a shape-constant
+  family is not an MLTT family plus a property).
+
+Both point to these formers being *structural* rather than
+*observational*. That would also explain why their identity types are
+not the ones MLTT can have.
+
+Open questions:
+1. Is full-rank conservativity false with ♭ codes? Look for an MLTT type
+   with U in negative position, refutable in SepTT through
+   ♭○Bool and H, and consistent in MLTT.
+2. Does SepTT need ♭ and Param codes in universes? Check the paper's
+   examples (vectors, cons/transport, Param-generic code) and the Coq
+   rules (`tflat`, `tsharp`, `tparam` as codes).
+3. The step-1 fundamental lemma with proof-relevant relations.
+4. ∀/∃ pushing as a strict iso of setoids.
