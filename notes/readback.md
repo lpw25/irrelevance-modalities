@@ -927,3 +927,63 @@ the review did not yet cover:**
   `a, b : A` and `a', b' : A'`, use `Y := A × A'` with `y_a := (a, a')`.
 - That suggests choosing stand-ins for `♭○`-codes per occurrence in a
   normal form, not uniformly.
+
+## 17. Third review, of §14–§15, and what the three reviews show (9 Dec 2026)
+
+**Obstructions to leaf abstraction:**
+- **A. ∃-Irr equates packs across different leaves.** In context
+  `Q : Bool → ℙ, π : Π b. El(Q b)`, at phase 0
+  `pack(true, (★, π true)) ≡ pack(false, (★, π false))`, by ST-pack,
+  Prop-Irr, Eq-Contracted♯ and Eq-Structural. Storing leaves then needs
+  `Id_Ω(Q true, Q false)` (propext). With code leaves it needs
+  `Id_U(F a, F b)` (`pack(a, g•a) ≡ pack(b, g•b)`).
+- **B. `Λi.t` needs the internal leaves of `t`.** In
+  `Λi.(u•i)(v•i) : ∀(i:I).Bool`, `T` has no leaves, so `t̂` cannot
+  recover `F i` from the squash. The same failure occurs for ∃-elim and
+  `letbox` (§11.4 unchanged).
+- **C. The leaf telescope is not natural.** Substituting
+  `F := plam j. Σ(_:𝟏).El(Q j)` changes it, from a code leaf to a prop
+  leaf, and the two readings are different sets. Leaves are also only
+  defined on normal forms.
+- **D. Universe levels.** Abstracting a code leaf `L : U_n` lifts the
+  reading to `U_{n+1}`.
+- **E.** Paths inside `coe` must be part of the leaf.
+- **F.** `LoopTriv` for `λi.T` fails when `T` has an Id-type over a
+  type that is not a set. That needs descent data for `I → ‖I‖` at
+  every level.
+
+**The common cause, across §1–§17.** SepTT's shape-constant world
+(`∃`, `∀`, `Param` over abstract families) and `♭○` at types with
+negative propositions behave like **quotients**:
+- an element is a shape, and validity is a PER on shapes;
+- ordinary `El P → Bool` is the quotient of `1 → Bool` by
+  `s ~ s' ⇔ (P → s = s')`, not a subset of it (§15's totality problem);
+- `∃` is an image, that is, a quotient of `Σ`.
+
+When MLTT types are read as themselves, every exotic construction must
+be read by an MLTT type, and MLTT + SProp + funext has no quotients and
+no univalence to identify `T[a]` with its shape-and-validity
+presentation. Each uniform stand-in tried has failed at exactly this
+point:
+- partiality (needs propext);
+- relations (not natural);
+- pushing (incomplete);
+- leaves (relevant data where SepTT is irrelevant);
+- shapes (not total).
+
+**Status of conservativity itself.** No counterexample is known. For
+any finite configuration that a statement can force, MLTT can choose
+witnesses by hand (§16). So the gap may be in the method. But a proof
+apparently needs one of the following:
+1. a non-uniform readback (stand-ins chosen per normal form);
+2. a semantic argument whose universe tolerates quotients, without the
+   syntactic shadows that gluing requires;
+3. a stronger base (quotients, or univalence);
+4. a restriction of SepTT (for example, no abstract `Param` at higher
+   rank) or of the theorem.
+
+The other possibility is that full-rank conservativity over MLTT +
+SProp + funext is false. The candidates are statements that use ∃-Irr
+across abstract Param families, or H at types with negative
+propositions. This is worth a targeted search before more proof
+attempts.
