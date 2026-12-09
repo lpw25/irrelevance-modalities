@@ -1,121 +1,153 @@
-(** * Decidability of conversion (Theorem 1)
+(** * Decidability of conversion
 
     Term and type equality of well-formed terms and types are decidable in
-    every context. A context either proves [¶ₑ] (decided by phase-e normal
-    forms, [MDecide]) or does not (decided by phase-c normal forms at
-    [Γ, ¶], [CDecide]/[CComplete]). Type equality reduces to equality of
-    codes: under [¶ₑ] when the context proves [¶], and in the context
-    itself when it does not (such a context has no restrictions, so every
-    type and type equality comes from a code). *)
+    every context.
+    - In a context that proves [¶], terms are compared by their normal
+      forms ([nfC]) and types by their shapes ([nfT]): two of them are equal
+      iff their normal forms are ([CComplete]), and [CDecide] computes the
+      normal forms.
+    - In a context that does not prove [¶], terms are compared at [Γ, ¶],
+      where they are equal iff they are equal in [Γ] (Eq-Contracted). Types
+      are compared as codes: there two types are equal iff their codes are
+      ([tyeq_code_nopc]), since the rules that equate types but not codes
+      (Prop-Collapse, shape transparency, Param-Irr) all need [¶]. *)
 
-From Coq Require Import List Arith Lia.
+From Coq Require Import List.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing Sound NSubst NRen NDecl MDecide MComplete
-  CTy CNf CNfDet CDecide CComplete.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NDecl
+  CNf CNfDet CFundFall CDecide CComplete.
 
-(** ** Predicates of contexts are decidable *)
+(** ** Whether a context proves [¶] *)
 
-Lemma pred_eq_dec' (P Q : pred) : {P = Q} + {P <> Q}.
-Proof. decide equality. Defined.
+(** [¬¶] passes between a context and its extensions by a variable or a lock. *)
+Ltac nopc := let Hx := fresh in intros Hx;
+  first [ inversion Hx; subst; contradiction
+        | match goal with N : ~ haspred _ |- _ => apply N; constructor; exact Hx end ].
 
-Definition haspred_dec (G : ctx) (P : pred) : {haspred G P} + {~ haspred G P}.
+Definition haspred_dec G : {haspred G} + {~ haspred G}.
 Proof.
-  induction G as [|[A k|Q|A k|m] G IH].
-  - right. intros H. inversion H; subst. inversion H0.
-  - destruct IH as [H|H]; [left; apply hp_var; exact H|].
-    right. intros H'. exact (H (haspred_var_inv _ _ _ _ H')).
-  - destruct (pred_eq_dec' P Q) as [->|NE]; [left; apply hp_here|].
-    destruct IH as [H|H]; [left; apply hp_restr; exact H|].
-    destruct P, Q; try (exfalso; apply NE; reflexivity).
-    + left. apply hp_erase. apply hp_here.
-    + right. intros H'. destruct (haspred_restr_cases _ _ _ H') as [E | [E | [_ E]]];
-        [discriminate | exact (H E) | discriminate].
-  - destruct IH as [H|H]; [left; apply hp_crisp; exact H|].
-    right. intros H'. exact (H (haspred_crisp_inv _ _ _ _ H')).
-  - destruct IH as [H|H]; [left; apply hp_lock; exact H|].
-    right. intros H'. exact (H (haspred_lock_inv _ _ _ H')).
+  induction G as [|e G IH]; [right; intros H; inversion H |].
+  destruct e; try (left; apply hp_here); (destruct IH; [left; constructor; assumption | right; nopc]).
 Defined.
 
-(** ** Contexts without [¶]: types are codes *)
+(** ** Sums are of relevant sorts *)
 
-Lemma nopc_var G A k : ~ haspred G Pc -> ~ haspred (evar A k :: G) Pc.
-Proof. intros H H'. exact (H (haspred_var_inv _ _ _ _ H')). Qed.
-
-Lemma nopc_inv G A k : ~ haspred (evar A k :: G) Pc -> ~ haspred G Pc.
-Proof. intros H H'. exact (H (hp_var _ _ _ _ H')). Qed.
-
-Lemma nopc_crisp G A k : ~ haspred G Pc -> ~ haspred (ecrisp A k :: G) Pc.
-Proof. intros H H'. exact (H (haspred_crisp_inv _ _ _ _ H')). Qed.
-
-Lemma nopc_lock G m : ~ haspred G Pc -> ~ haspred (elock m :: G) Pc.
-Proof. intros H H'. exact (H (haspred_lock_inv _ _ _ H')). Qed.
-
-Lemma nopc_restr G P : ~ ~ haspred (erestr P :: G) Pc.
-Proof. intros H. apply H. destruct P; [apply hp_here | apply hp_erase; apply hp_here]. Qed.
-
-Lemma nopc_codes :
+Lemma sum_sort_gen :
   (forall G, wf G -> True) /\
-  (forall G A k, isty G A k -> ~ haspred G Pc -> typ G A (tsort k) (usort k)) /\
-  (forall G t A k, typ G t A k -> True) /\
-  (forall G A B k, tyeq G A B k -> ~ haspred G Pc -> tmeq G A B (tsort k) (usort k)) /\
+  (forall G A k, isty G A k -> forall k0 A1 A2, A = tsum k0 A1 A2 -> sumsort k0) /\
+  (forall G t A k, typ G t A k -> forall k0 A1 A2, t = tsum k0 A1 A2 -> sumsort k0) /\
+  (forall G A B k, tyeq G A B k -> True) /\
   (forall G t u A k, tmeq G t u A k -> True).
 Proof.
-  apply igtt_mut; intros; try exact I.
+  apply igtt_mut; intros; try exact Logic.I; try discriminate; subst; eauto.
+  all: try match goal with
+    | E : wk ?X = tsum _ _ _ |- _ => destruct X; cbn in E; try discriminate; injection E; intros; subst; solve [eauto]
+    | E : inst1 ?X _ = tsum _ _ _ |- _ => destruct X; cbn in E; try discriminate;
+        [destruct n; cbn in E; [subst; solve [eauto] | discriminate] | injection E; intros; subst; solve [eauto]]
+    end.
+  all: match goal with E : tsum _ _ _ = tsum _ _ _ |- _ => injection E; intros; subst; assumption end.
+Qed.
+
+(** ** Contexts without [¶]: type equality is code equality *)
+
+(** [∀] and [∃]: the constancy premise of the right-hand side is obtained
+    at [Γ/♯, ¶], where the congruence of codes is derived and then moved
+    back by Eq-Contracted♯. *)
+Lemma binder_code (mk : kind -> kind -> tm -> tm -> tm) G A A' B B' kA k :
+  (forall D A A' B B', tmeq D A A' (tsort kA) (usort kA) -> tmeq (evar A kA :: D) B B' (tsort k) (usort k) ->
+     tyeq (cctx D A kA) (wk B) (ren (upr S) B) k -> tyeq (cctx D A' kA) (wk B') (ren (upr S) B') k ->
+     tmeq D (mk kA k A B) (mk kA k A' B') (tsort (kpi kA k)) (usort (kpi kA k))) ->
+  tmeq G A A' (tsort kA) (usort kA) -> tmeq (evar A kA :: G) B B' (tsort k) (usort k) ->
+  tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
+  isty G (mk kA k A B) (kpi kA k) -> isty G (mk kA k A' B') (kpi kA k) ->
+  tmeq G (mk kA k A B) (mk kA k A' B') (tsort (kpi kA k)) (usort (kpi kA k)).
+Proof.
+  intros Hcong EA EB C H1 H2. pose proof (cctx_isty _ _ _ (tyeq_wf _ _ _ _ C)) as HA.
+  destruct (irr_ctx _ _ _ (isty_wf _ _ _ HA) HA) as (W0 & HA0 & W1).
+  pose proof (ren_tmeq _ _ _ _ _ _ _ EA W0) as EA0. rewrite !ren_id in EA0.
+  pose proof (ren_tmeq _ _ _ _ _ _ _ EB W1) as EB0. rewrite !ren_upr_id0 in EB0.
+  pose proof (irr_cst _ _ _ _ _ HA0 W1 C) as C0.
+  pose proof (cst_cong _ _ _ _ _ _ _ (hp_here _) (tyeq_decode _ _ _ _ EA0) (tyeq_decode _ _ _ _ EB0) C0) as C0'.
+  apply locked_adm; [exact (isty_code _ _ _ H1) | exact (isty_code _ _ _ H2) | exact (Hcong _ _ _ _ _ EA0 EB0 C0 C0')].
+Qed.
+
+Lemma tyeq_code_gen :
+  (forall G, wf G -> True) /\
+  (forall G A k, isty G A k -> True) /\
+  (forall G t A k, typ G t A k -> True) /\
+  (forall G A B k, tyeq G A B k -> ~ haspred G -> tmeq G A B (tsort k) (usort k)) /\
+  (forall G t u A k, tmeq G t u A k -> True).
+Proof.
+  apply igtt_mut; intros; try exact Logic.I;
+    try solve [exfalso; match goal with H : ~ haspred _ |- _ => apply H; solve [assumption | constructor] end].
   - (* decode *) assumption.
-  - (* decode_erased *) contradiction.
-  - (* isty_wk *) exact (ty_wk _ _ _ _ _ _ (H (nopc_inv _ _ _ H1)) i0).
-  - (* isty_wkr *) exfalso. exact (nopc_restr _ _ H0).
-  - (* isty_discharge *) exfalso. apply H0. destruct P; [exact h | apply hp_erase; exact h].
-  - (* isty_subst *) match goal with Hn : ~ haspred G Pc, Ta : typ G _ _ _ |- _ => exact (ty_subst _ _ _ _ _ _ _ (H (nopc_var _ _ _ Hn)) Ta) end.
-  - (* isty_csubst *) match goal with Hn : ~ haspred G Pc, Ta : typ (elock Mflat :: G) _ _ _ |- _ =>
-      exact (ty_csubst _ _ _ _ _ _ _ (H (nopc_crisp _ _ _ Hn)) Ta) end.
-  - (* tyeq_decode *) assumption.
-  - (* tyeq_decode_erased *) contradiction.
-  - (* tyeq_refl *) apply eq_refl'. exact (H H0).
-  - (* tyeq_sym *) apply eq_sym. exact (H H0).
-  - (* tyeq_trans *) exact (eq_trans _ _ _ _ _ _ (H H1) (H0 H1)).
-  - (* tyeq_wkr *) exfalso. exact (nopc_restr _ _ H0).
-  - (* tyeq_discharge *) exfalso. apply H0. destruct P; [exact h | apply hp_erase; exact h].
-  - (* tyeq_wk *) exact (eq_wk _ _ _ _ _ _ _ (H (nopc_inv _ _ _ H1)) i).
-  - (* tyeq_subst *) match goal with Hn : ~ haspred G Pc, Ta : typ G _ _ _ |- _ => exact (eq_subst _ _ _ _ _ _ _ _ (H (nopc_var _ _ _ Hn)) Ta) end.
-  - (* tyeq_csubst *) match goal with Hn : ~ haspred G Pc, Ta : typ (elock Mflat :: G) _ _ _ |- _ =>
-      exact (eq_csubst _ _ _ _ _ _ _ _ (H (nopc_crisp _ _ _ Hn)) Ta) end.
+  - (* refl *) apply eq_refl', isty_code. assumption.
+  - (* sym *) apply eq_sym. auto.
+  - (* trans *) eapply eq_trans; eauto.
+  - (* wk *) exact (eq_wk _ _ _ _ _ _ _ (H ltac:(nopc)) i).
+  - (* subst *) exact (eq_subst _ _ _ _ _ _ _ _ (H ltac:(nopc)) t0).
+  - (* csubst *) exact (eq_csubst _ _ _ _ _ _ _ _ (H ltac:(nopc)) t0).
+  - (* liftT *) apply eq_cumulT. auto.
+  - (* pi *) apply cong_pi; [auto | apply H0; nopc].
+  - (* sig *) apply cong_sig; [auto | apply H0; nopc].
+  - (* sum *) apply cong_sum; [exact (proj1 (proj2 sum_sort_gen) _ _ _ i _ _ _ eq_refl) | auto | auto].
+  - (* id *) apply cong_id; auto.
+  - (* closed *) apply cong_closed. auto.
+  - (* flat *) apply cong_flat. apply H. nopc.
+  - (* sharp *) apply cong_sharp. auto.
+  - (* fall *) apply (binder_code tfall); [intros; apply cong_fall; assumption | auto | apply H0; nopc | assumption ..].
+  - (* exists *) apply (binder_code texists); [intros; apply cong_exists; assumption | auto | apply H0; nopc | assumption ..].
+  - (* param *) apply cong_param. auto.
+Qed.
+
+Theorem tyeq_code_nopc G A B k : ~ haspred G -> tyeq G A B k <-> tmeq G A B (tsort k) (usort k).
+Proof.
+  intros Hn. split; [| apply tyeq_decode].
+  intros E. exact (proj1 (proj2 (proj2 (proj2 tyeq_code_gen))) _ _ _ _ E Hn).
 Qed.
 
 (** ** Term equality *)
 
-Theorem tmeq_dec_c G t u A k : ~ haspred G Pe -> typ G t A k -> typ G u A k ->
+Definition tmeq_dec_pc G t u A k : haspred G -> typ G t A k -> typ G u A k ->
   {tmeq G t u A k} + {~ tmeq G t u A k}.
 Proof.
-  intros Hn Ht Hu.
-  destruct (nfC_find _ _ _ _ (normalise_c _ _ _ _ Hn Ht) (hp_here _ _)) as [v Hv].
-  destruct (nfC_find _ _ _ _ (normalise_c _ _ _ _ Hn Hu) (hp_here _ _)) as [w Hw].
+  intros Hp Ht Hu.
+  destruct (nfC_find _ _ _ _ (normalise_c _ _ _ _ Hp Ht)) as [v Hv].
+  destruct (nfC_find _ _ _ _ (normalise_c _ _ _ _ Hp Hu)) as [w Hw].
   destruct (tm_eq_dec v w) as [<-|Hne].
-  - left. exact (sound_c _ _ _ _ _ _ Ht Hu Hv Hw).
-  - right. intros E. apply Hne. destruct (complete_c _ _ _ _ _ Hn E) as (v' & H1 & H2).
-    rewrite (proj1 nfC_det _ _ _ _ _ Hv _ _ H1 (samecls_refl _)).
-    symmetry. exact (proj1 nfC_det _ _ _ _ _ Hw _ _ H2 (samecls_refl _)).
+  - left. exact (proj2 (conv_iff_nf_c _ _ _ _ _ _ Hp Hv Hu) Hw).
+  - right. intros E. apply Hne. pose proof (proj1 (conv_iff_nf_c _ _ _ _ _ _ Hp Hv Hu) E) as Hw'.
+    exact (proj1 nfC_det _ _ _ _ _ Hw' _ _ Hw (samecls_refl _)).
 Defined.
 
-Theorem tmeq_dec G t u A k : typ G t A k -> typ G u A k -> {tmeq G t u A k} + {~ tmeq G t u A k}.
+Definition tmeq_dec G t u A k : typ G t A k -> typ G u A k -> {tmeq G t u A k} + {~ tmeq G t u A k}.
 Proof.
-  intros Ht Hu. destruct (haspred_dec G Pe) as [Hp|Hn].
-  - exact (tmeq_dec_e _ _ _ _ _ Hp Ht Hu).
-  - exact (tmeq_dec_c _ _ _ _ _ Hn Ht Hu).
+  intros Ht Hu. destruct (haspred_dec G) as [Hp|Hn].
+  - exact (tmeq_dec_pc _ _ _ _ _ Hp Ht Hu).
+  - destruct (tmeq_dec_pc (erestr :: G) t u A k (hp_here _) (ty_wkr _ _ _ _ Ht) (ty_wkr _ _ _ _ Hu)) as [E|NE].
+    + left. exact (eq_contracted_adm _ _ _ _ _ Ht Hu E).
+    + right. intros E. exact (NE (eq_wkr _ _ _ _ _ E)).
 Defined.
 
 (** ** Type equality *)
 
-Theorem tyeq_dec G A B k : isty G A k -> isty G B k -> {tyeq G A B k} + {~ tyeq G A B k}.
+Definition tyeq_dec G A B k : isty G A k -> isty G B k -> {tyeq G A B k} + {~ tyeq G A B k}.
 Proof.
-  intros HA HB. destruct (haspred_dec G Pc) as [Hp|Hn].
-  - destruct (tmeq_dec_e (erestr Pe :: G) A B (tsort k) (usort k) (hp_here _ _) (c_code _ _ _ HA) (c_code _ _ _ HB))
-      as [E|NE].
-    + left. exact (tyeq_decode_erased _ _ _ _ Hp E).
-    + right. intros E. exact (NE (c_tyeq_code _ _ _ _ E)).
-  - assert (Hne : ~ haspred G Pe) by (intros H; exact (Hn (hp_erase _ H))).
-    destruct (tmeq_dec G A B (tsort k) (usort k) (proj1 (proj2 nopc_codes) _ _ _ HA Hn)
-                (proj1 (proj2 nopc_codes) _ _ _ HB Hn)) as [E|NE].
+  intros HA HB. destruct (haspred_dec G) as [Hp|Hn].
+  - destruct (nfT_find _ _ _ (shape_c _ _ _ Hp HA)) as [v Hv].
+    destruct (nfT_find _ _ _ (shape_c _ _ _ Hp HB)) as [w Hw].
+    destruct (tm_eq_dec v w) as [<-|Hne].
+    + left. exact (proj2 (tyeq_iff_nfT_c _ _ _ _ _ Hp Hv HB) Hw).
+    + right. intros E. apply Hne. pose proof (proj1 (tyeq_iff_nfT_c _ _ _ _ _ Hp Hv HB) E) as Hw'.
+      exact (proj2 (proj2 (proj2 nfC_det)) _ _ _ _ Hw' _ _ Hw (samecls_refl _)).
+  - destruct (tmeq_dec G A B (tsort k) (usort k) (isty_code _ _ _ HA) (isty_code _ _ _ HB)) as [E|NE].
     + left. exact (tyeq_decode _ _ _ _ E).
-    + right. intros E. exact (NE (proj1 (proj2 (proj2 (proj2 nopc_codes))) _ _ _ _ E Hn)).
+    + right. intros E. exact (NE (proj1 (tyeq_code_nopc _ _ _ _ Hn) E)).
 Defined.
+
+(** ** Decidability of conversion *)
+
+Theorem conversion_decidable :
+  (forall G t u A k, typ G t A k -> typ G u A k -> {tmeq G t u A k} + {~ tmeq G t u A k}) *
+  (forall G A B k, isty G A k -> isty G B k -> {tyeq G A B k} + {~ tyeq G A B k}).
+Proof. exact (tmeq_dec, tyeq_dec). Defined.
