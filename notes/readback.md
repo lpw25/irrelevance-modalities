@@ -1406,3 +1406,60 @@ between phase-0 endpoints:
 
 Each needs a phase-0 replacement, or a proof that it cannot change a
 phase-0 endpoint. This is where the work is.
+
+### 21.3 Approach B checked against CNf.v and phase-0 normal forms
+
+**Correction to §21.2(b).** H's path argument `e` is a *phase-0* normal
+form of type `Id(♭○A, (box a)♭, (box b)♭)`. It is not a `¶`-proof. The
+equivalence with `♭○Id(A,a,b)` is only propositional. The phase-0
+normal forms of `e` are:
+
+| `e` | reading of `H(a, e)` |
+|---|---|
+| `refl` | `a ≡_¶ b` with both crisp phase-0, so Eq-Contracted gives `a ≡ b`; read as `refl` |
+| box-tree: `case`/`J`/`coe` over ordinary data | push H into the motive (§21.2(a)) |
+| crisp variable `z :: Id(♭○A, …)`, bound by `let z♭ := w` | `w` is a box-tree with crisp leaves `t_i`; give `z` a certificate, read from `H(a, t_i)`, smaller terms |
+| `J` over a *neutral path in `♭○A`*, `e = J(e₀, d)` with arbitrary motive on `y : ♭○A` (e.g. `ap_F e₀`) | **problem** |
+
+**The problem case.** Recursion gives `Id(⟦a₀⟧, ⟦b₀⟧)` from
+`H(a₀, e₀)`. But the motive ranges over all `y : ♭○A`, not only boxes
+of phase-0 terms. So transporting the decoded path requires
+`e₀ = ap_box(H e₀)`.
+- This holds in the structural model, where `H e := e`.
+- It does not seem derivable in SepTT: based J on `e₀` would need H on
+  paths to arbitrary `y`.
+- Enriching `⟦Id(♭○A, s, t)⟧` with decodings breaks reading `J` as `J`.
+- Enriching `⟦♭○A⟧` with fibres breaks Open-Cong, unless the fibre is
+  a function of the shape alone, which is injectivity again.
+
+**What closed crisp data can do.** This is the observation most likely
+to unlock the problem:
+- Crisp values are box-trees over ordinary data with *closed* leaves.
+- A crisp proposition is therefore decided by the ordinary data that
+  selects the leaf. Example:
+  `let z♭ := case x of inl _ ↦ ⌜⊤⌝♭ | inr _ ↦ ⌜⊥⌝♭`. In such cases the
+  readback can compute shapes by casing on `x`.
+- For a closed proposition `P` with no closed proof, a closed crisp
+  `a : (El P → Bool) → Bool` cannot apply its argument: there is no proof
+  to apply it to, by normalisation of the body. So it is constant, and
+  injectivity is trivial.
+
+Totality is needed only where a crisp term *could* use the argument, and
+there the proposition is available. This points to a **Kripke/forcing
+logical relation** over the propositions in scope:
+- shapes exist locally, under the hypotheses a crisp term can actually
+  use;
+- the fundamental lemma for crisp terms replaces global totality.
+
+Injectivity then needs codomains that glue over that cover, i.e.
+sheaf-like codomains. Separated codomains (§21.2, approach A) qualify.
+`U` needs checking.
+
+**Status.**
+- H is the crux of conservativity.
+- No counterexample: every attempt to build one, e.g. with `P` an
+  undecidable closed proposition, ends at a crisp term that cannot use
+  its argument.
+- No proof yet.
+- **Next:** formulate the forcing relation precisely on a minimal
+  fragment: MLTT + ♭ + ○ + H, without ∀/∃/Param.
