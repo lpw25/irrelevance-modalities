@@ -12,6 +12,50 @@ below is kept for the record. Over a base with full UIP, the same
 translation goes through more simply: identity relations are
 propositions, so §3.5–3.6 trivialise.
 
+**Update (9 Dec 2026, ghost-free SepTT; WP2 of
+`conservative-model.md` §30).** The counterexample above came from the
+ghost extension, which is gone (§27). In SepTT, Prop-Collapse is a type
+equality only (`tyeq_prop_collapse`), and codes, propositions included,
+are compared as terms without collapse. So:
+
+- **Leaves occur only in type positions.** Two N-terms are SepTT-equal
+  iff their N-normal forms agree after erasing proofs and replacing each
+  proposition *type* in a type position of an annotation by a
+  placeholder. A type position is one reached from the annotation's root
+  through type formers. Propositions passed as *terms* (arguments of
+  neutral codes, Id endpoints) are compared exactly.
+  - So §24's example, which has `‖y‖` against `‖x‖` as arguments of
+    `K`, is not an equation of SepTT.
+  - This is CONV for SepTT. It is still to be derived from the decision
+    procedure (`CDecide.v`): type equality under `¶` there is
+    Prop-Collapse plus the congruences plus shape transparency and
+    Param-Irr, and on N-types only the first two apply.
+- **No conditional relations.** §3.4's conditions existed for leaves in
+  term position. Without them every relation in §3 is unconditional:
+  - total (`⊤`) at proposition pairs in type position;
+  - structural on type formers;
+  - `Id_U` at codes in term position. Such codes can still differ
+    inside their own nested annotations, and their path is `ap` of the
+    translation.
+- **Identity extension** is by induction on terms:
+  - at the diagonal, `⟦T⟧(u, v) ≃ Id_T(u, v)`, with funext at Π;
+  - `t^r` at the diagonal is Id-equal to `refl`, by J at `J`.
+
+  Because there are no conditions, §3.4's open point (a heterogeneous Id
+  at a relevant subterm of a non-set type inside a neutral code) does
+  not arise. The nested case `El(G(J_{M₁} …))` against
+  `El(G(J_{M₂} …))` has the type relation "transport along
+  `ap_G(J^r)`". `J^r` is a term relation, and at the diagonal it is
+  `refl` by identity extension one level down.
+- **What the readback needs beyond the theorem.** The translation must
+  commute with substitution (it is compositional, so it does) and must
+  also be usable for *type* pairs. Coe-Irr on loops in a concrete
+  shape-constant family `T` needs `apd` of `T^r` along the loop
+  (`readback.md` §7).
+
+So Theorem U, restated for SepTT's conversion, is expected to hold. The
+proof is the translation of §3 without §3.4's conditions.
+
 ## 1. The base theory and erasure
 
 **N** is MLTT with cumulative Russell universes `U_i`, Π (η), Σ (η), the
