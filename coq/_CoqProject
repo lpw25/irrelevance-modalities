@@ -46,6 +46,7 @@ theories/NDecl.v
 theories/NCode.v
 theories/NLift.v
 theories/ShapeTransparency.v
+theories/DeclAdm.v
 theories/NLRe.v
 theories/NNfE.v
 theories/NNfEDet.v
