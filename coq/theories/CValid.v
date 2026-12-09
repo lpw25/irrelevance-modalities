@@ -344,6 +344,13 @@ Section Subst.
       as (P & X & _ & E). exact (LRl_escTmEq _ _ _ _ _ _ _ X E).
   Qed.
 
+  (** The type of an equation is valid. *)
+  Lemma subst_tmeq_ty_c G t u A k : tmeq G t u A k -> VSubC D s s' G -> tyeq D (subst s A) (subst s' A) k.
+  Proof.
+    intros H V. destruct (proj2 (proj2 (proj2 (proj2 fundamental))) _ _ _ _ _ H _ s s' Hw Hp (VSubC_S _ _ _ _ V))
+      as (P & X & EP & _). exact (LRl_escEq _ _ _ _ _ _ X EP).
+  Qed.
+
   (** Packs of substituted types. *)
   Lemma ty_pack_c G A k : isty G A k -> VSubC D s s' G ->
     exists P, LRC D (subst s A) k P /\ pEq P (subst s' A).
