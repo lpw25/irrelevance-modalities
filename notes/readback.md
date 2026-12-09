@@ -788,3 +788,55 @@ leaves, and their loop-triviality via `apd`. Coherence of those paths
 (§9) is needed only where two such paths must agree. With leaf
 abstraction, ∀-Irr and ∃-Irr are judgemental for prop and code leaves,
 so coherence is confined to annotation-varying neutrals.
+
+## 15. The crisp layer as a logical relation with the structural model (9 Dec 2026)
+
+**Crisp layer.** For each type `A`, the crisp layer is a relation
+```
+R_A : ⟦A⟧ → ⟦A⟧_c → U
+```
+between the ordinary reading and the phase-c reading `⟦A⟧_c` (the
+erased and contracted layers of `Translation.v`). Crisp terms carry the
+three pieces `(⟦a⟧, ⟦a⟧_c, ρ_a : R_A ⟦a⟧ ⟦a⟧_c)`. Crisp variables carry
+all three. Compound crisp terms get `ρ` from a fundamental lemma, which
+is adequacy (§8) restated as a logical relation against an *existing*
+compositional translation.
+
+**H needs only that `R_A` is injective on its first argument:**
+`R_A x s → R_A y s → Id(x, y)`.
+- **Propositions.** `⟦P⟧_c` is trivial, and Id on proofs holds by
+  irrelevance.
+- **Π.** `R(f, s) := Π x s_x. R x s_x → R (f x) (s s_x)`. Injective by
+  funext, provided every valid `x` has *some* shape `s_x`.
+  - At a proposition domain `El P`, the shape is `⋆`.
+  - Variables get their shape from their stand-in.
+- **Σ, sums, Id.** Componentwise.
+- **Codes.** Phase c compares code-*terms* without collapse, so the
+  shape of a code must keep it faithfully. Take
+  `⟦𝕋⟧_c := Σ(X : U). CrispStruct(X)` and `R_𝕋(X, (X', σ)) := Id_U(X, X')`.
+  This is injective by `ap fst`.
+  - `CrispStruct(X)` packages the collapsed shape `S_X`, with error
+    point, and `R_{El X} : El X → S_X → U`, injective.
+  - For constructed codes it is computed structurally. For crisp code
+    variables it comes from the stand-in.
+  - So `(box c)♭ : ♭○𝕋 ↦ (⟦c⟧, structure of c)`, and `El(unbox z)`
+    under `¶` gets its shape from `z`'s structure.
+- **Annotation representatives.** The phase-c reading puts `⊤` in
+  annotations, so `R` at a code compares `⟦c⟧` with the
+  `⊤`-annotation reading `⟦c⟧_⊤` through the uniformity path. So
+  `R_𝕋(X, (X', σ)) := Id_U(X, X')`, with `ρ_c` built from the
+  uniformity path `⟦c⟧ = ⟦c⟧_⊤`.
+
+**H readback.**
+```
+H_{a,b}(e) ↦ inj_A(ρ_a, ρ_b ∘ (transport along ⟦e⟧))
+```
+Here `⟦e⟧ : Id(⟦A⟧_c, ⟦a⟧_c, ⟦b⟧_c)`, because `♭○A ↦ Σ(_:1). S_A` and
+`S_A = ⟦A⟧_c`. Compared with §2, there is no partiality and no J
+argument; injectivity does the work.
+
+**Why ordinary code variables never need `CrispStruct`.** `⟦𝕋⟧_c` is
+needed only for crisp code-terms. Their free variables are crisp,
+because ordinary ones are hidden under `🔒♭` and discarded under
+`🔒♯` (§13). So `CrispStruct` is demanded only of crisp variables,
+whose stand-ins we choose, and of constructed codes.
