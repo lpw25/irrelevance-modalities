@@ -105,3 +105,19 @@ ignored.
 
 Log:
 - (start) design recorded.
+- Rule set, structural metatheory and the model translation ported;
+  `soundness` and `relative_consistency` closed under the global context.
+  The type-level congruences of `∀` and `∃` carry the constancy of their
+  family (the model needs it to type the validity predicates, and it is
+  the premise of their formation rules).
+- Layer S ported (`NLRe` … `NFundMain`, `NFundParam`, `NEInv`); the
+  fundamental theorem is closed under the global context. Codes of the
+  validity-only formers are valid when they are valid as types and their
+  syntactic premises hold (`code_of_ty`); a type is equal to its one-step
+  shape reduct when both are reducible (`f_tyeq_step`), by determinism of
+  reduction to weak-head normal form.
+- Layer C restarted from new normal forms (`CNf.v`): `nfT` gives shapes of
+  types, mutually with `nfC`/`nfcC`/`nfneC`; Param elements are compared
+  through weak-head normal forms, the λ annotation erased.
+- The shallow model is removed.
+

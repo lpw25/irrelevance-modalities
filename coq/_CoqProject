@@ -1,16 +1,4 @@
 -R theories IGTT
-theories/Prelude.v
-theories/Base.v
-theories/Pi.v
-theories/Universes.v
-theories/Forall.v
-theories/Rules.v
-theories/Id.v
-theories/Ext.v
-theories/Funext.v
-theories/Closed.v
-theories/Codes.v
-theories/Hierarchy.v
 theories/Syntax.v
 theories/SyntaxLemmas.v
 theories/Typing.v
