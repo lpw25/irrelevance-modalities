@@ -36,7 +36,7 @@ Started 9 Dec 2026.
 | SepTT | MLTT |
 |---|---|
 | MLTT formers (Π, Σ, 1, +, Id, J, 𝕋, ℙ, El, ⊤, ⊥, ‖−‖) | themselves |
-| `○A` | `L⟦A⟧` (`readback.md` §2) |
+| `○A` | `L⟦A⟧_¶`, from the `¶`-normal form of `A` as a type (§6.2) |
 | `box M` | `N_A(|M|_¶)` (§4) |
 | `●A` | `‖⟦A⟧‖` (an SProp) |
 | `cbox a` | `|⟦a⟧|` |
@@ -92,5 +92,38 @@ For each derivable `Γ ⊢ t ≡ t' : A`, there is a path between `⟦t⟧` and
    `‖−‖`-elimination, by proof irrelevance. So **adequacy is needed in
    open contexts**, for every phase-0 term, not only for crisp terms
    under H.
-2. **`○`-formation with `A` mentioning `unbox`** (§2): guarded types.
+2. **`○A` for `A` formed only under `¶`.** `ty_openform` types `A` in
+   `Γ, ¶`, so `A` need not be a phase-0 type. It may mention `unbox u`,
+   or be well formed only up to Prop-Collapse. So the claim of
+   `readback.md` §8 that expected types inside box bodies are phase-0
+   is wrong in general. Fix: read `○A` from the `¶`-normal form of `A`
+   *as a type*:
+   ```
+   ○A ↦ L⟦A⟧_¶
+   ```
+   Here `⟦−⟧_¶` reads a `¶`-normal type as follows:
+   - propositions in type positions go to `⊤`;
+   - `○`, `♭`, `♯` are erased;
+   - `∀`/`∃` go to their (index-free) body;
+   - `El(F a)` goes to `El` of `F`'s shape component (`readback.md` §10);
+   - `¶`-terms occurring inside go to guarded types
+     `Π(δ : m.w ⊤). … (m.v δ) …`;
+   - code-*terms* (elements of `𝕋`) keep their propositions, since
+     Prop-Collapse is a type equality only.
+   
+   This is canonical in the `¶`-class, so it is natural. N then checks
+   against shape types. Obligations arise only where a variable's
+   declared phase-0 type meets a shape type: a positive proposition
+   `P` against `⊤` needs `P`. They also arise at `exfalso(•)`.
+   - **H then needs shape-injectivity.** For valid `a, b : A` (phase-0,
+     crisp), the H rule gives a path in the shape type, and that path
+     must yield one in the phase-0 type:
+     `Id(⟦A⟧_¶, N(a).v δ, N(b).v δ') → Id(⟦A⟧, ⟦a⟧, ⟦b⟧)`.
+     The proof is by induction on `A`:
+     - at a negative proposition `El P → B`: funext and irrelevance,
+       since every `x : El P` is `π_δ`;
+     - at codes: faithful, up to adequacy;
+     - at neutral `El(n)`: transport along the adequacy path
+       `n_¶ = ⟦n⟧`.
+   - This replaces `○A ↦ L⟦A⟧` in `readback.md` §3–§4.
 3. Everything in `readback.md` §9–§10 (coherence, Param).
