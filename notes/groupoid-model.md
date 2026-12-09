@@ -398,3 +398,62 @@ conservativity fails whatever the base's identity principles are. The
 known escape route from `¶ₑ` (J's motive, §6) needs a path whose
 transport varies, and by (2) strong LEM makes all paths trivial. So no
 derivation is known. Open.
+
+## 9. ℙ with loops: the core does not prove UIP for ℙ (9 Dec 2026)
+
+This is WP0 of `conservative-model.md` §30. It settles open point 4 of
+§7, relative to the sketched rows of §4.
+
+**The change.** Give each point of `ℙ` a non-trivial loop.
+- The points of `ℙ` are `{0, 1}`, both valid, with `err := 0`.
+- The hom-set at each point is `{r, s, ε}`, and off the diagonal it is
+  `{ε}`. Composition is `s ∘ s = r`, with `s† = s` and `ε` absorbing.
+- `≈` is discrete on `{r, s}`: `r ≉ s`.
+
+So the meaning of `ℙ` is `{0, 1} × BZ₂`. Nothing else changes, except
+that codes of `𝕋₀` are no longer all set-level (`ℙ : 𝕋₀` is not).
+`𝕋₀` is then treated like `𝕋_n` for `n ≥ 1`: its paths are pairs of raw
+functors that are mutually inverse on classes, and its meaning is the
+1-groupoid of small groupoids and isomorphisms. Set-levelness of `𝕋₀`
+was only used to make `𝕋₀` univalent for sets, which no rule needs.
+
+**UIP fails.** `Id_ℙ(P, P)` has the valid points `r` and `s`, and they
+are not `≈`-related. So `Π(P : ℙ)(p q : Id_ℙ(P, P)). Id(p, q)` has no
+element. In particular it is refuted at `P := ⊤`, by
+`p := r, q := s`, which are terms of the model in the empty context.
+(The term `s` is not definable in SepTT, but a model only has to
+interpret the syntax, and it shows that the syntax proves no UIP.)
+
+**Which rules see the loops.** A loop in `ℙ` can be seen only by a rule
+that acts on a path in a `ℙ` coordinate. Going through §4:
+- **El.** `El P` is `{⋆}` with `{r, ε}`, and `El` acts on every path of
+  `ℙ`, `s` included, by the identity of `{⋆}`. That is the only raw
+  endofunctor of `{⋆}`, so there is no choice.
+- **Prop-Irr and Prop-Collapse.** These only use `El P = {⋆}` and the
+  identity action. Prop-Collapse is a type equality (`tyeq_prop_collapse`
+  in `Typing.v`). Codes in `ℙ` are never identified (no `tmeq` at
+  `tsort kP` other than congruences), so no rule equates a term that
+  acts by `s` with one that acts by `r`.
+- **Code formers into `ℙ`.** These are `⊤`, `⊥`, impredicative `Π`, `Σ`,
+  `●`, `∀` and `∃` into `ℙ`. They act on a context path by `r` between
+  equal truth values and by `ε` otherwise, exactly as in the discrete
+  `ℙ`. A variable `x : ℙ` acts by its own path, which may be `s`. Some
+  derivable code equation `C[x] ≡ x` would break this, but SepTT has no
+  η-rule or extensionality for `ℙ`, so there is none.
+- **Id, J and transport** are generic in the raw category, so they work
+  for any hom-sets.
+- **♭ℙ** keeps only identities, so `s` is not valid there and `♭ℙ` is a
+  set. The counit `♭ℙ → ℙ` sends `r` to `r`.
+- **♯ℙ** has all raw paths valid and related.
+- **H** is unaffected: it is checked raw, at identities.
+- **Param(I) with `I := ℙ`.** Elements have trivial raw action along
+  paths in `I`, so they act by the identity along `s`. Param-Irr is
+  unaffected.
+- **Coe** acts along a shape-constant family, and transport there is the
+  raw identity whatever the path.
+
+**What this rests on.** It rests on the rows of §4 marked ✓s, and on
+open point 1 of §7 (strict raw functoriality), which concerns every raw
+category and not `ℙ` in particular. The model validates funext (§3), so
+SepTT + funext does not prove UIP for `ℙ` either. That removes the first
+of the checks listed in `param-types.md` §4.
