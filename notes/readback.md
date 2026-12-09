@@ -411,3 +411,63 @@ and MLTT with `Id` plays the role of `T`. The universe condition of
    shape as ∀'s uniform functions, one level up.
 3. Adequacy (§8), and H through the relation (`Id(♭○A₁, …)` against
    `Id(♭○A₂, …)` for leaf-variants `A₁`, `A₂`).
+
+## 10. Param via coherent transports, and why coherence should not need UIP
+
+**Param(I).** Read `Param(I)` as a family with transports that ignore
+paths:
+```
+Σ(F : I → U)(c : Π a b. El(F a) → El(F b)).
+  (Π a x. Id(c a a x, x)) × (Π a b d x. Id(c b d (c a b x), c a d x))
+```
+- `λi.T ↦ (λi. ⟦T(i)⟧, λ a b. tr_{w(a,b)}, …)`. The two witnesses come
+  from identity extension and composition coherence of uniformity paths
+  (§9).
+- `coe_{El(F−)}(e, v) ↦ c a b v`. Coe never reads its path, which is
+  what Coe-Irr says.
+  - Coe-β and loop-triviality hold up to the first witness.
+  - SepTT's `Id(tr_J(e, v), coe(e, v))`, by J, holds in MLTT by J and
+    the first witness.
+- **Param-Irr under `¶`** (conversion `El(F a) ⇝ El(F b)` in a box body)
+  is coerced by `c a b`. That is total, so it adds no obligation.
+  - Substituting `b := a` leaves `c a a x` on one side and `x` on the
+    other.
+  - These are equal up to the witness, with the same definedness, so
+    the two `L`-elements are Id-equal: refl on `w`, funext on `v`.
+- **Concrete shape-constant families** `P` use `tr_{w_P(a,b)}` in the
+  same way.
+
+This is descent data for `I → ‖I‖`, truncated at the first coherence.
+
+**Coherence, compared with Oury's ETT→ITT translation.** That
+translation needs UIP (and K) because ETT equates any two proofs of
+`Id(a, b)`, so the translation must equate their images. Here, the
+source equalities between *paths* are only:
+- `H`-β (`H(refl) ≡ refl`), which holds by J-β on the readback;
+- `coe` on loops at Id-families;
+- uniformity at Id types;
+- Eq-Contracted on paths whose subterms differ only in leaves or in box
+  bodies.
+
+Each has a canonical witness: a homotopy (`c a a ~ id`), a uniformity
+path, or a box readback that is literally the same. MLTT proves
+**naturality of homotopies** by J. That gives the 2-paths needed when
+such a witness acts on a path, e.g. `ap_{c a a}(p)` conjugated by the
+witness is `p`. So higher coherences should follow from naturality
+rather than be assumed. SepTT itself proves no UIP (WP0), which is
+consistent with this.
+
+**Status of WP1′.** The design is complete at the level of stand-ins
+and witnesses. What remains is a careful write-up of the translation:
+- on derivations at phase 0;
+- N on `¶`-normal forms;
+- adequacy;
+
+with the induction hypothesis "SepTT-equal types have readbacks joined
+by a path, and SepTT-equal terms have readbacks joined by a path over
+it". Then a rule-by-rule check, with these cases first:
+- H;
+- Eq-Contracted on exotic terms;
+- Coe-Irr;
+- ∃-Irr through Eq-Contracted♯;
+- Param-Irr in box bodies.
