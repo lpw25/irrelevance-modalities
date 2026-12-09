@@ -26,6 +26,13 @@ are compared as terms without collapse. So:
   neutral codes, Id endpoints) are compared exactly.
   - So §24's example, which has `‖y‖` against `‖x‖` as arguments of
     `K`, is not an equation of SepTT.
+  - Phase-c normal forms (`CNf.v`) confirm this shape:
+    - binder-domain and Σ/sum annotations are erased (`tstar`);
+    - motives are kept as *shapes* (`nfT`), where every proposition
+      type is `tstar` (`nfT_prop`);
+    - neutral types keep the normal form of their code as a term
+      (`nfT_ne`), with no collapse;
+    - proofs are erased.
   - This is CONV for SepTT. It is still to be derived from the decision
     procedure (`CDecide.v`): type equality under `¶` there is
     Prop-Collapse plus the congruences plus shape transparency and
