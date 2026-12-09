@@ -198,8 +198,19 @@ normal form of `a`, which keeps proofs:
      To check in `Translation.v`.
    
    This is the hardest open point of WP1.
-3. **Floating obligations out of λ** (§4) must be natural, and must
-   agree with bind under β. To check on `(λx. M) N` under `¶`.
+3. **Floating obligations out of λ** (§4).
+   - **The danger.** `box (λx. unbox (k x))` with `k : B → ○C` has
+     definedness `Π x. (k' x).w ⊤`. After `k := λx. box (t x)` this is
+     `Π x. ⊤`, which is not `⊤` in Ω, and `η (λx. t x)` has `⊤`.
+   - **Resolution, if normal forms are η-long.** N floats at *every* λ,
+     even when the body has no obligations, and a neutral of Π-type
+     never sits in checking position (it is η-expanded to `λx. f x`).
+     Then both sides of the substitution go through the same floating
+     step: the reduct `λx. t x` is still a λ, and floats to
+     `Π x. (η (t x)).w ⊤ ≡ Π x. ⊤`. The same goes for Σ (pairs) and
+     unit.
+   - Adequacy is unaffected: `Π x. ⊤` is provable, and H uses the J of
+     §2, which never compares definedness.
 4. **Normal-form grammar.** Confirm that `¶`-terms in phase-0 normal
    forms of phase-0 types occur only as box bodies and inside
    annotations (§3).
