@@ -8,7 +8,9 @@
     - propositions are irrelevant: their elements are erased to [⋆];
     - elements of [Π], [Σ] and the relevant unit are η-expanded;
     - elements of sums, identity types, [Param(I)] and neutral types are
-      weak-head normalised;
+      weak-head normalised; a family [λᵖ(i:X).T] records the domain and
+      the constancy of its body, as [∀] and [∃] codes do, for the
+      congruence of [λᵖ];
     - universe elements (codes) are normalised structurally ([nfcC]); the
       code [○A] by the shape of [A], since its code depends only on the
       type [A] under [¶] ([cong_open]);
@@ -67,8 +69,9 @@ Inductive nfC : ctx -> tm -> tm -> kind -> tm -> Prop :=
 | nfC_refl G t A k kA A0 a b x vx : notP k -> redTy G A (tid kA A0 a b) k -> redTmC G t (trefl kA x) A k ->
     nfC G x A0 kA vx -> nfC G t A k (trefl kA vx)
 | nfC_plam G t A k kI k0 I0 X T vT : notP k -> redTy G A (tparam kI k0 I0) k ->
-    redTmC G t (tplam kI k0 X T) A k -> nfC (evar I0 kI :: G) T (tsort k0) (usort k0) vT ->
-    nfC G t A k (tplam kI k0 tstar vT)
+    redTmC G t (tplam kI k0 X T) A k -> tyeq G X I0 kI ->
+    tyeq (erestr :: elock Msharp :: evar (wk X) kI :: evar X kI :: G) (wk T) (ren (upr S) T) k0 ->
+    nfC (evar I0 kI :: G) T (tsort k0) (usort k0) vT -> nfC G t A k (tplam kI k0 tstar vT)
 | nfC_ne G t A k X n v T kn : notP k -> redTy G A X k -> neDataC X -> redTmC G t n A k -> neutral phc n ->
     nfneC G n v T kn -> samecls kn k -> tyeqk G T A kn -> nfC G t A k v
 

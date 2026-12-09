@@ -124,6 +124,25 @@ Proof.
   cbn [ren upr]. rewrite ren_wk_wk. exact (tyeq_refl _ _ _ HI).
 Qed.
 
+(** The context of a constancy premise, renamed. *)
+Lemma wrenc_lctx_conv G D r A A' kA : wrenc D r G -> isty D A' kA -> tyeq D A' (ren r A) kA ->
+  wrenc (erestr :: elock Msharp :: evar (wk A') kA :: evar A' kA :: D) (upr (upr r))
+        (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G).
+Proof.
+  intros wr HA' E. pose proof (wrenc_ext A _ _ _ _ _ wr HA' E) as w1.
+  pose proof (isty_wk _ _ _ _ _ HA' HA') as HA1.
+  apply wrenc_restr, wrenc_lock. apply wrenc_ext; [exact w1 | exact HA1 |].
+  rewrite <- wk_ren. exact (tyeq_wk _ _ _ _ _ _ E HA').
+Qed.
+
+Lemma wrenc_lctx G D r A kA : wrenc D r G -> isty G A kA ->
+  wrenc (erestr :: elock Msharp :: evar (wk (ren r A)) kA :: evar (ren r A) kA :: D) (upr (upr r))
+        (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G).
+Proof.
+  intros wr HA. pose proof (renc_isty _ _ _ _ _ HA wr) as HAr.
+  exact (wrenc_lctx_conv _ _ _ _ _ _ wr HAr (tyeq_refl _ _ _ HAr)).
+Qed.
+
 (** ** The invariance theorem *)
 
 Theorem nfC_renc :
@@ -184,14 +203,17 @@ Proof.
     destruct (e_inv_id _ _ _ _ _ _ _ _ HpD Hk (tyeq_sym _ _ _ _ E) R') as (A0' & a' & b' & RA & E0 & _).
     pose proof (redTmC_conv _ _ _ _ _ _ (redTmC_renc _ _ _ _ _ _ _ RT wr) (tyeq_sym _ _ _ _ E)) as RT'. cbn [ren] in RT'.
     cbn [ren]. eapply nfC_refl; [exact Hk | exact RA | exact RT' | exact (IHx Hp D r A0' cv (tyeq_sym _ _ _ _ E0))].
-  - (* plam *) intros G t A k kI k0 I0 X T vT Hk R RT HT IHT Hp D r A' cv E. pose proof (proj1 cv) as wr.
+  - (* plam *) intros G t A k kI k0 I0 X T vT Hk R RT EX Cs HT IHT Hp D r A' cv E. pose proof (proj1 cv) as wr.
     pose proof (wrenc_hpc _ _ _ wr Hp) as HpD. pose proof (wrenc_wf _ _ _ wr) as HwD.
     pose proof (redTy_renc _ _ _ _ _ _ R wr) as R'. cbn [ren] in R'.
     destruct (e_inv_param _ _ _ _ _ _ _ HpD Hk (tyeq_sym _ _ _ _ E) R') as (I0' & RA & EI).
     pose proof (proj2 (c_tyeq_isty _ _ _ _ HpD EI)) as HI'.
     pose proof (redTmC_conv _ _ _ _ _ _ (redTmC_renc _ _ _ _ _ _ _ RT wr) (tyeq_sym _ _ _ _ E)) as RT'. cbn [ren] in RT'.
     pose proof (convc_ext _ _ _ _ _ _ Hp cv HI' (tyeq_sym _ _ _ _ EI)) as cv1.
-    cbn [ren]. eapply nfC_plam; [exact Hk | exact RA | exact RT' |].
+    pose proof (renc_tyeq _ _ _ _ _ _ Cs (wrenc_lctx _ _ _ _ _ wr (proj1 (c_tyeq_isty _ _ _ _ Hp EX)))) as Cs'.
+    rewrite <- !wk_ren, <- ren_uprS_ren in Cs'.
+    cbn [ren]. eapply nfC_plam; [exact Hk | exact RA | exact RT' | exact (tyeq_trans _ _ _ _ _ (renc_tyeq _ _ _ _ _ _ EX wr) EI)
+                                | exact Cs' |].
     exact (IHT ltac:(hpv) _ _ _ cv1 (tyeq_refl_usort _ _ (wrenc_wf _ _ _ (proj1 cv1)))).
   - (* ne *) intros G t A k X n v T kn Hk R HX RT Hn Hnn IHn Hkn Hc Hp D r A' cv E. pose proof (proj1 cv) as wr.
     pose proof (wrenc_hpc _ _ _ wr Hp) as HpD.
