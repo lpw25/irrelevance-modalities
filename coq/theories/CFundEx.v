@@ -19,14 +19,14 @@ Section Exists.
   Let Hs s kA k A B : subst s (texists kA k A B) = texists kA k (subst s A) (subst (ups s) B). Proof. reflexivity. Defined.
   Let Hr r kA k A B : ren r (texists kA k A B) = texists kA k (ren r A) (ren (upr r) B). Proof. reflexivity. Defined.
 
-  Lemma f_tyeq_existsC G A A' B B' kA k : isty G A kA -> tyeq G A A' kA -> tyeq (evar A kA :: G) B B' k ->
+  Lemma f_tyeq_existsC G A A' B B' kA k : tyeq G A A' kA -> tyeq (evar A kA :: G) B B' k ->
     tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> VTyEqC G A A' kA -> VTyEqC (evar A kA :: G) B B' k ->
     VTyEqC G (texists kA k A B) (texists kA k A' B') (kpi kA k).
   Proof.
     exact (f_tyeq_binderC texists r_exists_st Hs Hr ty_existsform st_exists_ty cong_exists nfcC_exists G A A' B B' kA k).
   Qed.
 
-  Lemma f_tyeq_st_existsC G A B a kA k : isty G A kA -> tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
+  Lemma f_tyeq_st_existsC G A B a kA k : tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
     VTyC G A kA -> VCstC G A B kA k -> VTmC G a A kA -> VTyEqC G (texists kA k A B) (inst1 B a) (kpi kA k).
   Proof.
     exact (f_tyeq_st_binderC texists r_exists_st Hs Hr ty_existsform st_exists_ty cong_exists nfcC_exists G A B a kA k).

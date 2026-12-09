@@ -1,209 +1,220 @@
-(** * The fundamental lemma at phase c
+(** * Layer C: the fundamental lemma.
 
-    Every derivable term judgement in a context that does not prove [¶ₑ]
-    is valid for the phase-c relation. *)
+    Every derivable judgement is valid for the relation of layer C: its
+    instances at the [¶]-worlds are related. Types are related by their
+    shapes ([nfT]), terms by the logical relation ([LRC]). The types of
+    the context are valid too; the [●]-β rule needs this of the domain
+    of its body. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing Sound NSubst NRen NRenC NRed NDecl NLRe NLReProps
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl NLRe NLReProps
   CTy CNf CLR CLRProps CLRWk CLRRefl CLRConv CLRReflect CLRPack CLRAnti CInv CValid CFund0
-  CFundSort CFundPi CFundFall CFundSig CFundST CFundSum CFundId CFundMod CFundFlat CFundCoe CFundEx.
+  CFundSort CFundPi CFundSig CFundST CFundFall CFundSum CFundId CFundEx CFundCoe CFundClosed CFundFlat
+  CFundParam.
 
-(** Premises under [Γ/♯, ¶P]: under a phase the [♯]-lock is invisible. *)
-Ltac cvC := first [ eassumption
-  | match goal with H : _ |- _ => exact (VTmEqC_unlock_restr _ _ _ _ _ _ H) end
-  | match goal with H : _ |- _ => exact (tmeq_phase_unsharp _ _ _ _ _ _ H) end
-  | match goal with H : _ |- _ => exact (tyeq_phase_unsharp _ _ _ _ _ H) end ].
+(** Valid contexts: every type of the context is valid. *)
+Fixpoint VCtxC (G : ctx) : Prop :=
+  match G with
+  | [] => True
+  | evar A k :: G => VCtxC G /\ VTyC G A k
+  | ecrisp A k :: G => VCtxC G /\ VTyC (elock Mflat :: G) A k
+  | erestr :: G => VCtxC G
+  | elock _ :: G => VCtxC G
+  end.
 
-(** [ST-Tm] for [○]-elimination. *)
-Lemma f_st_unboxC G A r k : isty G A k -> VTmC G r (topen Pc k A) k -> VTmC G r A k ->
-  VTmEqC G (tunbox Pc r) r A k.
-Proof.
-  intros HA Vr Vr'. apply (VTmEqC_red_l _ _ r); [| exact Vr'].
-  intros Hn D s s' Hw Hp V. pose proof (proj1 (subst_isty_c _ _ _ Hw Hp _ _ _ HA V)) as IA.
-  pose proof (VTmEqC_typ_l _ _ _ _ _ _ _ _ Vr Hn Hw Hp V) as Tr. cbn [subst] in *.
-  exact (mod_unbox_red _ _ _ _ Hp IA Tr).
-Qed.
+Ltac dsplit := repeat match goal with H : _ /\ _ |- _ => destruct H end.
 
-(** [ST-Ty] needs [¶ₑ], which the contexts of the phase-c relation refute. *)
-Ltac st_vacuous := intros Hn; exfalso; apply Hn; assumption.
+(** The validity of the context of a conclusion, from that of a premise. *)
+Ltac vctx := cbn [VCtxC] in *; dsplit; repeat split; assumption.
 
 Theorem fundamentalC :
-  (forall G, wf G -> True) /\
-  (forall G A k, isty G A k -> True) /\
-  (forall G t A k, typ G t A k -> VTmC G t A k) /\
-  (forall G A B k, tyeq G A B k -> True) /\
-  (forall G t u A k, tmeq G t u A k -> VTmEqC G t u A k).
+  (forall G, wf G -> VCtxC G) /\
+  (forall G A k, isty G A k -> VCtxC G /\ VTyC G A k) /\
+  (forall G t A k, typ G t A k -> VCtxC G /\ VTmC G t A k) /\
+  (forall G A B k, tyeq G A B k -> VCtxC G /\ VTyEqC G A B k) /\
+  (forall G t u A k, tmeq G t u A k -> VCtxC G /\ VTmEqC G t u A k).
 Proof.
-  apply igtt_mut; intros.
-  - (* wf_nil *) exact I.
-  - (* wf_var *) exact I.
-  - (* wf_restr *) exact I.
-  - (* wf_crisp *) exact I.
-  - (* wf_lock *) exact I.
-  - (* decode *) exact I.
-  - (* decode_erased *) exact I.
-  - (* isty_wk *) exact I.
-  - (* isty_wkr *) exact I.
-  - (* isty_discharge *) exact I.
-  - (* isty_subst *) exact I.
-  - (* isty_csubst *) exact I.
-  - (* ty_var *) eapply f_varC; eassumption.
-  - (* ty_conv *) eapply f_ty_convC; eassumption.
-  - (* ty_wk *) eapply f_ty_wkC; eassumption.
-  - (* ty_wkr *) eapply f_ty_wkrC; eassumption.
-  - (* ty_discharge *) eapply f_ty_dischargeC; eassumption.
-  - (* ty_typeform *) eapply f_typeformC; eassumption.
-  - (* ty_ghostform *) eapply f_ghostformC; eassumption.
-  - (* ty_propform *) eapply f_propformC; eassumption.
-  - (* ty_cumulT *) eapply f_cumulTC; eassumption.
-  - (* ty_cumulG *) eapply f_cumulGC; eassumption.
-  - (* ty_liftT *) eapply f_liftTC; eassumption.
-  - (* ty_liftG *) eapply f_liftGC; eassumption.
-  - (* ty_lowerT *) eapply f_lowerTC; eassumption.
-  - (* ty_lowerG *) eapply f_lowerGC; eassumption.
-  - (* ty_piform *) eapply f_piformC; eassumption.
-  - (* ty_lam *) eapply f_lamC; eassumption.
-  - (* ty_app *) eapply f_appC; eassumption.
-  - (* ty_unitform *) eapply f_ty_unitformC; eassumption.
-  - (* ty_star *) eapply f_ty_starC; eassumption.
-  - (* ty_emptyform *) eapply f_ty_emptyformC; eassumption.
-  - (* ty_exfalso *) eapply f_ty_exfalsoC; eassumption.
-  - (* ty_idform *) eapply f_idformC; eassumption.
-  - (* ty_refl *) eapply f_reflC; eassumption.
-  - (* ty_J *) eapply f_JC; eassumption.
-  - (* ty_Hc *) eapply f_HcC; eassumption.
-  - (* ty_He *) eapply f_HeC; eassumption.
-  - (* ty_openform *) eapply f_openformC; eassumption.
-  - (* ty_box *) eapply f_boxC; eassumption.
-  - (* ty_unbox *) eapply f_unboxC; eassumption.
-  - (* ty_closedform *) eapply f_closedformC; eassumption.
-  - (* ty_cbox *) eapply f_cboxC; eassumption.
-  - (* ty_letbox *) eapply f_letboxC; eassumption.
-  - (* ty_dummy *) eapply f_dummyC; eassumption.
-  - (* ty_fallform *) eapply f_fallformC; cvC.
-  - (* ty_Lam *) eapply f_LamC; cvC.
-  - (* ty_inst *) eapply f_instC; cvC.
-  - (* ty_unitTform *) eapply f_ty_unitTformC; eassumption.
-  - (* ty_starT *) eapply f_ty_starTC; eassumption.
-  - (* ty_sigform *) eapply f_ty_sigformC; eassumption.
-  - (* ty_pair *) eapply f_ty_pairC; eassumption.
-  - (* ty_fst *) eapply f_ty_fstC; eassumption.
-  - (* ty_snd *) eapply f_ty_sndC; eassumption.
-  - (* ty_sumform *) eapply f_sumformC; eassumption.
-  - (* ty_inl *) eapply f_inlC; eassumption.
-  - (* ty_inr *) eapply f_inrC; eassumption.
-  - (* ty_case *) eapply f_caseC; eassumption.
-  - (* ty_flatform *) eapply f_flatformC; eassumption.
-  - (* ty_fint *) eapply f_fintC; eassumption.
-  - (* ty_flet *) eapply f_fletC; eassumption.
-  - (* ty_sharpform *) eapply f_sharpformC; eassumption.
-  - (* ty_sint *) eapply f_sintC; eassumption.
-  - (* ty_sel *) eapply f_selC; eassumption.
-  - (* ty_coe *) eapply f_coeC; eassumption.
-  - (* ty_existsform *) eapply f_existsformC; eassumption.
-  - (* ty_pack *) eapply f_packC; eassumption.
-  - (* ty_unpack *) eapply f_unpackC; eassumption.
-  - (* ty_subst *) eapply f_ty_substC; eassumption.
-  - (* ty_csubst *) eapply f_ty_csubstC; eassumption.
-  - (* tyeq_decode *) exact I.
-  - (* tyeq_decode_erased *) exact I.
-  - (* tyeq_refl *) exact I.
-  - (* tyeq_sym *) exact I.
-  - (* tyeq_trans *) exact I.
-  - (* tyeq_wkr *) exact I.
-  - (* tyeq_discharge *) exact I.
-  - (* tyeq_wk *) exact I.
-  - (* tyeq_subst *) exact I.
-  - (* tyeq_csubst *) exact I.
-  - (* eq_refl' *) assumption.
-  - (* eq_sym *) eapply VTmEqC_sym; eassumption.
-  - (* eq_trans *) eapply VTmEqC_trans; eassumption.
-  - (* eq_conv *) eapply f_eq_convC; eassumption.
-  - (* eq_wk *) eapply f_eq_wkC; eassumption.
-  - (* eq_wkr *) eapply f_eq_wkrC; eassumption.
-  - (* eq_discharge *) eapply f_eq_dischargeC; eassumption.
-  - (* eq_cumulT *) eapply f_eq_cumulTC; eassumption.
-  - (* eq_cumulG *) eapply f_eq_cumulGC; eassumption.
-  - (* eq_liftT *) eapply f_eq_liftTC; eassumption.
-  - (* eq_liftG *) eapply f_eq_liftGC; eassumption.
-  - (* eq_lowerT *) eapply f_eq_lowerTC; eassumption.
-  - (* eq_lowerG *) eapply f_eq_lowerGC; eassumption.
-  - (* eq_structural *) eapply VTmEqC_unlock; eassumption.
-  - (* eq_contracted_sharp *) eapply f_eq_contractedC; eassumption.
-  - (* prop_irr *) eapply f_prop_irrC; eassumption.
-  - (* ghost_irr *) intros Hn; exfalso; apply Hn; assumption.
-  - (* pi_beta *) eapply f_pi_betaC; eassumption.
-  - (* pi_eta *) eapply f_pi_etaC; eassumption.
-  - (* J_beta *) eapply f_J_betaC; eassumption.
-  - (* H_beta *) eapply f_H_betaC; eassumption.
-  - (* J_beta_refl *) eapply f_J_beta_reflC; eassumption.
-  - (* H_beta_refl *) eapply f_H_beta_reflC; eassumption.
-  - (* open_beta *) eapply f_open_betaC; eassumption.
-  - (* open_eta *) eapply f_open_etaC; eassumption.
-  - (* closed_beta *) eapply f_closed_betaC; eassumption.
-  - (* fall_beta *) eapply f_fall_betaC; cvC.
-  - (* fall_eta *) eapply f_fall_etaC; cvC.
-  - (* fall_irr *) eapply f_fall_irrC; [apply hp_here | cvC ..].
-  - (* cong_pi *) eapply f_cong_piC; eassumption.
-  - (* cong_app *) eapply f_cong_appC; eassumption.
-  - (* cong_id *) eapply f_cong_idC; eassumption.
-  - (* cong_lam *) eapply f_cong_lamC; eassumption.
-  - (* cong_exfalso *) eapply f_cong_exfalsoC; eassumption.
-  - (* cong_refl *) eapply f_cong_reflC; eassumption.
-  - (* cong_J *) eapply f_cong_JC; eassumption.
-  - (* cong_Hc *) eapply f_cong_HcC; eassumption.
-  - (* cong_He *) eapply f_cong_HeC; eassumption.
-  - (* cong_open *) eapply f_cong_openC; eassumption.
-  - (* cong_box *) eapply f_cong_boxC; eassumption.
-  - (* cong_unbox *) eapply f_cong_unboxC; eassumption.
-  - (* cong_closed *) eapply f_cong_closedC; eassumption.
-  - (* cong_cbox *) eapply f_cong_cboxC; eassumption.
-  - (* cong_letbox *) eapply f_cong_letboxC; eassumption.
-  - (* cong_dummy *) eapply f_cong_dummyC; eassumption.
-  - (* cong_fall *) eapply f_cong_fallC; cvC.
-  - (* cong_Lam *) eapply f_cong_LamC; cvC.
-  - (* cong_inst *) eapply f_cong_instC; cvC.
-  - (* unitT_eta *) eapply f_unitT_etaC; eassumption.
-  - (* sig_beta1 *) eapply f_sig_beta1C; eassumption.
-  - (* sig_beta2 *) eapply f_sig_beta2C; eassumption.
-  - (* sig_eta *) eapply f_sig_etaC; eassumption.
-  - (* sum_beta_inl *) eapply f_sum_beta_inlC; eassumption.
-  - (* sum_beta_inr *) eapply f_sum_beta_inrC; eassumption.
-  - (* cong_sig *) eapply f_cong_sigC; eassumption.
-  - (* cong_pair *) eapply f_cong_pairC; eassumption.
-  - (* cong_fst *) eapply f_cong_fstC; eassumption.
-  - (* cong_snd *) eapply f_cong_sndC; eassumption.
-  - (* cong_sum *) eapply f_cong_sumC; eassumption.
-  - (* cong_inl *) eapply f_cong_inlC; eassumption.
-  - (* cong_inr *) eapply f_cong_inrC; eassumption.
-  - (* cong_case *) eapply f_cong_caseC; eassumption.
-  - (* flat_beta *) eapply f_flat_betaC; eassumption.
-  - (* sharp_beta *) eapply f_sharp_betaC; eassumption.
-  - (* sharp_eta *) eapply f_sharp_etaC; eassumption.
-  - (* cong_flat *) eapply f_cong_flatC; eassumption.
-  - (* cong_fint *) eapply f_cong_fintC; eassumption.
-  - (* cong_flet *) eapply f_cong_fletC; eassumption.
-  - (* cong_sharp *) eapply f_cong_sharpC; eassumption.
-  - (* cong_sint *) eapply f_cong_sintC; eassumption.
-  - (* cong_sel *) eapply f_cong_selC; eassumption.
-  - (* coe_irr *) eapply f_coe_irrC; eassumption.
-  - (* cong_coe *) eapply f_cong_coeC; eassumption.
-  - (* exists_beta *) eapply f_exists_betaC; eassumption.
-  - (* exists_irr *) eapply f_exists_irrC; eassumption.
-  - (* cong_exists *) eapply f_cong_existsC; eassumption.
-  - (* cong_pack *) eapply f_cong_packC; eassumption.
-  - (* cong_unpack *) eapply f_cong_unpackC; eassumption.
-  - (* st_open *) st_vacuous.
-  - (* st_flat *) st_vacuous.
-  - (* st_sharp *) st_vacuous.
-  - (* st_fall *) st_vacuous.
-  - (* st_exists *) st_vacuous.
-  - (* st_unbox *) eapply f_st_unboxC; eassumption.
-  - (* st_sel *) eapply f_st_selC; eassumption.
-  - (* st_inst *) eapply f_st_instC; cvC.
-  - (* st_fint *) eapply f_st_fintC; eassumption.
-  - (* st_pack *) eapply f_st_packC; eassumption.
-  - (* eq_subst *) eapply f_eq_substC; eassumption.
-  - (* eq_csubst *) eapply f_eq_csubstC; eassumption.
+  apply igtt_mut; intros; dsplit.
+  (* contexts *)
+  - (* wf_nil *) vctx.
+  - (* wf_var *) vctx.
+  - (* wf_restr *) vctx.
+  - (* wf_crisp *) vctx.
+  - (* wf_lock *) vctx.
+  (* types *)
+  - (* decode *) split; [vctx | eapply f_decodeC; eassumption].
+  - (* isty_wk *) split; [vctx | eapply f_isty_wkC; eassumption].
+  - (* isty_wkr *) split; [vctx | eapply f_isty_wkrC; eassumption].
+  - (* isty_discharge *) split; [vctx | eapply f_isty_dischargeC; eassumption].
+  - (* isty_subst *) split; [vctx | eapply f_isty_substC; eassumption].
+  - (* isty_csubst *) split; [vctx | eapply f_isty_csubstC; eassumption].
+  (* terms *)
+  - (* ty_var *) split; [vctx | eapply f_varC; eassumption].
+  - (* ty_conv *) split; [vctx | eapply f_ty_convC; eassumption].
+  - (* ty_wk *) split; [vctx | eapply f_ty_wkC; eassumption].
+  - (* ty_wkr *) split; [vctx | eapply f_ty_wkrC; eassumption].
+  - (* ty_discharge *) split; [vctx | eapply f_ty_dischargeC; eassumption].
+  - (* ty_typeform *) split; [vctx | eapply f_typeformC; eassumption].
+  - (* ty_propform *) split; [vctx | eapply f_propformC; eassumption].
+  - (* ty_cumulT *) split; [vctx | eapply f_cumulTC; eassumption].
+  - (* ty_liftT *) split; [vctx | eapply f_liftTC; eassumption].
+  - (* ty_lowerT *) split; [vctx | eapply f_lowerTC; eassumption].
+  - (* ty_piform *) split; [vctx | eapply f_piformC; eassumption].
+  - (* ty_lam *) split; [vctx | eapply f_lamC; eassumption].
+  - (* ty_app *) split; [vctx | eapply f_appC; eassumption].
+  - (* ty_unitform *) split; [vctx | eapply f_ty_unitformC; eassumption].
+  - (* ty_star *) split; [vctx | eapply f_ty_starC; eassumption].
+  - (* ty_emptyform *) split; [vctx | eapply f_ty_emptyformC; eassumption].
+  - (* ty_exfalso *) split; [vctx | eapply f_ty_exfalsoC; eassumption].
+  - (* ty_idform *) split; [vctx | eapply f_idformC; eassumption].
+  - (* ty_refl *) split; [vctx | eapply f_reflC; eassumption].
+  - (* ty_J *) split; [vctx | eapply f_JC; eassumption].
+  - (* ty_H *) split; [vctx | eapply f_HC; eassumption].
+  - (* ty_openform *) split; [vctx | eapply f_openformC; eassumption].
+  - (* ty_box *) split; [vctx | eapply f_cong_boxC; eassumption].
+  - (* ty_unbox *) split; [vctx | eapply f_cong_unboxC; eassumption].
+  - (* ty_closedform *) split; [vctx | eapply f_closedformC; eassumption].
+  - (* ty_cbox *) split; [vctx | apply f_propC, eq_refl', ty_cbox; eassumption].
+  - (* ty_letbox *) split; [vctx | eapply f_letboxC; [eapply ty_letbox; eassumption | eassumption ..]].
+  - (* ty_fallform *) split; [vctx | eapply f_fallformC; eassumption].
+  - (* ty_Lam *) split; [vctx | eapply f_LamC; [eapply ty_Lam; eassumption | eassumption ..]].
+  - (* ty_inst *) split; [vctx | eapply f_instC; [eapply ty_inst; eassumption | eassumption ..]].
+  - (* ty_unitTform *) split; [vctx | eapply f_ty_unitTformC; eassumption].
+  - (* ty_starT *) split; [vctx | eapply f_ty_starTC; eassumption].
+  - (* ty_sigform *) split; [vctx | eapply f_ty_sigformC; eassumption].
+  - (* ty_pair *) split; [vctx | eapply f_ty_pairC; eassumption].
+  - (* ty_fst *) split; [vctx | eapply f_ty_fstC; eassumption].
+  - (* ty_snd *) split; [vctx | eapply f_ty_sndC; eassumption].
+  - (* ty_sumform *) split; [vctx | eapply f_sumformC; eassumption].
+  - (* ty_inl *) split; [vctx | eapply f_inlC; eassumption].
+  - (* ty_inr *) split; [vctx | eapply f_inrC; eassumption].
+  - (* ty_case *) split; [vctx | eapply f_caseC; eassumption].
+  - (* ty_flatform *) split; [vctx | eapply f_flatformC; eassumption].
+  - (* ty_fint *) split; [vctx | eapply f_fintC; eassumption].
+  - (* ty_flet *) split; [vctx | eapply f_fletC; [eapply ty_flet; eassumption | eassumption ..]].
+  - (* ty_sharpform *) split; [vctx | eapply f_sharpformC; eassumption].
+  - (* ty_sint *) split; [vctx | eapply f_sintC; eassumption].
+  - (* ty_sel *) split; [vctx | eapply f_selC; eassumption].
+  - (* ty_coe *) split; [vctx | eapply f_coeC; [eapply ty_coe; eassumption | eassumption ..]].
+  - (* ty_existsform *) split; [vctx | eapply f_existsformC; eassumption].
+  - (* ty_pack *) split; [vctx | eapply f_packC; eassumption].
+  - (* ty_unpack *) split; [vctx | eapply f_unpackC; [eapply ty_unpack; eassumption | eassumption ..]].
+  - (* ty_paramform *) split; [vctx | eapply f_paramformC; eassumption].
+  - (* ty_plam *) split; [vctx | eapply f_plamC; eassumption].
+  - (* ty_papp *) split; [vctx | eapply f_pappC; eassumption].
+  - (* ty_subst *) split; [vctx | eapply f_ty_substC; eassumption].
+  - (* ty_csubst *) split; [vctx | eapply f_ty_csubstC; eassumption].
+  (* type equality *)
+  - (* tyeq_decode *) split; [vctx | eapply f_tyeq_decodeC; eassumption].
+  - (* tyeq_refl *) split; [vctx | assumption].
+  - (* tyeq_sym *) split; [vctx | eapply VTyEqC_sym; eassumption].
+  - (* tyeq_trans *) split; [vctx | eapply VTyEqC_trans; eassumption].
+  - (* tyeq_wkr *) split; [vctx | eapply f_tyeq_wkrC; eassumption].
+  - (* tyeq_discharge *) split; [vctx | eapply f_tyeq_dischargeC; eassumption].
+  - (* tyeq_wk *) split; [vctx | eapply f_tyeq_wkC; eassumption].
+  - (* tyeq_subst *) split; [vctx | eapply f_tyeq_substC; eassumption].
+  - (* tyeq_csubst *) split; [vctx | eapply f_tyeq_csubstC; eassumption].
+  - (* tyeq_liftT *) split; [vctx | eapply f_tyeq_liftTC; eassumption].
+  - (* tyeq_prop_collapse *) split; [vctx | eapply VTyEqC_prop; eassumption].
+  - (* tyeq_pi *) split; [vctx | eapply f_tyeq_piC; eassumption].
+  - (* tyeq_sig *) split; [vctx | eapply f_tyeq_sigC; eassumption].
+  - (* tyeq_sum *) split; [vctx | eapply f_tyeq_sumC; eassumption].
+  - (* tyeq_id *) split; [vctx | eapply f_tyeq_idC; eassumption].
+  - (* tyeq_closed *) split; [vctx | eapply VTyEqC_prop; eassumption].
+  - (* tyeq_flat *) split; [vctx | eapply f_tyeq_flatC; eassumption].
+  - (* tyeq_sharp *) split; [vctx | eapply f_tyeq_sharpC; eassumption].
+  - (* tyeq_fall *) split; [vctx | eapply f_tyeq_fallC; eassumption].
+  - (* tyeq_exists *) split; [vctx | eapply f_tyeq_existsC; eassumption].
+  - (* tyeq_param *) split; [vctx | eapply f_tyeq_paramC; eassumption].
+  - (* tyeq_st_open *) split; [vctx | eapply f_tyeq_st_openC; eassumption].
+  - (* tyeq_st_flat *) split; [vctx | eapply f_tyeq_st_flatC; eassumption].
+  - (* tyeq_st_sharp *) split; [vctx | eapply f_tyeq_st_sharpC; eassumption].
+  - (* tyeq_st_fall *) split; [vctx | eapply f_tyeq_st_fallC; [eassumption | apply f_decodeC; eassumption | eassumption ..]].
+  - (* tyeq_st_exists *) split; [vctx | eapply f_tyeq_st_existsC; [eassumption | apply f_decodeC; eassumption | eassumption ..]].
+  - (* tyeq_param_irr *) split; [vctx | eapply f_tyeq_param_irrC; eassumption].
+  (* term equality *)
+  - (* eq_refl' *) split; [vctx | assumption].
+  - (* eq_sym *) split; [vctx | eapply VTmEqC_sym; eassumption].
+  - (* eq_trans *) split; [vctx | eapply VTmEqC_trans; eassumption].
+  - (* eq_conv *) split; [vctx | eapply f_eq_convC; eassumption].
+  - (* eq_wk *) split; [vctx | eapply f_eq_wkC; eassumption].
+  - (* eq_wkr *) split; [vctx | eapply f_eq_wkrC; eassumption].
+  - (* eq_discharge *) split; [vctx | eapply f_eq_dischargeC; eassumption].
+  - (* eq_cumulT *) split; [vctx | eapply f_eq_cumulTC; eassumption].
+  - (* eq_liftT *) split; [vctx | eapply f_eq_liftTC; eassumption].
+  - (* eq_lowerT *) split; [vctx | eapply f_eq_lowerTC; eassumption].
+  - (* eq_structural *) split; [vctx | eapply VTmEqC_unlock; eassumption].
+  - (* eq_contracted_sharp *) split; [vctx | eapply f_eq_contractedC; eassumption].
+  - (* prop_irr *) split; [vctx | apply f_propC, prop_irr; assumption].
+  - (* pi_beta *) split; [vctx | eapply f_pi_betaC; eassumption].
+  - (* pi_eta *) split; [vctx | eapply f_pi_etaC; eassumption].
+  - (* J_beta *) split; [vctx | eapply f_J_betaC; eassumption].
+  - (* H_beta *) split; [vctx | eapply f_H_betaC; eassumption].
+  - (* J_beta_refl *) split; [vctx | eapply f_J_beta_reflC; eassumption].
+  - (* H_beta_refl *) split; [vctx | eapply f_H_beta_reflC; eassumption].
+  - (* open_beta *) split; [vctx | eapply f_open_betaC; eassumption].
+  - (* open_eta *) split; [vctx | eapply f_open_etaC; eassumption].
+  - (* closed_beta *) split; [vctx | cbn [VCtxC] in *; dsplit; eapply f_closed_betaC; [eapply closed_beta; eassumption | eassumption ..]].
+  - (* fall_beta *) split; [vctx | eapply f_fall_betaC; [eapply fall_beta; eassumption | eassumption ..]].
+  - (* fall_eta *) split; [vctx | eapply f_fall_etaC; eassumption].
+  - (* fall_irr *) split; [vctx | eapply f_fall_irrC; [apply hp_here | eassumption ..]].
+  - (* cong_pi *) split; [vctx | eapply f_cong_piC; eassumption].
+  - (* cong_app *) split; [vctx | eapply f_cong_appC; eassumption].
+  - (* cong_id *) split; [vctx | eapply f_cong_idC; eassumption].
+  - (* cong_lam *) split; [vctx | eapply f_cong_lamC; eassumption].
+  - (* cong_exfalso *) split; [vctx | eapply f_cong_exfalsoC; eassumption].
+  - (* cong_refl *) split; [vctx | eapply f_cong_reflC; eassumption].
+  - (* cong_J *) split; [vctx | eapply f_cong_JC; eassumption].
+  - (* cong_H *) split; [vctx | eapply f_cong_HC; eassumption].
+  - (* cong_open *) split; [vctx | eapply f_cong_openC; eassumption].
+  - (* cong_box *) split; [vctx | eapply f_cong_boxC; eassumption].
+  - (* cong_unbox *) split; [vctx | eapply f_cong_unboxC; eassumption].
+  - (* cong_closed *) split; [vctx | eapply f_cong_closedC; eassumption].
+  - (* cong_cbox *) split; [vctx | apply f_propC, cong_cbox; assumption].
+  - (* cong_letbox *) split; [vctx | eapply f_cong_letboxC; [eapply cong_letbox; eassumption | eassumption ..]].
+  - (* cong_fall *) split; [vctx | eapply f_cong_fallC; eassumption].
+  - (* cong_Lam *) split; [vctx | eapply f_cong_LamC; [eapply cong_Lam; eassumption | eassumption ..]].
+  - (* cong_inst *) split; [vctx | eapply f_cong_instC; [eapply cong_inst; eassumption | eassumption ..]].
+  - (* unitT_eta *) split; [vctx | eapply f_unitT_etaC; eassumption].
+  - (* sig_beta1 *) split; [vctx | eapply f_sig_beta1C; eassumption].
+  - (* sig_beta2 *) split; [vctx | eapply f_sig_beta2C; eassumption].
+  - (* sig_eta *) split; [vctx | eapply f_sig_etaC; eassumption].
+  - (* sum_beta_inl *) split; [vctx | eapply f_sum_beta_inlC; eassumption].
+  - (* sum_beta_inr *) split; [vctx | eapply f_sum_beta_inrC; eassumption].
+  - (* cong_sig *) split; [vctx | eapply f_cong_sigC; eassumption].
+  - (* cong_pair *) split; [vctx | eapply f_cong_pairC; eassumption].
+  - (* cong_fst *) split; [vctx | eapply f_cong_fstC; eassumption].
+  - (* cong_snd *) split; [vctx | eapply f_cong_sndC; eassumption].
+  - (* cong_sum *) split; [vctx | eapply f_cong_sumC; eassumption].
+  - (* cong_inl *) split; [vctx | eapply f_cong_inlC; eassumption].
+  - (* cong_inr *) split; [vctx | eapply f_cong_inrC; eassumption].
+  - (* cong_case *) split; [vctx | eapply f_cong_caseC; eassumption].
+  - (* flat_beta *) split; [vctx | eapply f_flat_betaC; [eapply flat_beta; eassumption | eassumption ..]].
+  - (* sharp_beta *) split; [vctx | eapply f_sharp_betaC; eassumption].
+  - (* sharp_eta *) split; [vctx | eapply f_sharp_etaC; eassumption].
+  - (* cong_flat *) split; [vctx | eapply f_cong_flatC; eassumption].
+  - (* cong_fint *) split; [vctx | eapply f_cong_fintC; eassumption].
+  - (* cong_flet *) split; [vctx | eapply f_cong_fletC; [eapply cong_flet; eassumption | eassumption ..]].
+  - (* cong_sharp *) split; [vctx | eapply f_cong_sharpC; eassumption].
+  - (* cong_sint *) split; [vctx | eapply f_cong_sintC; eassumption].
+  - (* cong_sel *) split; [vctx | eapply f_cong_selC; eassumption].
+  - (* coe_irr *) split; [vctx | eapply f_coe_irrC; [apply hp_here | eassumption | eassumption | eassumption | eapply coe_irr; eassumption | eassumption]].
+  - (* cong_coe *) split; [vctx | eapply f_cong_coeC; [eapply cong_coe; eassumption | eassumption ..]].
+  - (* exists_beta *) split; [vctx | eapply f_exists_betaC; [eapply exists_beta; eassumption | eassumption ..]].
+  - (* exists_irr *) split; [vctx | eapply f_exists_irrC; [apply hp_here | eassumption ..]].
+  - (* cong_exists *) split; [vctx | eapply f_cong_existsC; eassumption].
+  - (* cong_pack *) split; [vctx | eapply f_cong_packC; eassumption].
+  - (* cong_unpack *) split; [vctx | eapply f_cong_unpackC; [eapply cong_unpack; eassumption | eassumption ..]].
+  - (* st_unbox *) split; [vctx | eapply f_st_unboxC; eassumption].
+  - (* st_sel *) split; [vctx | eapply f_st_selC; eassumption].
+  - (* st_inst *) split; [vctx | eapply f_st_instC; [eapply st_inst; eassumption | eassumption]].
+  - (* st_fint *) split; [vctx | eapply f_st_fintC; eassumption].
+  - (* st_pack *) split; [vctx | eapply f_st_packC; [eapply st_pack; eassumption | eassumption]].
+  - (* param_beta *) split; [vctx | eapply f_param_betaC; [eapply param_beta; eassumption | eassumption ..]].
+  - (* cong_param *) split; [vctx | eapply f_cong_paramC; eassumption].
+  - (* cong_plam *) split; [vctx | eapply f_cong_plamC; eassumption].
+  - (* cong_papp *) split; [vctx | eapply f_cong_pappC; eassumption].
+  - (* eq_subst *) split; [vctx | eapply f_eq_substC; eassumption].
+  - (* eq_csubst *) split; [vctx | eapply f_eq_csubstC; eassumption].
 Qed.

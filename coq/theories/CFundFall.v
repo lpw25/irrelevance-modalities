@@ -211,11 +211,11 @@ Section BinderC.
     exact (nfT_anti _ _ _ _ (nfT_kle _ _ _ _ _ (kle_kpi kA k) N) _ R HX E).
   Qed.
 
-  Lemma f_tyeq_binderC G A A' B B' kA k : isty G A kA -> tyeq G A A' kA -> tyeq (evar A kA :: G) B B' k ->
+  Lemma f_tyeq_binderC G A A' B B' kA k : tyeq G A A' kA -> tyeq (evar A kA :: G) B B' k ->
     tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> VTyEqC G A A' kA -> VTyEqC (evar A kA :: G) B B' k ->
     VTyEqC G (mk kA k A B) (mk kA k A' B') (kpi kA k).
   Proof using All.
-    intros HA EA EB C VA VB.
+    intros EA EB C VA VB. pose proof (cctx_isty _ _ _ (tyeq_wf _ _ _ _ C)) as HA.
     pose proof (f_tyeq_subst2C _ _ _ _ _ _ _ _ VB (f_errtC _ _ _ _ VA EA)) as VE.
     vstartC. destruct (VE D s s' Hw Hp V) as (v & N1 & N2). rewrite subst_inst1 in N1, N2.
     pose proof (VSubC_refl_r _ _ _ _ V) as Vr.
@@ -235,20 +235,22 @@ Section BinderC.
   Qed.
 
   (** The binder type has the shape of its family at the error point. *)
-  Lemma binder_errC G A B kA k : isty G A kA -> tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
+  Lemma binder_errC G A B kA k : tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
     VTyC G A kA -> VTyC (evar A kA :: G) B k -> VTyEqC G (mk kA k A B) (inst1 B (errt kA A)) (kpi kA k).
   Proof using All.
-    intros HA C VA VB. pose proof (f_tyeq_subst2C _ _ _ _ _ _ _ _ VB (f_errtC _ _ _ _ VA (tyeq_refl _ _ _ HA))) as VE.
+    intros C VA VB. pose proof (cctx_isty _ _ _ (tyeq_wf _ _ _ _ C)) as HA.
+    pose proof (f_tyeq_subst2C _ _ _ _ _ _ _ _ VB (f_errtC _ _ _ _ VA (tyeq_refl _ _ _ HA))) as VE.
     vstartC. destruct (VE D s s' Hw Hp V) as (v & N1 & N2). rewrite subst_inst1 in N1.
     destruct (fam_at _ _ _ _ _ _ _ _ HA VB Hw Hp V) as [HAs HBs].
     exists v. rewrite Hsubst. split; [| exact (nfT_kle _ _ _ _ _ (kle_kpi kA k) N2)].
     exact (binder_nfT _ _ _ _ _ _ Hp HAs HBs (cst_at _ _ _ _ _ _ _ _ HA C Hw Hp V) N1).
   Qed.
 
-  Lemma f_tyeq_st_binderC G A B a kA k : isty G A kA -> tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
+  Lemma f_tyeq_st_binderC G A B a kA k : tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
     VTyC G A kA -> VCstC G A B kA k -> VTmC G a A kA -> VTyEqC G (mk kA k A B) (inst1 B a) (kpi kA k).
   Proof using All.
-    intros HA C VA VC Va. eapply VTyEqC_trans; [exact (binder_errC _ _ _ _ _ HA C VA (VCstC_ty _ _ _ _ _ VC))|].
+    intros C VA VC Va. pose proof (cctx_isty _ _ _ (tyeq_wf _ _ _ _ C)) as HA.
+    eapply VTyEqC_trans; [exact (binder_errC _ _ _ _ _ C VA (VCstC_ty _ _ _ _ _ VC))|].
     exact (VTyEqC_kle _ _ _ _ _ (kle_kpi kA k) (VCstC_inst _ _ _ _ _ _ _ VC (f_errtC _ _ _ _ VA (tyeq_refl _ _ _ HA)) Va)).
   Qed.
 
@@ -260,7 +262,7 @@ Section BinderC.
   Proof using All.
     intros EA0 EB0 C C' VA VB. pose proof (cctx_isty _ _ _ (tyeq_wf _ _ _ _ C)) as HA.
     pose proof (cctx_isty _ _ _ (tyeq_wf _ _ _ _ C')) as HA'.
-    pose proof (f_tyeq_binderC _ _ _ _ _ _ _ HA (tyeq_decode _ _ _ _ EA0) (tyeq_decode _ _ _ _ EB0) C
+    pose proof (f_tyeq_binderC _ _ _ _ _ _ _ (tyeq_decode _ _ _ _ EA0) (tyeq_decode _ _ _ _ EB0) C
                   (f_tyeq_decodeC _ _ _ _ VA) (f_tyeq_decodeC _ _ _ _ VB)) as VT.
     apply codeVC. intros D s s' Hw Hp V. rewrite !Hsubst.
     destruct (codeVC_out _ _ _ _ _ _ _ VA Hw Hp V) as (TA & TA' & EAs & NA & _).
@@ -300,12 +302,12 @@ Section Fall.
   Let Hs s kA k A B : subst s (tfall kA k A B) = tfall kA k (subst s A) (subst (ups s) B). Proof. reflexivity. Defined.
   Let Hr r kA k A B : ren r (tfall kA k A B) = tfall kA k (ren r A) (ren (upr r) B). Proof. reflexivity. Defined.
 
-  Lemma f_tyeq_fallC G A A' B B' kA k : isty G A kA -> tyeq G A A' kA -> tyeq (evar A kA :: G) B B' k ->
+  Lemma f_tyeq_fallC G A A' B B' kA k : tyeq G A A' kA -> tyeq (evar A kA :: G) B B' k ->
     tyeq (cctx G A kA) (wk B) (ren (upr S) B) k -> VTyEqC G A A' kA -> VTyEqC (evar A kA :: G) B B' k ->
     VTyEqC G (tfall kA k A B) (tfall kA k A' B') (kpi kA k).
   Proof. exact (f_tyeq_binderC tfall r_fall_st Hs Hr ty_fallform st_fall_ty cong_fall nfcC_fall G A A' B B' kA k). Qed.
 
-  Lemma f_tyeq_st_fallC G A B a kA k : isty G A kA -> tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
+  Lemma f_tyeq_st_fallC G A B a kA k : tyeq (cctx G A kA) (wk B) (ren (upr S) B) k ->
     VTyC G A kA -> VCstC G A B kA k -> VTmC G a A kA -> VTyEqC G (tfall kA k A B) (inst1 B a) (kpi kA k).
   Proof. exact (f_tyeq_st_binderC tfall r_fall_st Hs Hr ty_fallform st_fall_ty cong_fall nfcC_fall G A B a kA k). Qed.
 
