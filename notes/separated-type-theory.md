@@ -763,6 +763,32 @@ This supersedes the "not adopted" status in §13.1 and in
   al. LICS 2026, Danielsson 2026 (erased postulates). Would cover
   truncated funext, truncated propext, quotient equations as ‖[a]=[b]‖,
   excluded middle in ℙ.
+- **Canonicity with axioms: first analysis (9 Dec 2026).** Axioms
+  `ax_i : P_i` are context variables of propositional type, so
+  normalisation in `Γ_ax` is the existing theorem. Equality at data
+  types is decided under `¶` (Eq-Contracted), so canonicity means: the
+  `¶`-normal form of a phase-0 `t : Bool` in `Γ_ax` is `true` or
+  `false`.
+  - **Relevant eliminations of proofs** are only `exfalso` and
+    `letbox` (`●`). `‖−‖` eliminates into propositions only, and `J`
+    and `coe` need relevant paths, which no prop-typed context provides.
+  - Under `¶`, `letbox` reduces to its body at the error point
+    (`r_letbox_st`). So the only stuck relevant `¶`-normal form is
+    `exfalso(•)`. Under `¶` every proposition is inhabited, so
+    `exfalso(•)` is typable there even in a consistent `Γ_ax`.
+  - **The claim** is that a stuck `exfalso(•)` in the `¶`-normal form of
+    a phase-0 term comes from a phase-0 proof of `⊥` in `Γ_ax`. It may
+    pass through `letbox`. Example: `π : ●A` and `f : A → ⊥` give the
+    body `exfalso(f x)`, and `●⊥ → ⊥` is derivable, as `letbox` into
+    `⊥` with body `x`. If the claim holds, **consistency of `Γ_ax`
+    alone suffices for canonicity at data types**, with no model needed.
+  - **Proof shape:** a Kripke relation at phase 0 whose `Bool` clause
+    is "`≡ true`, `≡ false`, or `Γ_ax, Δ ⊢ ⊥`". The `letbox` case uses
+    the constancy premise, so the body's `¶`-normal form does not
+    mention `x`. The relation must allow open contexts `Δ` of letbox
+    binders (`x : A`, `A` relevant). Here "`⊢ ⊥`" must be read in
+    `Γ_ax, Δ`, and `letbox` turns `x : A ⊢ ⊥` together with `π : ●A`
+    into `⊥`.
 - **Erased canonicity** (idea, with the above). Canonicity stated for
   the erased phase: for closed relevant t, the ¶ₑ normal form of t is
   canonical, with consistent ghost and propositional postulates. Type
