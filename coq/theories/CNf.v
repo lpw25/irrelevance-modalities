@@ -160,7 +160,7 @@ with nfT : ctx -> tm -> kind -> tm -> Prop :=
 | nfT_unit G A k : notP k -> redTy G A tunitT k -> nfT G A k tunitT
 | nfT_param G A k kI k0 I vI : notP k -> redTy G A (tparam kI k0 I) k -> nfT G I kI vI ->
     nfT G A k (tparam kI k0 vI)
-| nfT_papp G A k kI k0 F a vF T kn I0 : notP k -> redTy G A (tpapp kI k0 F a) k -> neutral phs F ->
+| nfT_papp G A k kI k0 F a vF T kn I0 : notP k -> redTy G A (tpapp kI k0 F a) k -> kle k0 k -> neutral phs F ->
     nfneC G F vF T kn -> notP kn -> redTy G T (tparam kI k0 I0) kn ->
     typ G F (tparam kI k0 I0) (kpi kI (usort k0)) -> typ G a I0 kI ->
     nfT G A k (tpapp kI k0 vF tstar)

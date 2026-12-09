@@ -413,13 +413,13 @@ Proof.
   - (* param *) intros G A k kI k0 I vI Hk R HI IHI Hp D r cv. pose proof (proj1 cv) as wr.
     pose proof (redTy_renc _ _ _ _ _ _ R wr) as R'. cbn [ren] in R' |- *.
     eapply nfT_param; [exact Hk | exact R' | exact (IHI Hp D r cv)].
-  - (* papp *) intros G A k kI k0 F a vF T kn I0 Hk R HnF HF IHF Hkn RT TF Ta Hp D r cv. pose proof (proj1 cv) as wr.
+  - (* papp *) intros G A k kI k0 F a vF T kn I0 Hk R Hle HnF HF IHF Hkn RT TF Ta Hp D r cv. pose proof (proj1 cv) as wr.
     pose proof (wrenc_hpc _ _ _ wr Hp) as HpD.
     pose proof (redTy_renc _ _ _ _ _ _ R wr) as R'. cbn [ren] in R' |- *.
     destruct (IHF Hp D r cv) as (T' & HF' & ET).
     pose proof (redTy_renc _ _ _ _ _ _ RT wr) as RT'. cbn [ren] in RT'.
     destruct (e_inv_param _ _ _ _ _ _ _ HpD Hkn (tyeq_sym _ _ _ _ ET) RT') as (I0' & RT'' & EI).
-    eapply nfT_papp; [exact Hk | exact R' | apply ren_neutral; exact HnF | exact HF' | exact Hkn | exact RT'' | |].
+    eapply nfT_papp; [exact Hk | exact R' | exact Hle | apply ren_neutral; exact HnF | exact HF' | exact Hkn | exact RT'' | |].
     + exact (typ_param_conv _ _ _ _ _ _ HpD (renc_typ _ _ _ _ _ _ TF wr) EI).
     + exact (ty_conv _ _ _ _ _ (renc_typ _ _ _ _ _ _ Ta wr) EI).
   - (* ne *) intros G A k N v T kn k0 Hk R HN HNp HN' IHN Hkn Hle Hc Hp D r cv. pose proof (proj1 cv) as wr.
