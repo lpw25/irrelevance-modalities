@@ -471,3 +471,73 @@ it". Then a rule-by-rule check, with these cases first:
 - Coe-Irr;
 - ∃-Irr through Eq-Contracted♯;
 - Param-Irr in box bodies.
+
+## 11. Independent review: four obstructions (9 Dec 2026)
+
+An adversarial review of §1–§10 and of `readback-translation.md` found
+the following. None of them is a derivation, in SepTT, of an MLTT
+statement that MLTT + SProp + funext lacks. All of them break the
+readback method.
+
+1. **○-Cong reaches phase 0 (`cong_open`).** The code `○A ≡ ○A'` holds
+   at phase 0 whenever `A ≅ A'` under `¶`. So
+   `refl : Id(𝕋₀, ○(Bool×El ⊥), ○(Bool×El ⊤))`, and λ-bound codes bring
+   this back by β: `(λX. ○X)(Bool×El ⊥)`. The stand-in of `λX. ○X` must
+   be an MLTT function `O : U → U` with
+   `Id_U(O(Bool×⊥), O(Bool×⊤))`. Without univalence, an MLTT-definable
+   `O` cannot inspect its argument, so it is essentially constant.
+   But H needs `♭○X` to separate the crisp points of `X`, also for a
+   crisp *variable* `X` that comes from `let X♭ := y` with `y : ♭𝕋₀`
+   λ-bound under a rank-2 MLTT variable.
+   - §6.2 of `readback-translation.md` (shape reading) only moves the
+     problem: a variable code has no computable shape.
+   - It also brings back propositions in *term* position (`k(○(Bool×El P))`
+     is SepTT-equal to `k(○(Bool×El Q))`). So the update in
+     `uniformity.md` is wrong for terms that mention `○`, and
+     uniformity needs conditional relations again.
+2. **Obligations are not natural under instantiation of a type
+   variable.** `(λX. λx:El X. box x)(Σ(z:Bool).El P)` against
+   `λx. box x` at `Σ(z:Bool).El P` gives definedness `R x` against
+   `Σ(_:P). R x`, and identifying them is propext. A stuck J whose
+   motive ranges over `Y : 𝕋₀` keeps this in normal forms. MLTT
+   variables `X : U` cannot carry coercions. `∀`-instantiation under
+   the lock causes the same problem.
+3. **Shape-constant families with varying propositions.** The paper's
+   `Vec_A` is one, as is `plam b. Σ(_:𝟏). ●Id(Bool, b, true)`. For such
+   families the path-ignoring transports of §10 do not exist, since
+   they would map an inhabited type to an empty one. And
+   `w(a,b) : Id_U(⟦T a⟧, ⟦T b⟧)` fails (`Id_U(⊤, ⊥)`). Repairing with
+   `‖Id(a,b)‖` obligations brings back propext under substitution.
+4. **`letbox` on `●I` into relevant motives with ∀/Param-uniform
+   bodies**, e.g. `(u•x)(v•x) : Bool` from `s : ●I`. The body is
+   constant, but its value needs uniform data at an index that only a
+   squash provides. `nfC` erases the ∀-index.
+
+Further points:
+- boxes are compared under `🔒♯, ¶`, not `¶`;
+- adequacy for every phase-0 term is WP3 in another place;
+- coherence of `coe` along different families with equal endpoints.
+
+The review confirms:
+- H via J (§2), with no propext and no UIP;
+- loop transport via `apd`;
+- that no derivation of `isProp(○A)` is visible;
+- floating at λ for η-long forms.
+
+**Diagnosis.** Items 1 and 2 are not specific to this readback. Any
+method that interprets MLTT's `U` by MLTT's `U` must give each exotic
+code an MLTT code as its shadow. Gluing along the inclusion of MLTT
+syntax, and §28 step 3, are both of this kind. The shadow of `λX. ○X` must then be
+Prop-Collapse-invariant (○-Cong), hence constant, and must still
+separate crisp points (H). So:
+- **(a)** either the conservativity proof must interpret `U`
+  non-standardly and deal with higher-rank quantification over the
+  extra codes semantically;
+- **(b)** or a rule changes. ○-Cong is the obvious candidate: without
+  it, `○A` is compared as a code, and item 1 disappears. Items 2–4 do
+  not depend on ○-Cong;
+- **(c)** or the theorem is restricted.
+
+No counterexample to conservativity itself has been found. Every
+H-based separation needs crispness, which MLTT statements cannot
+express.
