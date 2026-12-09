@@ -2,49 +2,44 @@
 
     We define MLTT + SProp as a type theory on (a fragment of) SepTT's own
     sort-annotated syntax, with the standard rules: Russell-style
-    universes [𝕋ᵢ : 𝕋ᵢ₊₁], a sort [SProp] of definitionally
-    proof-irrelevant propositions, Π (impredicative into [SProp]), the
-    propositions [⊤] and [⊥] with [⊥]-elimination into every sort, and
-    identity types with [J]. Every judgement derivable in it is
+    universes [𝕋ᵢ : 𝕋ᵢ₊₁] and [SProp : 𝕋₀], where [SProp] is the sort of
+    definitionally proof-irrelevant propositions, Π (impredicative into
+    [SProp]), the propositions [⊤] and [⊥] with [⊥]-elimination into every
+    sort, and identity types with [J]. Every judgement derivable in it is
     derivable in SepTT, so the embedding of MLTT + SProp into SepTT is the
     identity on syntax. It also has a relevant unit type with η, Σ-types
     (in [SProp] when both components are propositions) and binary sums
     of relevant types.
 
-    The only rule that is not literally an SepTT rule is proof
+    The only rule that is not literally a SepTT rule is proof
     irrelevance, which MLTT + SProp has unconditionally. SepTT has it
     under [¶] ([Prop-Irr]), and [Eq-Contracted] removes the
     restriction.
 
     Notation: [A : SProp] is written [mtyp Γ A (tsort kP) (usort kP)], and
-    a type [A] of sort [k] is [misty Γ A k] with [k] either [kT i] or [kP].
+    a type [A] of sort [k] is [misty Γ A k]. [SProp] is SepTT's [ℙ].
     As in [Typing.v], weakening and substitution are primitive, and there
     is a congruence rule for each term former (for [⊤], [⋆] and [⊥]
-    reflexivity suffices, and for proofs of propositions proof irrelevance). The
-    fragment has no code for [SProp] itself, because SepTT's [ℙ] is a ghost
-    type. The propositional truncation [‖A‖] is SepTT's closed modality
+    reflexivity suffices, and for proofs of propositions proof irrelevance).
+    The propositional truncation [‖A‖] is SepTT's closed modality
     [● A], with [cbox] and [letbox] (into propositions) as its introduction
     and elimination; [letbox] into a proposition is the derived rule
-    [ty_letbox_irr] ([ClosedElim.v]: its constancy premise holds by
+    [ty_letbox_prop] ([ClosedElim.v]: its constancy premise holds by
     [Prop-Irr]), and its β-rule and the congruences of [cbox] and [letbox]
-    are instances of proof irrelevance. Substitution is a primitive rule,
-    as in SepTT. Universes are cumulative ([𝕋ᵢ] codes are [𝕋ᵢ₊₁] codes); since
-    judgements record the sort, a term of a type of sort [𝕋ᵢ] is also
-    one of sort [𝕋ᵢ₊₁]. *)
+    are instances of proof irrelevance. Universes are cumulative ([𝕋ᵢ]
+    codes are [𝕋ᵢ₊₁] codes); since judgements record the sort, a term of a
+    type of sort [𝕋ᵢ] is also one of sort [𝕋ᵢ₊₁]. *)
 
 From Coq Require Import List.
 Import ListNotations.
 From IGTT Require Import Syntax Typing NDecl ClosedElim.
-
-(** The sorts of MLTT + SProp. *)
-Definition msort (k : kind) : Prop := match k with kT _ | kP => True | kG _ => False end.
 
 Inductive mwf : ctx -> Prop :=
 | m_wf_nil : mwf nil
 | m_wf_var G A k : mwf G -> misty G A k -> mwf (evar A k :: G)
 
 with misty : ctx -> tm -> kind -> Prop :=
-| m_decode G A k : msort k -> mtyp G A (tsort k) (usort k) -> misty G A k
+| m_decode G A k : mtyp G A (tsort k) (usort k) -> misty G A k
 | m_isty_wk G A k B k' : misty G A k -> misty G B k' -> misty (evar B k' :: G) (wk A) k
 | m_isty_subst G A k B k' a : misty (evar A k :: G) B k' -> mtyp G a A k -> misty G (inst1 B a) k'
 
@@ -53,9 +48,10 @@ with mtyp : ctx -> tm -> tm -> kind -> Prop :=
 | m_conv G a A B k : mtyp G a A k -> mtyeq G A B k -> mtyp G a B k
 | m_wk G t A k B k' : mtyp G t A k -> misty G B k' -> mtyp (evar B k' :: G) (wk t) (wk A) k
 | m_typeform G i : mwf G -> mtyp G (tsort (kT i)) (tsort (kT (S i))) (usort (kT (S i)))
+| m_propform G : mwf G -> mtyp G (tsort kP) (tsort (kT 0)) (usort (kT 0))
 | m_cumul G A i : mtyp G A (tsort (kT i)) (usort (kT i)) -> mtyp G A (tsort (kT (S i))) (usort (kT (S i)))
 | m_lift G t A i : mtyp G t A (kT i) -> mtyp G t A (kT (S i))
-| m_piform G A B kA kB : msort kA -> msort kB ->
+| m_piform G A B kA kB :
     mtyp G A (tsort kA) (usort kA) -> mtyp (evar A kA :: G) B (tsort kB) (usort kB) ->
     mtyp G (tpi kA kB A B) (tsort (kpi kA kB)) (usort (kpi kA kB))
 | m_lam G A b B kA kB : misty G A kA -> mtyp (evar A kA :: G) b B kB ->
@@ -66,14 +62,14 @@ with mtyp : ctx -> tm -> tm -> kind -> Prop :=
 | m_star G : mwf G -> mtyp G tstar tunit kP
 | m_emptyform G : mwf G -> mtyp G tempty (tsort kP) (usort kP)
 | m_exfalso G a B k : mtyp G a tempty kP -> misty G B k -> mtyp G (texfalso k B a) B k
-| m_idform G A a b k : msort k -> mtyp G A (tsort k) (usort k) -> mtyp G a A k -> mtyp G b A k ->
+| m_idform G A a b k : mtyp G A (tsort k) (usort k) -> mtyp G a A k -> mtyp G b A k ->
     mtyp G (tid k A a b) (tsort (kT (lvl k))) (usort (kT (lvl k)))
 | m_refl G A a k : misty G A k -> mtyp G a A k -> mtyp G (trefl k a) (tid k A a a) (kT (lvl k))
 | m_J G A B d a b e kA kB :
     misty G A kA -> misty (Jctx G A kA) B kB -> mtyp (evar A kA :: G) d (reflinst kA B) kB ->
     mtyp G a A kA -> mtyp G b A kA -> mtyp G e (tid kA A a b) (kT (lvl kA)) ->
     mtyp G (tJ kA kB A B d a b e) (inst3 B a b e) kB
-(* the relevant unit, Σ and sums (of relevant types: there are no ghost codes) *)
+(* the relevant unit, Σ and sums (of relevant types) *)
 | m_ty_unitTform G : mwf G -> mtyp G tunitT (tsort (kT 0)) (usort (kT 0))
 | m_ty_starT G : mwf G -> mtyp G tstarT tunitT (kT 0)
 | m_ty_sigform G A B kA kB :
@@ -89,22 +85,21 @@ with mtyp : ctx -> tm -> tm -> kind -> Prop :=
     mtyp G (tsum k A B) (tsort k) (usort k)
 | m_ty_inl G A B a k : sumsort k -> misty G B k -> mtyp G a A k -> mtyp G (tinl k a) (tsum k A B) k
 | m_ty_inr G A B b k : sumsort k -> misty G A k -> mtyp G b B k -> mtyp G (tinr k b) (tsum k A B) k
-| m_ty_case G A B C l r s k kC : sumsort k -> elimok k kC -> misty G A k -> misty G B k ->
+| m_ty_case G A B C l r s k kC : sumsort k -> misty G A k -> misty G B k ->
     misty (evar (tsum k A B) k :: G) C kC ->
     mtyp (evar A k :: G) l (subst (sinlI k) C) kC -> mtyp (evar B k :: G) r (subst (sinrI k) C) kC ->
     mtyp G s (tsum k A B) k -> mtyp G (tcase k kC A B C l r s) (inst1 C s) kC
 | m_subst G A k t B k' a : mtyp (evar A k :: G) t B k' -> mtyp G a A k -> mtyp G (inst1 t a) (inst1 B a) k'
 (* the propositional truncation [‖A‖], as SepTT's [● A] *)
-| m_sqform G A k : msort k -> mtyp G A (tsort k) (usort k) ->
-    mtyp G (tclosed Pc k A) (tsort (kpred Pc (lvl k))) (usort (kpred Pc (lvl k)))
-| m_sqI G a A k : mtyp G a A k -> mtyp G (tcbox Pc a) (tclosed Pc k A) (kpred Pc (lvl k))
-| m_sqE G A B a b k i : misty G A k ->
-    mtyp G a (tclosed Pc k A) (kpred Pc (lvl k)) ->
-    misty (evar (tclosed Pc k A) (kpred Pc (lvl k)) :: G) B (kpred Pc i) ->
-    mtyp (evar A k :: G) b (boxinst Pc B) (kpred Pc i) -> mtyp G (tletbox Pc k kP A B a b) (inst1 B a) (kpred Pc i)
+| m_sqform G A k : mtyp G A (tsort k) (usort k) -> mtyp G (tclosed k A) (tsort kP) (usort kP)
+| m_sqI G a A k : mtyp G a A k -> mtyp G (tcbox a) (tclosed k A) kP
+| m_sqE G A B a b k : misty G A k ->
+    mtyp G a (tclosed k A) kP ->
+    misty (evar (tclosed k A) kP :: G) B kP ->
+    mtyp (evar A k :: G) b (boxinst B) kP -> mtyp G (tletbox k kP A B a b) (inst1 B a) kP
 
 with mtyeq : ctx -> tm -> tm -> kind -> Prop :=
-| m_tyeq_decode G A B k : msort k -> mtmeq G A B (tsort k) (usort k) -> mtyeq G A B k
+| m_tyeq_decode G A B k : mtmeq G A B (tsort k) (usort k) -> mtyeq G A B k
 | m_tyeq_refl G A k : misty G A k -> mtyeq G A A k
 | m_tyeq_sym G A B k : mtyeq G A B k -> mtyeq G B A k
 | m_tyeq_trans G A B C k : mtyeq G A B k -> mtyeq G B C k -> mtyeq G A C k
@@ -147,7 +142,7 @@ with mtmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     mtmeq G a a' A kA -> mtmeq G b b' A kA -> mtmeq G e e' (tid kA A a b) (kT (lvl kA)) ->
     mtmeq G (tJ kA kB A B d a b e) (tJ kA kB A' B' d' a' b' e') (inst3 B a b e) kB
 | m_cong_sq G A A' k : mtmeq G A A' (tsort k) (usort k) ->
-    mtmeq G (tclosed Pc k A) (tclosed Pc k A') (tsort (kpred Pc (lvl k))) (usort (kpred Pc (lvl k)))
+    mtmeq G (tclosed k A) (tclosed k A') (tsort kP) (usort kP)
 | m_unitT_eta G a : mtyp G a tunitT (kT 0) -> mtmeq G a tstarT tunitT (kT 0)
 | m_sig_beta1 G A B a b kA kB : misty G A kA -> misty (evar A kA :: G) B kB -> mtyp G a A kA -> mtyp G b (inst1 B a) kB ->
     mtmeq G (tfst kA kB (tpair kA kB a b)) a A kA
@@ -155,11 +150,11 @@ with mtmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     mtmeq G (tsnd kA kB (tpair kA kB a b)) b (inst1 B a) kB
 | m_sig_eta G A B p kA kB : mtyp G p (tsig kA kB A B) (ksig kA kB) -> misty G A kA -> misty (evar A kA :: G) B kB ->
     mtmeq G p (tpair kA kB (tfst kA kB p) (tsnd kA kB p)) (tsig kA kB A B) (ksig kA kB)
-| m_sum_beta_inl G A B C l r a k kC : sumsort k -> elimok k kC -> misty G A k -> misty G B k ->
+| m_sum_beta_inl G A B C l r a k kC : sumsort k -> misty G A k -> misty G B k ->
     misty (evar (tsum k A B) k :: G) C kC ->
     mtyp (evar A k :: G) l (subst (sinlI k) C) kC -> mtyp (evar B k :: G) r (subst (sinrI k) C) kC -> mtyp G a A k ->
     mtmeq G (tcase k kC A B C l r (tinl k a)) (inst1 l a) (inst1 C (tinl k a)) kC
-| m_sum_beta_inr G A B C l r b k kC : sumsort k -> elimok k kC -> misty G A k -> misty G B k ->
+| m_sum_beta_inr G A B C l r b k kC : sumsort k -> misty G A k -> misty G B k ->
     misty (evar (tsum k A B) k :: G) C kC ->
     mtyp (evar A k :: G) l (subst (sinlI k) C) kC -> mtyp (evar B k :: G) r (subst (sinrI k) C) kC -> mtyp G b B k ->
     mtmeq G (tcase k kC A B C l r (tinr k b)) (inst1 r b) (inst1 C (tinr k b)) kC
@@ -177,7 +172,7 @@ with mtmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     mtmeq G (tsum k A B) (tsum k A' B') (tsort k) (usort k)
 | m_cong_inl G A B a a' k : sumsort k -> misty G B k -> mtmeq G a a' A k -> mtmeq G (tinl k a) (tinl k a') (tsum k A B) k
 | m_cong_inr G A B b b' k : sumsort k -> misty G A k -> mtmeq G b b' B k -> mtmeq G (tinr k b) (tinr k b') (tsum k A B) k
-| m_cong_case G A A' B B' C C' l l' r r' s s' k kC : sumsort k -> elimok k kC -> mtyeq G A A' k -> mtyeq G B B' k ->
+| m_cong_case G A A' B B' C C' l l' r r' s s' k kC : sumsort k -> mtyeq G A A' k -> mtyeq G B B' k ->
     mtyeq (evar (tsum k A B) k :: G) C C' kC ->
     mtmeq (evar A k :: G) l l' (subst (sinlI k) C) kC -> mtmeq (evar B k :: G) r r' (subst (sinrI k) C) kC ->
     mtmeq G s s' (tsum k A B) k ->
@@ -209,7 +204,7 @@ Theorem extension :
   (forall G a b A k, mtmeq G a b A k -> tmeq G a b A k).
 Proof.
   apply mltt_mut; intros; try solve [econstructor; eauto].
-  - eapply ty_letbox_irr; [left; reflexivity | eassumption ..].
+  - eapply ty_letbox_prop; eassumption.
   - apply sprop_irr; auto.
 Qed.
 
