@@ -1126,3 +1126,55 @@ stand-in per former.
 - the H instances of §18.3.
 
 Then extract a general construction.
+
+### 19.1 Satisfiability on the hard cases (first pass)
+
+1. **Packs at different indices** (`Q : Bool → ℙ`, `π : Π b. El(Q b)`).
+   - The code `c := ∃(b:Bool).Σ(_:𝟏).El(Q b)` is concrete, so its
+     interface carrier is the pushed `‖Bool‖ × 𝟏`. All packs coincide.
+   - `unpack` with a constant body reads the body with proofs drawn from
+     the squash.
+2. **Abstract `F : Param(I)`, as in `Λi.(u•i)(v•i)` and the paper's cons
+   with leaves `F k`, `F(h k)`.**
+   - `F` is bound in a λ that the normal form passes to an MLTT variable,
+     at the code `Param(I)` that the normal form itself chose. Its
+     interface carrier is a record:
+     - `F₀ : I → U`;
+     - for each derived family the body uses (`k ↦ El(F k)`,
+       `k ↦ El(F k) → El(F(h k))`, …), its ∀- and ∃-carriers;
+     - the operations used: `ev`, `pack`, `unpack` with the given
+       constant bodies, and the map `E_F → E_F` induced by `c` in cons;
+     - Id-fields for the laws used (∀-Irr, ∃-Irr, β).
+   - Elements supplied by `h` are records. So inside the λ every
+     operation is a projection, and every law is an Id-field.
+   - Concrete elements that the normal form passes in (`plam b. T(b)`)
+     get their fields by pushing. Negative propositions go to the
+     closure: `∃b.(Q b → A) ↦ (Π b. Q b) → A`, with
+     `pack b x := λπ. x (π b)`.
+3. **H with `♭○A = ♭○A'` (Open-Cong).**
+   - The class of `♭○A` gets the carrier `Y`. The classes of `♭A` and
+     `♭A'` get carriers with counits into `A`, `A'` and box maps into `Y`.
+   - **Values of boxes are computed from `¶`-normal forms**, so
+     `¶`-equal boxes get the same value, which Open-Cong needs:
+     - a crisp variable goes to the box map applied to the variable;
+     - a concrete subterm goes to its structural shape, with code-terms
+       kept faithful, since phase c compares codes without collapse.
+   - **H**, at endpoints `a`, `b`, decodes each endpoint as a function of
+     the values of the variables in its `¶`-normal form, `a = G_a(v⃗)`,
+     and uses `ap`. Example: `τ(a₁) ≡_¶ a₁` gives `(box τ a₁)♭ ↦ inl a₁`,
+     and H at `A'` uses `ap τ`.
+   - **Open issue: the decoders `G_a` and `G_b` of two different
+     endpoints must agree along the given path.** When both endpoints
+     are built from variables, injectivity of the box maps gives that.
+     When they are concrete, faithful code values give it (e.g.
+     `λs. X₀` against `λs. Σ(π:P). X₀` yields `Id_U(X₀, Σ(π:P). X₀)`).
+     Mixed cases need a lemma, which is §15's totality problem
+     restricted to the *specific* terms of the normal form.
+
+**Assessment.** Interfaces avoid the uniformity obstructions, at the
+price of a global, non-compositional construction on normal forms.
+The remaining technical risks:
+- (i) a general satisfiability construction (case 3's mixed decoders);
+- (ii) typing of the readback through substitution;
+- (iii) phase-0 normalisation for the current SepTT, which is needed
+  again to read off the signature.
