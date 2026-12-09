@@ -85,6 +85,22 @@ Qed.
 Lemma tyeq_r G A B k : tyeq G A B k -> tyeq G B B k.
 Proof. intros E. exact (tyeq_trans _ _ _ _ _ (tyeq_sym _ _ _ _ E) E). Qed.
 
+Lemma tyeq_l G A B k : tyeq G A B k -> tyeq G A A k.
+Proof. intros E. exact (tyeq_trans _ _ _ _ _ E (tyeq_sym _ _ _ _ E)). Qed.
+
+(** The judgements a valid equality gives at a substitution. *)
+Lemma VTmEqC_typ_l G t u A k D s s' : VTmEqC G t u A k -> wf D -> haspred D -> VSubC D s s' G ->
+  typ D (subst s t) (subst s A) k.
+Proof. intros Vt Hw Hp V. destruct (Vt D s s' Hw Hp V) as (P & X & _ & H). exact (LRC_pTmEq_l _ _ _ _ _ _ X H). Qed.
+
+Lemma VTmEqC_typ_r G t u A k D s s' : VTmEqC G t u A k -> wf D -> haspred D -> VSubC D s s' G ->
+  typ D (subst s' u) (subst s A) k.
+Proof. intros Vt Hw Hp V. destruct (Vt D s s' Hw Hp V) as (P & X & _ & H). exact (LRC_pTmEq_r _ _ _ _ _ _ X H). Qed.
+
+Lemma VTmEqC_tmeq G t u A k D s s' : VTmEqC G t u A k -> wf D -> haspred D -> VSubC D s s' G ->
+  tmeq D (subst s t) (subst s' u) (subst s A) k.
+Proof. intros Vt Hw Hp V. destruct (Vt D s s' Hw Hp V) as (P & X & _ & H). exact (LRC_pTmEq _ _ _ _ _ _ X H). Qed.
+
 (** Moving along a type equality, at a pack. *)
 Lemma tyeqC_move G A B k D s s' P : tyeq G A B k -> wf D -> haspred D -> VSubC D s s' G ->
   LRC D (subst s A) k P -> exists Q, LRC D (subst s B) k Q /\ pEq Q (subst s' B) /\ PackEq P Q.
