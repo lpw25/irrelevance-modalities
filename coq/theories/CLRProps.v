@@ -138,12 +138,12 @@ Proof.
 Qed.
 
 Section RespParamC.
-  Variables (G : ctx) (A : tm) (k : kind) (I : tm).
+  Variables (G : ctx) (A : tm) (k : kind).
   Variables (PI PI' : forall D r, wren D r G -> Pack).
   Hypothesis HI : forall D r w, PackEq (PI D r w) (PI' D r w).
   Variables (kI k' : kind).
 
-  Lemma famTmC_resp F : famTmC G A k I PI kI k' F -> famTmC G A k I PI' kI k' F.
+  Lemma famTmC_resp F : famTmC G A k PI kI k' F -> famTmC G A k PI' kI k' F.
   Proof.
     intros (Ht & Hw & Ha & Hab & Hirr). split; [exact Ht|]. split; [exact Hw|]. split; [|split].
     - intros D r w a ha. apply (Ha D r w). apply (HI D r w). exact ha.
@@ -151,7 +151,7 @@ Section RespParamC.
     - intros D r w a b ha hb. apply (Hirr D r w); apply (HI D r w); assumption.
   Qed.
 
-  Lemma famTmEqC_resp F F' : famTmEqC G A k I PI kI k' F F' -> famTmEqC G A k I PI' kI k' F F'.
+  Lemma famTmEqC_resp F F' : famTmEqC G A k PI kI k' F F' -> famTmEqC G A k PI' kI k' F F'.
   Proof.
     intros (H1 & H2 & H3 & H4 & H). split; [apply famTmC_resp; exact H1|]. split; [apply famTmC_resp; exact H2|].
     split; [exact H3|]. split; [exact H4|].
@@ -159,8 +159,8 @@ Section RespParamC.
   Qed.
 End RespParamC.
 
-Lemma paramPackC_resp G A k I PI PI' kI k' : (forall D r w, PackEq (PI D r w) (PI' D r w)) ->
-  PackEq (paramPackC G A k I PI kI k') (paramPackC G A k I PI' kI k').
+Lemma paramPackC_resp G A k PI PI' kI k' : (forall D r w, PackEq (PI D r w) (PI' D r w)) ->
+  PackEq (paramPackC G A k PI kI k') (paramPackC G A k PI' kI k').
 Proof.
   intros HI. assert (HI' : forall D r w, PackEq (PI' D r w) (PI D r w)) by (intros; apply PackEq_sym; auto).
   split; [|split]; cbn.
@@ -218,7 +218,7 @@ Ltac binder_caseC :=
 Ltac param_caseC :=
   match goal with
   | IHI : forall D r w P', LRC D _ _ P' -> PackEq (?PI D r w) P',
-    XI : forall D r w, LRC D _ _ (?PI1 D r w) |- PackEq (paramPackC _ _ _ _ ?PI _ _) _ =>
+    XI : forall D r w, LRC D _ _ (?PI1 D r w) |- PackEq (paramPackC _ _ _ ?PI _ _) _ =>
       apply paramPackC_resp; intros; apply IHI; apply XI
   end.
 

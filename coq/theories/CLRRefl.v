@@ -156,13 +156,10 @@ Proof.
     + right. split; [exact Hn|]. split; [exact Hn|]. apply neNfC_refl; exact Hnf.
   (* param *)
   - cbn in *. unfold famTmEqC. split; [exact Ht|]. split; [exact Ht|]. split; [apply eq_refl'; apply Ht|].
-    destruct Ht as (T & (w0 & R & Hw) & Ha & Hab & Hirr). split.
-    + exists w0, w0. split; [exact R|]. split; [exact R|].
-      destruct Hw as [Hw | [Hn Hnf]]; [left; split; exact Hw|].
-      right. split; [exact Hn|]. split; [exact Hn|]. apply neNfC_refl; exact Hnf.
-    + intros D' r' w' a ha. destruct (Ha D' r' w' a ha) as (Ta & Hva & Hsa).
-      split; [exact Ta|]. split; [exact Ta|]. split; [apply eq_refl'; exact Ta|].
-      split; [exact (nfK_refl _ _ _ _ Hva) | exact (nfTK_refl _ _ _ Hsa)].
+    destruct Ht as (T & Hn & Ha & Hab & Hirr). split; [exact (nfK_refl _ _ _ _ Hn)|].
+    intros D' r' w' a ha. destruct (Ha D' r' w' a ha) as (Ta & Hva & Hsa).
+    split; [exact Ta|]. split; [exact Ta|]. split; [apply eq_refl'; exact Ta|].
+    split; [exact (nfK_refl _ _ _ _ Hva) | exact (nfTK_refl _ _ _ Hsa)].
 Qed.
 
 Theorem LRC_tyrefl G A k P : LRC G A k P -> pEq P A.

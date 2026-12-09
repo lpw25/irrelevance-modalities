@@ -10,8 +10,9 @@
     The relation adds normal forms to layer S. Neutral terms come with
     normal forms of neutrals; the elements of a universe are codes with a
     normal form as codes and a shape as types (equal codes with common
-    ones); the elements of [Param(I)] are families whose applications are
-    such codes, with one shape at all arguments (Param-Irr). The type
+    ones); the elements of [Param(I)] are families with a normal form
+    whose applications are such codes, with one shape at all arguments
+    (Param-Irr). The type
     structure of a code comes from packability, not from the universe
     pack, so universes need no levels. Normal-form data is asked at every
     weakening of the world, so that weakening of packs needs no renaming
@@ -167,23 +168,17 @@ End Packs2C.
 
 (** ** Parameterised types
 
-    An element of [Param(I)] is a family: a [λᵖ(i:X).T] over a domain
-    equal to [I], whose body is constant (as its typing requires), or a
-    neutral. Its applications to elements of [I] are codes of the
-    universe [tsort k'], equal at equal arguments, and with one shape at
-    any two arguments (Param-Irr). *)
+    An element of [Param(I)] is a family with a normal form. Its
+    applications to elements of [I] are codes of the universe [tsort k'],
+    equal at equal arguments, and with one shape at any two arguments
+    (Param-Irr). *)
 Section PacksParamC.
-  Variables (G : ctx) (A : tm) (k : kind) (I : tm).
+  Variables (G : ctx) (A : tm) (k : kind).
   Variable PI : forall D r, wren D r G -> Pack.
   Variables (kI k' : kind).
 
-  Definition famWhnf (w : tm) : Prop :=
-    exists X T, w = tplam kI k' X T /\ tyeq G X I kI /\
-      tyeq (erestr :: elock Msharp :: evar (wk X) kI :: evar X kI :: G) (wk T) (ren (upr S) T) k'.
-
   Definition famTmC (F : tm) : Prop :=
-    typ G F A k /\
-    (exists w, redTmC G F w A k /\ (famWhnf w \/ (neutral phc w /\ neNfC G w A k))) /\
+    typ G F A k /\ nfK G F A k /\
     (forall D r (w : wren D r G) a, pTm (PI D r w) a ->
        pTm (uPackC D (tsort k') (usort k') k') (tpapp kI k' (ren r F) a)) /\
     (forall D r (w : wren D r G) a b, pTmEq (PI D r w) a b ->
@@ -192,9 +187,7 @@ Section PacksParamC.
        nfTK2 D (tpapp kI k' (ren r F) a) (tpapp kI k' (ren r F) b) k').
 
   Definition famTmEqC (F F' : tm) : Prop :=
-    famTmC F /\ famTmC F' /\ tmeq G F F' A k /\
-    (exists w w', redTmC G F w A k /\ redTmC G F' w' A k /\
-       ((famWhnf w /\ famWhnf w') \/ (neutral phc w /\ neutral phc w' /\ neNfC2 G w w' A k))) /\
+    famTmC F /\ famTmC F' /\ tmeq G F F' A k /\ nfK2 G F F' A k /\
     (forall D r (w : wren D r G) a, pTm (PI D r w) a ->
        pTmEq (uPackC D (tsort k') (usort k') k') (tpapp kI k' (ren r F) a) (tpapp kI k' (ren r F') a)).
 
@@ -247,7 +240,7 @@ Inductive LRC : ctx -> tm -> kind -> Pack -> Prop :=
 | LRCparam G A k kI k' I PI (w : wf G) (h : haspred G) (n : notP k) (r : redTy G A (tparam kI k' I) k)
     (k0 : kle (kpi kI (usort k')) k) (i : isty G I kI)
     (X : forall D r (w : wren D r G), LRC D (ren r I) kI (PI D r w)) :
-    LRC G A k (paramPackC G A k I PI kI k')
+    LRC G A k (paramPackC G A k PI kI k')
 (** Closure under equivalence of packs. *)
 | LRCconv G A k P Q (X : LRC G A k P) (E : PackEq P Q) :
     LRC G A k Q.
@@ -294,4 +287,4 @@ Inductive LRC0 : ctx -> tm -> kind -> Pack -> Prop :=
 | LRC0param G A k kI k' I PI (w : wf G) (h : haspred G) (n : notP k) (r : redTy G A (tparam kI k' I) k)
     (k0 : kle (kpi kI (usort k')) k) (i : isty G I kI)
     (X : forall D r (w : wren D r G), LRC D (ren r I) kI (PI D r w)) :
-    LRC0 G A k (paramPackC G A k I PI kI k').
+    LRC0 G A k (paramPackC G A k PI kI k').

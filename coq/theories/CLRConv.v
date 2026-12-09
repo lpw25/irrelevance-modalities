@@ -47,20 +47,6 @@ Ltac same_whnf_tmC :=
       clear H2; try (injection E; clear E; intros; subst); try subst
   end.
 
-(** ** Families *)
-
-Lemma famWhnf_whnf G I kI k' w : famWhnf G I kI k' w -> whnf phc w.
-Proof. intros (X & T & -> & _). apply canonical_whnf. exact Logic.I. Qed.
-
-Lemma famWhnf_neutral G I kI k' w : famWhnf G I kI k' w -> neutral phc w -> False.
-Proof. intros (X & T & -> & _) Hn. apply (proj2 Hn). exact Logic.I. Qed.
-
-Lemma famWhnf_iff G I I' kI k' w : tyeq G I I' kI -> famWhnf G I kI k' w <-> famWhnf G I' kI k' w.
-Proof.
-  intros E. split; intros (X & T & -> & EX & Cs); exists X, T; (split; [reflexivity|]); (split; [|exact Cs]);
-    (eapply tyeq_trans; [exact EX|]); [exact E | apply tyeq_sym; exact E].
-Qed.
-
 (** Universes. *)
 Lemma uPackC_sym G A k k' X Y : pTmEq (uPackC G A k k') X Y -> pTmEq (uPackC G A k k') Y X.
 Proof.
@@ -430,30 +416,17 @@ Section ConvC.
   Lemma props_paramC G A k kI k' I PI : haspred G -> notP k -> redTy G A (tparam kI k' I) k ->
     (forall D r (w : wren D r G), LRC D (ren r I) kI (PI D r w)) ->
     (forall D r (w : wren D r G), LRpropsC D (ren r I) kI (PI D r w)) ->
-    LRpropsC G A k (paramPackC G A k I PI kI k').
+    LRpropsC G A k (paramPackC G A k PI kI k').
   Proof.
     intros Hp Hk0 HA XI II. startC; cbn in *; unfold famTmEqC in *.
-    - destruct Htu as (Hf & Hf' & He & (w1 & w2 & R1 & R2 & Hw) & Hr).
-      split; [exact Hf'|]. split; [exact Hf|]. split; [apply Typing.eq_sym; exact He|]. split.
-      + exists w2, w1. split; [exact R2|]. split; [exact R1|].
-        destruct Hw as [[W1 W2] | (N1 & N2 & Hnf)]; [left; split; assumption|].
-        right. split; [exact N2|]. split; [exact N1|]. apply neNfC2_sym; exact Hnf.
-      + intros D r w a ha. apply uPackC_sym. exact (Hr D r w a ha).
-    - destruct Htu as (Hf & _ & He & (w1 & w2 & R1 & R2 & Hw) & Hr).
-      destruct Huv as (_ & Hh & He' & (w2' & w3 & R2' & R3 & Hw') & Hr').
-      assert (w2' = w2).
-      { eapply redTmC_det; [exact R2' | | exact R2 |].
-        - destruct Hw' as [[W _] | (N & _)]; [exact (famWhnf_whnf _ _ _ _ _ W) | exact (proj1 N)].
-        - destruct Hw as [[_ W] | (_ & N & _)]; [exact (famWhnf_whnf _ _ _ _ _ W) | exact (proj1 N)]. }
-      subst w2'.
-      split; [exact Hf|]. split; [exact Hh|]. split; [eapply Typing.eq_trans; eassumption|]. split.
-      + exists w1, w3. split; [exact R1|]. split; [exact R3|].
-        destruct Hw as [[W1 W2] | (N1 & N2 & Hnf)]; destruct Hw' as [[W2' W3] | (N2' & N3 & Hnf')].
-        * left. split; assumption.
-        * exfalso. exact (famWhnf_neutral _ _ _ _ _ W2 N2').
-        * exfalso. exact (famWhnf_neutral _ _ _ _ _ W2' N2).
-        * right. split; [exact N1|]. split; [exact N3|]. eapply neNfC2_trans; eassumption.
-      + intros D r w a ha. eapply uPackC_trans; [exact (Hr D r w a ha) | exact (Hr' D r w a ha)].
+    - destruct Htu as (Hf & Hf' & He & Hn & Hr).
+      split; [exact Hf'|]. split; [exact Hf|]. split; [apply Typing.eq_sym; exact He|].
+      split; [exact (nfK2_sym _ _ _ _ _ Hn)|].
+      intros D r w a ha. apply uPackC_sym. exact (Hr D r w a ha).
+    - destruct Htu as (Hf & _ & He & Hn & Hr). destruct Huv as (_ & Hh & He' & Hn' & Hr').
+      split; [exact Hf|]. split; [exact Hh|]. split; [eapply Typing.eq_trans; eassumption|].
+      split; [exact (nfK2_trans _ _ _ _ _ _ Hn Hn')|].
+      intros D r w a ha. eapply uPackC_trans; [exact (Hr D r w a ha) | exact (Hr' D r w a ha)].
     - destruct HB as (HAB & I0 & HB & HI0). inv_secondC.
       match goal with XI' : forall D r w, LRC D (ren r ?I0) _ (?PI0 D r w), HI0 : forall D r w, pEq _ (ren r ?I0) |- _ =>
         assert (CI : forall D r w, pEq (PI0 D r w) (ren r I) /\ PackEq (PI D r w) (PI0 D r w))
@@ -461,8 +434,6 @@ Section ConvC.
       split.
       + split; [apply tyeq_sym; exact HAB|]. exists I. split; [exact HA|]. intros D0 r0 w0. apply (proj1 (CI D0 r0 w0)).
       + eapply PackEq_trans; [apply paramPackC_resp; intros; apply (proj2 (CI _ _ _))|].
-        pose proof (LRC_pEq _ _ _ _ _ (XI _ _ (wren_id G w)) (HI0 _ _ (wren_id G w))) as EI.
-        rewrite !ren_id in EI. pose proof (fun w => famWhnf_iff G _ _ _ k'0 w EI).
         conv_packC HAB.
   Qed.
 

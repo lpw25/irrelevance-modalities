@@ -115,17 +115,6 @@ Section BinderWkC.
   Qed.
 End BinderWkC.
 
-(** ** Families *)
-
-Lemma famWhnf_ren G I kI k' w D r : haspred G -> wren D r G -> famWhnf G I kI k' w -> famWhnf D (ren r I) kI k' (ren r w).
-Proof.
-  intros Hp wr (X & T & -> & EX & Cs). exists (ren r X), (ren (upr r) T). split; [reflexivity|].
-  split; [exact (ren_tyeq _ _ _ _ _ _ EX wr)|].
-  pose proof (renc_tyeq _ _ _ _ _ _ Cs (wrenc_lctx _ _ _ _ _ (wren_wrenc _ _ _ wr) (proj1 (c_tyeq_isty _ _ _ _ Hp EX))))
-    as Cs'.
-  rewrite <- !wk_ren, <- ren_uprS_ren in Cs'. exact Cs'.
-Qed.
-
 (** ** The theorem *)
 
 Ltac redTy_wkC wr :=
@@ -234,43 +223,29 @@ Proof.
            exact (neNfC2_ren _ _ _ _ _ _ _ wr Hnf).
   (* param *)
   - pose (PI' := fun D' r' (w' : wren D' r' D0) => PI D' _ (wcomp w' wr)).
-    exists (paramPackC D0 (ren r0 A) k (ren r0 I) PI' kI k'). split.
+    exists (paramPackC D0 (ren r0 A) k PI' kI k'). split.
     + apply (LRCparam _ _ _ _ _ (ren r0 I) PI'); try wk_basic wr; try wk_ty wr.
       intros D' r' w'. rewrite ren_comp_eq. exact (X D' _ (wcomp w' wr)).
     + unfold PackWk; split; [|split]; cbn; unfold famTmEqC, famTmC.
       * intros B (He & I0 & Hr & Hp). split; [wk_ty wr|]. exists (ren r0 I0). split; [redTy_wkC wr|].
         intros D' r' w'. rewrite ren_comp_eq. exact (Hp D' _ (wcomp w' wr)).
-      * intros F (Ht & (w0 & Rw & Hw) & Ha & Hab & Hirr). split; [wk_ty wr|].
-        split; [| split; [| split]].
-        -- exists (ren r0 w0). split; [eapply redTmC_ren; eassumption|].
-           destruct Hw as [Hw | [Hn Hnf]]; [left; exact (famWhnf_ren _ _ _ _ _ _ _ h wr Hw)|].
-           right. split; [apply ren_neutral; assumption | exact (neNfC_ren _ _ _ _ _ _ wr Hnf)].
+      * intros F (Ht & Hn & Ha & Hab & Hirr). split; [wk_ty wr|].
+        split; [exact (nfK_ren _ _ _ _ _ _ wr Hn)|]. split; [| split].
         -- intros D' r' w' a ha. rewrite ren_comp_eq. exact (Ha D' _ (wcomp w' wr) a ha).
         -- intros D' r' w' a b hab. rewrite ren_comp_eq. exact (Hab D' _ (wcomp w' wr) a b hab).
         -- intros D' r' w' a b ha hb. rewrite ren_comp_eq. exact (Hirr D' _ (wcomp w' wr) a b ha hb).
-      * intros F F' ((Ht1 & (w1 & Rw1 & Hw1) & Ha1 & Hab1 & Hirr1) & (Ht2 & (w2 & Rw2 & Hw2) & Ha2 & Hab2 & Hirr2)
-                     & He & (v1 & v2 & Rv1 & Rv2 & Hv) & Hf).
+      * intros F F' ((Ht1 & Hn1 & Ha1 & Hab1 & Hirr1) & (Ht2 & Hn2 & Ha2 & Hab2 & Hirr2) & He & Hn & Hf).
         split; [|split; [|split; [|split]]].
-        -- split; [wk_ty wr|]. split; [| split; [| split]].
-           ++ exists (ren r0 w1). split; [eapply redTmC_ren; eassumption|].
-              destruct Hw1 as [Hw | [Hn Hnf]]; [left; exact (famWhnf_ren _ _ _ _ _ _ _ h wr Hw)|].
-              right. split; [apply ren_neutral; assumption | exact (neNfC_ren _ _ _ _ _ _ wr Hnf)].
+        -- split; [wk_ty wr|]. split; [exact (nfK_ren _ _ _ _ _ _ wr Hn1)|]. split; [| split].
            ++ intros D' r' w' a ha. rewrite ren_comp_eq. exact (Ha1 D' _ (wcomp w' wr) a ha).
            ++ intros D' r' w' a b hab. rewrite ren_comp_eq. exact (Hab1 D' _ (wcomp w' wr) a b hab).
            ++ intros D' r' w' a b ha hb. rewrite ren_comp_eq. exact (Hirr1 D' _ (wcomp w' wr) a b ha hb).
-        -- split; [wk_ty wr|]. split; [| split; [| split]].
-           ++ exists (ren r0 w2). split; [eapply redTmC_ren; eassumption|].
-              destruct Hw2 as [Hw | [Hn Hnf]]; [left; exact (famWhnf_ren _ _ _ _ _ _ _ h wr Hw)|].
-              right. split; [apply ren_neutral; assumption | exact (neNfC_ren _ _ _ _ _ _ wr Hnf)].
+        -- split; [wk_ty wr|]. split; [exact (nfK_ren _ _ _ _ _ _ wr Hn2)|]. split; [| split].
            ++ intros D' r' w' a ha. rewrite ren_comp_eq. exact (Ha2 D' _ (wcomp w' wr) a ha).
            ++ intros D' r' w' a b hab. rewrite ren_comp_eq. exact (Hab2 D' _ (wcomp w' wr) a b hab).
            ++ intros D' r' w' a b ha hb. rewrite ren_comp_eq. exact (Hirr2 D' _ (wcomp w' wr) a b ha hb).
         -- wk_ty wr.
-        -- exists (ren r0 v1), (ren r0 v2). split; [eapply redTmC_ren; eassumption|]. split; [eapply redTmC_ren; eassumption|].
-           destruct Hv as [[Hw Hw'] | (Hn1 & Hn2 & Hnf)].
-           ++ left. split; [exact (famWhnf_ren _ _ _ _ _ _ _ h wr Hw) | exact (famWhnf_ren _ _ _ _ _ _ _ h wr Hw')].
-           ++ right. split; [apply ren_neutral; assumption|]. split; [apply ren_neutral; assumption|].
-              exact (neNfC2_ren _ _ _ _ _ _ _ wr Hnf).
+        -- exact (nfK2_ren _ _ _ _ _ _ _ wr Hn).
         -- intros D' r' w' a ha. rewrite !ren_comp_eq. exact (Hf D' _ (wcomp w' wr) a ha).
   (* conv *)
   - match goal with IH : forall D r, wren D r _ -> exists P', _ |- _ => destruct (IH D0 r0 wr) as [P' [X' (W1 & W2 & W3)]] end.
