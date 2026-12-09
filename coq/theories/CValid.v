@@ -51,7 +51,7 @@ Lemma VEntC_sym D s s' A k : VEntC D s s' A k -> VEntC D s' s A k.
 Proof.
   intros [P (X & E & H)]. destruct (LRC_wf _ _ _ _ X) as (_ & Hp & _).
   pose proof (proj2 (c_tyeq_isty _ _ _ _ Hp (LRC_pEq _ _ _ _ _ X E))) as Hi.
-  pose proof (packability _ _ _ Hp Hi) as X'.
+  pose proof (packability_canon _ _ _ Hp Hi) as X'.
   eexists. split; [exact X'|]. split; [exact (LRC_tysym _ _ _ _ _ _ X X' E)|].
   apply (LRC_conv _ _ _ _ _ _ X X' E). exact (LRC_tmsym _ _ _ _ _ _ X H).
 Qed.
@@ -232,7 +232,7 @@ Lemma VEntC_ren D r A k : wf D -> haspred D -> lookup D (r 0) (ren r (wk A)) k -
   VEntC D (fun n => tvar (r n)) (fun n => tvar (r n)) A k.
 Proof.
   intros Hw Hp Hl. unfold wk in Hl. rewrite ren_ren, ren_as_subst in Hl.
-  pose proof (packability _ _ _ Hp (lookup_isty _ _ _ _ Hw Hl)) as X.
+  pose proof (packability_canon _ _ _ Hp (lookup_isty _ _ _ _ Hw Hl)) as X.
   eexists. split; [exact X|]. split; [exact (LRC_tyrefl _ _ _ _ X)|].
   apply (LRC_tmrefl _ _ _ _ X). exact (LRC_var _ _ _ _ X _ Hl).
 Qed.
@@ -346,18 +346,18 @@ Section Subst.
 
   (** Packs of substituted types. *)
   Lemma ty_pack_c G A k : isty G A k -> VSubC D s s' G ->
-    LRC D (subst s A) k (canonC D (subst s A) k) /\ pEq (canonC D (subst s A) k) (subst s' A).
+    exists P, LRC D (subst s A) k P /\ pEq P (subst s' A).
   Proof.
     intros HA V. destruct (subst_isty_c _ _ _ HA V) as [Hi E].
-    pose proof (packability _ _ _ Hp Hi) as X. split; [exact X | exact (LRC_pEq_complete _ _ _ _ X _ E)].
+    pose proof (packability_canon _ _ _ Hp Hi) as X. eexists. split; [exact X | exact (LRC_pEq_complete _ _ _ _ X _ E)].
   Qed.
 
   Lemma tyeq_pack_c G A B k : tyeq G A B k -> VSubC D s s' G ->
-    LRC D (subst s A) k (canonC D (subst s A) k) /\ pEq (canonC D (subst s A) k) (subst s' B).
+    exists P, LRC D (subst s A) k P /\ pEq P (subst s' B).
   Proof.
     intros HAB V. pose proof (subst_tyeq_c _ _ _ _ HAB V) as E.
-    pose proof (packability _ _ _ Hp (proj1 (c_tyeq_isty _ _ _ _ Hp E))) as X.
-    split; [exact X | exact (LRC_pEq_complete _ _ _ _ X _ E)].
+    pose proof (packability_canon _ _ _ Hp (proj1 (c_tyeq_isty _ _ _ _ Hp E))) as X.
+    eexists. split; [exact X | exact (LRC_pEq_complete _ _ _ _ X _ E)].
   Qed.
 End Subst.
 

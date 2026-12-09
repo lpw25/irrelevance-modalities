@@ -390,7 +390,7 @@ Proof.
   intros L Hk Vt. vstartC. destruct (Vt D s s' Hw Hp V) as [P (X & E & H)].
   destruct (LRC_wf _ _ _ _ X) as (_ & _ & HA).
   pose proof (KC_of _ _ _ _ L Hk Hw Hp HA) as K.
-  pose proof (packability _ _ _ Hp (isty_kleq _ _ _ _ (kle_kleq _ _ L) HA)) as Y.
+  pose proof (packability_canon _ _ _ Hp (isty_kleq _ _ _ _ (kle_kleq _ _ L) HA)) as Y.
   eexists. split; [exact Y|]. split.
   - apply (LRC_pEq_complete _ _ _ _ Y). apply (tyeq_kleq _ _ _ _ _ (kle_kleq _ _ L)). exact (LRC_pEq _ _ _ _ _ X E).
   - apply (proj2 (LRC_kind _ _ _ _ _ _ K X Y)). exact H.
@@ -399,7 +399,7 @@ Qed.
 Lemma VTmEqC_lower G t u A k k' : kle k k' -> notP k -> isty G A k -> VTmEqC G t u A k' -> VTmEqC G t u A k.
 Proof.
   intros L Hk HA Vt. vstartC. destruct (Vt D s s' Hw Hp V) as [Q (Y & _ & H)].
-  destruct (ty_pack_c _ _ _ Hw Hp _ _ _ HA V) as (X & E).
+  destruct (ty_pack_c _ _ _ Hw Hp _ _ _ HA V) as [? (X & E)].
   destruct (LRC_wf _ _ _ _ X) as (_ & _ & HA').
   pose proof (KC_of _ _ _ _ L Hk Hw Hp HA') as K.
   eexists. split; [exact X|]. split; [exact E|].

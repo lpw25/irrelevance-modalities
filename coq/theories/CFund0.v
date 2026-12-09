@@ -89,7 +89,7 @@ Proof. intros E. exact (tyeq_trans _ _ _ _ _ (tyeq_sym _ _ _ _ E) E). Qed.
 Lemma tyeqC_move G A B k D s s' P : tyeq G A B k -> wf D -> haspred D -> VSubC D s s' G ->
   LRC D (subst s A) k P -> exists Q, LRC D (subst s B) k Q /\ pEq Q (subst s' B) /\ PackEq P Q.
 Proof.
-  intros E Hw Hp V X. destruct (tyeq_pack_c _ _ _ Hw Hp _ _ _ _ (tyeq_r _ _ _ _ E) V) as (Y & EQ).
+  intros E Hw Hp V X. destruct (tyeq_pack_c _ _ _ Hw Hp _ _ _ _ (tyeq_r _ _ _ _ E) V) as [? (Y & EQ)].
   eexists. split; [exact Y|]. split; [exact EQ|].
   apply (LRC_conv _ _ _ _ _ _ X Y). apply (LRC_pEq_complete _ _ _ _ X).
   exact (subst_tyeq_c _ _ _ Hw Hp _ _ _ _ E (VSubC_refl_l _ _ _ _ V)).
@@ -207,7 +207,7 @@ Proof. exact (f_eq_csubstC G A k t t B k' a). Qed.
 Lemma f_prop_irrC G a b A : isty G A kP -> typ G a A kP -> typ G b A kP -> VTmEqC G a b A kP.
 Proof.
   intros HA Ta Tb. vstartC.
-  destruct (ty_pack_c _ _ _ Hw Hp _ _ _ HA V) as (X & E).
+  destruct (ty_pack_c _ _ _ Hw Hp _ _ _ HA V) as [? (X & E)].
   eexists. split; [exact X|]. split; [exact E|].
   pose proof (proj1 (subst_typ_c _ _ _ Hw Hp _ _ _ _ Ta V)) as Ha.
   pose proof (proj1 (subst_typ_c _ _ _ Hw Hp _ _ _ _ Tb (VSubC_refl_r _ _ _ _ V))) as Hb.
@@ -248,7 +248,7 @@ Proof.
   intros HF Hw Hp V. pose proof (wf_extC _ _ _ _ _ _ HF Hw Hp V) as Hw1.
   pose proof (wren_wk1 _ _ _ Hw1) as w.
   pose proof (wren_haspred _ _ _ w Hp) as Hp1.
-  pose proof (packability _ _ _ Hp1 (proj1 (subst_isty_c _ _ _ Hw1 Hp1 _ _ _ HF (VSubC_wk _ _ _ _ _ _ w V)))) as X.
+  pose proof (packability_canon _ _ _ Hp1 (proj1 (subst_isty_c _ _ _ Hw1 Hp1 _ _ _ HF (VSubC_wk _ _ _ _ _ _ w V)))) as X.
   rewrite <- ren_subst in X.
   assert (H0 : pTm (canonC (evar (subst s F) kA :: D) (ren S (subst s F)) kA) (tvar 0)).
   { apply (LRC_var _ _ _ _ X). constructor. }
@@ -288,7 +288,7 @@ Proof.
   intros HF Hw Hp V. pose proof (wf_cextC _ _ _ _ _ _ HF Hw Hp V) as Hw1.
   pose proof (wren_wkc _ _ _ Hw1) as w.
   pose proof (wren_haspred _ _ _ w Hp) as Hp1.
-  pose proof (packability _ _ _ Hp1 (proj1 (subst_isty_c _ _ _ Hw1 Hp1 _ _ _ HF
+  pose proof (packability_canon _ _ _ Hp1 (proj1 (subst_isty_c _ _ _ Hw1 Hp1 _ _ _ HF
                 (VSubC_lock Mflat _ _ _ _ (VSubC_wk _ _ _ _ _ _ w V))))) as X.
   rewrite <- ren_subst in X.
   assert (H0 : pTm (canonC (ecrisp (subst s F) kA :: D) (ren S (subst s F)) kA) (tvar 0)).

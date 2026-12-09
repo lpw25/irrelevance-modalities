@@ -120,9 +120,12 @@ End Packable.
 
 (** ** Every type at a [¶]-world has a pack *)
 
-Theorem packability G A k : haspred G -> isty G A k -> LRC G A k (canonC G A k).
+Theorem packability_canon G A k : haspred G -> isty G A k -> LRC G A k (canonC G A k).
 Proof.
   intros Hp HA. destruct (e_ty _ _ _ Hp HA) as [P X]. apply LRl_recl in X.
   refine (packable _ _ _ _ _ _ _ X). intros W A' k' P' t X' Ht.
   exact (LRl_typ_in (rank k) _ _ _ _ _ (proj2 (LRl_recl _ _ _ _ _) X') Ht).
 Qed.
+
+Corollary packability G A k : haspred G -> isty G A k -> exists P, LRC G A k P.
+Proof. intros Hp HA. eexists. exact (packability_canon _ _ _ Hp HA). Qed.
