@@ -113,7 +113,7 @@ Proof.
   exists Q. split; [exact Y | exact (proj2 (to_canonl _ _ _ _ _ _ HrB Y))].
 Qed.
 
-Lemma sig_tycong G A A' B B' kA kB : VTyEq G A A' kA -> VTyEq (evar A kA :: G) B B' kB ->
+Lemma f_tyeq_sig G A A' B B' kA kB : VTyEq G A A' kA -> VTyEq (evar A kA :: G) B B' kB ->
   VTyEq G (tsig kA kB A B) (tsig kA kB A' B') (ksig kA kB).
 Proof.
   apply (binder_tyeq tsig ksig).
@@ -124,7 +124,7 @@ Proof.
 Qed.
 
 Lemma sig_VTy G A kA B kB : VTy G A kA -> VTy (evar A kA :: G) B kB -> VTy G (tsig kA kB A B) (ksig kA kB).
-Proof. intros VA VB. exact (VTyEq_VTy _ _ _ _ (sig_tycong _ _ _ _ _ _ _ (f_tyeq_refl _ _ _ VA) (f_tyeq_refl _ _ _ VB))). Qed.
+Proof. intros VA VB. exact (VTyEq_VTy _ _ _ _ (f_tyeq_sig _ _ _ _ _ _ _ (f_tyeq_refl _ _ _ VA) (f_tyeq_refl _ _ _ VB))). Qed.
 
 
 Lemma sig_rel_l kA kB : rel kA -> rel (ksig kA kB).

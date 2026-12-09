@@ -1,8 +1,8 @@
-(** * Consequences of layer e at [¶ₑ]-contexts.
+(** * Consequences of layer S at [¶]-contexts.
 
-    Every well-typed type is reducible at layer e; equal types and terms
+    Every well-typed type is reducible at layer S; equal types and terms
     are related by its packs. Hence type formers are injective and
-    distinct up to [→e]-reduction, which the other layers use to
+    distinct up to shape reduction, which the other layers use to
     compare the structures of equal types. *)
 
 From Coq Require Import List Arith Lia.
@@ -74,22 +74,22 @@ Ltac e_inv_tac HA HW :=
         tryif constr_eq r HA then fail else
         let E := fresh "E" in
         pose proof (redTy_det _ _ _ _ _ _ HA HW r) as E;
-        first [ specialize (E ltac:(apply canonical_whnf; exact I))
-              | match goal with n0 : neutral phc _ |- _ => specialize (E (proj1 n0)) end ];
+        first [ specialize (E ltac:(apply canonical_whnf; exact Logic.I))
+              | match goal with n0 : neutral phs _ |- _ => specialize (E (proj1 n0)) end ];
         first [ discriminate E
-              | subst; exfalso; match goal with n0 : neutral phc _ |- _ => apply (proj2 n0); exact I end
+              | subst; exfalso; match goal with n0 : neutral phs _ |- _ => apply (proj2 n0); exact I end
               | idtac ]
       end ].
 
 Ltac start W HA :=
   let HW := fresh "HW" in
-  assert (HW : whnf phc W) by (apply canonical_whnf; exact I);
+  assert (HW : whnf phs W) by (apply canonical_whnf; exact Logic.I);
   let X0 := fresh "X0" in let HE := fresh "HE" in
-  match goal with Hp : haspred ?G Pe, HB : tyeq ?G ?A ?B ?k, Hk : notP ?k |- _ =>
+  match goal with Hp : haspred ?G, HB : tyeq ?G ?A ?B ?k, Hk : notP ?k |- _ =>
     destruct (e_LR0 _ _ _ Hp (proj1 (proj2 HA))) as [? [? [Hl [X0 HE]]]];
     specialize (HE B HB); pose proof (tyeq_wf _ _ _ _ HB) as Hw;
     revert Hp Hk HB HA HW HE Hw Hl; destruct X0; intros Hp Hk HB HA HW HE Hw Hl;
-    try (match goal with EP : ?Q = Pe |- _ => subst Q end); e_inv_tac HA HW
+    e_inv_tac HA HW
   end.
 
   Lemma e_inv_pi G A B k kA kB F Gc : haspred G -> notP k -> tyeq G A B k -> redTy G A (tpi kA kB F Gc) k ->
@@ -137,18 +137,13 @@ Ltac start W HA :=
     split; [exact HR | split; [eapply LR_pEq; eassumption | split; eapply LR_pTmEq; eassumption]].
   Qed.
 
-  Lemma e_inv_open G A B k k0 A0 : haspred G -> notP k -> tyeq G A B k -> redTy G A (topen k0 A0) k ->
-    exists A0', redTy G B (topen k0 A0') k /\ tyeq G A0 A0' k0.
+  Lemma e_inv_param G A B k kI k' I : haspred G -> notP k -> tyeq G A B k -> redTy G A (tparam kI k' I) k ->
+    exists I', redTy G B (tparam kI k' I') k /\ tyeq G I I' kI.
   Proof.
-    intros Hp Hk HB HA. start (topen k0 A0) HA. injection E as <- <-.
-    destruct HE as [_ [A0' (HR & H1)]]. exists A0'. split; [exact HR | eapply LR_pEq; eassumption].
-  Qed.
-
-  Lemma e_inv_closed G A B k k0 A0 : haspred G -> notP k -> tyeq G A B k -> redTy G A (tclosed k0 A0) k ->
-    exists A0', redTy G B (tclosed k0 A0') k /\ tyeq G A0 A0' k0.
-  Proof.
-    intros Hp Hk HB HA. start (tclosed k0 A0) HA. injection E as <- <- <-.
-    destruct HE as [_ [A0' (HR & H1)]]. exists A0'. split; [exact HR | eapply LR_pEq; eassumption].
+    intros Hp Hk HB HA. start (tparam kI k' I) HA. injection E as <- <- <-.
+    destruct HE as [_ [I' (HR & H1)]]. exists I'. split; [exact HR|].
+    pose proof (LR_pEq _ _ _ _ _ _ _ (X G _ (wren_id _ Hw)) (H1 G _ (wren_id _ Hw))) as E.
+    rewrite !ren_id in E. exact E.
   Qed.
 
   Lemma e_inv_U G A B k k' : haspred G -> notP k -> tyeq G A B k -> redTy G A (tsort k') k -> redTy G B (tsort k') k.
@@ -161,22 +156,21 @@ Ltac start W HA :=
     intros Hp Hk HB HA. start tunitT HA. destruct HE as [_ HR]. exact HR.
   Qed.
 
-  Lemma e_inv_ne G A B k N : haspred G -> notP k -> tyeq G A B k -> redTy G A N k -> neutral phc N ->
-    exists N', redTy G B N' k /\ neutral phc N' /\ tyeq G N N' k.
+  Lemma e_inv_ne G A B k N : haspred G -> notP k -> tyeq G A B k -> redTy G A N k -> neutral phs N ->
+    exists N', redTy G B N' k /\ neutral phs N' /\ tyeq G N N' k.
   Proof.
     intros Hp Hk HB HA Hn. pose proof (proj1 Hn) as HW.
     destruct (e_LR0 _ _ _ Hp (proj1 (proj2 HA))) as [? [? [Hl [X0 HE]]]].
     specialize (HE B HB). revert Hp Hk HB HA HW HE Hn Hl. destruct X0; intros Hp Hk HB HA HW HE Hn Hl;
-      try (match goal with EP : ?Q = Pe |- _ => subst Q end);
       try contradiction;
       try (pose proof (redTy_det _ _ _ _ _ _ HA HW r) as E;
-           specialize (E ltac:(apply canonical_whnf; exact I)); subst;
-           exfalso; apply (proj2 Hn); exact I).
+           specialize (E ltac:(apply canonical_whnf; exact Logic.I)); subst;
+           exfalso; apply (proj2 Hn); exact Logic.I).
     pose proof (redTy_det _ _ _ _ _ _ HA HW r (proj1 n0)) as E. subst.
     destruct HE as [_ HE]. exact HE.
   Qed.
 
-(** ** Presupposition of type equality at [¶ₑ] *)
+(** ** Presupposition of type equality at [¶]-worlds *)
 
 Lemma e_isty_r G A B k : haspred G -> isty G A k -> tyeq G A B k -> isty G B k.
 Proof.
@@ -189,4 +183,3 @@ Proof.
     first [ assumption | match goal with R : redTy _ B _ _ |- _ => exact (proj1 (proj2 R)) end ].
 Qed.
 
-(* degho-done *)

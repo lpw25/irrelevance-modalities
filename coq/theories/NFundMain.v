@@ -1,4 +1,4 @@
-(** * The fundamental lemma for layer e
+(** * The fundamental lemma for layer S
 
     Every judgement derivable in SepTT is valid. *)
 
@@ -6,7 +6,7 @@ From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLift NLRe NLReProps NLReWk
   NLReRefl NLReConv NLReReflect NLReAnti NLReLevel NLReCumul NValid NFund0 NFund1 NFund2 NFund3 NFund4 NFund5
-  NFund6 NFund7 NFund8 NFund9 NFundSig NFundSum NFund10 NFundCoe NFundST NFundId NFundEx NFundLb.
+  NFund6 NFund7 NFund8 NFund9 NFundSig NFundSum NFund10 NFundCoe NFundST NFundId NFundEx NFundLb NFundParam.
 
 (** Premises under [Γ/♯, ¶P]: under a phase the [♯]-lock is invisible. *)
 Ltac cvN := first [ eassumption
@@ -30,152 +30,159 @@ Proof.
   - (* wf_restr *) exact I.
   - (* wf_crisp *) exact I.
   - (* wf_lock *) exact I.
-  - (* decode *) solve [eapply f_decode; eauto | eapply f_decode; unfold VIrr; eauto].
-  - (* decode_erased *) solve [eapply f_decode_erased; eauto | eapply f_decode_erased; unfold VIrr; eauto].
-  - (* isty_wk *) solve [eapply f_isty_wk; eauto | eapply f_isty_wk; unfold VIrr; eauto].
-  - (* isty_wkr *) solve [eapply f_isty_wkr; eauto | eapply f_isty_wkr; unfold VIrr; eauto].
-  - (* isty_discharge *) solve [eapply f_isty_discharge; eauto | eapply f_isty_discharge; unfold VIrr; eauto].
-  - (* isty_subst *) solve [eapply f_isty_subst; eauto | eapply f_isty_subst; unfold VIrr; eauto].
-  - (* isty_csubst *) solve [eapply f_isty_csubst; eauto | eapply f_isty_csubst; unfold VIrr; eauto].
-  - (* ty_var *) solve [eapply f_var; eauto | eapply f_var; unfold VIrr; eauto].
-  - (* ty_conv *) solve [eapply f_ty_conv; eauto | eapply f_ty_conv; unfold VIrr; eauto].
-  - (* ty_wk *) solve [eapply f_ty_wk; eauto | eapply f_ty_wk; unfold VIrr; eauto].
-  - (* ty_wkr *) solve [eapply f_ty_wkr; eauto | eapply f_ty_wkr; unfold VIrr; eauto].
-  - (* ty_discharge *) solve [eapply f_ty_discharge; eauto | eapply f_ty_discharge; unfold VIrr; eauto].
-  - (* ty_typeform *) solve [eapply f_typeform; eauto | eapply f_typeform; unfold VIrr; eauto].
-  - (* ty_ghostform *) solve [eapply f_ghostform; eauto | eapply f_ghostform; unfold VIrr; eauto].
-  - (* ty_propform *) solve [eapply f_propform; eauto | eapply f_propform; unfold VIrr; eauto].
-  - (* ty_cumulT *) solve [eapply f_cumulT; eauto | eapply f_cumulT; unfold VIrr; eauto].
-  - (* ty_cumulG *) solve [eapply f_cumulG; eauto | eapply f_cumulG; unfold VIrr; eauto].
-  - (* ty_liftT *) solve [eapply f_liftT; eauto | eapply f_liftT; unfold VIrr; eauto].
-  - (* ty_liftG *) solve [eapply f_liftG; eauto | eapply f_liftG; unfold VIrr; eauto].
+  - (* decode *) eapply f_decode; cvN.
+  - (* isty_wk *) eapply f_isty_wk; cvN.
+  - (* isty_wkr *) eapply f_isty_wkr; cvN.
+  - (* isty_discharge *) eapply f_isty_discharge; cvN.
+  - (* isty_subst *) eapply f_isty_subst; cvN.
+  - (* isty_csubst *) eapply f_isty_csubst; cvN.
+  - (* ty_var *) eapply f_var; cvN.
+  - (* ty_conv *) eapply f_ty_conv; cvN.
+  - (* ty_wk *) eapply f_ty_wk; cvN.
+  - (* ty_wkr *) eapply f_ty_wkr; cvN.
+  - (* ty_discharge *) eapply f_ty_discharge; cvN.
+  - (* ty_typeform *) eapply f_typeform; cvN.
+  - (* ty_propform *) eapply f_propform; cvN.
+  - (* ty_cumulT *) eapply f_cumulT; cvN.
+  - (* ty_liftT *) eapply f_liftT; cvN.
   - (* ty_lowerT *) eapply f_lowerT; eassumption.
-  - (* ty_lowerG *) eapply f_lowerG; eassumption.
-  - (* ty_piform *) solve [eapply f_piform; eauto | eapply f_piform; unfold VIrr; eauto].
-  - (* ty_lam *) solve [eapply f_lam; eauto | eapply f_lam; unfold VIrr; eauto].
-  - (* ty_app *) solve [eapply f_app; eauto | eapply f_app; unfold VIrr; eauto].
-  - (* ty_unitform *) solve [eapply f_unitform; eauto | eapply f_unitform; unfold VIrr; eauto].
-  - (* ty_star *) solve [eapply f_star; eauto | eapply f_star; unfold VIrr; eauto].
-  - (* ty_emptyform *) solve [eapply f_emptyform; eauto | eapply f_emptyform; unfold VIrr; eauto].
-  - (* ty_exfalso *) solve [eapply f_exfalso; eauto | eapply f_exfalso; unfold VIrr; eauto].
-  - (* ty_idform *) solve [eapply f_idform; eauto | eapply f_idform; unfold VIrr; eauto].
-  - (* ty_refl *) solve [eapply f_refl; eauto | eapply f_refl; unfold VIrr; eauto].
-  - (* ty_J *) solve [eapply f_J; eauto | eapply f_J; unfold VIrr; eauto].
-  - (* ty_H *) solve [eapply f_Hc; eauto | eapply f_Hc; unfold VIrr; eauto].
-  - (* ty_He *) solve [eapply f_He; eauto | eapply f_He; unfold VIrr; eauto].
-  - (* ty_openform *) solve [eapply f_openform; eauto | eapply f_openform; unfold VIrr; eauto].
-  - (* ty_box *) solve [eapply f_box; eauto | eapply f_box; unfold VIrr; eauto].
-  - (* ty_unbox *) solve [eapply f_unbox; eauto | eapply f_unbox; unfold VIrr; eauto].
-  - (* ty_closedform *) solve [eapply f_closedform; eauto | eapply f_closedform; unfold VIrr; eauto].
-  - (* ty_cbox *) solve [eapply f_cbox; eauto | eapply f_cbox; unfold VIrr; eauto].
-  - (* ty_letbox *) eapply f_letbox; try eassumption; unfold VIrr; eapply VTmEq_unlock_restr; eassumption.
-  - (* ty_dummy *) solve [eapply f_dummy; eauto | eapply f_dummy; unfold VIrr; eauto].
+  - (* ty_piform *) eapply f_piform; cvN.
+  - (* ty_lam *) eapply f_lam; cvN.
+  - (* ty_app *) eapply f_app; cvN.
+  - (* ty_unitform *) eapply f_unitform; cvN.
+  - (* ty_star *) eapply f_star; cvN.
+  - (* ty_emptyform *) eapply f_emptyform; cvN.
+  - (* ty_exfalso *) eapply f_exfalso; cvN.
+  - (* ty_idform *) eapply f_idform; cvN.
+  - (* ty_refl *) eapply f_refl; cvN.
+  - (* ty_J *) eapply f_J; cvN.
+  - (* ty_H *) eapply f_H; cvN.
+  - (* ty_openform *) eapply f_openform; cvN.
+  - (* ty_box *) eapply f_box; cvN.
+  - (* ty_unbox *) eapply f_unbox; cvN.
+  - (* ty_closedform *) eapply f_closedform; cvN.
+  - (* ty_cbox *) eapply f_cbox; cvN.
+  - (* ty_letbox *) eapply f_letbox; cvN.
   - (* ty_fallform *) eapply f_fallform; cvN.
   - (* ty_Lam *) eapply f_Lam; cvN.
   - (* ty_inst *) eapply f_inst; cvN.
-  - (* ty_unitTform *) solve [eapply f_unitTform; eauto | eapply f_unitTform; unfold VIrr; eauto].
-  - (* ty_starT *) solve [eapply f_starT; eauto | eapply f_starT; unfold VIrr; eauto].
-  - (* ty_sigform *) solve [eapply f_sigform; eauto | eapply f_sigform; unfold VIrr; eauto].
-  - (* ty_pair *) solve [eapply f_pair; eauto | eapply f_pair; unfold VIrr; eauto].
-  - (* ty_fst *) solve [eapply f_fst; eauto | eapply f_fst; unfold VIrr; eauto].
-  - (* ty_snd *) solve [eapply f_snd; eauto | eapply f_snd; unfold VIrr; eauto].
-  - (* ty_sumform *) solve [eapply f_sumform; eauto | eapply f_sumform; unfold VIrr; eauto].
-  - (* ty_inl *) solve [eapply f_inl; eauto | eapply f_inl; unfold VIrr; eauto].
-  - (* ty_inr *) solve [eapply f_inr; eauto | eapply f_inr; unfold VIrr; eauto].
-  - (* ty_case *) solve [eapply f_case; eauto | eapply f_case; unfold VIrr; eauto].
-  - (* ty_flatform *) solve [eapply f_flatform; eauto | eapply f_flatform; unfold VIrr; eauto].
-  - (* ty_fint *) solve [eapply f_fint; eauto | eapply f_fint; unfold VIrr; eauto].
-  - (* ty_flet *) solve [eapply f_flet; eauto | eapply f_flet; unfold VIrr; eauto].
-  - (* ty_sharpform *) solve [eapply f_sharpform; eauto | eapply f_sharpform; unfold VIrr; eauto].
-  - (* ty_sint *) solve [eapply f_sint; eauto | eapply f_sint; unfold VIrr; eauto].
-  - (* ty_sel *) solve [eapply f_sel; eauto | eapply f_sel; unfold VIrr; eauto].
+  - (* ty_unitTform *) eapply f_unitTform; cvN.
+  - (* ty_starT *) eapply f_starT; cvN.
+  - (* ty_sigform *) eapply f_sigform; cvN.
+  - (* ty_pair *) eapply f_pair; cvN.
+  - (* ty_fst *) eapply f_fst; cvN.
+  - (* ty_snd *) eapply f_snd; cvN.
+  - (* ty_sumform *) eapply f_sumform; cvN.
+  - (* ty_inl *) eapply f_inl; cvN.
+  - (* ty_inr *) eapply f_inr; cvN.
+  - (* ty_case *) eapply f_case; cvN.
+  - (* ty_flatform *) eapply f_flatform; cvN.
+  - (* ty_fint *) eapply f_fint; cvN.
+  - (* ty_flet *) eapply f_flet; cvN.
+  - (* ty_sharpform *) eapply f_sharpform; cvN.
+  - (* ty_sint *) eapply f_sint; cvN.
+  - (* ty_sel *) eapply f_sel; cvN.
   - (* ty_coe *) eapply f_coe; cvN.
   - (* ty_existsform *) eapply f_existsform; cvN.
   - (* ty_pack *) eapply f_pack; cvN.
   - (* ty_unpack *) eapply f_unpack; cvN.
-  - (* ty_subst *) solve [eapply f_ty_subst; eauto | eapply f_ty_subst; unfold VIrr; eauto].
-  - (* ty_csubst *) solve [eapply f_ty_csubst; eauto | eapply f_ty_csubst; unfold VIrr; eauto].
-  - (* tyeq_decode *) solve [eapply f_tyeq_decode; eauto | eapply f_tyeq_decode; unfold VIrr; eauto].
-  - (* tyeq_decode_erased *) solve [eapply f_tyeq_decode_erased; eauto | eapply f_tyeq_decode_erased; unfold VIrr; eauto].
-  - (* tyeq_refl *) solve [eapply f_tyeq_refl; eauto | eapply f_tyeq_refl; unfold VIrr; eauto].
-  - (* tyeq_sym *) solve [eapply f_tyeq_sym; eauto | eapply f_tyeq_sym; unfold VIrr; eauto].
-  - (* tyeq_trans *) solve [eapply f_tyeq_trans; eauto | eapply f_tyeq_trans; unfold VIrr; eauto].
-  - (* tyeq_wkr *) solve [eapply f_tyeq_wkr; eauto | eapply f_tyeq_wkr; unfold VIrr; eauto].
-  - (* tyeq_discharge *) solve [eapply f_tyeq_discharge; eauto | eapply f_tyeq_discharge; unfold VIrr; eauto].
-  - (* tyeq_wk *) solve [eapply f_tyeq_wk; eauto | eapply f_tyeq_wk; unfold VIrr; eauto].
-  - (* tyeq_subst *) solve [eapply f_tyeq_subst; eauto | eapply f_tyeq_subst; unfold VIrr; eauto].
-  - (* tyeq_csubst *) solve [eapply f_tyeq_csubst; eauto | eapply f_tyeq_csubst; unfold VIrr; eauto].
-  - (* eq_refl *) solve [eapply f_eq_refl; eauto | eapply f_eq_refl; unfold VIrr; eauto].
-  - (* eq_sym *) solve [eapply f_eq_sym; eauto | eapply f_eq_sym; unfold VIrr; eauto].
-  - (* eq_trans *) solve [eapply f_eq_trans; eauto | eapply f_eq_trans; unfold VIrr; eauto].
-  - (* eq_conv *) solve [eapply f_eq_conv; eauto | eapply f_eq_conv; unfold VIrr; eauto].
-  - (* eq_wk *) solve [eapply f_eq_wk; eauto | eapply f_eq_wk; unfold VIrr; eauto].
-  - (* eq_wkr *) solve [eapply f_eq_wkr; eauto | eapply f_eq_wkr; unfold VIrr; eauto].
-  - (* eq_discharge *) solve [eapply f_eq_discharge; eauto | eapply f_eq_discharge; unfold VIrr; eauto].
-  - (* eq_cumulT *) solve [eapply f_eq_cumulT; eauto | eapply f_eq_cumulT; unfold VIrr; eauto].
-  - (* eq_cumulG *) solve [eapply f_eq_cumulG; eauto | eapply f_eq_cumulG; unfold VIrr; eauto].
-  - (* eq_liftT *) solve [eapply f_eq_liftT; eauto | eapply f_eq_liftT; unfold VIrr; eauto].
-  - (* eq_liftG *) solve [eapply f_eq_liftG; eauto | eapply f_eq_liftG; unfold VIrr; eauto].
+  - (* ty_paramform *) eapply f_paramform; cvN.
+  - (* ty_plam *) eapply f_plam; cvN.
+  - (* ty_papp *) eapply f_papp; cvN.
+  - (* ty_subst *) eapply f_ty_subst; cvN.
+  - (* ty_csubst *) eapply f_ty_csubst; cvN.
+  - (* tyeq_decode *) eapply f_tyeq_decode; cvN.
+  - (* tyeq_refl *) eapply f_tyeq_refl; cvN.
+  - (* tyeq_sym *) eapply f_tyeq_sym; cvN.
+  - (* tyeq_trans *) eapply f_tyeq_trans; cvN.
+  - (* tyeq_wkr *) eapply f_tyeq_wkr; cvN.
+  - (* tyeq_discharge *) eapply f_tyeq_discharge; cvN.
+  - (* tyeq_wk *) eapply f_tyeq_wk; cvN.
+  - (* tyeq_subst *) eapply f_tyeq_subst; cvN.
+  - (* tyeq_csubst *) eapply f_tyeq_csubst; cvN.
+  - (* tyeq_liftT *) eapply f_tyeq_lift; [apply kle_S_T | eassumption].
+  - (* tyeq_prop_collapse *) eapply f_tyeq_prop; eassumption.
+  - (* tyeq_pi *) eapply f_tyeq_pi; cvN.
+  - (* tyeq_sig *) eapply f_tyeq_sig; cvN.
+  - (* tyeq_sum *) eapply f_tyeq_sum; cvN.
+  - (* tyeq_id *) eapply f_tyeq_id; cvN.
+  - (* tyeq_closed *) eapply f_tyeq_closed; cvN.
+  - (* tyeq_flat *) eapply f_tyeq_flat; cvN.
+  - (* tyeq_sharp *) eapply f_tyeq_sharp; cvN.
+  - (* tyeq_fall *) eapply f_tyeq_fall; cvN.
+  - (* tyeq_exists *) eapply f_tyeq_exists; cvN.
+  - (* tyeq_param *) eapply f_tyeq_param; cvN.
+  - (* tyeq_st_open *) eapply VTyEq_open_st, f_decode; eassumption.
+  - (* tyeq_st_flat *) eapply VTyEq_flat_st, f_decode; eassumption.
+  - (* tyeq_st_sharp *) eapply VTyEq_sharp_st, f_decode; eassumption.
+  - (* tyeq_st_fall *) eapply VTyEq_fall_st; [eapply f_decode; eassumption | eapply f_decode; eassumption | cvN | eassumption].
+  - (* tyeq_st_exists *) eapply VTyEq_exists_st; [eapply f_decode; eassumption | eapply f_decode; eassumption | cvN | eassumption].
+  - (* tyeq_param_irr *) eapply f_tyeq_param_irr; cvN.
+  - (* eq_refl' *) eapply f_eq_refl; cvN.
+  - (* eq_sym *) eapply f_eq_sym; cvN.
+  - (* eq_trans *) eapply f_eq_trans; cvN.
+  - (* eq_conv *) eapply f_eq_conv; cvN.
+  - (* eq_wk *) eapply f_eq_wk; cvN.
+  - (* eq_wkr *) eapply f_eq_wkr; cvN.
+  - (* eq_discharge *) eapply f_eq_discharge; cvN.
+  - (* eq_cumulT *) eapply f_eq_cumulT; cvN.
+  - (* eq_liftT *) eapply f_eq_liftT; cvN.
   - (* eq_lowerT *) eapply f_eq_lowerT; eassumption.
-  - (* eq_lowerG *) eapply f_eq_lowerG; eassumption.
   - (* eq_structural *) eapply VTmEq_unlock; eassumption.
   - (* eq_contracted_sharp *) eapply f_eq_contracted; eassumption.
-  - (* prop_irr *) solve [eapply f_prop_irr; eauto | eapply f_prop_irr; unfold VIrr; eauto].
-  - (* ghost_irr *) solve [eapply f_ghost_irr; eauto | eapply f_ghost_irr; unfold VIrr; eauto].
-  - (* pi_beta *) solve [eapply f_pi_beta; eauto | eapply f_pi_beta; unfold VIrr; eauto].
-  - (* pi_eta *) solve [eapply f_pi_eta; eauto | eapply f_pi_eta; unfold VIrr; eauto].
-  - (* J_beta *) solve [eapply f_J_beta; eauto | eapply f_J_beta; unfold VIrr; eauto].
-  - (* H_beta *) solve [eapply f_H_beta; eauto | eapply f_H_beta; unfold VIrr; eauto].
+  - (* prop_irr *) eapply f_prop_irr; cvN.
+  - (* pi_beta *) eapply f_pi_beta; cvN.
+  - (* pi_eta *) eapply f_pi_eta; cvN.
+  - (* J_beta *) eapply f_J_beta; cvN.
+  - (* H_beta *) eapply f_H_beta; cvN.
   - (* J_beta_refl *) eapply f_J_beta_refl; eassumption.
   - (* H_beta_refl *) eapply f_H_beta_refl; eassumption.
-  - (* open_beta *) solve [eapply f_open_beta; eauto | eapply f_open_beta; unfold VIrr; eauto].
-  - (* open_eta *) solve [eapply f_open_eta; eauto | eapply f_open_eta; unfold VIrr; eauto].
-  - (* closed_beta *) eapply f_closed_beta; try eassumption; unfold VIrr; eapply VTmEq_unlock_restr; eassumption.
+  - (* open_beta *) eapply f_open_beta; cvN.
+  - (* open_eta *) eapply f_open_eta; cvN.
+  - (* closed_beta *) eapply f_closed_beta; cvN.
   - (* fall_beta *) eapply f_fall_beta; cvN.
   - (* fall_eta *) eapply f_fall_eta; cvN.
   - (* fall_irr *) eapply f_fall_irr; [apply hp_here | cvN ..].
-  - (* cong_pi *) solve [eapply f_cong_pi; eauto | eapply f_cong_pi; unfold VIrr; eauto].
-  - (* cong_app *) solve [eapply f_cong_app; eauto | eapply f_cong_app; unfold VIrr; eauto].
-  - (* cong_id *) solve [eapply f_cong_id; eauto | eapply f_cong_id; unfold VIrr; eauto].
-  - (* cong_lam *) solve [eapply f_cong_lam; eauto | eapply f_cong_lam; unfold VIrr; eauto].
-  - (* cong_exfalso *) solve [eapply f_cong_exfalso; eauto | eapply f_cong_exfalso; unfold VIrr; eauto].
-  - (* cong_refl *) solve [eapply f_cong_refl; eauto | eapply f_cong_refl; unfold VIrr; eauto].
-  - (* cong_J *) solve [eapply f_cong_J; eauto | eapply f_cong_J; unfold VIrr; eauto].
-  - (* cong_H *) solve [eapply f_cong_Hc; eauto | eapply f_cong_Hc; unfold VIrr; eauto].
-  - (* cong_He *) solve [eapply f_cong_He; eauto | eapply f_cong_He; unfold VIrr; eauto].
-  - (* cong_open *) solve [eapply f_cong_open; eauto | eapply f_cong_open; unfold VIrr; eauto].
-  - (* cong_box *) solve [eapply f_cong_box; eauto | eapply f_cong_box; unfold VIrr; eauto].
-  - (* cong_unbox *) solve [eapply f_cong_unbox; eauto | eapply f_cong_unbox; unfold VIrr; eauto].
-  - (* cong_closed *) solve [eapply f_cong_closed; eauto | eapply f_cong_closed; unfold VIrr; eauto].
-  - (* cong_cbox *) solve [eapply f_cong_cbox; eauto | eapply f_cong_cbox; unfold VIrr; eauto].
-  - (* cong_letbox *) eapply f_cong_letbox; try eassumption; unfold VIrr; eapply VTmEq_unlock_restr; eassumption.
-  - (* cong_dummy *) solve [eapply f_cong_dummy; eauto | eapply f_cong_dummy; unfold VIrr; eauto].
+  - (* cong_pi *) eapply f_cong_pi; cvN.
+  - (* cong_app *) eapply f_cong_app; cvN.
+  - (* cong_id *) eapply f_cong_id; cvN.
+  - (* cong_lam *) eapply f_cong_lam; cvN.
+  - (* cong_exfalso *) eapply f_cong_exfalso; cvN.
+  - (* cong_refl *) eapply f_cong_refl; cvN.
+  - (* cong_J *) eapply f_cong_J; cvN.
+  - (* cong_H *) eapply f_cong_H; cvN.
+  - (* cong_open *) eapply f_cong_open; cvN.
+  - (* cong_box *) eapply f_cong_box; cvN.
+  - (* cong_unbox *) eapply f_cong_unbox; cvN.
+  - (* cong_closed *) eapply f_cong_closed; cvN.
+  - (* cong_cbox *) eapply f_cong_cbox; cvN.
+  - (* cong_letbox *) eapply f_cong_letbox; cvN.
   - (* cong_fall *) eapply f_cong_fall; cvN.
   - (* cong_Lam *) eapply f_cong_Lam; cvN.
   - (* cong_inst *) eapply f_cong_inst; cvN.
-  - (* unitT_eta *) solve [eapply f_unitT_eta; eauto | eapply f_unitT_eta; unfold VIrr; eauto].
-  - (* sig_beta1 *) solve [eapply f_sig_beta1; eauto | eapply f_sig_beta1; unfold VIrr; eauto].
-  - (* sig_beta2 *) solve [eapply f_sig_beta2; eauto | eapply f_sig_beta2; unfold VIrr; eauto].
-  - (* sig_eta *) solve [eapply f_sig_eta; eauto | eapply f_sig_eta; unfold VIrr; eauto].
-  - (* sum_beta_inl *) solve [eapply f_sum_beta_inl; eauto | eapply f_sum_beta_inl; unfold VIrr; eauto].
-  - (* sum_beta_inr *) solve [eapply f_sum_beta_inr; eauto | eapply f_sum_beta_inr; unfold VIrr; eauto].
-  - (* cong_sig *) solve [eapply f_cong_sig; eauto | eapply f_cong_sig; unfold VIrr; eauto].
-  - (* cong_pair *) solve [eapply f_cong_pair; eauto | eapply f_cong_pair; unfold VIrr; eauto].
-  - (* cong_fst *) solve [eapply f_cong_fst; eauto | eapply f_cong_fst; unfold VIrr; eauto].
-  - (* cong_snd *) solve [eapply f_cong_snd; eauto | eapply f_cong_snd; unfold VIrr; eauto].
-  - (* cong_sum *) solve [eapply f_cong_sum; eauto | eapply f_cong_sum; unfold VIrr; eauto].
-  - (* cong_inl *) solve [eapply f_cong_inl; eauto | eapply f_cong_inl; unfold VIrr; eauto].
-  - (* cong_inr *) solve [eapply f_cong_inr; eauto | eapply f_cong_inr; unfold VIrr; eauto].
-  - (* cong_case *) solve [eapply f_cong_case; eauto | eapply f_cong_case; unfold VIrr; eauto].
-  - (* flat_beta *) solve [eapply f_flat_beta; eauto | eapply f_flat_beta; unfold VIrr; eauto].
-  - (* sharp_beta *) solve [eapply f_sharp_beta; eauto | eapply f_sharp_beta; unfold VIrr; eauto].
-  - (* sharp_eta *) solve [eapply f_sharp_eta; eauto | eapply f_sharp_eta; unfold VIrr; eauto].
-  - (* cong_flat *) solve [eapply f_cong_flat; eauto | eapply f_cong_flat; unfold VIrr; eauto].
-  - (* cong_fint *) solve [eapply f_cong_fint; eauto | eapply f_cong_fint; unfold VIrr; eauto].
-  - (* cong_flet *) solve [eapply f_cong_flet; eauto | eapply f_cong_flet; unfold VIrr; eauto].
-  - (* cong_sharp *) solve [eapply f_cong_sharp; eauto | eapply f_cong_sharp; unfold VIrr; eauto].
-  - (* cong_sint *) solve [eapply f_cong_sint; eauto | eapply f_cong_sint; unfold VIrr; eauto].
-  - (* cong_sel *) solve [eapply f_cong_sel; eauto | eapply f_cong_sel; unfold VIrr; eauto].
+  - (* unitT_eta *) eapply f_unitT_eta; cvN.
+  - (* sig_beta1 *) eapply f_sig_beta1; cvN.
+  - (* sig_beta2 *) eapply f_sig_beta2; cvN.
+  - (* sig_eta *) eapply f_sig_eta; cvN.
+  - (* sum_beta_inl *) eapply f_sum_beta_inl; cvN.
+  - (* sum_beta_inr *) eapply f_sum_beta_inr; cvN.
+  - (* cong_sig *) eapply f_cong_sig; cvN.
+  - (* cong_pair *) eapply f_cong_pair; cvN.
+  - (* cong_fst *) eapply f_cong_fst; cvN.
+  - (* cong_snd *) eapply f_cong_snd; cvN.
+  - (* cong_sum *) eapply f_cong_sum; cvN.
+  - (* cong_inl *) eapply f_cong_inl; cvN.
+  - (* cong_inr *) eapply f_cong_inr; cvN.
+  - (* cong_case *) eapply f_cong_case; cvN.
+  - (* flat_beta *) eapply f_flat_beta; cvN.
+  - (* sharp_beta *) eapply f_sharp_beta; cvN.
+  - (* sharp_eta *) eapply f_sharp_eta; cvN.
+  - (* cong_flat *) eapply f_cong_flat; cvN.
+  - (* cong_fint *) eapply f_cong_fint; cvN.
+  - (* cong_flet *) eapply f_cong_flet; cvN.
+  - (* cong_sharp *) eapply f_cong_sharp; cvN.
+  - (* cong_sint *) eapply f_cong_sint; cvN.
+  - (* cong_sel *) eapply f_cong_sel; cvN.
   - (* coe_irr *) eapply f_coe_irr; cvN.
   - (* cong_coe *) eapply f_cong_coe; cvN.
   - (* exists_beta *) eapply f_exists_beta; cvN.
@@ -183,18 +190,17 @@ Proof.
   - (* cong_exists *) eapply f_cong_exists; cvN.
   - (* cong_pack *) eapply f_cong_pack; cvN.
   - (* cong_unpack *) eapply f_cong_unpack; cvN.
-  - (* st_open *) eapply f_st_open; eassumption.
-  - (* st_flat *) eapply f_st_flat; eassumption.
-  - (* st_sharp *) eapply f_st_sharp; eassumption.
-  - (* st_fall *) eapply f_st_fall; cvN.
-  - (* st_exists *) eapply f_st_exists; cvN.
   - (* st_unbox *) eapply f_unbox_st; eassumption.
   - (* st_sel *) eapply f_sel_st; [eapply VTy_unlock | eapply VTm_unlock]; eassumption.
   - (* st_inst *) eapply f_inst_st; cvN.
   - (* st_fint *) eapply f_fint_st; [eapply VTy_unlock | eapply VTm_unlock]; eassumption.
   - (* st_pack *) eapply f_pack_st; cvN.
-  - (* eq_subst *) solve [eapply f_eq_subst; eauto | eapply f_eq_subst; unfold VIrr; eauto].
-  - (* eq_csubst *) solve [eapply f_eq_csubst; eauto | eapply f_eq_csubst; unfold VIrr; eauto].
+  - (* param_beta *) eapply f_param_beta; cvN.
+  - (* cong_param *) eapply f_cong_param; cvN.
+  - (* cong_plam *) eapply f_cong_plam; cvN.
+  - (* cong_papp *) eapply f_cong_papp; cvN.
+  - (* eq_subst *) eapply f_eq_subst; cvN.
+  - (* eq_csubst *) eapply f_eq_csubst; cvN.
 Qed.
 
 Ltac splits := repeat match goal with |- _ /\ _ => split end.
@@ -231,9 +237,6 @@ Proof.
   apply (refl_ne _ _ _ _ _ _ _ X); try apply ne_var; [exact Hl | exact Hl | apply eq_refl'; exact Hl].
 Qed.
 
-Lemma hasp_false_haspred G : hasp G = false -> ~ haspred G.
-Proof. intros E H. rewrite (haspred_hasPc _ _ H) in E. discriminate. Qed.
-
 (** Behind a [♭]-lock outside [¶], only the crisp variables need to be
     accessible. *)
 Lemma VSubEq_ren_both D : wf D -> haspred D -> forall G, wf G ->
@@ -253,7 +256,7 @@ Proof.
     specialize (Hc (S n) (wk B) k' (cl_there _ _ _ _ _ _ Hl)). unfold wk in Hc. rewrite ren_ren in Hc. exact Hc.
   - (* restriction *) intros w. split; [exact (proj1 (IH (wf_inv_restr _ HG)) _ (wren_unrestr _ _ _ w)) |].
     destruct w as (_ & _ & Hq & _). apply Hq. constructor.
-  - intros Hn. exfalso. destruct Q; discriminate.
+  - intros Hn. discriminate Hn.
   - (* crisp *) intros w. destruct (wf_inv_crisp _ _ _ HG) as [HG' HA].
     pose proof (proj1 (IH HG') _ (wren_cshift _ _ _ _ _ w)) as V. split; [exact V|].
     destruct (proj1 (proj2 fundamental) _ _ _ HA D _ _ Hw Hp (VSubEq_lock Mflat _ _ _ _ V)) as [P (X & _)].
@@ -269,7 +272,7 @@ Proof.
     exact (VEnt_ren _ _ _ _ _ Hw X (clookup_lookup _ _ _ _ (Hc 0 (wk A) k (cl_here A k G)))).
   - (* ♭-lock *) intros w. pose proof (wf_inv_lock _ _ HG) as HG'.
     destruct (hasp G) eqn:E.
-    + exact (proj1 (IH HG') _ (wren_unlock Mflat _ _ _ (fun _ => proj1 (hasp_haspred _ _) E) w)).
+    + exact (proj1 (IH HG') _ (wren_unlock Mflat _ _ _ (fun _ => proj1 (hasp_haspred _) E) w)).
     + apply (proj2 (IH HG')); [reflexivity|]. intros n B k' Hl. destruct w as (_ & _ & _ & Hc).
       exact (Hc _ _ _ (cl_flat _ _ _ _ Hl)).
   - intros Hn Hc. exact (proj2 (IH (wf_inv_lock _ _ HG)) _ Hn (fun n B k' Hl => Hc _ _ _ (cl_flat _ _ _ _ Hl))).
@@ -287,7 +290,7 @@ Proof. intros Hw Hp HG w. exact (proj1 (VSubEq_ren_both D Hw Hp G HG) r w). Qed.
 Lemma VSubEq_id G : wf G -> haspred G -> VSubEq G tvar tvar G.
 Proof. intros Hw Hp. exact (VSubEq_ren G (fun n => n) G Hw Hp Hw (wren_id _ Hw)). Qed.
 
-(** ** Reducibility of well-typed terms under [¶ₑ] *)
+(** ** Reducibility of well-typed terms at [¶]-worlds *)
 
 Theorem reducible G t A k : haspred G -> typ G t A k ->
   exists P, LRl (rank k) G A k P /\ pTm P t.
@@ -296,38 +299,3 @@ Proof.
   destruct (proj1 (proj2 (proj2 fundamental)) _ _ _ _ Ht G tvar tvar Hw Hp (VSubEq_id _ Hw Hp)) as [P (X & _ & H)].
   rewrite !subst_id in X, H. exists P. split; [exact X | exact (proj1 (LRl_pTmEq_pTm _ _ _ _ _ _ _ X H))].
 Qed.
-
-(** ** Weak-head normalisation *)
-
-Lemma kle_pred_nonrel i k : kle kP k -> ~ rel k.
-Proof. destruct P, k; cbn; tauto. Qed.
-
-Lemma wnf_hasnf G t A k : wnf G t A k -> hasnf t.
-Proof. intros [w [(R & _) Hw]]. exists w. split; assumption. Qed.
-
-Lemma LR_hasnf_tm l rec G A k P : LR l rec G A k P -> rel k -> forall t, pTm P t -> hasnf t.
-Proof.
-  induction 1; intros Hr t Ht; cbn in Ht; unfold funTm, sigTm, irrTm in Ht;
-    try (exfalso; eapply kle_pred_nonrel; eassumption); try (cbn in Hr; contradiction).
-  - exact (proj1 (proj2 Ht Hr)).
-  - destruct (proj2 Ht Hr) as [w0 [(R & _) Nw]]. exists w0. split; [exact R | exact (proj1 Nw)].
-  - exact (wnf_hasnf _ _ _ _ (proj2 Ht Hr)).
-  - exact (wnf_hasnf _ _ _ _ (proj1 (proj2 Ht Hr))).
-  - exact (wnf_hasnf _ _ _ _ (proj1 (proj2 Ht Hr))).
-  - destruct (proj2 Ht Hr) as [w0 [(R & _) Hc]]. exists w0. split; [exact R|].
-    destruct Hc as [[a [-> _]] | [[b [-> _]] | Nw]]; [exact I | exact I | exact (proj1 Nw)].
-  - destruct (proj2 Ht Hr) as [w0 [(R & _) Hc]]. exists w0. split; [exact R|].
-    destruct Hc as [[x [-> _]] | Nw]; [exact I | exact (proj1 Nw)].
-  - exact (wnf_hasnf _ _ _ _ (proj1 (proj2 Ht Hr))).
-  - exact (IHLR Hr t (PE_tm2 _ _ _ E Ht)).
-Qed.
-
-(** Every well-typed term of relevant sort has a weak-head normal form
-    under [¶ₑ]. *)
-Corollary normalising_e G t A k : haspred G -> rel k -> typ G t A k -> hasnf t.
-Proof.
-  intros Hp Hr Ht. destruct (reducible _ _ _ _ Hp Ht) as [P (X & H)].
-  destruct (rank k); cbn in X; exact (LR_hasnf_tm _ _ _ _ _ _ X Hr t H).
-Qed.
-
-(* degho-done *)

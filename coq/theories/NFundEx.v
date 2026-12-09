@@ -21,18 +21,6 @@ Ltac vstart := intros ?D ?s ?s' ?Hw ?Hp ?V.
 
 (** ** Formation *)
 
-Lemma f_tycong_exists G A A' B B' kA k : VTyEq G A A' kA -> VTyEq (evar A kA :: G) B B' k ->
-  VCst G A B kA k -> VCst G A' B' kA k -> VTyEq G (texists kA k A B) (texists kA k A' B') (kpi kA k).
-Proof. intros VA VB VC VC'. apply f_tyeq_decode, f_cong_exists; try apply VTyEq_code; assumption. Qed.
-
-
-Lemma VTy_exists G A B kA k : VTy G A kA -> VTy (evar A kA :: G) B k -> VCst G A B kA k ->
-  VTy G (texists kA k A B) (kpi kA k).
-Proof.
-  intros VA VB VC.
-  exact (VTyEq_VTy _ _ _ _ (f_tycong_exists _ _ _ _ _ _ _ (f_tyeq_refl _ _ _ VA) (f_tyeq_refl _ _ _ VB) VC VC)).
-Qed.
-
 (** The syntactic premises at a substitution. *)
 Lemma ex_syn G A B kA k D s : VTy G A kA -> VTy (evar A kA :: G) B k -> VCst G A B kA k ->
   wf D -> haspred D -> VSubEq D s s G ->
@@ -92,8 +80,8 @@ Lemma pack_redTm D A B a t kA k : haspred D -> isty D A kA -> isty (evar A kA ::
   typ D a A kA -> typ D t (inst1 B a) k -> redTm D (tpack kA k a t) t (texists kA k A B) (kpi kA k).
 Proof.
   intros Hp HA HB Cs Ta Tt. pose proof Hp as Hpc.
-  apply red1; [apply r_pack_st, holds_e | exact (ty_pack _ _ _ _ _ _ _ HA HB Cs Ta Tt) |
-    exact (ty_conv _ _ _ _ _ (typ_kleq _ _ _ _ _ (kleq_kpi kA k) Tt) (tyeq_sym _ _ _ _ (tyeq_st_exists _ _ _ _ _ _ Hpc HA HB Cs Ta))) |
+  apply red1; [apply r_pack_st, eq_refl | exact (ty_pack _ _ _ _ _ _ _ HA HB Cs Ta Tt) |
+    exact (ty_conv _ _ _ _ _ (typ_kleq _ _ _ _ _ (kleq_kpi kA k) Tt) (tyeq_sym _ _ _ _ (st_exists_ty _ _ _ _ _ _ Hpc HA HB Cs Ta))) |
     exact (st_pack_gen _ _ _ _ _ _ _ Hpc HA HB Cs Ta Tt)].
 Qed.
 
@@ -342,10 +330,10 @@ Proof.
   destruct (ext_ok D _ _ (isty_wf _ _ _ HA) Hp HA) as [_ Hp1].
   pose proof (isty_code _ _ _ HA) as TA. pose proof (isty_code _ _ _ HB) as TB.
   unfold redTy. splits.
-  - apply reds_one, r_exists_st, holds_e.
+  - apply reds_one, r_exists_st, eq_refl.
   - exact (decode _ _ _ (ty_existsform _ _ _ _ _ TA TB Cs)).
   - exact (decode _ _ _ (typ_cumul_kpi _ _ _ _ (ty_subst _ _ _ _ _ _ _ TB Te))).
-  - exact (tyeq_st_exists _ _ _ _ _ _ Hpc HA HB Cs Te).
+  - exact (st_exists_ty _ _ _ _ _ _ Hpc HA HB Cs Te).
 Qed.
 
 (** Packs whose second components are reducibly equal are reducibly equal. *)
@@ -426,7 +414,7 @@ Qed.
 
 Lemma inst_tyeq D X k Ch kC e e' : haspred D -> isty D X k -> isty (evar X k :: D) Ch kC ->
   tmeq D e e' X k -> typ D e X k -> typ D e' X k -> tyeq D (inst1 Ch e) (inst1 Ch e') kC.
-Proof. intros. apply tyeq_decode. eapply inst_cong_code; eassumption. Qed.
+Proof. intros _ HX HC E Te Te'. exact (inst_cong _ _ _ _ _ _ _ HX HC Te Te' E). Qed.
 
 (** The irrelevant reduction of [unpack] is an equality. *)
 Lemma tyeq_uprS D FA FB kA k X Y kC : wf D -> haspred D -> isty D FA kA -> isty (evar FA kA :: D) FB k ->
@@ -513,7 +501,7 @@ Proof.
   pose proof (Vesc _ _ _ _ _ _ _ Ve Hw Hp V) as Te. cbn [subst] in Te.
   pose proof (Vesc _ _ _ _ _ _ _ VR Hw Hp V) as Tr.
   rewrite subst_inst2, subst_errt, subst_inst1 in Tr |- *. cbn [subst].
-  apply red1; [apply r_unpack_st, holds_e | exact (ty_unpack _ _ _ _ _ _ _ _ _ HiA HiB Cs HiC Tc Bd Te) | exact Tr |
+  apply red1; [apply r_unpack_st, eq_refl | exact (ty_unpack _ _ _ _ _ _ _ _ _ HiA HiB Cs HiC Tc Bd Te) | exact Tr |
     exact (unpack_st _ _ _ _ _ _ _ _ _ Hp HiA HiB Cs HiC Tc Bd Te)].
 Qed.
 
@@ -563,7 +551,7 @@ Proof.
   pose proof (f_ctxconv_ty _ _ _ _ _ _ (VTyEq_VTy_r _ _ _ _ VBB) VAA) as VB'.
   pose proof (VTy_exists _ _ _ _ _ VA VB VC1) as VE.
   pose proof (VTy_exists _ _ _ _ _ VA' VB' VC2) as VE'.
-  pose proof (f_tycong_exists _ _ _ _ _ _ _ VAA VBB VC1 VC2) as VEE.
+  pose proof (f_tyeq_exists _ _ _ _ _ _ _ VAA VBB VE VE') as VEE.
   pose proof (VTyEq_VTy _ _ _ _ VCC) as VC.
   pose proof (packI_eq _ _ _ _ _ _ _ _ VA VB VC1 VCC) as VCp.
   pose proof (f_ctxconv_tyeq _ _ _ _ _ _ _ (f_tyeq_refl _ _ _ (VTyEq_VTy_r _ _ _ _ VCC)) VEE) as VCC'.
@@ -654,13 +642,13 @@ Proof.
   assert (redL : redTm D (tunpack kA k kC (subst s A) (subst (ups s) B) (subst (ups s) C) (subst (ups (ups s)) c)
                             (subst s e))
                    (inst2 (subst (ups (ups s)) c) (errt kA (subst s A)) (subst s e)) (inst1 (subst (ups s) C) (subst s e)) kC).
-  { apply red1; [apply r_unpack_st, holds_e | exact TL | exact (LRl_escTm _ _ _ _ _ _ X0 h1) |
+  { apply red1; [apply r_unpack_st, eq_refl | exact TL | exact (LRl_escTm _ _ _ _ _ _ X0 h1) |
       exact (unpack_st _ _ _ _ _ _ _ _ _ Hp HiA HiB Cs1 HiC Tc Bd Te)]. }
   assert (redR : redTm D (tunpack kA k kC (subst s' A') (subst (ups s') B') (subst (ups s') C')
                             (subst (ups (ups s')) c') (subst s' e'))
                    (inst2 (subst (ups (ups s')) c') (errt kA (subst s' A')) (subst s' e'))
                    (inst1 (subst (ups s) C) (subst s e)) kC).
-  { apply red1; [apply r_unpack_st, holds_e | exact TR | exact (LRl_escTm _ _ _ _ _ _ X0 h2) |].
+  { apply red1; [apply r_unpack_st, eq_refl | exact TR | exact (LRl_escTm _ _ _ _ _ _ X0 h2) |].
     exact (eq_conv _ _ _ _ _ _ (unpack_st _ _ _ _ _ _ _ _ _ Hp HiA' HiB' Cs2 HiC' Tc' Bd' Te')
              (tyeq_sym _ _ _ _ HT)). }
   pose proof (proj2 (AR _ _ redL h1)) as G1. pose proof (proj2 (AR _ _ redR h2)) as G2.
