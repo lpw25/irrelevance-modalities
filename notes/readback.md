@@ -1236,3 +1236,48 @@ two decisions that most affect it:
   - no counterexample found.
   
   Or commit to the full proof.
+
+## 21. W-types are not needed: a product over the Open-Cong class (9 Dec 2026)
+
+**Where the recursion came from.** §20 encoded box values by their
+syntactic `¶`-patterns, which made H's injectivity trivial. Abstract
+elements of `Y` (crisp `z` from `let z♭ := y`) then occur inside
+patterns, so `Y` would contain itself. The recursion is an artefact of
+that encoding, not of the problem.
+
+**Replacement.** Per normal form, let `A₁, …, A_n` be the phase-0 types
+in an Open-Cong class that the normal form uses as box types or H
+annotations. Then:
+```
+♭○A ↦ Y := L_{A₁} × … × L_{A_n}
+(box M)♭ ↦ (N_{A₁}(|M|_¶), …, N_{A_n}(|M|_¶))
+```
+- `|M|_¶` is well typed at every `A_i` under `¶`, since they are
+  `¶`-equal, so each component is defined.
+- **Open-Cong.** The value depends only on `|M|_¶`.
+- **Abstract elements.** An element `y` supplied by an MLTT variable is
+  a tuple. `unbox z` inside a body read against `A_i` uses component
+  `i`. No recursion, no W-types.
+- **H at `A_i`.** Use component `i`. Adequacy gives definedness and
+  `Id(N_{A_i}(|a|).v δ, ⟦a⟧)` for valid `a : A_i`. So a path between box
+  values gives `Id(A_i, a, b)`. Reading through a single representative
+  would lose information, e.g. when `A₀`'s negative propositions fail
+  and `A_i`'s hold.
+- The decoder argument of §20 (Eq-Contracted) is not needed with this
+  encoding.
+- **Substitution** maps the list `A_i(x⃗)` to `A_i[σ]` componentwise.
+
+**What remains is the partiality representation `L_A`, inside the
+crisp layer only.** §11.2's propext mismatch reappears here. A crisp
+`x :: El X`, with `X` a crisp code variable, has `N_{El X}(x) = η x`. After
+`X := Σ(z:Bool).El P` (through `let` in a motive), the `η`-long form
+`(fst x, ⋆)` needs `need P`. Floating at λ wants `η`-long forms, and
+this case wants `η`-short ones.
+- **Candidate.** Make `L` type-directed and carried by crisp codes:
+  `CrispStruct(X)` has a field `L_X`, with `L_{Π x.C} := Π x. L_C`
+  computed structurally for concrete codes. That removes floating
+  across λ.
+- **Remaining question.** Positive propositions, in particular those
+  in dependency positions, as in `Σ(x : Σ(z:Bool).El P). El(G x)`.
+  Values there need proofs, or partiality whose definedness must be
+  canonical under substitution.
