@@ -397,3 +397,72 @@ Proof.
   rewrite (ren_var_id _ (upr (upr (fun n => n)))) by (intros [|[|n]]; reflexivity).
   exact (tyeq_wk _ _ _ _ _ _ EB HA1).
 Qed.
+
+(** ** Conversion renamings *)
+
+Lemma redTy_renc G A B k D r : redTy G A B k -> wrenc D r G -> redTy D (ren r A) (ren r B) k.
+Proof.
+  intros (R & H1 & H2 & E) w. split; [apply ren_reds; exact R|].
+  split; [|split]; [eapply renc_isty | eapply renc_isty | eapply renc_tyeq]; eassumption.
+Qed.
+
+Lemma wrenc_hpc D r G : wrenc D r G -> haspred G -> haspred D.
+Proof. intros w Hp. exact (proj1 (proj2 (proj2 w)) Hp). Qed.
+
+Lemma wrenc_wf D r G : wrenc D r G -> wf D.
+Proof. intros w. exact (proj1 w). Qed.
+
+Lemma tyeq_refl_usort D k : wf D -> tyeq D (tsort k) (tsort k) (usort k).
+Proof. intros Hw. apply tyeq_refl. apply isty_usort. exact Hw. Qed.
+
+(** ** Codomains *)
+
+(** The pointwise equality of codomains that [e_inv_pi] and friends give. *)
+Definition Pointwise (D : ctx) (F B B' : tm) (kA kB : kind) : Prop :=
+  forall D' r (w : wren D' r D) a, typ D' a (ren r F) kA ->
+    tyeq D' (inst1 (ren (upr r) B) a) (inst1 (ren (upr r) B') a) kB.
+
+Lemma body_eq D F B B' kA kB F0 : Pointwise D F B B' kA kB -> isty D F0 kA -> tyeq D F0 F kA ->
+  tyeq (evar F0 kA :: D) B B' kB.
+Proof.
+  intros Hpw HF0 E. pose proof (wf_var _ _ _ (isty_wf _ _ _ HF0) HF0) as Hw.
+  specialize (Hpw _ S (wren_wk1 _ _ _ Hw) (tvar 0)). rewrite !inst1_upS_var0 in Hpw. apply Hpw.
+  eapply ty_conv; [apply ty_var; [exact Hw | apply look_here] |]. exact (tyeq_wk _ _ _ _ _ _ E HF0).
+Qed.
+
+Lemma body_at D F B B' kA kB a : Pointwise D F B B' kA kB -> typ D a F kA -> tyeq D (inst1 B a) (inst1 B' a) kB.
+Proof.
+  intros Hpw Ta. specialize (Hpw D (fun n => n) (wren_id _ (typ_wf _ _ _ _ Ta)) a).
+  rewrite !ren_upr_id', ren_id in Hpw. exact (Hpw Ta).
+Qed.
+
+(** ** Type-level congruences, with formation from the premises *)
+
+Section Cong.
+  Variable D : ctx.
+  Hypothesis Hp : haspred D.
+
+  Lemma tyeq_pi_c kA kB F F' B B' : tyeq D F F' kA -> tyeq (evar F kA :: D) B B' kB ->
+    tyeq D (tpi kA kB F B) (tpi kA kB F' B') (kpi kA kB).
+  Proof.
+    intros EF EB. destruct (c_tyeq_isty _ _ _ _ Hp EF) as [HF HF'].
+    destruct (c_tyeq_isty _ _ _ _ (hp_var _ _ _ Hp) EB) as [HB HB'].
+    apply tyeq_pi; [exact EF | exact EB | apply isty_pi_c; assumption |].
+    apply isty_pi_c; [exact HF' | exact (isty_ctx_conv _ _ _ _ _ _ HB' HF' (tyeq_sym _ _ _ _ EF))].
+  Qed.
+
+  Lemma tyeq_sig_c kA kB F F' B B' : tyeq D F F' kA -> tyeq (evar F kA :: D) B B' kB ->
+    tyeq D (tsig kA kB F B) (tsig kA kB F' B') (ksig kA kB).
+  Proof.
+    intros EF EB. destruct (c_tyeq_isty _ _ _ _ Hp EF) as [HF HF'].
+    destruct (c_tyeq_isty _ _ _ _ (hp_var _ _ _ Hp) EB) as [HB HB'].
+    apply tyeq_sig; [exact EF | exact EB | apply isty_sig_c; assumption |].
+    apply isty_sig_c; [exact HF' | exact (isty_ctx_conv _ _ _ _ _ _ HB' HF' (tyeq_sym _ _ _ _ EF))].
+  Qed.
+
+  Lemma tyeq_param_c kI k I I' : tyeq D I I' kI -> tyeq D (tparam kI k I) (tparam kI k I') (kpi kI (usort k)).
+  Proof.
+    intros E. destruct (c_tyeq_isty _ _ _ _ Hp E) as [HI HI'].
+    apply tyeq_param; [exact E | apply isty_param_c; assumption ..].
+  Qed.
+End Cong.
