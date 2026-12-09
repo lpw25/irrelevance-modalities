@@ -621,3 +621,105 @@ The subtle points are:
   needs a crisp argument;
 - maps from shapes back to valid elements at negative propositions,
   which is where partiality appeared before.
+
+## 13. Second design: ordinary reading plus a crisp displayed layer (9 Dec 2026)
+
+Two readings of every term.
+
+**Ordinary reading `⟦t⟧`.** MLTT types are read as themselves. Exotic
+formers are read as follows:
+- **`○A ↦ 1`**, `box M ↦ tt`. Terms under `¶` are read in a context with
+  `k : ⊥`, and every `¶`-only conversion becomes an exfalso cast. Under
+  `k : ⊥` any two terms are Id-equal, so naturality is free there. The
+  code `○A` is the unit code whatever `A` is, so Open-Cong holds
+  trivially. In particular `λX. ○X ↦ λ_. 1`, which resolves §11.1. No
+  proposition then reaches a term position through `○`, so uniformity
+  needs no conditional relations after all.
+- **`♯A ↦ 1`**, `♯in a ↦ tt`. `sel` needs a crisp argument, so it is read
+  in the crisp layer. So the content of `♯in` is never needed in the
+  ordinary reading. In particular, an ordinary variable that is used
+  crisply under `🔒♯` never needs a crisp stand-in. That is the `♯`
+  problem of §1.2, resolved.
+- **`♭A ↦ Σ(x : ⟦A⟧). Disp_A x`.** That is, ordinary data together with
+  its crisp displayed data (below). The counit is `fst`.
+- **Shape-constant structure by *pushing*,** as in the hyperdoctrine
+  (§28.4), with relational data for uniformity:
+  - **`∀(i:I).T ↦ Σ(f : Π i. ⟦T i⟧). Π i j. R_T i j (f i) (f j)`.**
+    `R_T i j : ⟦T i⟧ → ⟦T j⟧ → U` is defined by recursion on `T`. It is
+    `Id` on subterms where `i` does not occur, which is a syntactic
+    test and stable under substitution of other variables. It is `⊤` at
+    propositions, structural at Π/Σ, transport along the uniformity
+    path at neutrals that vary only in annotations, and `R_F` at
+    `El(F i)`.
+    - ∀-Irr at `T(a) ≡ T(b)` follows from `R_T a b ⇒ Id`, which holds
+      because at phase 0 equal fibres have equal propositions.
+    - `Λi.t ↦ (λi.⟦t⟧, t^R)`, where `t^R` is the uniformity translation
+      with `i`-dependent propositions as leaves. This merges WP2 into
+      the readback.
+  - **`∃(i:I).T ↦` the pushed union.** Examples:
+    - `∃(i).Σ(x:A).B ↦ Σ(x:A). ∃i.B` for `i`-free `A`;
+    - `∃(i).El P(i) ↦ ‖Σ i. P i‖`;
+    - `∃(i).El X ↦ ‖I‖ × El X` for `i`-free `X`. This remembers `‖I‖`
+      (review item 3);
+    - neutrals that vary only in annotations go to their
+      `⊤`-annotation representative, through uniformity.
+  - **`Param(I) ↦ Σ(F : I → U). Struct_I(F)`.** `Struct` packages what
+    pushing needs at `El(F −)`: `R_F`, the pushed `∀` and `∃` types with
+    `ev`, `pack`, `incl : ‖I‖ → A∀ → E∃`, and loop-triviality.
+    - For `λi.T` every component is the structural one for `T`.
+    - Param-β holds judgementally on the first component.
+  - **`coe` is structural:** proofs are transported along `e`, and
+    annotation-varying neutrals along uniformity paths. Coe-Irr on
+    loops holds by identity extension (up to Id).
+- **Eliminators with a constancy premise** (`letbox` on `●`, `∃`-elim)
+  use the internal partiality of §2. The `¶`-normal form of the body is
+  free of the eliminated variable. Its `L`-reading is used only to
+  *extract a value*, with definedness proofs obtained from the squashed
+  data. `L`-elements never occur in types, so the propext problem of
+  §11.2 does not arise.
+
+**Crisp displayed layer `Disp_A : ⟦A⟧ → U`** (unary-parametricity
+style). A crisp term gets its ordinary reading and a displayed
+witness. Crisp variables carry both.
+- **`Disp_{○A}(tt) := S_A`**, the phase-c shape of `A`: the erased and
+  contracted layers of the structural model, which are pointed.
+  - `(box M)♭ ↦ (tt, phase-c reading of M)`. The phase-c reading is
+    compositional (it is the structural model), so it is natural.
+  - Phase-c shapes collapse propositions in types, so Open-Cong holds
+    in the crisp layer too.
+  - Code-terms keep their propositions in the contracted layer, so
+    `(box P)♭ ≠ (box Q)♭` as required.
+- **`Disp_𝕋(X)`** is the crisp structure of a code:
+  - its shape `S_X`;
+  - `Disp_{El X}`;
+  - a link `R_X : Π x. Disp x → S_X → U` that is **injective on valid
+    elements**.
+  
+  Only *crisp* code variables need this. They come from `let X♭ := y`,
+  and their stand-in is our choice. Ordinary code variables never occur
+  crisply: under `🔒♭` they are hidden, and under `🔒♯` the content is
+  discarded.
+- **H.** It maps a path in `S_A` between the shapes of valid `a`, `b`
+  to a path in `♭A`, by injectivity of the link. That is:
+  - funext at Π, with negative propositions handled by irrelevance;
+  - Id at code shapes, whose contracted layer is faithful;
+  - the stand-in's component at crisp code variables.
+
+**What this fixes from §11.**
+- 1: Open-Cong is trivial in the ordinary reading and holds by shape
+  in the crisp layer.
+- 2: no `L` in types.
+- 3: pushing with `R`, not path-ignoring transports.
+- 4: `incl` in `Struct`. The review's example `(u•x)(v•x)` reads as
+  `u'_pushed (incl |s| v')`.
+
+**Open.**
+- (a) Pushing for families where `i` occurs inside a Π *domain* (∀ over
+  a function space with a varying domain becomes a function from a
+  union). Check it against ∀/∃ formation, β and η.
+- (b) The phase-c reading inside the crisp layer uses the structural
+  model's `E`/`C` translation of crisp terms. The link between `⟦a⟧`
+  and that reading for valid `a` is adequacy again, now against an
+  *existing* compositional translation (`Translation.v`).
+- (c) Write out `Struct_I`, and check Param-Irr, Param-β and coe on it.
+- (d) Coherence of uniformity paths (§9), still unproved.
