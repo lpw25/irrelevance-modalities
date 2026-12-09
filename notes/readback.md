@@ -1281,3 +1281,54 @@ this case wants `η`-short ones.
   in dependency positions, as in `Σ(x : Σ(z:Bool).El P). El(G x)`.
   Values there need proofs, or partiality whose definedness must be
   canonical under substitution.
+
+### 21.1 Partiality is not needed either: box bodies only see crisp variables
+
+- **Observation.** `(box M)♭` is formed in `🔒♭Γ`. So every free
+  variable of `M` is crisp, and §13 already gives crisp variables a
+  `Disp` component. Put their *total* `¶`-shadow there, i.e. their
+  C-layer value from the structural translation (`Translation.v`).
+- **Box values are then total.** Read them with the C layer:
+  ```
+  ♭○A ↦ ⟦A⟧_C        (box M)♭ ↦ ⟦M⟧_C
+  ```
+  - `⟦-⟧_C` is the structural model's C layer. Props go to `1`, and
+    shape-constant families are literally constant.
+  - It is sound for `¶`-equality, including Prop-Collapse and
+    Open-Cong. So the whole class of `A` has a single carrier, and
+    §21's product is unnecessary.
+  - It commutes with substitution judgementally, since it is a
+    structural translation.
+  - **η-mismatch gone.** Take crisp `x :: El X` and set
+    `X := Σ(z:Bool).El P`. Then `⟦x⟧_C` is `x`'s shadow, of type
+    `Bool × 1`, and `⟦(fst x, ⋆)⟧_C = (fst x_C, tt)`. These agree by
+    η for Σ and for `1`.
+  - **Neutral applications.** `f ⋆` with crisp `f : El P → Bool` reads
+    as `f_C tt`, which is total and stable under `f := λp.true`.
+  - The partiality `L_A` of §19–§21 is therefore not needed. It came
+    from reading box bodies with the *ordinary* meanings of their
+    variables.
+- **The whole remaining burden is H.** The readback of `H` needs
+  injectivity of shadows on standard readings:
+  `Id(⟦a⟧_C, ⟦b⟧_C) → Id(⟦a⟧, ⟦b⟧)` for crisp phase-0 `a, b : A`.
+  - At a crisp *variable* of type `El P → Bool`, take
+    `Disp(x) := Σ(s : 1 → Bool). Π p. Id(s tt, x p)`. Injectivity
+    follows, by funext and SProp.
+  - At `(El P → Bool) → Bool` it needs a shadow for every ordinary
+    argument `f : P → Bool`, which is §15's totality problem.
+  - In the structural model this never arises, because E-level functions
+    receive their arguments' C-parts. The difficulty is exactly the gap
+    between the structural reading and the standard reading of MLTT
+    types.
+- **Why this may still be tractable.** Per normal form:
+  - crisp variables are only bound by `let z♭ := w`;
+  - `w` is built from closed crisp terms and eliminations of ordinary
+    variables, since `(-)♭` needs `🔒♭`;
+  - paths in `♭○A` between crisp boxes are `refl` (`¶`-equality, which
+    Eq-Contracted turns into judgemental equality as in §20), or
+    neutrals obtained by `ap`/`J` over MLTT-typed paths, whose endpoints
+    cannot mention the ordinary variables.
+  
+  **Next step:** classify normal forms of paths in `♭○A` and read
+  `H` by cases. This would avoid any general injectivity, and hence
+  totality.
