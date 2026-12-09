@@ -126,4 +126,14 @@ For each derivable `Γ ⊢ t ≡ t' : A`, there is a path between `⟦t⟧` and
      - at neutral `El(n)`: transport along the adequacy path
        `n_¶ = ⟦n⟧`.
    - This replaces `○A ↦ L⟦A⟧` in `readback.md` §3–§4.
-3. Everything in `readback.md` §9–§10 (coherence, Param).
+3. **Param needs a shape component.** Phase-c shapes erase the
+   argument of a neutral family (`nfT_papp`: `El(F a)` has shape
+   `tpapp F ⋆`). So `⟦El(F ⋆)⟧_¶` needs an argument-free MLTT type.
+   Extend the stand-in of `readback.md` §10 with
+   `S : U`, `to : Π a. El(F a) → L S` and `from : Π a. S → L El(F a)`.
+   For `λi.T` these are `S := ⟦T⟧_¶`, which is `i`-free since `T` is
+   shape-constant, and the structural coercions between `⟦T(a)⟧` and
+   `⟦T⟧_¶`. Substituting `F := λi.T` then turns `S_F` into `⟦T[a]⟧_¶ ≡ S_T`
+   judgementally. The total transports `c a b` stay separate, because
+   `coe` at phase 0 must be total.
+4. Everything in `readback.md` §9–§10 (coherence, Param).
