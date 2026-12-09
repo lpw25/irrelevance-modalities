@@ -1178,3 +1178,61 @@ The remaining technical risks:
 - (ii) typing of the readback through substitution;
 - (iii) phase-0 normalisation for the current SepTT, which is needed
   again to read off the signature.
+
+## 20. Toward a general satisfiability construction (9 Dec 2026)
+
+**Framing.** The interface readback is equivalent to the following.
+1. Read the normal form `t` into MLTT⁺. That is MLTT with *free*
+   constants for every exotic former and operation, and Id-axioms for
+   the instances of SepTT's laws that `t`'s typing uses.
+2. The result uses finitely many constants and axiom instances.
+3. Instantiate them in MLTT so that those instances hold.
+
+Step 3 is per normal form. A uniform instantiation, i.e. gluing along
+MLTT⁺ with all laws, is ruled out by §11–§17.
+
+**Progress: the H decoder problem of §19.1(3) is solved.** Suppose two
+crisp phase-0 terms `a, b : A` have `¶`-normal forms that are one
+pattern `p` with different variable values. Then
+`b ≡ a[v⃗_b/v⃗_a]` judgementally: both are phase-0 at `A` and
+`¶`-equal, so Eq-Contracted applies. So H's readback is
+`ap (λv⃗. a[v⃗/v⃗_a])` applied to the path between the variable values.
+No injectivity of a shape map, and no totality of shapes, is needed.
+Example: `(box τ x'₁)♭ ↦ inr x'₁`, and H at `A` uses `ap τ`.
+
+**New problem: box values must be compositional, and that needs
+recursive types.**
+- Box values are read from `¶`-normal-form *patterns*, so that
+  `¶`-equal boxes agree (Open-Cong). Abstract (`h`-supplied) elements of
+  the stand-in `Y` of `♭○A` become crisp variables `z` (`let z♭ := y`),
+  and boxes such as `(box (f (unbox z)))♭` have patterns with holes of
+  type `Y`. So `Y` must contain summands parametrised by `Y`.
+- Substitution in the typing of normal forms composes patterns.
+  Example: a motive `let z♭ := w in …` instantiated at `w := (box M)♭`.
+  So the encoding must satisfy `value(p ∘ q) = value(p)[value(q)]`.
+- Together these make `Y` a free algebra of patterns: a W-type. The
+  base (`TTyping.v`) has no inductive types beyond unit and sums.
+- The alternative, computing values through ordinary meanings
+  (`value(box(f(unbox z))) := f'(z')`), meets Open-Cong. Boxes of terms
+  valid at a shape-equal `A'` need conversions `A' → A`, which exist
+  only when the propositions allow it.
+  - Using junk values for those conflicts with twins that are valid at
+    `A`.
+  - Per normal form this is a finite combinatorial problem, but there
+    is no general solution yet.
+
+**Assessment.** The interface approach is consistent with everything
+found so far, and no counterexample to conservativity is known. A
+general construction looks like a substantial research project. The
+two decisions that most affect it:
+- (a) **Inductive types in the base.** Paper examples already use `ℕ`
+  and lists. With W-types in both MLTT and SepTT, free pattern algebras
+  are available and step 3 becomes much more plausible.
+- (b) **Scope for the paper.** Present conservativity as a conjecture
+  with the evidence:
+  - no UIP for `ℙ` (WP0);
+  - uniformity without ghosts (WP2);
+  - the reasons uniform readbacks fail;
+  - no counterexample found.
+  
+  Or commit to the full proof.
