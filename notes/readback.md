@@ -723,3 +723,68 @@ witness. Crisp variables carry both.
   *existing* compositional translation (`Translation.v`).
 - (c) Write out `Struct_I`, and check Param-Irr, Param-β and coe on it.
 - (d) Coherence of uniformity paths (§9), still unproved.
+
+## 14. Shape-constant structure by leaf abstraction (9 Dec 2026)
+
+This replaces the pushing and `R_T` of §13 for `∀`, `∃`, `coe` and
+`Param`.
+
+**Leaves.** In a shape-constant family `T(i)`, write
+`T(i) = T̂[ℓ⃗(i)]`. Here `ℓ⃗(i)` are the maximal subterms of `T`
+containing `i`. Each is in a shape-irrelevant position:
+- a proposition (a term of Ω);
+- a code passed to `El` as an argument of a Param family (`F i`);
+- a neutral code that varies only in annotations;
+- a ∀-instantiation `f•i`.
+
+`T̂[L⃗]` is the family with the leaves abstracted. Leaves under binders
+are abstracted together with those binders (`λx. R i x : El(Q i) → Ω`),
+so the leaf variables form a telescope. `i` itself is never a leaf in a
+relevant position, since `T` would then not be shape-constant (for
+example, `Id(I, i, a)` is not).
+
+**Readings.**
+- `∀(i:I).T ↦ Π(L⃗ : Λ). ‖Σ i. Id(L⃗, ℓ⃗ i)‖ → ⟦T̂[L⃗]⟧`, where `Λ` is
+  the telescope of leaf types.
+  - `u•a ↦ u' (ℓ⃗ a) |a, refl|`;
+  - ∀-Irr: `u•a ≡ u•b` whenever `ℓ⃗ a ≡ ℓ⃗ b`, which is what
+    `T(a) ≡ T(b)` at phase 0 means. This holds *judgementally* (with
+    `ap` along uniformity paths for annotation-varying leaves);
+  - `Λi.t ↦ λL⃗ s. t̂[L⃗]`, where the `i`-occurrences of `t` are
+    shape-irrelevant (∀-Irr makes `t(i)` and `t(j)` equal under `🔒♯, ¶`)
+    and are replaced by leaf variables. Proofs come from `s` by
+    `‖−‖`-elimination into SProp.
+- `∃(i:I).T ↦ Σ(L⃗ : Λ). ⟦T̂[L⃗]⟧ × ‖Σ i. Id(L⃗, ℓ⃗ i)‖`.
+  - `pack(a, t) ↦ (ℓ⃗ a, ⟦t⟧, |a, refl|)`;
+  - ∃-Irr: `pack(a,t) ≡ pack(b,t)` whenever `ℓ⃗ a ≡ ℓ⃗ b`. This holds
+    judgementally and remembers `‖I‖` (review §11.3);
+  - `∃`-elim with a constant body `c(i, x)`: `ĉ[L⃗]` applied to `x`, with
+    proofs from the squash.
+- `Param(I) ↦ Σ(F : I → U). LoopTriv(F)`, where
+  `LoopTriv(F) := Π a (e : Id(a,a)) (v : El(F a)). Id(tr_F(e, v), v)`.
+  - `F a` is a code leaf, so `∀`/`∃` over `El(F i)` need nothing more
+    from the stand-in.
+  - For `λi.T`, `LoopTriv` is proved through the leaves:
+    - transport along a loop in prop leaves is the identity by
+      irrelevance;
+    - in code leaves it is the identity by their own `LoopTriv`;
+    - in annotation-varying leaves it is the identity by uniformity
+      and `apd` (§7).
+  - Param-β holds judgementally.
+- `coe_P(e, v) ↦` transport in `P̂` along `ap_{ℓ⃗}(e)`, the image of `e`
+  in leaf space. Coe-Irr on loops follows from loop-triviality in leaf
+  space (as above).
+
+**Naturality.** Leaves are determined syntactically, as maximal
+`i`-containing subterms. That is stable under substituting `i`-free
+terms for other variables. Instantiating `i := a` is handled by the
+readings themselves, through `ℓ⃗ a`. The earlier objection to
+abstracting leaves (`uniformity.md` §3.4, "occurrences may be required
+equal") does not bite. Each leaf is used as a type or a code, and
+binders are telescoped.
+
+**What this needs from WP2.** Uniformity paths for annotation-varying
+leaves, and their loop-triviality via `apd`. Coherence of those paths
+(§9) is needed only where two such paths must agree. With leaf
+abstraction, ∀-Irr and ∃-Irr are judgemental for prop and code leaves,
+so coherence is confined to annotation-varying neutrals.
