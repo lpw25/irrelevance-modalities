@@ -132,4 +132,9 @@ Log:
   normal forms, layer M, `GhostLoops`, `GhostSeparation` and `ParamTypes`
   are deleted, as are `attic/` and the migration tools.
 - Paper and `coq/README.md` rewritten for SepTT without ghosts.
-
+- The substitution theorem (`NSubstTyp.v`, well-typed substitutions through
+  locks, restrictions and crisp variables) and the presupposition theorem
+  (`Presup.v`; `J` on `refl x` uses the inversion of `refl x` at `Γ, ¶` from
+  layer S). Functionality is stated as in the paper, and the derived rules
+  lose the hypotheses that are presuppositions of others; `exists_eta`
+  moves to `STEscape`.

@@ -50,6 +50,25 @@ A full build from clean takes a few minutes with `make -j8`.
 Weakening (by a variable or a restriction), single substitution and
 cumulativity are primitive; the paper states them as admissible.
 
+### Metatheory of the rules
+
+- **Renaming** (`NRen.v`, `NRenC.v`): every judgement is stable under
+  well-typed renamings, and under renamings that send a variable to one
+  of an equal type (context conversion).
+- **Substitution** (`NSubstTyp.v`, `substitution`): every judgement is
+  stable under well-typed substitutions `wsub Δ σ Γ`, of any number of
+  variables, through locks, restrictions and crisp variables. Instances:
+  the three variables of a `J` motive, the two of the body of `unpack`,
+  the substitutions of the premises of the eliminators, and context
+  conversion.
+- **Presupposition** (`Presup.v`, `presupposition`): `Γ ⊢ t : A` gives
+  `Γ ⊢ A type`, `Γ ⊢ A ≅ B` gives both types, and `Γ ⊢ a ≡ b : A` gives
+  both typings (`typ_isty`, `tyeq_isty_l`, `tyeq_isty_r`, `tmeq_typ_l`,
+  `tmeq_typ_r`, `tmeq_isty`). One case, `J` computing on
+  `refl x : Id(A, a, b)`, needs `refl x ≡ refl a`; it comes from the
+  inversion of `refl x` at `Γ, ¶` in layer S of the normalisation proof,
+  so `Presup.v` comes after `NEInv.v`.
+
 ## The translation and its soundness
 
 The target (`TSyntax.v`, `TTyping.v`) is MLTT with:
@@ -148,11 +167,11 @@ well-formed terms and types are decidable in every context.
 | File | Contents |
 |---|---|
 | `NDecl.v` | Declarative metatheory: renaming and substitution of judgements, locks, admissible rules (`eq_contracted_adm`, `coe_irr_adm`, `exists_irr_adm`, …) |
-| `ShapeTransparency.v` | Shape transparency at the term level in any context proving `¶`, from the rules under `🔒♯, ¶`; `letbox_st`; `∃`-η |
+| `ShapeTransparency.v` | Shape transparency at the term level in any context proving `¶`, from the rules under `🔒♯, ¶`; `letbox_st` |
 | `DeclAdm.v` | `tyeq_open` (the type-level `○`-congruence) and moving a `¶` below binders and locks |
 | `STEscape.v` | Equations proved under `¶` that hold in `Γ` itself: full `♭`-η, `∃`-η, one-step `∀`-η and `Λ`-congruence; `○○A ≅ ○A` and its relatives (`open_open`, …) |
 | `LocksPhase.v` | Locks under the phase (the paper's lemma) |
-| `Functionality.v` | Functionality (the paper's lemma), from the typing presuppositions |
+| `Functionality.v` | Functionality (the paper's lemma), as the paper states it |
 | `ClosedElim.v` | Elimination of `●` into a proposition without the constancy premise; `●A ≅ ∃(a:A).𝟏`; descent of families over `●I` |
 | `FunextDerivation.v` | SepTT refutes structural function extensionality at `♭`, using `H` |
 | `Extension.v` | SepTT extends MLTT + SProp |

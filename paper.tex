@@ -1403,9 +1403,9 @@ Let $\Delta \turn a \termeq a' \types A$.
 \item If $\cbind{\Delta}{z}{A} \turn t \types B$ then $\Delta \turn
   \subst{t}{z}{a} \termeq \subst{t}{z}{a'} \types \subst{B}{z}{a}$.
 \end{enumerate}
-This is admissible (mechanised in \texttt{Functionality.v}, taking
-$\Delta \turn a, a' \types A$ and, in~(2), $\cbind{\Delta}{z}{A} \turn B
-\isty{\kind}$ as hypotheses; see Section~\ref{sec:open}).
+This is admissible, and mechanised as stated (\texttt{functionality\_ty},
+\texttt{functionality\_tm}, \texttt{Functionality.v}; see
+Section~\ref{sec:model-coq}).
 \end{lemma}
 \begin{proof}
 For~(2), $\subst{t}{z}{a} \termeq \app{(\lam{z}{A}{t})}{a} \termeq
@@ -4052,6 +4052,23 @@ unlocked forms of the irrelevance rules are admissible too
 (\texttt{fall\_irr\_adm}, \texttt{coe\_irr\_adm},
 \texttt{exists\_irr\_adm}, \texttt{NDecl.v}).
 
+The metatheory of the rules is mechanised too. Every judgement is
+stable under well-typed substitutions of any number of variables,
+through locks, restrictions and crisp variables (\texttt{substitution},
+\texttt{NSubstTyp.v}). Every judgement presupposes its parts
+(\texttt{presupposition}, \texttt{Presup.v}): a typing its type, a type
+equality both types, and a term equality both typings. One case needs
+more than the rules: in \textsc{$\tyidname$-$\beta$-Refl} the
+right-hand side $\subst{d}{z}{a}$ has type
+$\subst{\subst{\subst{B}{p}{\refl{a}}}{y}{a}}{x}{a}$, equal to the type
+of the rule because $a \termeq b$ and $\refl{a} \termeq \refl{c}$ (by
+functionality in the three variables of $B$). The latter follows by
+\textsc{Eq-Contracted} from $a \termeq c$ in
+$\crestrict{\Gamma}{\contract}$, the inversion of $\refl{c}$ in the
+logical relation of Section~\ref{sec:decidability}. With these
+theorems, Functionality (Lemma~\ref{lem:functionality}) is mechanised
+as stated.
+
 The mechanised rule set deviates from the presentation in a few places:
 \begin{itemize}
 \item every typing judgement records the sort of its type, and terms
@@ -5035,14 +5052,6 @@ assumes injectivity of its $\Pi$-types.)
 
 We collect what this paper states without a complete proof.
 \begin{itemize}
-\item \emph{Functionality} (Lemma~\ref{lem:functionality}) is
-  mechanised with its presuppositions as hypotheses
-  (\texttt{functionality\_ty}, \texttt{functionality\_tm}): $\Delta
-  \turn a, a' \types A$, and $\cbind{\Delta}{z}{A} \turn B \isty{\kind}$ for
-  terms. Removing the hypotheses in general needs a syntactic
-  presupposition theorem for contexts that do not prove
-  $\PP{\contract}$. Every use in this paper has the presuppositions at
-  hand.
 \item \emph{Non-derivability.} That $\openm{\contract}{A} \le
   \tyfall{i}{\tyempty}{A}$ is not derivable with shape transparency
   (Section~\ref{sec:shape-transparency}) is argued on paper and has a
