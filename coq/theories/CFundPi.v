@@ -19,33 +19,6 @@ Proof.
   cbn. unfold irrTmEq. split; [exact Ht | split; assumption].
 Qed.
 
-(** Extending substitutions, from a reflexive type equality. *)
-Lemma pi_kripke G F kA D s s' E r P a b : tyeq G F F kA -> wf D -> haspred D -> VSubC D s s' G ->
-  wren E r D -> LRC E (ren r (subst s F)) kA P -> pTmEq P a b ->
-  VSubC E (scons a (fun n => ren r (s n))) (scons b (fun n => ren r (s' n))) (evar F kA :: G).
-Proof.
-  intros HF Hw Hp V w X H. pose proof (VSubC_wk _ _ _ _ _ _ w V) as VE.
-  pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ w Hp) as HpE.
-  rewrite ren_subst in X.
-  pose proof (subst_tyeq_c _ _ _ HwE HpE _ _ _ _ HF VE) as EF.
-  apply (VSubC_ext _ _ _ _ _ _ _ _ P VE X); [exact (LRC_pEq_complete _ _ _ _ X _ EF) | exact H].
-Qed.
-
-Lemma pi_up G F kA D s s' : tyeq G F F kA -> wf D -> haspred D -> VSubC D s s' G ->
-  wf (evar (subst s F) kA :: D) /\ VSubC (evar (subst s F) kA :: D) (ups s) (ups s') (evar F kA :: G).
-Proof.
-  intros HF Hw Hp V.
-  pose proof (subst_tyeq_c _ _ _ Hw Hp _ _ _ _ HF (VSubC_refl_l _ _ _ _ V)) as EF.
-  pose proof (proj1 (c_tyeq_isty _ _ _ _ Hp EF)) as HFs.
-  assert (Hw1 : wf (evar (subst s F) kA :: D)) by (constructor; assumption).
-  split; [exact Hw1|].
-  pose proof (wren_wk1 _ _ _ Hw1) as w.
-  pose proof (wren_haspred _ _ _ w Hp) as Hp1.
-  destruct (packability _ _ _ Hp1 (ren_isty _ _ _ _ _ HFs w)) as [P X].
-  assert (H0 : pTm P (tvar 0)) by (apply (LRC_var _ _ _ _ X); constructor).
-  exact (pi_kripke _ _ _ _ _ _ _ _ _ _ _ HF Hw Hp V w X (LRC_tmrefl _ _ _ _ X _ H0)).
-Qed.
-
 (** Typed elimination at two equal arguments. *)
 Lemma pi_elimOk2 D T k kA kB F Gc E r a x : haspred D -> wf D -> notP k -> redTy D T (tpi kA kB F Gc) k ->
   wren E r D -> typ E a (ren r F) kA -> typ E x (ren r F) kA -> tmeq E a x (ren r F) kA ->
@@ -96,7 +69,7 @@ Proof.
   pose proof (LRC_pTmEq_l _ _ _ _ _ _ Xf Hf) as Tf. pose proof (LRC_pTmEq_r _ _ _ _ _ _ Xf Hf) as Tf'.
   pose proof (LRC_pTmEq_l _ _ _ _ _ _ Xa Ha) as Ta. pose proof (LRC_pTmEq_r _ _ _ _ _ _ Xa Ha) as Ta'.
   pose proof (LRC_pTmEq _ _ _ _ _ _ Xa Ha) as Eaa.
-  destruct (pi_up _ _ _ _ _ _ (tyeq_refl' _ _ _ HA) Hw Hp V) as [Hw1 Vu].
+  destruct (VSubC_up_eq _ _ _ _ _ _ (tyeq_refl _ _ _ HA) Hw Hp V) as [Hw1 Vu].
   pose proof (hp_var (subst s A) kA _ Hp) as Hp1.
   pose proof (proj1 (subst_isty_c _ _ _ Hw1 Hp1 _ _ _ HB Vu)) as HBs.
   destruct (notP_dec kB) as [Hk | ->].
@@ -125,7 +98,7 @@ Proof.
   - apply (pi_prop_tmeq _ _ _ _ _ XQ).
     + exact (ty_app _ _ _ _ _ _ _ Tf Ta HBs).
     + eapply ty_conv; [exact (ty_app _ _ _ _ _ _ _ Tf' Ta' HBs)|].
-      exact (inst_tyeq_c _ _ _ _ _ _ _ _ Hp (tyeq_refl' _ _ _ HBs) (Typing.eq_sym _ _ _ _ _ Eaa)).
+      exact (inst_tyeq_c _ _ _ _ _ _ _ _ Hp (tyeq_refl _ _ _ HBs) (Typing.eq_sym _ _ _ _ _ Eaa)).
     + exact (cong_app _ _ _ _ _ _ _ _ _ (LRC_pTmEq _ _ _ _ _ _ Xf Hf) Eaa HBs).
 Qed.
 
@@ -141,7 +114,7 @@ Lemma f_cong_lamC G A A' b b' B kA kB : tyeq G A A' kA -> VTmEqC (evar A kA :: G
 Proof.
   intros EA Vb. vstartC.
   pose proof (tyeq_l _ _ _ _ EA) as HAA.
-  destruct (pi_up _ _ _ _ _ _ HAA Hw Hp V) as [Hw1 Vu].
+  destruct (VSubC_up_eq _ _ _ _ _ _ HAA Hw Hp V) as [Hw1 Vu].
   pose proof (hp_var (subst s A) kA _ Hp) as Hp1.
   pose proof (VTmEqC_typ_l _ _ _ _ _ _ _ _ Vb Hw1 Hp1 Vu) as Tb.
   pose proof (VTmEqC_tmeq _ _ _ _ _ _ _ _ Vb Hw1 Hp1 Vu) as Eb.
@@ -157,7 +130,7 @@ Proof.
   pose proof (isty_ctx_conv _ _ _ _ _ _ HBs HsA' (tyeq_sym _ _ _ _ EAs)) as HBs'.
   pose proof (typ_ctx_conv _ _ _ _ _ _ _ Tb' HsA' (tyeq_sym _ _ _ _ EAs)) as Tb''.
   pose proof (ty_conv _ _ _ _ _ (ty_lam _ _ _ _ _ _ HsA' Tb'')
-                (tyeq_pi_c _ Hp _ _ _ _ _ _ (tyeq_sym _ _ _ _ EAs) (tyeq_refl' _ _ _ HBs'))) as Tr.
+                (tyeq_pi_c _ Hp _ _ _ _ _ _ (tyeq_sym _ _ _ _ EAs) (tyeq_refl _ _ _ HBs'))) as Tr.
   pose proof (cong_lam _ _ _ _ _ _ _ _ EAs Eb) as El.
   destruct (packability _ _ _ Hp HT) as [P X].
   exists P. split; [exact X|]. split; [exact (LRC_pEq_complete _ _ _ _ X _ (tyeq_pi_c _ Hp _ _ _ _ _ _ EAA EBB))|].
@@ -173,7 +146,7 @@ Proof.
             forall E r (w : wren E r D) a x (h : pTm (PF E r w) a), pTmEq (PF E r w) a x ->
             pTmEq (PG E r w a h) (inst1 (ren (upr r) (subst (ups s) b)) a) (inst1 (ren (upr r) (subst (ups s2) c)) x)).
   { intros s2 c V2 Vc E r w a x h Hax.
-    pose proof (pi_kripke _ _ _ _ _ _ _ _ _ _ _ HAA Hw Hp V2 w (XF E r w) Hax) as Vk.
+    pose proof (VSubC_kripke_eq _ _ _ _ _ _ _ _ _ _ _ HAA Hw Hp V2 w (XF E r w) Hax) as Vk.
     pose proof (XG E r w a h) as XGa. rewrite <- subst_kripke in XGa.
     pose proof (VTmEqC_at _ _ _ _ _ _ _ _ _ Vc (wren_wf _ _ _ w) (wren_haspred _ _ _ w Hp) Vk XGa) as H.
     rewrite !subst_kripke in H. exact H. }
@@ -250,7 +223,7 @@ Qed.
 
 Lemma f_lamC G A b B kA kB : isty G A kA -> VTmC (evar A kA :: G) b B kB ->
   VTmC G (tlam kB A b) (tpi kA kB A B) (kpi kA kB).
-Proof. intros HA Vb. exact (f_cong_lamC _ _ _ _ _ _ _ _ (tyeq_refl' _ _ _ HA) Vb). Qed.
+Proof. intros HA Vb. exact (f_cong_lamC _ _ _ _ _ _ _ _ (tyeq_refl _ _ _ HA) Vb). Qed.
 
 (** ** [β] and [η] *)
 
@@ -260,7 +233,7 @@ Lemma f_pi_betaC G A b B a kA kB : typ (evar A kA :: G) b B kB ->
 Proof.
   intros Hb Vb Va. vstartC.
   pose proof (proj2 (wf_inv_var _ _ _ (typ_wf _ _ _ _ Hb))) as HA.
-  destruct (pi_up _ _ _ _ _ _ (tyeq_refl' _ _ _ HA) Hw Hp V) as [Hw1 Vu].
+  destruct (VSubC_up_eq _ _ _ _ _ _ (tyeq_refl _ _ _ HA) Hw Hp V) as [Hw1 Vu].
   pose proof (hp_var (subst s A) kA _ Hp) as Hp1.
   pose proof (VTmEqC_typ_l _ _ _ _ _ _ _ _ Vb Hw1 Hp1 Vu) as Tb.
   pose proof (VTmEqC_typ_l _ _ _ _ _ _ _ _ Va Hw Hp V) as Ta.
@@ -294,7 +267,7 @@ Proof.
   pose proof (PE_tmeq1 _ _ _ _ (LRC_irrel _ _ _ _ Xg _ Xf) Hg) as Hg'.
   exists Pf. split; [exact Xf|]. split; [exact Ef|].
   cbn [subst] in Xf.
-  destruct (pi_up _ _ _ _ _ _ (tyeq_refl' _ _ _ HA) Hw Hp V) as [Hw1 Vu].
+  destruct (VSubC_up_eq _ _ _ _ _ _ (tyeq_refl _ _ _ HA) Hw Hp V) as [Hw1 Vu].
   pose proof (hp_var (subst s A) kA _ Hp) as Hp1.
   pose proof (VTmEqC_tmeq _ _ _ _ _ _ _ _ Ve Hw1 Hp1 Vu) as Ee.
   cbn [subst] in Ee. rewrite !pi_subst_ups_wk in Ee.
@@ -311,7 +284,7 @@ Proof.
   apply (PE_tmeq2 _ _ _ _ PE). cbn [pTmEq].
   split; [exact (proj1 Hf')|]. split; [exact (proj1 (proj2 Hg''))|]. split; [exact Efg|].
   intros E r w a h O.
-  pose proof (pi_kripke _ _ _ _ _ _ _ _ _ _ _ (tyeq_refl' _ _ _ HA) Hw Hp V w (XF E r w)
+  pose proof (VSubC_kripke_eq _ _ _ _ _ _ _ _ _ _ _ (tyeq_refl _ _ _ HA) Hw Hp V w (XF E r w)
                 (LRC_tmrefl _ _ _ _ (XF E r w) _ h)) as Vk.
   pose proof (XG E r w a h) as XGa. rewrite <- subst_kripke in XGa.
   pose proof (VTmEqC_at _ _ _ _ _ _ _ _ _ Ve (wren_wf _ _ _ w) (wren_haspred _ _ _ w Hp) Vk XGa) as H.
@@ -337,7 +310,7 @@ Proof.
   pose proof (VTmEqC_typ_r _ _ _ _ _ _ _ _ Va Hw Hp V) as TA'.
   pose proof (VTmEqC_tmeq _ _ _ _ _ _ _ _ Va Hw Hp V) as EAc.
   cbn [subst] in TA, TA', EAc.
-  destruct (pi_up _ _ _ _ _ _ HAA Hw Hp V) as [Hw1 Vu].
+  destruct (VSubC_up_eq _ _ _ _ _ _ HAA Hw Hp V) as [Hw1 Vu].
   pose proof (hp_var (subst s A) kA _ Hp) as Hp1.
   pose proof (VTmEqC_typ_l _ _ _ _ _ _ _ _ Vb Hw1 Hp1 Vu) as TB.
   pose proof (VTmEqC_typ_r _ _ _ _ _ _ _ _ Vb Hw1 Hp1 Vu) as TB'.
@@ -352,7 +325,7 @@ Proof.
     pose proof (wren_wf _ _ _ w) as HwE; pose proof (wren_haspred _ _ _ w Hp) as HpE;
     pose proof (VSubC_wk _ _ _ _ _ _ w V) as VE;
     destruct (Va E _ _ HwE HpE VE) as [PA (XA & _ & HA)]; cbn [subst] in XA;
-    destruct (pi_up _ _ _ _ _ _ HAA HwE HpE VE) as [HwE1 VuE];
+    destruct (VSubC_up_eq _ _ _ _ _ _ HAA HwE HpE VE) as [HwE1 VuE];
     destruct (Vb _ _ _ HwE1 (hp_var _ kA _ HpE) VuE) as [PB (XB & _ & HB)]; cbn [subst] in XB.
   2: { apply (PE_tmeq1 _ _ _ _ (univC_pack _ _ _ HwE HpE XA)) in HA. destruct HA as (_ & _ & _ & _ & SA).
        destruct (nfTK2_id _ _ _ _ HwE SA) as (uA & SA1 & SA2).
@@ -399,7 +372,7 @@ Proof.
   cbn [subst] in HXs, HYs |- *.
   destruct (notP_dec kB) as [Hk | ->]; [| exists tstar; split; apply nfT_prop; assumption].
   destruct (VA D s s' Hw Hp V) as (uA & SA1 & SA2).
-  destruct (pi_up _ _ _ _ _ _ (tyeq_l _ _ _ _ EA) Hw Hp V) as [Hw1 Vu].
+  destruct (VSubC_up_eq _ _ _ _ _ _ (tyeq_l _ _ _ _ EA) Hw Hp V) as [Hw1 Vu].
   destruct (VB _ _ _ Hw1 (hp_var _ _ _ Hp) Vu) as (uB & SB1 & SB2).
   pose proof (subst_tyeq_c _ _ _ Hw Hp _ _ _ _ EA V) as EAs.
   exists (tpi kA kB uA uB). split.

@@ -504,6 +504,85 @@ Proof.
     split; exact N.
 Qed.
 
+(** ** Valid codes *)
+
+(** A valid equality from its pieces at every world. *)
+Lemma mkVC G t u T k :
+  (forall D s s', wf D -> haspred D -> VSubC D s s' G ->
+     typ D (subst s t) (subst s T) k /\ tyeq D (subst s T) (subst s' T) k /\
+     forall P, LRC D (subst s T) k P -> pTmEq P (subst s t) (subst s' u)) ->
+  VTmEqC G t u T k.
+Proof.
+  intros H. vstartC. destruct (H D s s' Hw Hp V) as (Ht & ET & HP).
+  destruct (packability _ _ _ Hp (c_typ_isty _ _ _ _ Hp Ht)) as [P X].
+  exists P. split; [exact X|]. split; [exact (LRC_pEq_complete _ _ _ _ X _ ET) | exact (HP P X)].
+Qed.
+
+(** Elements of a universe. *)
+Lemma univC_in D k' P X Y : LRC D (tsort k') (usort k') P ->
+  typ D X (tsort k') (usort k') -> typ D Y (tsort k') (usort k') -> tmeq D X Y (tsort k') (usort k') ->
+  nfK2 D X Y (tsort k') (usort k') -> nfTK2 D X Y k' -> pTmEq P X Y.
+Proof.
+  intros XP Hx Hy E N S. destruct (LRC_wf _ _ _ _ XP) as (Hw & Hp & _).
+  apply (PE_tmeq2 _ _ _ _ (univC_pack _ _ _ Hw Hp XP)).
+  cbn. split; [exact Hx|]. split; [exact Hy|]. split; [exact E|]. split; [exact N | exact S].
+Qed.
+
+Lemma univC_out D k' P X Y : LRC D (tsort k') (usort k') P -> pTmEq P X Y ->
+  typ D X (tsort k') (usort k') /\ typ D Y (tsort k') (usort k') /\ tmeq D X Y (tsort k') (usort k') /\
+  nfK2 D X Y (tsort k') (usort k') /\ nfTK2 D X Y k'.
+Proof.
+  intros XP H. destruct (LRC_wf _ _ _ _ XP) as (Hw & Hp & _).
+  exact (PE_tmeq1 _ _ _ _ (univC_pack _ _ _ Hw Hp XP) H).
+Qed.
+
+(** Normal forms of codes in weak-head normal form. *)
+Lemma nfK2_whnf_code D X Y k' : typ D X (tsort k') (usort k') -> typ D Y (tsort k') (usort k') ->
+  (forall E r, wren E r D -> exists v, nfcC E (ren r X) k' v /\ nfcC E (ren r Y) k' v) ->
+  nfK2 D X Y (tsort k') (usort k').
+Proof.
+  intros Hx Hy H E r w. destruct (H E r w) as (v & H1 & H2). exists v.
+  pose proof (wren_wf _ _ _ w) as HwE.
+  pose proof (redTy_refl _ _ _ (isty_sort _ k' HwE)) as R.
+  pose proof (ren_typ _ _ _ _ _ _ Hx w) as Hx'. pose proof (ren_typ _ _ _ _ _ _ Hy w) as Hy'. cbn [ren] in Hx', Hy' |- *.
+  split; eapply nfC_code; [apply notP_usort | exact R | apply redTmC_refl; exact Hx' | exact H1
+                          | apply notP_usort | exact R | apply redTmC_refl; exact Hy' | exact H2].
+Qed.
+
+(** Valid codes from their pieces at every world. *)
+Lemma codeVC G X Y k' :
+  (forall D s s', wf D -> haspred D -> VSubC D s s' G ->
+     typ D (subst s X) (tsort k') (usort k') /\ typ D (subst s' Y) (tsort k') (usort k') /\
+     tmeq D (subst s X) (subst s' Y) (tsort k') (usort k') /\
+     nfK2 D (subst s X) (subst s' Y) (tsort k') (usort k') /\ nfTK2 D (subst s X) (subst s' Y) k') ->
+  VTmEqC G X Y (tsort k') (usort k').
+Proof.
+  intros H. apply mkVC. intros D s s' Hw Hp V. destruct (H D s s' Hw Hp V) as (Hx & Hy & E & N & S).
+  cbn [subst]. split; [exact Hx|]. split; [apply tyeq_refl; apply isty_sort; exact Hw|].
+  intros P XP. cbn [subst] in XP. eapply univC_in; [exact XP | assumption ..].
+Qed.
+
+Lemma codeVC_out G X Y k' D s s' : VTmEqC G X Y (tsort k') (usort k') -> wf D -> haspred D ->
+  VSubC D s s' G ->
+  typ D (subst s X) (tsort k') (usort k') /\ typ D (subst s' Y) (tsort k') (usort k') /\
+  tmeq D (subst s X) (subst s' Y) (tsort k') (usort k') /\ nfK2 D (subst s X) (subst s' Y) (tsort k') (usort k') /\
+  nfTK2 D (subst s X) (subst s' Y) k'.
+Proof.
+  intros VX Hw Hp V. destruct (VX D s s' Hw Hp V) as (P & XP & _ & H). cbn [subst] in XP.
+  exact (univC_out _ _ _ _ _ XP H).
+Qed.
+
+(** Closed codes. *)
+Lemma closed_codeC G X k' vS : (forall D, wf D -> typ D X (tsort k') (usort k')) ->
+  (forall s, subst s X = X) -> (forall r, ren r X = X) -> (forall D, nfcC D X k' X) ->
+  (forall D, wf D -> nfT D X k' vS) -> VTmC G X (tsort k') (usort k').
+Proof.
+  intros HT HS HR HN HV. apply codeVC. intros D s s' Hw Hp V. rewrite !HS.
+  split; [exact (HT D Hw)|]. split; [exact (HT D Hw)|]. split; [apply eq_refl'; exact (HT D Hw)|].
+  split; [apply nfK2_whnf_code; [exact (HT D Hw) | exact (HT D Hw)|]; intros E r w; rewrite HR; exists X; split; apply HN|].
+  intros E r w. rewrite HR. exists vS. split; apply HV; exact (wren_wf _ _ _ w).
+Qed.
+
 Lemma f_typeformC G i : wf G -> VTmC G (tsort (kT i)) (tsort (kT (S i))) (usort (kT (S i))).
 Proof. intros _. apply VTm_sortC. intros D Hw. apply ty_typeform. exact Hw. Qed.
 Lemma f_propformC G : wf G -> VTmC G (tsort kP) (tsort (kT 0)) (usort (kT 0)).

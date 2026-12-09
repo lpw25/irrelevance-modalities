@@ -235,41 +235,56 @@ Qed.
 
 (** ** Substitutions under binders *)
 
+(** The general forms ask only [tyeq G F F kA] of the domain, which is what the
+    decoding of a valid code provides; the [isty] forms are corollaries. *)
+
 (** Extending a weakened substitution by reducibly equal terms. *)
-Lemma VSubC_kripke G F kA D s s' E r P a b : isty G F kA -> wf D -> haspred D -> VSubC D s s' G ->
+Lemma VSubC_kripke_eq G F kA D s s' E r P a b : tyeq G F F kA -> wf D -> haspred D -> VSubC D s s' G ->
   wren E r D -> LRC E (ren r (subst s F)) kA P -> pTmEq P a b ->
   VSubC E (scons a (fun n => ren r (s n))) (scons b (fun n => ren r (s' n))) (evar F kA :: G).
 Proof.
   intros HF Hw Hp V w X H. pose proof (VSubC_wk _ _ _ _ _ _ w V) as VE.
   pose proof (wren_wf _ _ _ w) as HwE. pose proof (wren_haspred _ _ _ w Hp) as HpE.
   rewrite ren_subst in X.
-  pose proof (proj2 (subst_isty_c _ _ _ HwE HpE _ _ _ HF VE)) as EF.
+  pose proof (subst_tyeq_c _ _ _ HwE HpE _ _ _ _ HF VE) as EF.
   apply (VSubC_ext _ _ _ _ _ _ _ _ P VE X); [exact (LRC_pEq_complete _ _ _ _ X _ EF) | exact H].
 Qed.
+
+Lemma VSubC_kripke G F kA D s s' E r P a b : isty G F kA -> wf D -> haspred D -> VSubC D s s' G ->
+  wren E r D -> LRC E (ren r (subst s F)) kA P -> pTmEq P a b ->
+  VSubC E (scons a (fun n => ren r (s n))) (scons b (fun n => ren r (s' n))) (evar F kA :: G).
+Proof. intros HF. apply VSubC_kripke_eq. apply tyeq_refl. exact HF. Qed.
 
 Lemma VSubC_kripke1 G F kA D s s' E r P a : isty G F kA -> wf D -> haspred D -> VSubC D s s' G ->
   wren E r D -> LRC E (ren r (subst s F)) kA P -> pTm P a ->
   VSubC E (scons a (fun n => ren r (s n))) (scons a (fun n => ren r (s' n))) (evar F kA :: G).
 Proof. intros HF Hw Hp V w X H. eapply VSubC_kripke; try eassumption. exact (LRC_tmrefl _ _ _ _ X _ H). Qed.
 
+(** Extending a substitution under a binder, with the extended context. *)
+Lemma VSubC_up_eq G F kA D s s' : tyeq G F F kA -> wf D -> haspred D -> VSubC D s s' G ->
+  wf (evar (subst s F) kA :: D) /\ VSubC (evar (subst s F) kA :: D) (ups s) (ups s') (evar F kA :: G).
+Proof.
+  intros HF Hw Hp V.
+  pose proof (subst_tyeq_c _ _ _ Hw Hp _ _ _ _ HF (VSubC_refl_l _ _ _ _ V)) as EF.
+  pose proof (proj1 (c_tyeq_isty _ _ _ _ Hp EF)) as HFs.
+  assert (Hw1 : wf (evar (subst s F) kA :: D)) by (constructor; assumption).
+  split; [exact Hw1|].
+  pose proof (wren_wk1 _ _ _ Hw1) as w.
+  pose proof (wren_haspred _ _ _ w Hp) as Hp1.
+  pose proof (packability_canon _ _ _ Hp1 (ren_isty _ _ _ _ _ HFs w)) as X.
+  assert (H0 : pTm (canonC (evar (subst s F) kA :: D) (ren S (subst s F)) kA) (tvar 0))
+    by (apply (LRC_var _ _ _ _ X); constructor).
+  exact (VSubC_kripke_eq _ _ _ _ _ _ _ _ _ _ _ HF Hw Hp V w X (LRC_tmrefl _ _ _ _ X _ H0)).
+Qed.
+
 (** The context extension at a world. *)
 Lemma wf_extC G F kA D s s' : isty G F kA -> wf D -> haspred D -> VSubC D s s' G ->
   wf (evar (subst s F) kA :: D).
-Proof. intros HF Hw Hp V. constructor; [exact Hw | exact (proj1 (subst_isty_c _ _ _ Hw Hp _ _ _ HF V))]. Qed.
+Proof. intros HF Hw Hp V. exact (proj1 (VSubC_up_eq _ _ _ _ _ _ (tyeq_refl _ _ _ HF) Hw Hp V)). Qed.
 
-(** Extending a substitution under a binder. *)
 Lemma VSubC_up G F kA D s s' : isty G F kA -> wf D -> haspred D -> VSubC D s s' G ->
   VSubC (evar (subst s F) kA :: D) (ups s) (ups s') (evar F kA :: G).
-Proof.
-  intros HF Hw Hp V. pose proof (wf_extC _ _ _ _ _ _ HF Hw Hp V) as Hw1.
-  pose proof (wren_wk1 _ _ _ Hw1) as w.
-  pose proof (wren_haspred _ _ _ w Hp) as Hp1.
-  pose proof (packability_canon _ _ _ Hp1 (proj1 (subst_isty_c _ _ _ Hw1 Hp1 _ _ _ HF (VSubC_wk _ _ _ _ _ _ w V)))) as X.
-  rewrite <- ren_subst in X.
-  assert (H0 : pTm (canonC (evar (subst s F) kA :: D) (ren S (subst s F)) kA) (tvar 0)).
-  { apply (LRC_var _ _ _ _ X). constructor. }
-  exact (VSubC_kripke1 _ _ _ _ _ _ _ _ _ _ HF Hw Hp V w X H0).
-Qed.
+Proof. intros HF Hw Hp V. exact (proj2 (VSubC_up_eq _ _ _ _ _ _ (tyeq_refl _ _ _ HF) Hw Hp V)). Qed.
 
 (** ** Substitutions under crisp binders *)
 
