@@ -6,7 +6,8 @@
     ([eq_contracted_adm]). Each rule below is first proved in a context
     proving [¶] (the [_c] version) and then moved out:
     - full [♭]-η with commuting conversions ([flat_eta]);
-    - full [∃]-η with commuting conversions ([exists_eta_full]);
+    - full [∃]-η with commuting conversions ([exists_eta_full]), and
+      [∃]-η ([exists_eta]);
     - [∀]-η from a single instance ([fall_eta_one]), and the matching
       congruence for [Λ] ([Lam_cong_one]);
     - [∀]-β at a moved index ([fall_beta_moved]).
@@ -19,8 +20,8 @@
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NDecl NLift NRed ShapeTransparency DeclAdm
-  Functionality.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NDecl NLift NRed ShapeTransparency Presup
+  DeclAdm Functionality.
 
 (** ** Full [♭]-η, with commuting conversions (note §1.4, item 2)
 
@@ -47,43 +48,41 @@ Proof.
 Qed.
 
 Lemma flat_eta_c G A C M N k kC : haspred G -> isty (elock Mflat :: G) A k ->
-  isty (evar (tflat k A) k :: G) C kC -> typ G M (tflat k A) k -> typ (evar (tflat k A) k :: G) N C kC ->
+  typ G M (tflat k A) k -> typ (evar (tflat k A) k :: G) N C kC ->
   tmeq G (tflet kC k A C M (flatinst N)) (inst1 N M) (inst1 C M) kC.
 Proof.
-  intros Hp HA HC HM HN. pose proof (isty_flat_out _ _ _ HA) as HA0.
-  destruct (wf_inv_var _ _ _ (isty_wf _ _ _ HC)) as [_ HF].
+  intros Hp HA HM HN. pose proof (isty_flat_out _ _ _ HA) as HA0. pose proof (typ_isty _ _ _ _ HN) as HC.
   pose proof (flatinst_typ _ _ _ _ _ _ HA HN) as HN'.
   pose proof (flet_st _ _ _ _ _ _ _ Hp HA HC HM HN') as E1.
   rewrite inst1_flatinst in E1.
   pose proof (ty_conv _ _ _ _ _ HM (st_flat_ty _ _ _ Hp HA0)) as TM.
   pose proof (typ_flat_in_phase _ _ _ _ Hp TM) as TMf.
   pose proof (st_fint_gen _ _ _ _ Hp HA TMf) as E2.
-  pose proof (ty_fint _ _ _ _ HA TMf) as TfM.
-  pose proof (functionality_tm _ _ _ _ _ _ _ _ TfM HM E2 HC HN) as E3.
-  pose proof (inst_cong _ _ _ _ _ _ _ HF HC TfM HM E2) as T.
+  pose proof (functionality_tm _ _ _ _ _ _ _ _ E2 HN) as E3.
+  pose proof (functionality_ty _ _ _ _ _ _ _ E2 HC) as T.
   exact (eq_trans _ _ _ _ _ _ E1 (eq_conv _ _ _ _ _ _ E3 T)).
 Qed.
 
 Theorem flat_eta G A C M N k kC : isty (elock Mflat :: G) A k ->
-  isty (evar (tflat k A) k :: G) C kC -> typ G M (tflat k A) k -> typ (evar (tflat k A) k :: G) N C kC ->
+  typ G M (tflat k A) k -> typ (evar (tflat k A) k :: G) N C kC ->
   tmeq G (tflet kC k A C M (flatinst N)) (inst1 N M) (inst1 C M) kC.
 Proof.
-  intros HA HC HM HN.
-  pose proof (flat_eta_c _ _ _ _ _ _ _ (hp_here _) (isty_restr_below_lock _ _ _ _ HA) (isty_restr_below _ _ _ _ _ HC)
+  intros HA HM HN.
+  pose proof (flat_eta_c _ _ _ _ _ _ _ (hp_here _) (isty_restr_below_lock _ _ _ _ HA)
                 (ty_wkr _ _ _ _ HM) (typ_restr_below _ _ _ _ _ _ HN)) as E.
   apply eq_contracted_adm; [| | exact E].
-  - exact (ty_flet _ _ _ _ _ _ _ HA HC HM (flatinst_typ _ _ _ _ _ _ HA HN)).
+  - exact (ty_flet _ _ _ _ _ _ _ HA (typ_isty _ _ _ _ HN) HM (flatinst_typ _ _ _ _ _ _ HA HN)).
   - exact (ty_subst _ _ _ _ _ _ _ HN HM).
 Qed.
 
 (** The simple instance: [let u♭ ≔ M in u♭ ≡ M]. *)
-Corollary flat_eta_var G A M k : isty (elock Mflat :: G) A k -> isty G (tflat k A) k -> typ G M (tflat k A) k ->
+Corollary flat_eta_var G A M k : isty (elock Mflat :: G) A k -> typ G M (tflat k A) k ->
   tmeq G (tflet k k A (wk (tflat k A)) M (tfint (tvar 0))) M (tflat k A) k.
 Proof.
-  intros HA HF HM.
+  intros HA HM. pose proof (typ_isty _ _ _ _ HM) as HF.
   assert (Hw : wf (evar (tflat k A) k :: G)) by (constructor; [exact (isty_wf _ _ _ HF) | exact HF]).
   assert (T0 : typ (evar (tflat k A) k :: G) (tvar 0) (wk (tflat k A)) k) by (apply ty_var; [exact Hw | apply look_here]).
-  pose proof (flat_eta _ _ _ _ _ _ _ HA (isty_wk _ _ _ _ _ HF HF) HM T0) as E.
+  pose proof (flat_eta _ _ _ _ _ _ _ HA HM T0) as E.
   rewrite inst1_wk in E. exact E.
 Qed.
 
@@ -119,7 +118,7 @@ Proof.
 Qed.
 
 (** Likewise [Λi.u ≡ Λi.u'] from [u[a/i] ≡ u'[a/i]]. *)
-Corollary Lam_cong_one G A B b b' a kA k : isty G A kA -> isty (evar A kA :: G) B k ->
+Corollary Lam_cong_one G A B b b' a kA k : isty G A kA ->
   typ (evar A kA :: G) b B k -> typ (evar A kA :: G) b' B k ->
   tmeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk b) (ren (upr S) b) (wk B) k ->
   tmeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk b') (ren (upr S) b') (wk B) k ->
@@ -127,8 +126,8 @@ Corollary Lam_cong_one G A B b b' a kA k : isty G A kA -> isty (evar A kA :: G) 
   typ G a A kA -> tmeq G (inst1 b a) (inst1 b' a) (inst1 B a) k ->
   tmeq G (tLam kA k A b) (tLam kA k A b') (tfall kA k A B) (kpi kA k).
 Proof.
-  intros HA HB Hb Hb' Hbc Hbc' Hc Ha E.
-  apply (fall_eta_one _ _ _ _ _ a _ _ HB Hc); [exact (ty_Lam _ _ _ _ _ _ HA Hb Hbc Hc) |
+  intros HA Hb Hb' Hbc Hbc' Hc Ha E.
+  apply (fall_eta_one _ _ _ _ _ a _ _ (typ_isty _ _ _ _ Hb) Hc); [exact (ty_Lam _ _ _ _ _ _ HA Hb Hbc Hc) |
     exact (ty_Lam _ _ _ _ _ _ HA Hb' Hbc' Hc) | exact Ha |].
   refine (eq_trans _ _ _ _ _ _ (fall_beta _ _ _ _ _ _ _ HA Hb Hbc Hc Ha) (eq_trans _ _ _ _ _ _ E _)).
   exact (eq_sym _ _ _ _ _ (fall_beta _ _ _ _ _ _ _ HA Hb' Hbc' Hc Ha)).
@@ -139,14 +138,14 @@ Qed.
     [(Λi.u) • a ≡ u[b/i]] whenever [T[a/i] ≅ T[b/i]] in [Γ]. Under [¶],
     [(Λi.u) • a ≡ u[a/i] ≡ Λi.u ≡ u[b/i]]. *)
 
-Lemma fall_beta_moved_c G A b B a a' kA k : haspred G -> isty G A kA -> isty (evar A kA :: G) B k ->
+Lemma fall_beta_moved_c G A b B a a' kA k : haspred G -> isty G A kA ->
   typ (evar A kA :: G) b B k ->
   tmeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk b) (ren (upr S) b) (wk B) k ->
   tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
   typ G a A kA -> typ G a' A kA ->
   tmeq G (tinst k (tLam kA k A b) a) (inst1 b a') (inst1 B a) k.
 Proof.
-  intros Hp HA HB Hb Hbc Hc Ha Ha'.
+  intros Hp HA Hb Hbc Hc Ha Ha'. pose proof (typ_isty _ _ _ _ Hb) as HB.
   pose proof (fall_beta _ _ _ _ _ _ _ HA Hb Hbc Hc Ha) as E1.
   pose proof (Lam_st _ _ _ _ _ _ _ Hp HA HB Hb Hbc Hc Ha) as E2.
   pose proof (Lam_st _ _ _ _ _ _ _ Hp HA HB Hb Hbc Hc Ha') as E3.
@@ -156,18 +155,18 @@ Proof.
   exact (tmeq_lower _ _ _ _ _ _ (kleq_kpi kA k) (isty_subst _ _ _ _ _ _ HB Ha) E5).
 Qed.
 
-Theorem fall_beta_moved G A b B a a' kA k : isty G A kA -> isty (evar A kA :: G) B k ->
+Theorem fall_beta_moved G A b B a a' kA k : isty G A kA ->
   typ (evar A kA :: G) b B k ->
   tmeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk b) (ren (upr S) b) (wk B) k ->
   tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
   typ G a A kA -> typ G a' A kA -> tyeq G (inst1 B a) (inst1 B a') k ->
   tmeq G (tinst k (tLam kA k A b) a) (inst1 b a') (inst1 B a) k.
 Proof.
-  intros HA HB Hb Hbc Hc Ha Ha' Hty.
+  intros HA Hb Hbc Hc Ha Ha' Hty.
   apply eq_contracted_adm.
-  - exact (ty_inst _ _ _ _ _ _ _ (ty_Lam _ _ _ _ _ _ HA Hb Hbc Hc) Ha HB Hc).
+  - exact (ty_inst _ _ _ _ _ _ _ (ty_Lam _ _ _ _ _ _ HA Hb Hbc Hc) Ha (typ_isty _ _ _ _ Hb) Hc).
   - exact (ty_conv _ _ _ _ _ (ty_subst _ _ _ _ _ _ _ Hb Ha') (tyeq_sym _ _ _ _ Hty)).
-  - exact (fall_beta_moved_c _ _ _ _ _ _ _ _ (hp_here _) (isty_wkr _ _ _ HA) (isty_restr_below _ _ _ _ _ HB)
+  - exact (fall_beta_moved_c _ _ _ _ _ _ _ _ (hp_here _) (isty_wkr _ _ _ HA)
              (typ_restr_below _ _ _ _ _ _ Hb) (irr_restr_below _ _ _ _ _ _ HA Hbc) (cst_restr_below _ _ _ _ _ HA Hc)
              (ty_wkr _ _ _ _ Ha) (ty_wkr _ _ _ _ Ha')).
 Qed.
@@ -209,14 +208,13 @@ Qed.
     and functionality. *)
 Lemma exists_body_cst D A B C d kA k kC : isty D A kA -> isty (evar A kA :: D) B k ->
   tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: D) (wk B) (ren (upr S) B) k ->
-  isty (evar (texists kA k A B) (kpi kA k) :: D) C kC ->
   typ (evar (texists kA k A B) (kpi kA k) :: D) d C kC ->
   tmeq (erestr :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: D)
     (ren (upr S) (subst (packI kA k) d)) (ren (upr (upr S)) (subst (packI kA k) d))
     (ren (upr S) (subst (packI kA k) C)) kC.
 Proof.
-  intros HA HB Hc HC Hd. pose proof (isty_wf _ _ _ HB) as Hw1.
-  destruct (wf_inv_var _ _ _ (isty_wf _ _ _ HC)) as [_ HX].
+  intros HA HB Hc Hd. pose proof (isty_wf _ _ _ HB) as Hw1.
+  destruct (wf_inv_var _ _ _ (typ_wf _ _ _ _ Hd)) as [_ HX].
   pose proof (isty_wk _ _ _ _ _ HA HA) as HA1.
   assert (Hw2 : wf (evar (wk A) kA :: evar A kA :: D)) by (constructor; assumption).
   assert (Hw3 : wf (evar (wk B) k :: evar (wk A) kA :: evar A kA :: D))
@@ -231,9 +229,8 @@ Proof.
   pose proof (cst_ren_st _ _ _ _ _ _ _ w HA Hc) as Hc3.
   pose proof (ren_isty _ _ _ _ _ HX w) as HX3.
   pose proof (wren_up_isty _ _ _ _ _ HX3 w) as wX.
-  pose proof (ren_isty _ _ _ _ _ HC wX) as HC3.
   pose proof (ren_typ _ _ _ _ _ _ Hd wX) as Hd3.
-  cbn [ren] in HX3, HC3, Hd3.
+  cbn [ren] in HX3, Hd3.
   assert (T2 : typ (erestr :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: D) (tvar 2)
                  (ren (fun n => S (S (S n))) A) kA).
   { rewrite <- st_wk3. apply ty_var; [exact Hw | apply look_restr, look_sharp, look_there, look_there, look_here]. }
@@ -243,51 +240,59 @@ Proof.
   assert (T0 : typ (erestr :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: D) (tvar 0)
                  (inst1 (ren (upr (fun n => S (S (S n)))) B) (tvar 2)) k).
   { rewrite <- st_inst_r3. apply ty_var; [exact Hw | apply look_restr, look_sharp, look_here]. }
-  pose proof (cst_inst _ _ _ _ _ _ _ (hp_here _) (tyeq_phase_unsharp _ _ _ _ Hc3) T2 T1) as E21.
-  pose proof (ty_pack _ _ _ _ _ _ _ HA3 HB3 Hc3 T2 T0) as Tp2.
-  pose proof (ty_pack _ _ _ _ _ _ _ HA3 HB3 Hc3 T1 (ty_conv _ _ _ _ _ T0 E21)) as Tp1.
   pose proof (exists_irr_adm _ _ _ _ _ _ _ _ (hp_here _) HA3 HB3 Hc3 T2 T1 T0) as E.
-  pose proof (functionality_tm _ _ _ _ _ _ _ _ Tp2 Tp1 E HC3 Hd3) as R.
+  pose proof (functionality_tm _ _ _ _ _ _ _ _ E Hd3) as R.
   rewrite !packI_uprS2, !packI_uprS. exact R.
 Qed.
 
 Lemma exists_eta_full_c G A B C d s kA k kC : haspred G ->
   isty G A kA -> isty (evar A kA :: G) B k ->
   tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
-  isty (evar (texists kA k A B) (kpi kA k) :: G) C kC ->
   typ (evar (texists kA k A B) (kpi kA k) :: G) d C kC -> typ G s (texists kA k A B) (kpi kA k) ->
   tmeq G (tunpack kA k kC A B C (subst (packI kA k) d) s) (inst1 d s) (inst1 C s) kC.
 Proof.
-  intros Hp HA HB Hc HC Hd Hs.
-  destruct (wf_inv_var _ _ _ (isty_wf _ _ _ HC)) as [_ HX].
+  intros Hp HA HB Hc Hd Hs. pose proof (typ_isty _ _ _ _ Hd) as HC.
   pose proof (exists_body_typ _ _ _ _ _ _ _ _ HA HB Hc Hd) as Hcc.
-  pose proof (exists_body_cst _ _ _ _ _ _ _ _ HA HB Hc HC Hd) as Hci.
+  pose proof (exists_body_cst _ _ _ _ _ _ _ _ HA HB Hc Hd) as Hci.
   pose proof (unpack_st _ _ _ _ _ _ _ _ _ Hp HA HB Hc HC Hcc Hci Hs) as E1.
   rewrite inst2_packI in E1.
   pose proof (errt_typ_c _ _ _ Hp HA) as Te.
   pose proof (typ_lower _ _ _ k (kpi kA k) (kleq_kpi kA k) (isty_subst _ _ _ _ _ _ HB Te)
                 (ty_conv _ _ _ _ _ Hs (st_exists_ty _ _ _ _ _ _ Hp HA HB Hc Te))) as Ts.
   pose proof (st_pack_gen _ _ _ _ _ _ _ Hp HA HB Hc Te Ts) as E2.
-  pose proof (ty_pack _ _ _ _ _ _ _ HA HB Hc Te Ts) as Tp.
-  pose proof (functionality_tm _ _ _ _ _ _ _ _ Tp Hs E2 HC Hd) as E3.
-  pose proof (inst_cong _ _ _ _ _ _ _ HX HC Tp Hs E2) as T.
+  pose proof (functionality_tm _ _ _ _ _ _ _ _ E2 Hd) as E3.
+  pose proof (functionality_ty _ _ _ _ _ _ _ E2 HC) as T.
   exact (eq_trans _ _ _ _ _ _ E1 (eq_conv _ _ _ _ _ _ E3 T)).
 Qed.
 
 Theorem exists_eta_full G A B C d s kA k kC :
   isty G A kA -> isty (evar A kA :: G) B k ->
   tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
-  isty (evar (texists kA k A B) (kpi kA k) :: G) C kC ->
   typ (evar (texists kA k A B) (kpi kA k) :: G) d C kC -> typ G s (texists kA k A B) (kpi kA k) ->
   tmeq G (tunpack kA k kC A B C (subst (packI kA k) d) s) (inst1 d s) (inst1 C s) kC.
 Proof.
-  intros HA HB Hc HC Hd Hs.
+  intros HA HB Hc Hd Hs.
   apply eq_contracted_adm.
-  - exact (ty_unpack _ _ _ _ _ _ _ _ _ HA HB Hc HC (exists_body_typ _ _ _ _ _ _ _ _ HA HB Hc Hd)
-             (exists_body_cst _ _ _ _ _ _ _ _ HA HB Hc HC Hd) Hs).
+  - exact (ty_unpack _ _ _ _ _ _ _ _ _ HA HB Hc (typ_isty _ _ _ _ Hd) (exists_body_typ _ _ _ _ _ _ _ _ HA HB Hc Hd)
+             (exists_body_cst _ _ _ _ _ _ _ _ HA HB Hc Hd) Hs).
   - exact (ty_subst _ _ _ _ _ _ _ Hd Hs).
   - exact (exists_eta_full_c _ _ _ _ _ _ _ _ _ (hp_here _) (isty_wkr _ _ _ HA) (isty_restr_below _ _ _ _ _ HB)
-             (cst_restr_below _ _ _ _ _ HA Hc) (isty_restr_below _ _ _ _ _ HC) (typ_restr_below _ _ _ _ _ _ Hd) (ty_wkr _ _ _ _ Hs)).
+             (cst_restr_below _ _ _ _ _ HA Hc) (typ_restr_below _ _ _ _ _ _ Hd) (ty_wkr _ _ _ _ Hs)).
+Qed.
+
+(** [∃]-η: [s ≡ unpack s as [i]x in [i]x : ∃(i:A).B], the instance at
+    [z : ∃(i:A).B ⊢ z]. *)
+Corollary exists_eta G A B s kA k : isty G A kA -> isty (evar A kA :: G) B k ->
+  tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
+  typ G s (texists kA k A B) (kpi kA k) ->
+  tmeq G s (tunpack kA k (kpi kA k) A B (wk (texists kA k A B)) (tpack kA k (tvar 1) (tvar 0)) s)
+    (texists kA k A B) (kpi kA k).
+Proof.
+  intros HA HB Hc Hs. pose proof (typ_isty _ _ _ _ Hs) as HX.
+  assert (T0 : typ (evar (texists kA k A B) (kpi kA k) :: G) (tvar 0) (wk (texists kA k A B)) (kpi kA k))
+    by (apply ty_var; [exact (wf_var _ _ _ (isty_wf _ _ _ HX) HX) | apply look_here]).
+  pose proof (exists_eta_full _ _ _ _ _ _ _ _ _ HA HB Hc T0 Hs) as E. rewrite inst1_wk in E.
+  exact (eq_sym _ _ _ _ _ E).
 Qed.
 
 (** ** [○] depends only on shape (note §1.4)
@@ -298,20 +303,17 @@ Qed.
 
 Corollary open_open G A k : isty (erestr :: G) A k -> tyeq G (topen k (topen k A)) (topen k A) k.
 Proof.
-  intros HA. apply tyeq_open; [| exact HA | exact (st_open_ty _ _ _ (hp_here _) HA)].
-  apply decode, ty_openform, ty_wkr, isty_code, HA.
+  intros HA. exact (tyeq_open _ _ _ _ (st_open_ty _ _ _ (hp_here _) HA)).
 Qed.
 
 Corollary open_flat G A k : isty (erestr :: G) A k -> tyeq G (topen k (tflat k A)) (topen k A) k.
 Proof.
-  intros HA. apply tyeq_open; [| exact HA | exact (st_flat_ty _ _ _ (hp_here _) HA)].
-  apply decode, ty_flatform, isty_code, isty_flat_in_phase; [apply hp_here | exact HA].
+  intros HA. exact (tyeq_open _ _ _ _ (st_flat_ty _ _ _ (hp_here _) HA)).
 Qed.
 
 Corollary open_sharp G A k : isty (erestr :: G) A k -> tyeq G (topen k (tsharp k A)) (topen k A) k.
 Proof.
-  intros HA. apply tyeq_open; [| exact HA | exact (st_sharp_ty _ _ _ (hp_here _) HA)].
-  apply decode, ty_sharpform, isty_code, HA.
+  intros HA. exact (tyeq_open _ _ _ _ (st_sharp_ty _ _ _ (hp_here _) HA)).
 Qed.
 
 Corollary open_fall G A B a kA k : isty G A kA -> isty (evar A kA :: G) B k ->
@@ -321,10 +323,7 @@ Proof.
   intros HA HB Hc Ha.
   pose proof (isty_wkr _ _ _ HA) as HA0. pose proof (isty_restr_below _ _ _ _ _ HB) as HB0.
   pose proof (cst_restr_below _ _ _ _ _ HA Hc) as Hc0. pose proof (ty_wkr _ _ _ _ Ha) as Ha0.
-  apply tyeq_open.
-  - apply decode, ty_fallform; [apply isty_code, HA0 | apply isty_code, HB0 | exact Hc0].
-  - exact (isty_kleq _ _ _ _ (kleq_kpi kA k) (isty_subst _ _ _ _ _ _ HB0 Ha0)).
-  - exact (st_fall_ty _ _ _ _ _ _ (hp_here _) HA0 HB0 Hc0 Ha0).
+  exact (tyeq_open _ _ _ _ (st_fall_ty _ _ _ _ _ _ (hp_here _) HA0 HB0 Hc0 Ha0)).
 Qed.
 
 Corollary open_exists G A B a kA k : isty G A kA -> isty (evar A kA :: G) B k ->
@@ -334,8 +333,5 @@ Proof.
   intros HA HB Hc Ha.
   pose proof (isty_wkr _ _ _ HA) as HA0. pose proof (isty_restr_below _ _ _ _ _ HB) as HB0.
   pose proof (cst_restr_below _ _ _ _ _ HA Hc) as Hc0. pose proof (ty_wkr _ _ _ _ Ha) as Ha0.
-  apply tyeq_open.
-  - apply decode, ty_existsform; [apply isty_code, HA0 | apply isty_code, HB0 | exact Hc0].
-  - exact (isty_kleq _ _ _ _ (kleq_kpi kA k) (isty_subst _ _ _ _ _ _ HB0 Ha0)).
-  - exact (st_exists_ty _ _ _ _ _ _ (hp_here _) HA0 HB0 Hc0 Ha0).
+  exact (tyeq_open _ _ _ _ (st_exists_ty _ _ _ _ _ _ (hp_here _) HA0 HB0 Hc0 Ha0)).
 Qed.

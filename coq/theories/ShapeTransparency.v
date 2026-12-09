@@ -244,12 +244,8 @@ Proof.
   exact (unpack_st_at _ _ _ _ _ _ _ _ _ _ Hp HA HB Hc HC Hcc Hci (errt_typ_c _ _ _ Hp HA) Hs).
 Qed.
 
-(** ** [∃]-η in any context (note §1.4, item 1)
-
-    [s ≡ unpack s as [i]x in [i]x : ∃(i:A).B]. Under [¶] both sides are
-    [s]: the [unpack] is its body at the error point, a pack of [s],
-    which is [s] by ST. Eq-Contracted then moves the equation to any
-    context. *)
+(** ** Renamings of binder premises, and the pack [[i]x] of the bound
+    variables of [unpack] (for [∃]-η, STEscape.v) *)
 
 Lemma st_wk2 A : wk (wk A) = ren (fun n => S (S n)) A.
 Proof. unfold wk. rewrite ren_ren. reflexivity. Qed.
@@ -267,9 +263,6 @@ Qed.
 
 Lemma st_packI_wk kA k X : subst (packI kA k) (wk X) = ren (fun n => S (S n)) X.
 Proof. unfold wk. rewrite subst_ren, ren_as_subst. apply subst_ext. intros n; reflexivity. Qed.
-
-Lemma st_uprS_r2 X : ren (upr S) (ren (fun n => S (S n)) X) = ren (fun n => S (S (S n))) X.
-Proof. rewrite ren_ren. apply ren_ext. intros n; reflexivity. Qed.
 
 (** Renaming the context of a constancy premise. *)
 Lemma wren_cst E r D A kA : wren E r D -> isty D A kA ->
@@ -295,7 +288,7 @@ Proof.
   rewrite ren_wk, ren_uprS_wk_ren in H. exact H.
 Qed.
 
-(** The body [[i]x] of the η-expansion is a pack. *)
+(** The pack [[i]x] of the variables [i : A, x : B]. *)
 Lemma eta_body_typ D A B kA k : isty D A kA -> isty (evar A kA :: D) B k ->
   tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: D) (wk B) (ren (upr S) B) k ->
   typ (evar B k :: evar A kA :: D) (tpack kA k (tvar 1) (tvar 0)) (subst (packI kA k) (wk (texists kA k A B))) (kpi kA k).
@@ -312,86 +305,6 @@ Proof.
   { rewrite <- st_inst_r2. apply ty_var; [exact Hw2 | apply look_here]. }
   rewrite st_packI_wk. cbn [ren].
   exact (ty_pack _ _ _ _ _ _ _ HA2 HB2 Hc2 T1 T0).
-Qed.
-
-(** Its body premise: the packs at two witnesses agree under [🔒♯, ¶]. *)
-Lemma eta_body_cst D A B kA k : isty D A kA -> isty (evar A kA :: D) B k ->
-  tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: D) (wk B) (ren (upr S) B) k ->
-  tmeq (erestr :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: D)
-    (ren (upr S) (tpack kA k (tvar 1) (tvar 0))) (ren (upr (upr S)) (tpack kA k (tvar 1) (tvar 0)))
-    (ren (upr S) (subst (packI kA k) (wk (texists kA k A B)))) (kpi kA k).
-Proof.
-  intros HA HB Hc. pose proof (isty_wf _ _ _ HB) as Hw1.
-  pose proof (isty_wk _ _ _ _ _ HA HA) as HA1.
-  assert (Hw2 : wf (evar (wk A) kA :: evar A kA :: D)) by (constructor; assumption).
-  assert (Hw3 : wf (evar (wk B) k :: evar (wk A) kA :: evar A kA :: D))
-    by (constructor; [exact Hw2 | exact (isty_wk _ _ _ _ _ HB HA1)]).
-  pose proof (wren_comp _ _ _ _ _ (wren_wk1 _ _ _ Hw3) (wren_comp _ _ _ _ _ (wren_wk1 _ _ _ Hw2) (wren_wk1 _ _ _ Hw1)))
-    as w3'. cbn beta in w3'.
-  pose proof (wren_comp _ _ _ _ _ (wren_wkr _ (wf_lock _ _ Hw3)) (wren_sharp_in _ Hw3)) as W0. cbn beta in W0.
-  pose proof (wren_comp _ _ _ _ _ W0 w3') as w. cbn beta in w.
-  pose proof (wren_wf _ _ _ w) as Hw.
-  pose proof (ren_isty _ _ _ _ _ HA w) as HA3.
-  pose proof (ren_isty _ _ _ _ _ HB (wren_up_isty _ _ _ _ _ HA3 w)) as HB3.
-  pose proof (cst_ren_st _ _ _ _ _ _ _ w HA Hc) as Hc3.
-  assert (T2 : typ (erestr :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: D) (tvar 2)
-                 (ren (fun n => S (S (S n))) A) kA).
-  { rewrite <- st_wk3. apply ty_var; [exact Hw | apply look_restr, look_sharp, look_there, look_there, look_here]. }
-  assert (T1 : typ (erestr :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: D) (tvar 1)
-                 (ren (fun n => S (S (S n))) A) kA).
-  { rewrite <- st_wk3. apply ty_var; [exact Hw | apply look_restr, look_sharp, look_there, look_here]. }
-  assert (T0 : typ (erestr :: elock Msharp :: evar (wk B) k :: evar (wk A) kA :: evar A kA :: D) (tvar 0)
-                 (inst1 (ren (upr (fun n => S (S (S n)))) B) (tvar 2)) k).
-  { rewrite <- st_inst_r3. apply ty_var; [exact Hw | apply look_restr, look_sharp, look_here]. }
-  rewrite st_packI_wk, st_uprS_r2. cbn [ren upr].
-  exact (exists_irr_adm _ _ _ _ _ _ _ _ (hp_here _) HA3 HB3 Hc3 T2 T1 T0).
-Qed.
-
-Lemma eta_unpack_typ D A B s kA k : isty D A kA -> isty (evar A kA :: D) B k ->
-  tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: D) (wk B) (ren (upr S) B) k ->
-  isty D (texists kA k A B) (kpi kA k) -> typ D s (texists kA k A B) (kpi kA k) ->
-  typ D (tunpack kA k (kpi kA k) A B (wk (texists kA k A B)) (tpack kA k (tvar 1) (tvar 0)) s)
-    (texists kA k A B) (kpi kA k).
-Proof.
-  intros HA HB Hc HX Hs.
-  pose proof (ty_unpack _ _ _ _ _ _ _ _ _ HA HB Hc (isty_wk _ _ _ _ _ HX HX) (eta_body_typ _ _ _ _ _ HA HB Hc)
-                (eta_body_cst _ _ _ _ _ HA HB Hc) Hs) as T.
-  rewrite inst1_wk in T. exact T.
-Qed.
-
-(** Under [¶]. *)
-Lemma exists_eta_c D A B s kA k : haspred D -> isty D A kA -> isty (evar A kA :: D) B k ->
-  tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: D) (wk B) (ren (upr S) B) k ->
-  isty D (texists kA k A B) (kpi kA k) -> typ D s (texists kA k A B) (kpi kA k) ->
-  tmeq D (tunpack kA k (kpi kA k) A B (wk (texists kA k A B)) (tpack kA k (tvar 1) (tvar 0)) s) s
-    (texists kA k A B) (kpi kA k).
-Proof.
-  intros Hp HA HB Hc HX Hs.
-  pose proof (unpack_st _ _ _ _ _ _ _ _ _ Hp HA HB Hc (isty_wk _ _ _ _ _ HX HX) (eta_body_typ _ _ _ _ _ HA HB Hc)
-                (eta_body_cst _ _ _ _ _ HA HB Hc) Hs) as E1.
-  rewrite inst1_wk in E1. unfold inst2 in E1. cbn [subst scons] in E1.
-  pose proof (errt_typ_c _ _ _ Hp HA) as Te.
-  pose proof (typ_lower _ _ _ k (kpi kA k) (kleq_kpi kA k) (isty_subst _ _ _ _ _ _ HB Te)
-                (ty_conv _ _ _ _ _ Hs (st_exists_ty _ _ _ _ _ _ Hp HA HB Hc Te))) as Ts.
-  exact (eq_trans _ _ _ _ _ _ E1 (st_pack_gen _ _ _ _ _ _ _ Hp HA HB Hc Te Ts)).
-Qed.
-
-(** In any context. *)
-Lemma exists_eta G A B s kA k : isty G A kA -> isty (evar A kA :: G) B k ->
-  tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
-  isty G (texists kA k A B) (kpi kA k) -> typ G s (texists kA k A B) (kpi kA k) ->
-  tmeq G s (tunpack kA k (kpi kA k) A B (wk (texists kA k A B)) (tpack kA k (tvar 1) (tvar 0)) s)
-    (texists kA k A B) (kpi kA k).
-Proof.
-  intros HA HB Hc HX Hs. pose proof (isty_wf _ _ _ HA) as Hw.
-  destruct (irr_ctx _ _ _ Hw HA) as (W0 & HA0 & W1).
-  pose proof (ren_isty _ _ _ _ _ HB W1) as HB0. rewrite ren_upr_id0 in HB0.
-  pose proof (irr_cst _ _ _ _ _ HA0 W1 Hc) as Hc0.
-  pose proof (ren_isty _ _ _ _ _ HX W0) as HX0. pose proof (ren_typ _ _ _ _ _ _ Hs W0) as Hs0.
-  rewrite ren_id in HX0. rewrite !ren_id in Hs0.
-  pose proof (exists_eta_c _ _ _ _ _ _ (hp_here _) HA0 HB0 Hc0 HX0 Hs0) as E.
-  apply eq_sym. apply eq_contracted_adm;
-    [exact (eta_unpack_typ _ _ _ _ _ _ HA HB Hc HX Hs) | exact Hs | exact (tmeq_phase_unsharp _ _ _ _ _ E)].
 Qed.
 
 (** ** The closed modality under [¶]

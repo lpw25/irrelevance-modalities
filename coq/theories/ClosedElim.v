@@ -18,7 +18,7 @@
 
 From Coq Require Import List Arith.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NDecl ShapeTransparency DeclAdm.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NDecl ShapeTransparency Presup DeclAdm.
 
 (** ** Syntactic facts *)
 
@@ -106,13 +106,13 @@ Qed.
     do not derive from their equation. *)
 Lemma cong_letbox_prop G A A' B B' a a' b b' k : tyeq G A A' k ->
   tyeq (evar (tclosed k A) kP :: G) B B' kP ->
-  isty (evar (tclosed k A) kP :: G) B kP ->
   tmeq G a a' (tclosed k A) kP ->
-  typ (evar A k :: G) b (boxinst B) kP -> typ (evar A k :: G) b' (boxinst B) kP ->
   tmeq (evar A k :: G) b b' (boxinst B) kP ->
   tmeq G (tletbox k kP A B a b) (tletbox k kP A' B' a' b') (inst1 B a) kP.
 Proof.
-  intros EA EB HB Ea Tb Tb' Eb. pose proof (proj2 (wf_inv_var _ _ _ (typ_wf _ _ _ _ Tb))) as HA.
+  intros EA EB Ea Eb. pose proof (tyeq_isty_l _ _ _ _ EB) as HB.
+  pose proof (tmeq_typ_l _ _ _ _ _ Eb) as Tb. pose proof (tmeq_typ_r _ _ _ _ _ Eb) as Tb'.
+  pose proof (tyeq_isty_l _ _ _ _ EA) as HA.
   exact (cong_letbox _ _ _ _ _ _ _ _ _ _ _ EA EB Ea Eb (lb_cst_prop _ _ _ _ _ HA HB Tb)
            (lb_cst_prop _ _ _ _ _ HA HB Tb')).
 Qed.
@@ -143,10 +143,10 @@ Proof.
   unfold cex. rewrite inst1_wk in T. exact T.
 Qed.
 
-Lemma cex_beta G A a k : isty G A k -> typ G a A k ->
+Lemma cex_beta G A a k : typ G a A k ->
   tmeq G (cex k A (tcbox a)) (tpack k kP a tstar) (texists k kP A tunit) kP.
 Proof.
-  intros HA Ta.
+  intros Ta. pose proof (typ_isty _ _ _ _ Ta) as HA.
   pose proof (isty_exunit _ _ _ HA) as HE. pose proof (isty_closed _ _ _ HA) as HC.
   pose proof (closed_beta_prop _ _ _ _ _ _ Ta (isty_wk _ _ _ _ _ HE HC) (ce_pack_typ _ _ _ HA)) as E.
   unfold cex. rewrite inst1_wk in E. exact E.
@@ -196,10 +196,10 @@ Proof.
   unfold xce. rewrite inst1_wk in T. exact T.
 Qed.
 
-Lemma xce_beta G A a k : isty G A k -> typ G a A k ->
+Lemma xce_beta G A a k : typ G a A k ->
   tmeq G (xce k A (tpack k kP a tstar)) (tcbox a) (tclosed k A) kP.
 Proof.
-  intros HA Ta. pose proof (isty_wf _ _ _ HA) as Hw.
+  intros Ta. pose proof (typ_isty _ _ _ _ Ta) as HA. pose proof (isty_wf _ _ _ HA) as Hw.
   pose proof (isty_exunit _ _ _ HA) as HE. pose proof (isty_closed _ _ _ HA) as HC.
   pose proof (exists_beta _ _ _ _ _ _ _ _ _ _ HA (decode _ _ _ (ty_unitform _ (wf_var _ _ _ Hw HA))) (ce_unit_cst _ _ _ HA)
                 (isty_wk _ _ _ _ _ HC HE) (ce_box_typ _ _ _ HA) (ce_box_cst _ _ _ HA) Ta (ty_star _ Hw)) as E.

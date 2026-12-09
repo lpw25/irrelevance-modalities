@@ -1,31 +1,24 @@
 (** * Admissible declarative rules used by the derived rules.
 
-    Generic facts about the declarative judgements, proved from the rules
-    and the renaming theorem only:
-    - formation of the universes and of [●A] from a type;
+    Generic facts about the declarative judgements, proved from the rules,
+    the renaming theorem and the presupposition theorem:
     - the type-level congruence of [○], from the code-level one;
     - adding a restriction [¶] below a binder, a lock or the constancy
       context [Γ, i : A, j : A, 🔒♯, ¶] of a premise. *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NDecl ShapeTransparency.
-
-(** ** Formation *)
-
-Lemma isty_univ G k : wf G -> isty G (tsort k) (usort k).
-Proof. intros Hw. apply decode, ty_sort_sort, Hw. Qed.
-
-Lemma isty_closed G A k : isty G A k -> isty G (tclosed k A) kP.
-Proof. intros HA. apply decode, ty_closedform, isty_code, HA. Qed.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NDecl ShapeTransparency Presup.
 
 (** ** The type-level congruence of [○]
 
     The code [○A] depends only on the type [A] under [¶] ([cong_open]). *)
 
-Lemma tyeq_open G A A' k : isty (erestr :: G) A k -> isty (erestr :: G) A' k ->
-  tyeq (erestr :: G) A A' k -> tyeq G (topen k A) (topen k A') k.
-Proof. intros HA HA' E. apply tyeq_decode, cong_open; [apply isty_code, HA | apply isty_code, HA' | exact E]. Qed.
+Lemma tyeq_open G A A' k : tyeq (erestr :: G) A A' k -> tyeq G (topen k A) (topen k A') k.
+Proof.
+  intros E. apply tyeq_decode, cong_open; [| | exact E]; apply isty_code;
+    [exact (tyeq_isty_l _ _ _ _ E) | exact (tyeq_isty_r _ _ _ _ E)].
+Qed.
 
 (** ** A restriction below a binder
 

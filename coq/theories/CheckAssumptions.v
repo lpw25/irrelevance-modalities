@@ -4,8 +4,12 @@
     [ClosedElim.v], and the lemmas of [LocksPhase.v] and
     [Functionality.v] should be "Closed under the global context". *)
 
-From IGTT Require Import SoundMain NDecl NFundMain CFundMain CComplete Decide DeclAdm ShapeTransparency STEscape
-  LocksPhase Functionality ClosedElim Extension.
+From IGTT Require Import SoundMain NDecl NSubstTyp Presup NFundMain CFundMain CComplete Decide DeclAdm
+  ShapeTransparency STEscape LocksPhase Functionality ClosedElim Extension.
+
+(** Metatheory of the typing rules *)
+Print Assumptions substitution.
+Print Assumptions presupposition.
 
 (** Soundness and consistency *)
 Print Assumptions soundness.

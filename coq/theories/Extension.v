@@ -32,7 +32,7 @@
 
 From Coq Require Import List.
 Import ListNotations.
-From IGTT Require Import Syntax Typing NDecl ClosedElim.
+From IGTT Require Import Syntax Typing NDecl Presup ClosedElim.
 
 Inductive mwf : ctx -> Prop :=
 | m_wf_nil : mwf nil
@@ -188,10 +188,10 @@ Scheme mwf_mut := Induction for mwf Sort Prop
 Combined Scheme mltt_mut from mwf_mut, misty_mut, mtyp_mut, mtyeq_mut, mtmeq_mut.
 
 (** Proof irrelevance without restriction, from [Prop-Irr] and [Eq-Contracted]. *)
-Lemma sprop_irr G a b A : typ G A (tsort kP) (usort kP) -> typ G a A kP -> typ G b A kP -> tmeq G a b A kP.
+Lemma sprop_irr G a b A : typ G a A kP -> typ G b A kP -> tmeq G a b A kP.
 Proof.
-  intros HA Ha Hb. apply eq_contracted_adm; [exact Ha | exact Hb |].
-  apply prop_irr; [apply hp_here | apply decode, ty_wkr, HA | apply ty_wkr, Ha | apply ty_wkr, Hb].
+  intros Ha Hb. apply eq_contracted_adm; [exact Ha | exact Hb |].
+  apply prop_irr; [apply hp_here | apply isty_wkr, (typ_isty _ _ _ _ Ha) | apply ty_wkr, Ha | apply ty_wkr, Hb].
 Qed.
 
 (** ** SepTT extends MLTT + SProp *)

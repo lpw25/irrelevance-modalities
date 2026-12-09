@@ -11,42 +11,34 @@
     ([isty_code]), so part (i) is the instance of part (ii) at the universe,
     followed by [Decode-Eq] ([inst_cong]).
 
-    The paper's judgements carry presuppositions: [Δ ⊢ a ≡ a' : A]
-    presupposes [Δ ⊢ a : A] and [Δ ⊢ a' : A], and [Δ, z : A ⊢ t : B]
-    presupposes [Δ, z : A ⊢ B type]. The Coq development has no
-    presupposition lemma ([tmeq → typ], [typ → isty]), so these are
-    hypotheses of the statements. *)
+    The statements are the paper's. What its judgements presuppose
+    ([Δ ⊢ a : A], [Δ ⊢ a' : A], [Δ ⊢ A type] and [Δ, z : A ⊢ B type])
+    follows from the hypotheses by the presupposition theorem (Presup.v). *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
-From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NDecl.
+From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NDecl Presup.
 
 (** ** Part (i): types *)
 
 Theorem functionality_ty D A kA a a' C kC :
-  typ D a A kA -> typ D a' A kA -> tmeq D a a' A kA ->
-  isty (evar A kA :: D) C kC ->
-  tyeq D (inst1 C a) (inst1 C a') kC.
+  tmeq D a a' A kA -> isty (evar A kA :: D) C kC -> tyeq D (inst1 C a) (inst1 C a') kC.
 Proof.
-  intros Ha Ha' E HC.
-  pose proof (proj2 (wf_inv_var _ _ _ (isty_wf _ _ _ HC))) as HA.
-  exact (inst_cong _ _ _ _ _ _ _ HA HC Ha Ha' E).
+  intros E HC.
+  exact (inst_cong _ _ _ _ _ _ _ (tmeq_isty _ _ _ _ _ E) HC (tmeq_typ_l _ _ _ _ _ E) (tmeq_typ_r _ _ _ _ _ E) E).
 Qed.
 
 (** ** Part (ii): terms *)
 
 Theorem functionality_tm D A kA a a' t B kB :
-  typ D a A kA -> typ D a' A kA -> tmeq D a a' A kA ->
-  isty (evar A kA :: D) B kB -> typ (evar A kA :: D) t B kB ->
-  tmeq D (inst1 t a) (inst1 t a') (inst1 B a) kB.
+  tmeq D a a' A kA -> typ (evar A kA :: D) t B kB -> tmeq D (inst1 t a) (inst1 t a') (inst1 B a) kB.
 Proof.
-  intros Ha Ha' E HB Ht.
-  pose proof (proj2 (wf_inv_var _ _ _ (typ_wf _ _ _ _ Ht))) as HA.
-  pose proof (ty_lam _ _ _ _ _ _ HA Ht) as Hf.
+  intros E Ht. pose proof (typ_isty _ _ _ _ Ht) as HB.
+  pose proof (ty_lam _ _ _ _ _ _ (tmeq_isty _ _ _ _ _ E) Ht) as Hf.
   pose proof (cong_app _ _ _ _ _ _ _ _ _ (eq_refl' _ _ _ _ Hf) E HB) as C.
-  pose proof (pi_beta _ _ _ _ _ _ _ Ht Ha) as B1.
-  pose proof (pi_beta _ _ _ _ _ _ _ Ht Ha') as B2.
-  pose proof (functionality_ty _ _ _ _ _ _ _ Ha Ha' E HB) as TE.
+  pose proof (pi_beta _ _ _ _ _ _ _ Ht (tmeq_typ_l _ _ _ _ _ E)) as B1.
+  pose proof (pi_beta _ _ _ _ _ _ _ Ht (tmeq_typ_r _ _ _ _ _ E)) as B2.
+  pose proof (functionality_ty _ _ _ _ _ _ _ E HB) as TE.
   exact (eq_trans _ _ _ _ _ _ (eq_sym _ _ _ _ _ B1)
            (eq_trans _ _ _ _ _ _ C (eq_conv _ _ _ _ _ _ B2 (tyeq_sym _ _ _ _ TE)))).
 Qed.
