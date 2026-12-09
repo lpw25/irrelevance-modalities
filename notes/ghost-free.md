@@ -120,4 +120,16 @@ Log:
   types, mutually with `nfC`/`nfcC`/`nfneC`; Param elements are compared
   through weak-head normal forms, the λ annotation erased.
 - The shallow model is removed.
+- Layer C and Decide ported: `fundamentalC`, `complete_c`,
+  `complete_ty_c`, `conv_iff_nf_c`, `tyeq_iff_nfT_c`, `tyeq_code_nopc` and
+  `conversion_decidable`, all closed under the global context. Changes to
+  `CNf.v` during the port: the inferred type of a neutral `H a e` is the
+  type of `e`, with `a` normalised at its shape; `nfC_plam` records the
+  domain equality and the constancy of the body; `nfT_papp` records the
+  sort bound of the family.
+- Derived rules ported (`LocksPhase`, `Functionality`, `ClosedElim`,
+  `Extension`, `STEscape`, new `DeclAdm`). `TyCong`, `NCode`, the phase-e
+  normal forms, layer M, `GhostLoops`, `GhostSeparation` and `ParamTypes`
+  are deleted, as are `attic/` and the migration tools.
+- Paper and `coq/README.md` rewritten for SepTT without ghosts.
 

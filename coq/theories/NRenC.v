@@ -615,4 +615,3 @@ Proof.
   rewrite !ren_upr_id' in H. exact H.
 Qed.
 
-(* degho-done *)
