@@ -1,0 +1,283 @@
+# Readback of SepTT normal forms into MLTT (WP1)
+
+Started 9 Dec 2026, for `conservative-model.md` §29–§30. Target theory:
+MLTT + SProp + funext as in `coq/theories/TTyping.v`. It has universes
+`U_i`, `Ω := SProp : U_0` (impredicative), Π, Σ, unit, sums, Id with J,
+`⊤`, `⊥`, `‖−‖`, and no inductive types beyond these.
+
+## 1. Constraints found while designing
+
+Each item is a constraint on the stand-in for `○A`. The readback is
+defined on phase-0 normal forms, so it must commute with the
+substitutions that occur in the typing of normal forms: argument types
+`B[a/x]`, motives of stuck eliminators, and `♭`-let. Commuting may hold
+judgementally, or up to Id in MLTT.
+
+1. **Validity tests are not natural.** "`(box M)♭ ↦ inl M` if M is a
+   phase-0 term, else error" flips under substitution
+   (`conservative-model.md` §30.1).
+
+2. **Every variable must carry an informative stand-in, not only crisp
+   ones.** Under `🔒♯` every ordinary variable is usable crisply
+   (paper §"Contexts"). Take `y : ○Bool`, ordinary. Then
+   `♯in((box (not (unbox y)))♭) : ♯♭○Bool` is well typed, and so is the
+   type `Id(♯♭○Bool, ♯in((box (not (unbox y)))♭), ♯in((box false)♭))`.
+   Substituting `y := box true` makes the left endpoint `(box false)♭`.
+   So the stand-in of an ordinary `y : ○A` must determine the readback
+   of crisp boxes built from it. `○A ↦ ⊥ → A` (contractible) cannot do
+   this. **`○A` needs one informative stand-in everywhere.** This also
+   removes any distinction between crisp and non-crisp readback modes.
+
+3. **Maybe (`A + 1`) is not natural at proof positions.** Take a crisp
+   `x : ℙ`. The term `(box (true, •))♭ : ♭○Σ(z:Bool).El x` is a single
+   element whatever `x` is (Prop-Irr under `¶`).
+   - Its readback must be uniform in `x`, so it is `inr ★` (at
+     `x := ⊥` there is no `inl`).
+   - When a valid `π : El x` is around, H on `(box (true, π))♭` needs
+     `inl`. Readback cannot test `x`.
+   
+   So definedness must be a **proposition** that the readback can
+   state, not a bit that it must decide.
+
+4. **`Σ(D : Ω). D → A` is not natural judgementally.** Monadic bind
+   conjoins definedness, so `bind (η a) f` has definedness `Σ(_:⊤). D_{f a}`,
+   not `D_{f a}`. Substitution creates such redexes (`unbox (box M)`),
+   and the two sides are equal only up to propext, which the base
+   lacks. Types such as `Id(♭○A, u, v)` would then differ in a way MLTT
+   cannot bridge.
+
+5. **"Agree where defined" is not an identity type.** Reading
+   `Id(♭○A, u, v)` as `Π(δ : D_u)(δ' : D_v). Id(A, u δ, v δ')` breaks J.
+   Take hypotheses `q : Id(♭○A, u, (box b)♭)` and
+   `c : Id(♭○A, u, (box a)♭)` with `u` undefined. J and H give
+   `Id(A, b, a)` in SepTT, but the readback of `q` and `c` is trivial
+   data. So `Id(♭○A, −, −)` must be MLTT Id on the stand-in, and
+   undefined elements must be separated from defined ones by it.
+
+## 2. The stand-in: a continuation-passing partiality monad
+
+```
+L A := Σ(w : (A → Ω) → Ω).
+       Σ(v : w (λ_. ⊤) → A).
+       Mono(w) ∧ Ext(w, v)                    (an SProp)
+Mono(w) := Π(R S : A → Ω). (Π a. R a → S a) → w R → w S
+Ext(w, v) := Π(R : A → Ω)(ρ : w R). R (v (mono … ρ))
+η a := (λR. R a, λ_. a, …)
+need P k := (λR. Σ(π : P). (k π).w R, λδ. (k δ.1).v δ.2, …)   (k : P → L A)
+bind m f := (λR. m.w (λa. (f a).w R), λδ. (f (m.v δ₁)).v δ₂, …)
+```
+
+Here `δ₁` and `δ₂` are obtained from `δ` by `Mono` and `Ext`. They are
+proofs, so which proofs does not matter.
+
+**Monad laws hold judgementally on values.**
+- `bind (η a) f` has `w ≡ λR. (f a).w R ≡ (f a).w`, by η for Π.
+- Its `v` is `λδ. (f a).v δ₂`, and `≡ (f a).v` by proof irrelevance.
+- `bind m η ≡ m` likewise.
+
+This is the point of the CPS form: definedness is a predicate
+transformer, so the unit of conjunction never appears. (§1.4)
+
+**Size.** `L A : U_i` for `A : U_i`, since `Ω : U_0`.
+
+**H.** From `p : Id(L A, m, m')`, `δ : m.w ⊤` and `δ' : m'.w ⊤` we get
+`Id(A, m.v δ, m'.v δ')`. This is J with motive
+`C(n, _) := Π(ε : n.w ⊤). Id(A, m.v δ, n.v ε)`. At refl it is
+`Id(A, m.v δ, m.v ε)`, which is refl by proof irrelevance. No identity
+of propositions (no propext, no UIP for Ω) is used.
+
+**Undefined elements** (`k` used outside a box) are `need ⊥ absurd`.
+An Id between an undefined and a defined element gives `⊥` by the same
+J, as §1.5 requires.
+
+## 3. The readback, by mode
+
+- **Phase 0.** MLTT formers go to themselves.
+  - `○A ↦ L ⟦A⟧`, `box M ↦ N_A(M)` (§4).
+  - `♭X ↦ ⟦X⟧`, `♯X ↦ ⟦X⟧`. Their intros and elims, and `let u♭ := M`,
+    go to the identity and to substitution. The positive η of `♭`, with
+    its commuting conversions, then holds judgementally.
+  - `∀(i:I).T`, `∃(i:I).T`: the pushed types of §28.4.
+  - `Param(I) ↦ I → U`.
+  - `H_{a,b}(p) ↦` the J of §2, composed with adequacy (§5) for `a`
+    and `b`.
+- **Under `¶`, inside a box** (`N`). §4.
+- **Under `¶`, elsewhere.** Every phase-0 term that is not a box sits
+  at a phase-0 type. Terms under `¶` that are not inside a box do not
+  occur in phase-0 normal forms of phase-0 types, except as box
+  bodies. (To check against the normal-form grammar.)
+
+## 4. Box bodies: `N_A(M) : L ⟦A⟧`
+
+`M` is a `¶`-normal form, checked against the phase-0 type `A`. The key
+observation: **N never has to read a type from a `¶`-normal form**,
+except annotations. Expected types come from `A`. Synthesised types
+come from the declared phase-0 types of variables, since under `¶`
+every variable is usable and has its phase-0 type.
+
+- **Checking.**
+  - `λx. M` against `Π(x:B).C` gives
+    `bind`-free `η(λx. …)` when the body has no obligations. Otherwise
+    the obligations are floated out under `Π(x : ⟦B⟧)`.
+    - This is an SProp, `w R := Π x. …`.
+    - Whether floating is natural is to check.
+  - `(M₁, M₂)` against `Σ`: bind.
+  - Proof `•` against a proposition `P`:
+    `need ⟦P⟧ (λπ. η π)`. The obligation is the expected
+    proposition, read from `A`, not from the normal form.
+- **Neutrals.**
+  - A variable `x : X` goes to `η x`. If `X = ○B` and `x` is used at
+    `B` (shape transparency under `¶`), it goes to `x` itself as an
+    `L`-computation.
+  - Application: bind.
+  - `exfalso(•)` goes to `need ⊥ absurd`.
+- **Conversion points.** A neutral synthesises a phase-0 type `X` and is
+  checked against a phase-0 type `Y` with `X ≡ Y` only under `¶`. Then
+  N inserts `coe_{X→Y} : ⟦X⟧ → L⟦Y⟧`, by structural recursion on the
+  pair of normal types:
+  - **Props.** `need ⟦Q⟧ η`, i.e. Prop-Collapse costs an obligation.
+  - **`○B` against `B`.** join and η.
+  - **`♭`, `♯`.** Identity.
+  - **∀/∃ against an instance.** Instantiation of the pushed type.
+  - **Π, Σ, Id.** Structural. For Id, apply the J of §2 to the coerced
+    endpoints.
+  - **Neutral types `El(n)` against `El(n')`, with `n ≡ n'` under
+    `¶`.** This happens when `n` and `n'` differ in annotations (paper
+    f/g) or by Param-Irr (`El(F a)` against `El(F b)`).
+    - For annotations: transport along the uniformity path
+      `U(n, n') : Id(U, ⟦n⟧, ⟦n'⟧)` (WP2).
+    - For Param-Irr with neutral `F`: **open** (§6).
+- **Annotations inside `M`** (J and case motives, exfalso types) are
+  `¶`-normal. N reads them with propositions replaced by `⊤`, then
+  coerces the result to the expected type as above.
+
+## 5. Adequacy (what H needs)
+
+For a valid (phase-0) crisp `a : A`, MLTT must prove
+`δ_a : N_A(|a|).w ⊤` and `Id(⟦A⟧, N_A(|a|).v δ_a, ⟦a⟧)`, where `|a|` is
+the `¶`-normal form of `a`. The proof is by induction on the phase-0
+normal form of `a`, which keeps proofs:
+- obligations `need P` are discharged by the readback of the proof that
+  `a` has at that position;
+- `need ⊥` occurs only under a genuine proof of `⊥`;
+- the values differ from `⟦a⟧` only in annotations and proofs, which is
+  uniformity again.
+
+## 6. Status and open points
+
+1. **WP1 and WP2 merge.** The uniformity path `U(n, n')` is used
+   *inside* N, at conversion points. So N is natural only if U
+   commutes with substitution. U should therefore be a compositional
+   translation (binary parametricity on the common skeleton, relations
+   = Id), not a proof by cases. The commutation of a parametricity
+   translation with substitution is standard.
+2. **Param-Irr at neutral `F`.** Under `¶`, a term of type `El(F a)`
+   may be used at `El(F b)`, where `F : Param(I)` is a variable with
+   stand-in `F' : I → U`. There is no MLTT map `El(F' a) → El(F' b)`,
+   and an obligation cannot be `Id(a, b)`, which is not an SProp.
+   Candidates:
+   - (a) **Coercion-carrying stand-in.** Read `Param(I)` as
+     `Σ(F : I → U). Π(i j : I). El(F i) → L El(F j)`. For `λi.T` the
+     coercions are the structural `coe` along `T`; Param-β holds through
+     the first projection. N would have to insert `F.2 a b` at *every*
+     use at `El(F −)`, including `a ≡ b`, so that substitution `b := a`
+     does not remove a coercion on one side only. After `F := λi.T` that
+     becomes `coe_{T[a]→T[b]}` everywhere, so N needs coercions at every
+     neutral (coercion everywhere). That in turn needs the coherence
+     `coe_{X→Y}(N_X v) ≡ N_Y v` judgementally, and double coercions to
+     compose judgementally. This does not look true for neutral `F`.
+   - (b) **Erased-layer readback.** Read box bodies through the erased
+     layer of the structural model (paper §"structural model"), where
+     Param-Irr, Prop-Collapse and shape transparency hold strictly.
+     Coerce from the erased layer to `L⟦A⟧` once, at the box. The
+     erased layer is a model, so it commutes with substitution. The
+     cost is that every variable needs an erased component linked to its
+     stand-in. For an MLTT variable of type `U` that is the §25.2
+     obstruction (a code cannot be inspected to build its erased form),
+     unless the erased layer of `𝕋` is `U` itself with trivial layers.
+     To check in `Translation.v`.
+   
+   This is the hardest open point of WP1.
+3. **Floating obligations out of λ** (§4) must be natural, and must
+   agree with bind under β. To check on `(λx. M) N` under `¶`.
+4. **Normal-form grammar.** Confirm that `¶`-terms in phase-0 normal
+   forms of phase-0 types occur only as box bodies and inside
+   annotations (§3).
+5. **Isolation check.** The readback refutes `isProp(○A)` (it has
+   `η` injective). So SepTT must not prove `Π(u v : ○A). Id(u, v)`,
+   which the groupoid and setoid models validate. Paths in `○A` in
+   SepTT come from refl, J, ap and funext, all of which have MLTT
+   counterparts in `L A`. No rule makes `○A` a proposition. So this is
+   consistent, but it should be recorded: **SepTT does not prove that
+   `○A` is a proposition**, and the readback is the model that shows
+   it.
+
+## 7. Coe-Irr on loops forces readback up to Id (9 Dec 2026)
+
+**The derived rule.** For a shape-constant family `P` and a *loop*
+`e : Id(T, a, a)`, SepTT has `coe_P(e, v) ≡ v` at phase 0:
+- Coe-Irr gives it under `🔒♯, ¶`;
+- Eq-Contracted♯ and Eq-Structural remove the lock and the phase;
+- both sides have the type `P[a]` at phase 0.
+
+This is the paper's "transport along a loop in such a family is the
+identity".
+
+**Why judgemental readback fails.** Take `F : Param(I)` λ-bound, a
+loop `e₀ : Id(I, a, a)`, and `v, w : El(F a)`.
+- The type `Id(El(F b), coe_{El(F−)}(e, v), w)` over `(b, e)` can be
+  passed as a motive or a family to an MLTT variable of rank 2, e.g.
+  `h : Π(X:𝕋)(x:X)(P : X → 𝕋). El(P x) → Bool` at
+  `X := Σ(b:I). Id(I, a, b)` and `x := (a, e₀)`.
+- Its fourth argument has the normal type `Id(El(F a), v, w)`, because
+  `coe` on the loop `e₀` is `v`.
+- Read type-directedly against `P' x'`, it must inhabit
+  `Id(El(F' a), tr(F', e₀', v'), w')`.
+
+With `Param(I) ↦ I → U`, MLTT has no path `tr(F', e₀', v') = v'` for a
+variable `F'`.
+- **Carrier-plus-validity stand-ins fail too.** With
+  `Param(I) ↦ Σ(S:U). I → S → Ω`, loops act only on proofs, but
+  Param-β `El((λi.T) a) ≡ El(T[a])` would need
+  `Σ(x:S_T). V_T a x ≡ ⟦T[a]⟧`. That fails, and fails even up to Id
+  without univalence when `T[a]` passes `a` through an annotation into
+  an opaque `G : 𝕋 → 𝕋` (§25.2 again).
+- **Validity tests fail.** "Read `coe` as `v` when the endpoints are
+  equal" is not natural.
+
+**This does not threaten conservativity.** For a concrete
+shape-constant MLTT family `T`, MLTT + funext proves loop-triviality.
+- Uniformity gives `w(i, j) : Id(T i, T j)`, or `Id(c i, c j)` for the
+  relevant terms through which `i` enters.
+- `apd` of `w(i, −)` along a loop `e` then gives `ap_c(e) = refl`.
+- So transport along `e` is the identity up to Id.
+
+Param can be applied only to concrete families in the end. A variable
+`T : I → U` is not shape-constant.
+
+**Consequence: the readback must be up to Id.** Read `Param(I)` as
+```
+Σ(F : I → U). Π(a : I)(e : Id(I, a, a))(v : El(F a)). Id(tr(F, e, v), v)
+```
+For `λi.T`, the second component is the uniformity-derived proof above.
+Then readback produces, for a normal form `t : T`, a term `t' : X` and a
+path `Id_U(X, ⟦T⟧)`, and transports at each mismatch.
+- **Coherence.** For *inhabitation* coherence between different paths
+  should never be needed. Every mismatch needs only *some* path, and
+  `ap` supplies paths for dependent types. This is unlike Oury's
+  ETT→ITT translation, whose source proves UIP; SepTT does not (WP0).
+  Still to check.
+- **WP1 and WP2 are one construction.** It is a propositional
+  interpretation of SepTT normal forms in MLTT + funext, in which
+  SepTT's extra judgemental equalities become MLTT paths:
+  - annotations: uniformity;
+  - Coe-Irr on loops: the Param witness, or uniformity for concrete
+    families;
+  - H: the J of §2 plus adequacy;
+  - Eq-Contracted: uniformity.
+
+**Next.** Test the up-to-Id interpretation on a toy fragment, rule by
+rule. The fragment is MLTT (Π, Σ, Id, U, Ω) + `¶` with Prop-Collapse +
+`○` + `♭` + H, then `Param` with Coe. The open questions are where
+dependent types under `¶` need terms of `¶`-types inside types, and
+whether `L` and the boundary coercions survive the up-to-Id reading.
