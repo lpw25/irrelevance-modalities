@@ -292,3 +292,60 @@ rule. The fragment is MLTT (Π, Σ, Id, U, Ω) + `¶` with Prop-Collapse +
 `○` + `♭` + H, then `Param` with Coe. The open questions are where
 dependent types under `¶` need terms of `¶`-types inside types, and
 whether `L` and the boundary coercions survive the up-to-Id reading.
+
+## 8. Revised shape of the construction (9 Dec 2026)
+
+Two observations change the plan of `conservative-model.md` §30.
+
+**(1) At phase 0, conversion never needs proofs of propositions.**
+Prop-Collapse holds only under `¶`, and `¶`-equal *types* are not equal
+at phase 0: there is no type-level Eq-Contracted. So at phase 0, a
+conversion `T ≡ T'` used in a derivation differs only in:
+- terms embedded in the types, equal by Eq-Contracted. On N-terms these
+  are related by uniformity paths, which are relevant `Id` paths, not
+  proofs;
+- exotic terms embedded in the types. Boxes are read from their
+  `¶`-normal forms, so `¶`-equal boxes have *identical* readbacks;
+- `coe` on loops, by the Param witness or uniformity (§7).
+
+So phase-0 readback needs transports along *paths*, never proofs of
+positive propositions. Obligations (`need P`) arise only inside boxes.
+
+**(2) Phase-0 normalisation is not needed.** Readback is up to Id
+anyway (§7), so phase 0 can be translated compositionally from
+derivations, inserting a transport at each conversion, as in
+Hofmann's and Oury's translations. Only box bodies need canonical
+forms, and `¶`-normal forms already exist (`CNf.v`, `CFund*.v`).
+- `⟦box M⟧ := N_A(|M|_¶)`.
+- `⟦unbox u⟧` under `¶`, and `¶`-terms in general, appear only inside N.
+
+**The link between the two: adequacy.** A phase-0 term `t` can occur
+inside a box body. Then N reads `|t|_¶` while the rest of the
+derivation uses `⟦t⟧`. Adequacy is the bridge, and must hold for every
+phase-0 term `t : B`, not only for H:
+```
+δ_t : N_B(|t|_¶).w ⊤    and    Id(⟦B⟧, N_B(|t|_¶).v δ_t, ⟦t⟧)
+```
+It is needed wherever a box body is checked against a phase-0 type
+that mentions a phase-0 term `u₀`, while the body synthesises a type
+mentioning a `¶`-term `u ≡_¶ u₀`. Then `N(u) ≡ N(u₀)`, and adequacy for
+`u₀` gives the path used to coerce. Expected types inside box bodies
+are always phase-0: they come from the box's type and from variables'
+declared types. So adequacy for phase-0 terms is enough.
+
+**Coherence.** For inhabitation, each conversion needs some path, and
+`ap` gives paths for dependent types, so no coherence between different
+paths should be needed (§7). This is the main thing to check in a
+write-up. Oury's translation needs UIP because ETT proves UIP; SepTT
+does not (WP0).
+
+**Revised work packages.**
+- **WP1′ (paper).**
+  - Define `⟦−⟧` on derivations at phase 0 and `N` on `¶`-normal forms.
+  - Prove adequacy and the conversion cases: Eq-Contracted via
+    uniformity, Coe-Irr on loops, H, `○`-β/η, `♭`/`♯` rules, Param-β.
+  - Check coherence on the examples.
+- **WP2.** Uniformity as a compositional translation (`uniformity.md`).
+- **WP3** (phase-0 normalisation) is dropped.
+- **WP4 (Coq).** The translation of WP1′, reusing the existing target
+  syntax and the phase-c normal forms.
