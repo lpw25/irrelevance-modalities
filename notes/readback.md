@@ -868,3 +868,62 @@ This is the remaining hard point of the crisp layer. Candidates:
   only inside the H readback;
 - a Kripke structure over propositions;
 - or a restriction of H. The last is a SepTT design question.
+
+## 16. Second review, of §12–§13 (9 Dec 2026)
+
+**Fine:**
+- `○ ↦ 1` and `♯ ↦ 1` in the ordinary reading;
+- crisp variables bound by `let` on scrutinees that depend on ordinary
+  data (compositional through `Σ(X). Disp X`);
+- `Vec_A` and `plam b. Σ(_:𝟏). ●Id(Bool, b, true)`;
+- concrete propositions in Π-domains of `∃`.
+
+**Obstructions to §13, both addressed by §14 (leaf abstraction), which
+the review did not yet cover:**
+1. `Struct_I(F)` does not cover types built from a variable `F`. The
+   cases are:
+   - (a) `El(F i)` in negative position inside `∃`;
+   - (b) reindexing `plam i. F(h i)`;
+   - (c) mixed polarity, as in the paper's cons.
+   
+   Under leaf abstraction `F i` is a code leaf `L : U`. For (a):
+   `s ↦ (L, g', w)` and `v•i ↦ v' L w`. For (c):
+   `pack(k, (c•k) x) ↦ (L, c' L w x', w)`.
+2. `R_T` defined by syntactic recursion is not natural: substituting a
+   λ-bound `G` switches the neutral clause to the structural one. Under
+   leaf abstraction the leaf is `M i`, the annotation-varying argument.
+   Substituting `G` does not change the leaves.
+
+**Needs care:**
+3. **Eq-Structural's premise lives in `🔒♯Γ` without `¶`**, where
+   ordinary variables are crisp-usable (`(x)♭`, H on ordinary `X`).
+   Readback by following derivations would need `Disp` for ordinary
+   variables.
+   - *Escape:* do not follow equality derivations. Prove instead that
+     SepTT-equal phase-0 terms have Id-equal readings, through CONV for
+     the whole of SepTT. That is uniformity extended to exotic terms:
+     `○`, `♯` are trivial; `Disp` components are phase-c readings,
+     which are `¶`-invariant by construction.
+4. **The crisp layer at `𝕋`.** `Disp_𝕋(X)` must carry a validity PER
+   for `El X` (the full shape-plus-validity structure). This is
+   possible because crisp stand-ins are ours to choose. Codes with
+   `¶`-subterms need `need P` partiality in their phase-c readings.
+5. **Extraction in `letbox` and `∃`-elim** needs the `¶`-normal-form
+   reading to agree with `⟦b[a]⟧` (adequacy).
+6. **Coherence:**
+   - `w(b,c) · w(a,b) = w(a,c)`;
+   - a second level of identity extension for nested ∀;
+   - agreement of `R`/leaf paths with conversion paths.
+
+**Not settled by the review: §15's totality problem.** The H readback at
+`A := (El P → Bool) → U` needs, for an arbitrary ordinary
+`x : El P → Bool`, a shape `s` with `x = λπ. s ⋆`.
+- That holds when `P` is true (`λ⋆. x π`) and when `P` is false (any
+  `s`), so it is `¬¬`-provable, but it is not MLTT-provable.
+- **This is a gap in uniform readbacks, not evidence against
+  conservativity.** For any *finite* configuration of crisp elements
+  that a statement can force, MLTT can choose the witness type by
+  hand. Example: for Open-Cong-identified `♭○A = ♭○A'` with elements
+  `a, b : A` and `a', b' : A'`, use `Y := A × A'` with `y_a := (a, a')`.
+- That suggests choosing stand-ins for `♭○`-codes per occurrence in a
+  normal form, not uniformly.
