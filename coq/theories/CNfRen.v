@@ -41,19 +41,6 @@ Qed.
 Lemma convc_lock m G D r : convc D r G -> convc (elock m :: D) r (elock m :: G).
 Proof. intros (w1 & w2 & Hr). split; [|split]; [exact (wrenc_lock m _ _ _ w1) | exact (wrenc_lock m _ _ _ w2) | exact Hr]. Qed.
 
-Lemma convc_cext A A' k G D r : haspred G -> convc D r G -> isty (elock Mflat :: D) A' k ->
-  tyeq (elock Mflat :: D) A' (ren r A) k -> convc (ecrisp A' k :: D) (upr r) (ecrisp A k :: G).
-Proof.
-  intros Hp (w1 & w2 & Hr) HA E. pose proof (conj w1 (conj w2 Hr)) as cv. split; [|split].
-  - exact (wrenc_cext _ _ _ _ _ _ w1 HA E).
-  - pose proof (renc_tyeq _ _ _ _ _ _ E (wrenc_lock Mflat _ _ _ w2)) as E'.
-    rewrite (convc_ren _ _ _ A' cv), !(convc_ren _ _ _ _ cv) in E'.
-    pose proof (c_tyeq_isty _ _ _ _ (hp_lock Mflat _ Hp) E') as [_ HA0].
-    apply (wrenc_cext _ _ _ _ _ _ w2 HA0).
-    rewrite (convc_ren _ _ _ A' cv). apply tyeq_sym. exact E'.
-  - intros [|n]; cbn; [reflexivity | rewrite Hr; reflexivity].
-Qed.
-
 (** ** Auxiliary facts *)
 
 Lemma redTmC_renc G t u A k D r : redTmC G t u A k -> wrenc D r G -> redTmC D (ren r t) (ren r u) (ren r A) k.
@@ -435,13 +422,6 @@ Corollary nfC_renc' G t A k v D r A' : nfC G t A k v -> haspred G -> convc D r G
   nfC D (ren r t) A' k (ren r v).
 Proof. intros H Hp w E. exact (proj1 nfC_renc _ _ _ _ _ H Hp _ _ _ w E). Qed.
 
-Corollary nfneC_renc G n v T kn D r : nfneC G n v T kn -> haspred G -> convc D r G ->
-  exists T', nfneC D (ren r n) (ren r v) T' kn /\ tyeq D T' (ren r T) kn.
-Proof. intros H Hp w. exact (proj1 (proj2 (proj2 nfC_renc)) _ _ _ _ _ H Hp _ _ w). Qed.
-
-Corollary nfcC_renc G w k v D r : nfcC G w k v -> haspred G -> convc D r G -> nfcC D (ren r w) k (ren r v).
-Proof. intros H Hp wr. exact (proj1 (proj2 nfC_renc) _ _ _ _ H Hp _ _ wr). Qed.
-
 Corollary nfT_renc G A k v D r : nfT G A k v -> haspred G -> convc D r G -> nfT D (ren r A) k (ren r v).
 Proof. intros H Hp wr. exact (proj2 (proj2 (proj2 nfC_renc)) _ _ _ _ H Hp _ _ wr). Qed.
 
@@ -471,31 +451,4 @@ Proof.
   assert (w : convc (evar F' kF :: G) (upr (fun n => n)) (evar F kF :: G)).
   { apply convc_ext; [exact Hp | exact (convc_id _ (isty_wf _ _ _ HF)) | exact HF | rewrite ren_id; exact E]. }
   pose proof (nfT_renc _ _ _ _ _ _ H (hp_var _ _ _ Hp) w) as H'. rewrite !ren_upr_id' in H'. exact H'.
-Qed.
-
-(** Context conversion at a crisp head. *)
-Corollary nfC_cctx G F F' kF t A k v : nfC (ecrisp F kF :: G) t A k v -> haspred G -> isty (elock Mflat :: G) F' kF ->
-  tyeq (elock Mflat :: G) F' F kF -> nfC (ecrisp F' kF :: G) t A k v.
-Proof.
-  intros H Hp HF E.
-  assert (w : convc (ecrisp F' kF :: G) (upr (fun n => n)) (ecrisp F kF :: G)).
-  { apply convc_cext; [exact Hp | exact (convc_id _ (wf_inv_lock _ _ (isty_wf _ _ _ HF))) | exact HF | rewrite ren_id; exact E]. }
-  pose proof (nfC_renc' _ _ _ _ _ _ _ A H (hp_crisp _ _ _ Hp) w) as H'. rewrite !ren_upr_id' in H'. apply H'.
-  apply tyeq_refl. pose proof (renc_isty _ _ _ _ _ (c_typ_isty _ _ _ _ (hp_crisp _ _ _ Hp) (nfC_typ _ _ _ _ _ H)) (proj1 w)) as Hi.
-  rewrite ren_upr_id' in Hi. exact Hi.
-Qed.
-
-(** Context conversion at two heads. *)
-Corollary nfC_ctx2 G A A2 B B2 kA k t T T' kT v : nfC (evar B2 k :: evar A2 kA :: G) t T kT v -> haspred G ->
-  isty G A kA -> isty (evar A kA :: G) B k -> tyeq G A A2 kA -> tyeq (evar A kA :: G) B B2 k ->
-  tyeq (evar B k :: evar A kA :: G) T' T kT -> nfC (evar B k :: evar A kA :: G) t T' kT v.
-Proof.
-  intros H Hp HA HB EA EB ET. pose proof (isty_wf _ _ _ HA) as Hw.
-  assert (c1 : convc (evar A kA :: G) (upr (fun n => n)) (evar A2 kA :: G)).
-  { apply convc_ext; [exact Hp | exact (convc_id _ Hw) | exact HA | rewrite ren_id; exact EA]. }
-  assert (c2 : convc (evar B k :: evar A kA :: G) (upr (upr (fun n => n))) (evar B2 k :: evar A2 kA :: G)).
-  { apply convc_ext; [apply hp_var; exact Hp | exact c1 | exact HB | rewrite ren_upr_id'; exact EB]. }
-  pose proof (nfC_renc' _ _ _ _ _ _ _ T' H (hp_var _ _ _ (hp_var _ _ _ Hp)) c2) as H'.
-  rewrite !(ren_var_id _ (upr (upr (fun n => n)))) in H' by (intros [|[|n]]; reflexivity).
-  exact (H' ET).
 Qed.

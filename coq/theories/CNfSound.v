@@ -64,11 +64,6 @@ Qed.
 
 (** ** Types of formers *)
 
-Lemma isty_fall_c G kA kB F B : isty G F kA -> isty (evar F kA :: G) B kB ->
-  tyeq (erestr :: elock Msharp :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB ->
-  isty G (tfall kA kB F B) (kpi kA kB).
-Proof. intros HF HB HC. apply decode, ty_fallform; [apply isty_code; exact HF | apply isty_code; exact HB | exact HC]. Qed.
-
 Lemma isty_exists_c G kA kB F B : isty G F kA -> isty (evar F kA :: G) B kB ->
   tyeq (erestr :: elock Msharp :: evar (wk F) kA :: evar F kA :: G) (wk B) (ren (upr S) B) kB ->
   isty G (texists kA kB F B) (kpi kA kB).

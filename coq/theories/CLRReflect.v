@@ -19,9 +19,6 @@ From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl
 
 (** ** Neutrals *)
 
-Lemma ne_pappC kI k F a : neutral phc F -> neutral phc (tpapp kI k F a).
-Proof. intros H. apply (proj1 (neutral_phs_phc _)), ne_papp, H. Qed.
-
 Lemma redTmC_refl G t A k : typ G t A k -> redTmC G t t A k.
 Proof. intros H. repeat split; [constructor | exact H | exact H | apply eq_refl'; exact H]. Qed.
 
@@ -808,9 +805,6 @@ Section Cor.
   Lemma LRC_reflect_eq n m : typ G n A k -> typ G m A k -> neutral phc n -> neutral phc m -> tmeq G n m A k ->
     neNfC2 G n m A k -> pTmEq P n m.
   Proof. exact (proj1 (proj2 (LRC_esc _ _ _ _ X)) n m). Qed.
-
-  Lemma LRC_esc_tm t : pTm P t -> exists v, nfC G t A k v.
-  Proof. exact (proj1 (proj2 (proj2 (LRC_esc _ _ _ _ X))) t). Qed.
 
   Lemma LRC_esc_eq t u : pTmEq P t u -> exists v, nfC G t A k v /\ nfC G u A k v.
   Proof. exact (proj2 (proj2 (proj2 (LRC_esc _ _ _ _ X))) t u). Qed.

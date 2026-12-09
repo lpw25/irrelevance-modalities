@@ -56,9 +56,6 @@ Qed.
 Lemma VTmEqC_unrestr G t u A k : VTmEqC (erestr :: G) t u A k -> VTmEqC G t u A k.
 Proof. intros Vt. vstartC. exact (Vt D s s' Hw Hp (conj V Hp)). Qed.
 
-Lemma VTyEqC_unrestr G A B k : VTyEqC (erestr :: G) A B k -> VTyEqC G A B k.
-Proof. intros VA. vstartC. exact (VA D s s' Hw Hp (conj V Hp)). Qed.
-
 (** Types of sort [ℙ] all have the shape [⋆]. *)
 Lemma VTyEqC_prop G A B : isty G A kP -> isty G B kP -> VTyEqC G A B kP.
 Proof.

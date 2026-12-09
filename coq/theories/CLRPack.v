@@ -58,9 +58,6 @@ Qed.
 
 (** ** Packability *)
 
-Lemma LRC_canonC G A k : (exists P, LRC G A k P) -> LRC G A k (canonC G A k).
-Proof. intros [P X]. exact (LRC_canon _ _ _ _ X). Qed.
-
 Section Packable.
   Variables (l : nat) (rec : ctx -> tm -> kind -> Pack -> Prop).
   Hypothesis Hin : forall W A k P t, LR l rec W A k P -> typ W t A k -> pTm P t.

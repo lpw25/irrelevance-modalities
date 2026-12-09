@@ -33,9 +33,6 @@ Proof. destruct k, k'; cbn; try contradiction; intros _ H; exact H. Qed.
 Lemma tyeqk_renc G A B k D r : tyeqk G A B k -> wrenc D r G -> tyeqk D (ren r A) (ren r B) k.
 Proof. intros [j E] w. exists j. exact (renc_tyeq _ _ _ _ _ _ E w). Qed.
 
-Lemma tyeqk_ren G A B k D r : tyeqk G A B k -> wren D r G -> tyeqk D (ren r A) (ren r B) k.
-Proof. intros H w. exact (tyeqk_renc _ _ _ _ _ _ H (wren_wrenc _ _ _ w)). Qed.
-
 (** Terms move between types equal in their class. *)
 Lemma typ_tyeqk G t T A kn k : samecls kn k -> typ G t T kn -> tyeqk G T A kn -> isty G A k -> typ G t A k.
 Proof.

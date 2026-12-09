@@ -9,9 +9,6 @@ From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRenC NRed NDecl
 
 (** ** Typed reductions at two sorts *)
 
-Lemma kle_samecls' k k' : kle k k' -> samecls k k'.
-Proof. destruct k, k'; cbn; tauto. Qed.
-
 Lemma redTy_kle G A B k k' : kle k k' -> redTy G A B k -> redTy G A B k'.
 Proof.
   intros L (R & H1 & H2 & E). apply kle_kleq in L. split; [exact R|].
@@ -48,7 +45,7 @@ Proof.
                      | eapply redTmC_kle; eassumption | eassumption ..].
   - eapply nfC_ne; [eapply kle_notP; eassumption | eapply redTy_kle; eassumption | eassumption
                    | eapply redTmC_kle; eassumption | eassumption | eassumption
-                   | eapply samecls_trans; [eassumption | apply kle_samecls'; exact L] | eassumption].
+                   | eapply samecls_trans; [eassumption | apply kle_samecls; exact L] | eassumption].
 Qed.
 
 (** A reduction to a weak-head normal form at a smaller sort. *)
@@ -84,7 +81,7 @@ Proof.
   - eapply nfC_ne; [exact Hk1 | eapply redTy_sort; [exact Hp | exact Hk1 | eassumption | apply neDataC_whnf; assumption
                                                    | exact HA] | eassumption
                    | eapply redTmC_lower; eassumption | eassumption | eassumption
-                   | eapply samecls_trans; [eassumption | apply samecls_sym, kle_samecls'; exact L] | eassumption].
+                   | eapply samecls_trans; [eassumption | apply samecls_sym, kle_samecls; exact L] | eassumption].
 Qed.
 
 (** Shapes at two sorts. *)
@@ -141,7 +138,7 @@ Lemma KC_of G A k k' : kle k k' -> notP k -> wf G -> haspred G -> isty G A k -> 
 Proof.
   intros L Hk Hw Hp HA. pose proof (kle_kleq _ _ L) as L'.
   split; [exact Hk|]. split; [exact (kle_notP _ _ L Hk)|].
-  split; [exact (kle_samecls' _ _ L)|]. split; [exact Hp|]. split; [exact Hw|].
+  split; [exact (kle_samecls _ _ L)|]. split; [exact Hp|]. split; [exact Hw|].
   split.
   - intros W HW. split; [apply redTy_kle; exact L|]. intros R. exact (redTy_sort _ _ _ _ _ Hp Hk R HW HA).
   - intros D r w. pose proof (ren_isty _ _ _ _ _ HA w) as HA'. pose proof (wren_haspred _ _ _ w Hp) as Hp'.

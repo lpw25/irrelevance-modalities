@@ -51,12 +51,6 @@ Section Escape.
     exists P0. split; [exact X0 | eapply PackEq_trans; eassumption].
   Qed.
 
-  Lemma LRC0_LRC G A k P : LRC0 G A k P -> LRC G A k P.
-  Proof.
-    destruct 1; [ eapply LRCprop | eapply LRCU | eapply LRCne | eapply LRCunit | eapply LRCpi
-                | eapply LRCsig | eapply LRCsum | eapply LRCid | eapply LRCparam ];
-      eassumption.
-  Qed.
 End Escape.
 
 (** ** Respecting equivalent families *)

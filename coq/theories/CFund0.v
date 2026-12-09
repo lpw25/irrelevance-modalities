@@ -186,12 +186,6 @@ Proof. intros VA. vstartC. exact (VA D s s' Hw Hp (VSubC_lock m _ _ _ _ V)). Qed
 Lemma VTmEqC_unlock m G t u A k : VTmEqC (elock m :: G) t u A k -> VTmEqC G t u A k.
 Proof. intros VA. vstartC. exact (VA D s s' Hw Hp (VSubC_lock m _ _ _ _ V)). Qed.
 
-(** Under a phase the locks are invisible to substitutions. *)
-Lemma VTyEqC_unlock_restr m G A B k : VTyEqC (erestr :: elock m :: G) A B k -> VTyEqC (erestr :: G) A B k.
-Proof. intros VA. vstartC. exact (VA D s s' Hw Hp (conj (VSubC_lock m _ _ _ _ (proj1 V)) (proj2 V))). Qed.
-Lemma VTmEqC_unlock_restr m G t u A k : VTmEqC (erestr :: elock m :: G) t u A k -> VTmEqC (erestr :: G) t u A k.
-Proof. intros VA. vstartC. exact (VA D s s' Hw Hp (conj (VSubC_lock m _ _ _ _ (proj1 V)) (proj2 V))). Qed.
-
 (** ** Crisp substitution *)
 
 Lemma VSubC_cinst D s s' G A k a : wf D -> haspred D -> VSubC D s s' G -> VTmC (elock Mflat :: G) a A k ->
@@ -254,11 +248,6 @@ Lemma VSubC_kripke G F kA D s s' E r P a b : isty G F kA -> wf D -> haspred D ->
   wren E r D -> LRC E (ren r (subst s F)) kA P -> pTmEq P a b ->
   VSubC E (scons a (fun n => ren r (s n))) (scons b (fun n => ren r (s' n))) (evar F kA :: G).
 Proof. intros HF. apply VSubC_kripke_eq. apply tyeq_refl. exact HF. Qed.
-
-Lemma VSubC_kripke1 G F kA D s s' E r P a : isty G F kA -> wf D -> haspred D -> VSubC D s s' G ->
-  wren E r D -> LRC E (ren r (subst s F)) kA P -> pTm P a ->
-  VSubC E (scons a (fun n => ren r (s n))) (scons a (fun n => ren r (s' n))) (evar F kA :: G).
-Proof. intros HF Hw Hp V w X H. eapply VSubC_kripke; try eassumption. exact (LRC_tmrefl _ _ _ _ X _ H). Qed.
 
 (** Extending a substitution under a binder, with the extended context. *)
 Lemma VSubC_up_eq G F kA D s s' : tyeq G F F kA -> wf D -> haspred D -> VSubC D s s' G ->

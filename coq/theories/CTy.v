@@ -31,32 +31,14 @@ Proof. destruct 1 as [|t u v Ht]; [reflexivity | intros Hw; destruct (whnf_no_re
 Lemma redTy_whnf_eq G W W' k : redTy G W W' k -> whnf phs W -> W = W'.
 Proof. intros [R _]. exact (reds_whnf_eq _ _ _ R). Qed.
 
-(** Reduction to a weak-head normal form goes through every reduct. *)
-Lemma reds_whnf_through ph t u w : reds ph t u -> reds ph t w -> whnf ph w -> reds ph u w.
-Proof.
-  intros R1. revert w. induction R1 as [t|t t1 u S1 _ IH]; intros w R2 Hw; [exact R2|].
-  destruct R2 as [|t t2 w S2 R2].
-  - destruct (whnf_no_red _ _ _ S1 Hw).
-  - pose proof (red_det _ _ _ _ S1 S2) as <-. exact (IH _ R2 Hw).
-Qed.
-
 Lemma rel_notP k : rel k -> notP k.
 Proof. destruct k; cbn; tauto. Qed.
 
 Lemma sumsort_notP k : sumsort k -> notP k.
 Proof. destruct k; cbn; tauto. Qed.
 
-Lemma kle_notP_l k0 k : kle k0 k -> notP k -> notP k0.
-Proof. destruct k0, k; cbn; tauto. Qed.
-
 Lemma notP_kle_sumsort k0 k : notP k -> kle k0 k -> sumsort k0.
 Proof. destruct k0, k; cbn; tauto. Qed.
-
-Lemma usort_notP k k' : notP k -> kle (usort k') k -> notP (usort k').
-Proof. destruct k, k'; cbn; tauto. Qed.
-
-Lemma flatinst_wk t : flatinst (wk t) = wk t.
-Proof. unfold flatinst, wk. rewrite subst_ren, ren_as_subst. apply subst_ext. intros n. reflexivity. Qed.
 
 Lemma upr_n_id k n : upr_n k (fun n => n) n = n.
 Proof. revert n. induction k as [|k IH]; intros [|n]; cbn; try reflexivity. f_equal. apply IH. Qed.
@@ -142,10 +124,6 @@ Proof. winv_start. Qed.
 Lemma inv_unitT G A k : haspred G -> notP k -> redTy G A tunitT k -> kle (kT 0) k.
 Proof. winv_start. Qed.
 
-(** Sums are of relevant types. *)
-Lemma inv_sum_sort G A k k0 A1 A2 : haspred G -> notP k -> redTy G A (tsum k0 A1 A2) k -> sumsort k0.
-Proof. intros Hp Hk R. destruct (inv_sum _ _ _ _ _ _ Hp Hk R) as [K _]. exact (notP_kle_sumsort _ _ Hk K). Qed.
-
 (** Every type of relevant sort has a shape normal form. *)
 Lemma c_whnf G A k : haspred G -> notP k -> isty G A k -> exists W, redTy G A W k /\ whnf phs W.
 Proof.
@@ -156,12 +134,6 @@ Proof.
 Qed.
 
 (** ** Sorts *)
-
-Lemma redTy_liftT_le G A B i j : i <= j -> redTy G A B (kT i) -> redTy G A B (kT j).
-Proof.
-  intros Hij (R & H1 & H2 & E). split; [exact R|].
-  split; [|split]; [eapply isty_liftT_le | eapply isty_liftT_le | eapply tyeq_liftT_le]; eassumption.
-Qed.
 
 (** A shape normal form at a sort is one at every relevant sort of the type. *)
 Lemma redTy_sort G A W k k' : haspred G -> notP k' -> redTy G A W k -> whnf phs W -> isty G A k' -> redTy G A W k'.
@@ -176,12 +148,6 @@ Proof.
   induction H; intros E; [exact E | apply eq_cumulT; auto].
 Qed.
 
-Lemma code_typ_up G X k1 k2 : kle k1 k2 -> typ G X (tsort k1) (usort k1) -> typ G X (tsort k2) (usort k2).
-Proof.
-  destruct k1 as [i|], k2 as [j|]; cbn; try contradiction; intros H; [| exact (fun E => E)].
-  induction H; intros E; [exact E | apply ty_cumulT; auto].
-Qed.
-
 Lemma tm_down G t A W k k0 : redTy G A W k -> kle k0 k -> isty G W k0 -> typ G t A k -> typ G t W k0.
 Proof.
   intros R Hk HW Ht. eapply typ_lower; [exact (kle_kleq0 _ _ Hk) | exact HW |].
@@ -192,12 +158,6 @@ Lemma tmeq_down G t u A W k k0 : redTy G A W k -> kle k0 k -> isty G W k0 -> tme
 Proof.
   intros R Hk HW H. eapply tmeq_lower; [exact (kle_kleq0 _ _ Hk) | exact HW |].
   eapply eq_conv; [exact H | exact (proj2 (proj2 (proj2 R)))].
-Qed.
-
-Lemma tm_up G t A W k k0 : redTy G A W k -> kle k0 k -> typ G t W k0 -> typ G t A k.
-Proof.
-  intros R Hk H. eapply ty_conv; [exact (typ_kleq _ _ _ _ _ (kle_kleq0 _ _ Hk) H)|].
-  apply tyeq_sym. exact (proj2 (proj2 (proj2 R))).
 Qed.
 
 Lemma tmeq_up G t u A W k k0 : redTy G A W k -> kle k0 k -> tmeq G t u W k0 -> tmeq G t u A k.
@@ -293,24 +253,6 @@ Proof.
   exact (LRl_escEq _ _ _ _ _ _ X E').
 Qed.
 
-Lemma packI_tyeq G A B C C' kA k kC : haspred G -> isty G A kA -> isty (evar A kA :: G) B k ->
-  tyeq (erestr :: elock Msharp :: evar (wk A) kA :: evar A kA :: G) (wk B) (ren (upr S) B) k ->
-  tyeq (evar (texists kA k A B) (kpi kA k) :: G) C C' kC ->
-  tyeq (evar B k :: evar A kA :: G) (subst (packI kA k) C) (subst (packI kA k) C') kC.
-Proof.
-  intros Hp HA HB HC E. apply tyeq_of_V; [| exact (wf_var _ _ _ (isty_wf _ _ _ HB) HB) | repeat apply hp_var; exact Hp].
-  apply packI_eq; [exact (fVTy _ _ _ HA) | exact (fVTy _ _ _ HB) | | exact (fVTyEq _ _ _ _ E)].
-  unfold VCst. exact (fVTyEq _ _ _ _ HC).
-Qed.
-
-Lemma flatinst_tyeq G A k C C' kC : haspred G -> isty (elock Mflat :: G) A k ->
-  tyeq (evar (tflat k A) k :: G) C C' kC -> tyeq (ecrisp A k :: G) (flatinst C) (flatinst C') kC.
-Proof.
-  intros Hp HA E. pose proof (isty_wf _ _ _ (isty_flat_out _ _ _ HA)) as Hw.
-  apply tyeq_of_V; [| apply wf_crisp; assumption | apply hp_crisp; exact Hp].
-  apply flat_inst_eq. exact (fVTyEq _ _ _ _ E).
-Qed.
-
 (** ** Canonical forms *)
 
 Lemma e_LR0_tm G t A k : haspred G -> typ G t A k -> exists l P0, LR0 l (recl l) G A k P0 /\ pTm P0 t.
@@ -328,22 +270,6 @@ Ltac canon_tac :=
       revert Hp Hk R H; destruct X0; intros Hp Hk R H; [cbn in Hk; contradiction | ..];
       winv R; cbn in H; destruct H as [_ H]; specialize (H Hk)
   end.
-
-Lemma canon_inl G A k k0 A1 A2 k1 a : haspred G -> rel k -> redTy G A (tsum k0 A1 A2) k ->
-  typ G (tinl k1 a) A k -> k1 = k0.
-Proof.
-  intros Hp Hk R Ht. canon_tac. destruct H as (w0 & Rw & Hw).
-  rewrite <- (reds_whnf_eq _ _ _ (proj1 Rw) I) in Hw.
-  destruct Hw as [(a' & Ew & _) | [(b' & Ew & _) | N]]; [injection Ew; auto | discriminate | destruct (proj2 N I)].
-Qed.
-
-Lemma canon_inr G A k k0 A1 A2 k1 b : haspred G -> rel k -> redTy G A (tsum k0 A1 A2) k ->
-  typ G (tinr k1 b) A k -> k1 = k0.
-Proof.
-  intros Hp Hk R Ht. canon_tac. destruct H as (w0 & Rw & Hw).
-  rewrite <- (reds_whnf_eq _ _ _ (proj1 Rw) I) in Hw.
-  destruct Hw as [(a' & Ew & _) | [(b' & Ew & _) | N]]; [discriminate | injection Ew; auto | destruct (proj2 N I)].
-Qed.
 
 Lemma canon_refl G A k kA A0 a b k1 x : haspred G -> rel k -> redTy G A (tid kA A0 a b) k ->
   typ G (trefl k1 x) A k -> k1 = kA /\ tmeq G a x A0 kA /\ tmeq G b x A0 kA.
@@ -378,24 +304,6 @@ Proof.
   apply tyeq_id; [exact E2 | apply eq_refl'; exact Hv1 | apply eq_refl'; exact Hv0 | exact HI |].
   apply isty_id_c; [exact (proj2 (c_tyeq_isty _ _ _ _ (hp_var _ _ _ (hp_var _ _ _ Hp)) E2)) | |];
     eapply ty_conv; [exact Hv1 | exact E2 | exact Hv0 | exact E2].
-Qed.
-
-Lemma wrenc_ex_conv G A A2 B B2 kA k : isty G A kA -> isty (evar A kA :: G) B k ->
-  tyeq G A A2 kA -> tyeq (evar A kA :: G) B B2 k ->
-  wrenc (evar (wk B) k :: evar (wk A) kA :: evar A kA :: G) (upr_n 3 (fun n => n))
-        (evar (wk B2) k :: evar (wk A2) kA :: evar A2 kA :: G).
-Proof.
-  intros HA HB EA EB. pose proof (isty_wf _ _ _ HA) as Hw. cbn [upr_n].
-  pose proof (wrenc_head G A2 A kA Hw HA EA) as w1.
-  pose proof (wf_var _ _ _ Hw HA) as Hw1.
-  pose proof (ren_isty _ _ _ _ _ HA (wren_wk1 _ _ _ Hw1)) as HA1.
-  assert (w2 : wrenc (evar (wk A) kA :: evar A kA :: G) (upr (upr (fun n => n))) (evar (wk A2) kA :: evar A2 kA :: G)).
-  { apply wrenc_ext; [exact w1 | exact HA1 |]. rewrite ren_upr_id'. exact (tyeq_wk _ _ _ _ _ _ EA HA). }
-  pose proof (wf_var _ _ _ Hw1 HA1) as Hw2.
-  pose proof (ren_isty _ _ _ _ _ HB (wren_wk1 _ _ _ Hw2)) as HB1.
-  apply wrenc_ext; [exact w2 | exact HB1 |].
-  rewrite (ren_var_id _ (upr (upr (fun n => n)))) by (intros [|[|n]]; reflexivity).
-  exact (tyeq_wk _ _ _ _ _ _ EB HA1).
 Qed.
 
 (** ** Conversion renamings *)
