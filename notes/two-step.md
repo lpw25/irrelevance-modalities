@@ -1943,3 +1943,104 @@ other:
   `W_{P → C}` must avoid demanding one. A candidate: `W_P(tt) := 𝟏`,
   with the standard value of a `P → C` function recorded separately
   and related only at real proofs.
+
+### E37. Redesign: a partial, proof-relevant glue over a purely raw shadow model
+
+E36's triangle has a way out. The standard side of crisp data does not
+have to be extracted from raw values (`unlift`/`std`). It can be
+*carried*, as a hereditary, partial, proof-relevant logical relation
+over the raw model, which we call the **glue**. It lives in the
+readings of both `♭A` and `♭○A`.
+
+**1. Raw model.** It is shape-only and strict, and has no standard
+components at all.
+- **Codes** are raw shapes. There is no `std`, no links, no
+  `lift`/`unlift`.
+- **Identity** is structural only: `RawId(x̂, ŷ) := L(x̂ = ŷ)`.
+- **Casts** transport along a defined structural component, and are
+  undefined otherwise. Axioms such as `fe` are interpreted as
+  undefined.
+- **Strict model.** It is a strict model of the `¶`-theory (ST,
+  Prop-Collapse, Open-Cong, Eq-Structural, Eq-Contracted♯, `J`-β, H-β),
+  because everything is raw and shape-directed.
+
+**2. Glue.** For a phase-0 type `A` and a raw value `s : |A|`,
+`W_A(s) := Σ(m : L⟦A⟧). Rel_A(m, s)`, defined hereditarily:
+
+| `A` | `Rel_A(m, s)` |
+|---|---|
+| propositions | `𝟏`. The proof is in `m`'s definedness, so error points do not block |
+| data types | `m` agrees with `s` where both are defined |
+| `B → C` | a glue function plus coherence (below) |
+| `U` | a *relation*: a standard partial code `m` with a relation `R : El m → |El Ĉ| → Type`, in the style of relational parametricity |
+| `El Ĉ` | the relation stored in `Ĉ`'s glue |
+| `♭A'` | the pack of the shadow: equality of raw parts, plus `A'`'s glue |
+| `○A'` | `𝟏` |
+| `♯A'` | SProp |
+
+The function case is
+`Rel_{B→C}(m, ŝ) := Σ(ap : Π(x̂ : |B|)(w : W_B(x̂)). W_C(ŝ x̂)). Coh(m, ap)`.
+- `ap` is the glue at *raw* arguments.
+- `Coh` says that `ap` agrees with `m` at standard arguments: if
+  `w.m ↓ y` and `m ↓ f`, then `(ap x̂ w).m ↓ f y`, and likewise for the
+  relations. This is E30's respect, now an ordinary part of the
+  relation.
+
+**3. Readings.** `⟦♭○A⟧ := Σ(s : |A|). W_A(s)` and
+`⟦♭A⟧ := Σ(s : |A|)(g : W_A(s))(x : ⟦A⟧). Conv(g.m, x)`.
+- `β : ⟦♭A⟧ → ⟦♭○A⟧` has propositional fibres, so it is an embedding,
+  and H-η holds (`HReadback.v`).
+- There is **no SProp component** in the readings: definedness lives
+  inside `L`. So no `Id_Ω`-loops arise, and nothing like UIP for Ω is
+  needed.
+- **Boxes.** `(box M)♭ ↦ (|M|, W(¶nf M))`, where `W(¶nf M)` is computed
+  by the glue's fundamental lemma on the `¶`-normal form, with
+  directing types from `A` (E35).
+- **Crisp phase-0 `a`.** `a♭ ↦ (|a|, W(¶nf a), ⟦a⟧, FL_a)`.
+
+**4. How the earlier problems resolve.**
+- **E30** (respect at `U`-valued crisp functions). This is the `Coh`
+  component of a crisp variable's glue. The fundamental lemma uses it
+  at `F g` as `Coh_F` applied to `(|g|, W_g)`.
+- **E33** (`♭`-positions). There is no shape-defined order, so the
+  problem does not arise. At `♭`-positions the glue relation includes
+  equality of raw parts.
+- **E36** (raw `std` cannot see `W`). Codes have no raw `std`. A code's
+  standard part is in its glue, which is built from the arguments'
+  glue, packs included. So `⌜Id(♭A, F♭, G♭)⌝` reads to `Id` of full
+  packs.
+- **β-stability under `¶`** (E36's counterexample). The glue of `u ⋆`
+  is `ap_u(tt, (later ⟦P⟧ id, ⋆))`. Proofs enter only through
+  definedness, and `ap` is evaluated at the raw `tt`. For
+  `u := λx. 𝟏`, `ap(tt, …)` is the glue of `𝟏`, namely `now ⊤`, the
+  same as after β. Both sides are computed by the same recipe.
+- **E29** (logical relation in packs against H's transport). The
+  relation now sits in `⟦♭○A⟧` too, so H's path carries it, and no
+  2-cell between relation witnesses is needed for H.
+
+**5. What remains.**
+- **(a) The glue's fundamental lemma**, for crisp phase-0 normal forms
+  and for `¶`-normal box bodies (with directing types), with
+  `Conv(W(ε v₀).m, ⟦v₀⟧)` for phase-0 `v₀`. Proofs come from `v₀`, via
+  Lemma E.
+- **(b) (Nat♭) for the glue.** Naturality under hereditary
+  substitution, needed at H's substituted motive. The chain-rule
+  argument of `shadow-world.md` §4 carries over, with glue paths in
+  place of `RR`-paths.
+- **(c) The universe glue.** It is relation-valued, so coherence at
+  `U`-valued functions relates relations (paths in a Π-type of
+  `Type`). This is only data: no identity extension is required of the
+  glue.
+
+This supersedes the shadow-world design of E29–E35 in the following
+points:
+- `std` and links on raw codes;
+- `R''` against raw `unlift`;
+- `W` as a separate respect component.
+
+`shadow-world.md` is to be rewritten accordingly. The Coq checks keep
+their value:
+- `HReadback.v` (the embedding argument) applies unchanged;
+- `ChainRule.v` is used by (b);
+- `MonotoneShadows.v` and `PartialShadows.v` remain as records of the
+  earlier designs.
