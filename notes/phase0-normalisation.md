@@ -102,6 +102,77 @@ locked or restricted worlds:
 **Readback of normal forms.** Reducible terms have normal forms, by
 the reify/reflect pair as in layer C.
 
+## 5. The relation in more detail
+
+**Worlds.** Contexts that do not prove `¶`, possibly with `♭`-locks
+(`lockf Γ`, the crisp part) and `♯`-locks.
+- Renamings must preserve locks, as `wren` does in layers S and C.
+- A restriction `¶` leaves phase 0. Such a world is handled by layer C,
+  with packs taken from layer S.
+
+**Packs.** As in `CLR.v`: `pEq` (type equality), `pTm`
+(reducibility), `pTmEq` (reducible equality), at every weakening.
+- **Change: `pTmEq` is declarative.** It is `pTm a ∧ pTm b ∧ Γ ⊢ a ≡ b
+  : A`.
+- **Normal-form data.** `pTm` carries an `Nf₀` normal form at every
+  weakening (the analogue of `nfK`). No common normal form is required
+  of equal terms.
+
+**Type clauses.** The type is weak-head normalised by `ph0` reduction,
+and dispatched on its head.
+
+| head | `pTm t` |
+|---|---|
+| `Π`, `Σ`, `𝟏` | as in layer C: hereditary, η-long |
+| sums, `Id`, `Param(I)`, neutral types | `t ⇒* whnf`: a constructor with reducible arguments, or a neutral with an `Nf₀` |
+| `U_i` | codes with an `Nf₀` *as codes*, keeping the modal code formers. Their decoding is a reducible type by packability, as in layer C |
+| propositions | `Γ ⊢ t : P`. Any proof; the normal form is `t` itself |
+| `♭A` | `t ⇒* a♭` with `a` reducible at `A` in `lockf Γ`, or neutral |
+| `○A` | `t ⇒* box M` with `M` layer-C reducible at `Γ, ¶`, or neutral |
+| `♯A` | `t ⇒*` a `♯`-introduction with reducible body in the `♯`-locked world, or neutral |
+| `∀(i:I).T` | `Λ`, with a reducible body at every reducible `i`, or neutral |
+| `∃(i:I).T` | `pack`, with reducible components, or neutral |
+
+The `Nf₀` normal form of a neutral of type `♭A` is its `flet`-η
+expansion.
+
+**Injectivity and no-confusion at phase 0.** These are needed for the
+conversion rule and for building packs. Phase-0 type equality is code
+equality: `tyeq_code_nopc` decides it by comparing codes as terms at
+`Γ, ¶`. So:
+- `♭A ≡ ♭B` gives `⌜♭A⌝ ≡ ⌜♭B⌝` as terms;
+- that gives common `nfcC` normal forms. `nfcC_flat` keeps `♭`, so it
+  gives `⌜A⌝ ≡ ⌜B⌝` at `lockf Γ, ¶`;
+- Eq-Contracted then gives `A ≡ B` at `lockf Γ`.
+
+The same holds for `♯`, `Π`, `Σ`, `Id`, `Param`, `∀` and `∃`. At `○` the
+conclusion is `A ≡ B` as types at `Γ, ¶` (`cong_open`), which is all
+the `○`-clause uses. No-confusion follows from distinct `nfcC` heads.
+
+**Fundamental lemma.** For each rule, validity under reducible
+substitutions. The new cases:
+- **`♭`-elimination** on a reducible `♭`-term: by `ph0` reduction to
+  `a♭`, then β; otherwise neutral, η-expanded.
+- **`sel`**: its argument is crisp, so it is reducible in the
+  `♭`-locked world, and the `♯`-clause applies.
+- **`box`**: `fundamentalC` at `Γ, ¶`.
+- **H**: like `J`, by `ph0` reduction of the path to `refl` (H-β) or
+  neutral.
+- **Equality rules**, including Eq-Structural, Eq-Contracted♯, ST,
+  Prop-Irr and Prop-Collapse: `pTmEq` is declarative, so each case only
+  asks for reducibility of both sides, which the induction hypothesis
+  supplies. The one lemma used is closure of `pTm` under declarative
+  equality of *types*. That follows from injectivity and no-confusion.
+
+**Reify and reflect.** As in layer C (`CLRReflect.v`): neutrals with
+normal forms are reducible, and reducible terms have `Nf₀` normal forms
+at every weakening.
+
+**Size estimate for a later mechanisation.** The layer-C files
+(`CLR*.v`, `CFund*.v`, about 11k lines) are the template. The
+declarative equality half removes most of `CLRConv.v`/`CLRAnti.v`'s
+work on common normal forms.
+
 ## 4. Consequences for the plan
 
 - WP3 reduces to the existence theorem of §1. Lemma E connects it to
