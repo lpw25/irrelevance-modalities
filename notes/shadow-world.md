@@ -1,5 +1,14 @@
 # The shadow world and the crisp readback (consolidated, 10 Dec 2026)
 
+> **Superseded in part (10 Dec 2026, `two-step.md` E36–E38).** Raw
+> standard components (`std`, links, `R''` via `unlift`, `W`) do not
+> work at `♭`-typed code arguments (E36). The current design reads
+> `♭○A` as a partial, junk-sensitive standard *glue* `G_A`, with
+> respect (`Coh`) at function types, computed per normal form (E38).
+> §3's H argument, §4's chain rule, and the former checks carry over;
+> §1–2 are kept as a record. A rewrite is pending.
+
+
 This collects `two-step.md` E10–E35, with their corrections, into one
 definition. It is obligation 2, and the set-up of obligation 3, of
 `conservativity-plan.md`. Where the log and this document disagree,

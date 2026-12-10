@@ -19,7 +19,9 @@ every SepTT conversion it uses becomes a transport along a path that
 merely *exists*. Neither UIP nor regularity of transports is needed on
 the standard side.
 
-**Status of the obligations (§4), 10 Dec 2026.**
+**Status of the obligations (§4), 10 Dec 2026.** The crisp side is
+now the glue design of `two-step.md` E37–E38, which supersedes the
+raw-`std` design in `shadow-world.md` §1–2.
 
 | # | obligation | state | where |
 |---|---|---|---|

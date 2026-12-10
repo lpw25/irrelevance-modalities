@@ -2044,3 +2044,73 @@ their value:
 - `ChainRule.v` is used by (b);
 - `MonotoneShadows.v` and `PartialShadows.v` remain as records of the
   earlier designs.
+
+### E38. Refinement of E37: the raw component can be dropped; `⟦♭○A⟧` is the glue itself
+
+**Observation.** In E37 the glue relation `Rel` compares raw and
+standard parts, but nothing uses that comparison:
+- the glue's `ap` needs only the argument's *glue* to compute the
+  result's glue;
+- `Coh` compares glue at arguments with the same standard value.
+
+So `Rel` can be `𝟏`, and then the glue `G_A` does not depend on the
+raw value. Raw values were kept for structural identity. But the
+readback has no faithfulness obligation: it only has to be well typed
+per term, and respect judgemental equality up to paths. The glue
+already provides everything else:
+- **Open-Cong.** It is computed per `¶`-normal form.
+- **The β-stability that raw evaluation gave (E36).** The glue
+  interprets functions as functions on *partial* arguments, so error
+  points are undefined values, not blockers.
+
+**The glue `G_A`.** It is a partial, junk-sensitive standard
+interpretation, by phase-0 type, with directing types for `¶`-normal
+forms:
+
+| `A` | `G_A` |
+|---|---|
+| propositions `P` | `L(Box ⟦P⟧)`; `⋆ ↦ later ⟦P⟧ box` |
+| data types | `L⟦A⟧` |
+| `U` | `L U` |
+| `El T` | partial elements of a partial code: `Σ(D : SProp). D → Σ(e : def m_T). El(val m_T e)` |
+| `Π(x:B).C` | `Σ(ap : Π(w : G_B). G_C(w))(m : L⟦Π B C⟧). Coh(ap, m)` |
+| `Σ` | the dependent product of glues |
+| `Id(A, a, b)` | the partial identity of the endpoints' glue |
+| `♭A'` | partial packs (below) |
+| `○A'` | `𝟏` |
+| `♯A'` | `L(Box ‖⟦A'⟧‖)` |
+
+In the `Π` row, `Coh(ap, m) := Π w y. Conv(w, y) → Conv(ap w, m ·
+y)`, with hereditary `Conv`. At `U`-valued positions this is data:
+paths in `U`. It is E30's respect.
+
+**Readings.** `⟦♭○A⟧ := G_A` and
+`⟦♭A⟧ := Σ(g : G_A)(x : ⟦A⟧). Conv_A(g, x)`.
+- `Σ x. Conv(g, x)` is a proposition: at Π it is `Conv` of the
+  `m`-component, and elsewhere `pack_prop`. So `β` is an embedding,
+  and `HReadback.v` applies.
+- `(box M)♭ ↦ G(¶nf M)`, and `a♭ ↦ (G(¶nf a), ⟦a⟧, FL_a)`.
+
+**Three checks.**
+- **♭-β at `(F g)♭`.**
+  `Conv(ap_F(G g), x_F⟦g⟧)` follows from `Coh_F` applied to
+  `Conv(G g, ⟦g⟧)`.
+- **FunextDerivation** (`f = λx:𝟎. 𝟏`, `g = λx:𝟎. 𝟎`). The glue
+  separates them, since it sees the undefined argument:
+  `ap_f(⊥) = now ⊤ ≠ now ⊥ = ap_g(⊥)`.
+  - `φ(f♭) ≡ (box 𝟏)♭` holds on readings, because `G(u ⋆)[f/u] =
+    ap_f(later ⊥ …) = now ⊤ = G(𝟏)`.
+- **β-stability in general.** `ap` of a λ-glue is the body's glue at
+  the argument's glue. So the glue of a redex is the glue of its
+  contractum, by construction.
+
+**Consequences.**
+- **No raw model, codes or casts are needed** in the readback.
+  `PartialShadows.v`'s partial erasures survive as the *shape* of `G`.
+- **Remaining obligations:**
+  - (a) the glue's fundamental lemma on phase-0 and `¶`-normal forms,
+    including `Coh` for λ-terms. That is "the glue of a body respects
+    `Conv` of its variable", an induction producing `U`-paths;
+  - (b) (Nat♭), i.e. naturality of the `Coh` data under hereditary
+    substitution, needed at H's substituted motive. The chain rule of
+    `ChainRule.v` applies.
