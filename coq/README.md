@@ -178,6 +178,7 @@ well-formed terms and types are decidable in every context.
 | `ClosedElim.v` | Elimination of `●` into a proposition without the constancy premise; `●A ≅ ∃(a:A).𝟏`; descent of families over `●I` |
 | `FunextDerivation.v` | SepTT refutes structural function extensionality at `♭`, using `H` |
 | `Extension.v` | SepTT extends MLTT + SProp |
+| `PartialShadows.v` | Conservativity groundwork (standalone, shallow): shadows with SProp-guarded partiality make the standard embedding total; `unlift (lift f)` converges to `f` at the double-negation-shift type over a universe (`lift_ok_X`, `z_conv`). Only funext is assumed |
 
 ## Tools
 

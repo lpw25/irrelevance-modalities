@@ -609,3 +609,28 @@ loses one of:
 
 The "proof-relevant setoid model" named in the paper's conservativity
 section is the same problem seen from the model side.
+
+### E13. Mechanised check of E10(d)'s positive part
+
+`coq/theories/PartialShadows.v` is shallow and standalone. It assumes
+only `functional_extensionality_dep`.
+- **Packs.** A pack is a standard type `S`, a partial erasure `P`, and
+  maps `lift` and `unlift`.
+  - `P` is an algebra for `L X := X ⊎ Σ(D:SProp). D → X`.
+  - The pack also proves `lift_ok`: `unlift (lift x)` converges to `x`.
+  - It is closed under Bool, propositions (erased to `unit`) and
+    functions with partial arguments.
+  - It also covers `Π` over a universe whose shadow codes are packs.
+    Unlifting a code projects its standard component, and
+    `lift_U = GenP` uses a generic structure, so no typecase is needed.
+- **At the double-negation-shift type**
+  `X = (Π(Y:U). El(Q Y) → Bool) → Bool`:
+  - `lift_ok_X`: the standard embedding round-trips.
+  - `z_conv`: the erasure of `λg. g ℕ q` unlifts to its standard value.
+    The lifted argument is defined exactly where `Q` holds, and the term
+    only queries it there.
+  - `inj_X`: uniform injectivity, which is then immediate.
+
+This checks the claim that the DNS and universe cases of §22.3 are
+not obstructions once shadows are partial. It does not touch the
+negative-phantom case of E11–E12, which needs identity types.

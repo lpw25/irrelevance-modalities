@@ -1,0 +1,177 @@
+(** * Partial shadows: the standard embedding becomes total
+
+    A shallow check of the ingredient in [notes/two-step.md] E10(d).
+    Shadows live in a partial erasure, where partiality is guarded by a
+    strict proposition (SProp is the dominance). The standard embedding
+    [lift] is then total, and [unlift (lift x)] converges to [x]. This
+    holds at the double-negation-shift type over a universe, where
+    error-point shadows need a decision on the propositions
+    ([readback.md] §22.3). Function extensionality is the only axiom. *)
+
+From Coq Require Import FunctionalExtensionality.
+Set Universe Polymorphism.
+
+Inductive sUnit : SProp := stt.
+Record sdep (A : SProp) (B : A -> SProp) : SProp := sdepi { s1 : A; s2 : B s1 }.
+Arguments sdepi {A B}. Arguments s1 {A B}. Arguments s2 {A B}.
+
+Inductive Box (P : SProp) : Type := box : P -> Box P.
+Arguments box {P}.
+
+(** Partial elements with SProp definedness. [now] makes the left unit
+    of [bind] judgemental. *)
+Inductive L (X : Type) : Type :=
+| now : X -> L X
+| later : forall D : SProp, (D -> X) -> L X.
+Arguments now {X}. Arguments later {X}.
+
+Definition def {X} (m : L X) : SProp :=
+  match m with now _ => sUnit | later D _ => D end.
+Definition val {X} (m : L X) : def m -> X :=
+  match m return def m -> X with now x => fun _ => x | later D f => f end.
+
+(** [m] converges to [x]. *)
+Record Conv {X} (m : L X) (x : X) : Type := mkConv { cd : def m; cv : val m cd = x }.
+Arguments mkConv {X m x}. Arguments cd {X m x}. Arguments cv {X m x}.
+
+Lemma conv_unique {X} (m : L X) x y : Conv m x -> Conv m y -> x = y.
+Proof. intros [d1 e1] [d2 e2]. destruct e1, e2. reflexivity. Qed.
+
+(** A packed type: standard type [S], partial erasure [P] (an algebra
+    for partiality), and the two maps. *)
+Record Pack := {
+  S : Type;
+  P : Type;
+  alg : forall D : SProp, (D -> P) -> P;
+  lift : S -> P;
+  unlift : P -> L S;
+  lift_ok : forall x, Conv (unlift (lift x)) x;
+  alg_ok : forall D (g : D -> P) (d : D) x,
+      Conv (unlift (g d)) x -> Conv (unlift (alg D g)) x
+}.
+
+Definition bindP (A : Pack) {X} (m : L X) (k : X -> P A) : P A :=
+  match m with now x => k x | later D f => alg A D (fun d => k (f d)) end.
+
+Lemma bindP_ok (A : Pack) {X} (m : L X) x (k : X -> P A) y :
+  Conv m x -> Conv (unlift A (k x)) y -> Conv (unlift A (bindP A m k)) y.
+Proof.
+  intros [d e] H. destruct m as [x'|D f]; simpl in *.
+  - destruct e. exact H.
+  - destruct e. exact (alg_ok A D (fun d => k (f d)) d y H).
+Qed.
+
+(** Bool. *)
+Definition BoolP : Pack.
+Proof.
+  refine {| S := bool; P := L bool;
+            alg := fun D g => later (sdep D (fun d => def (g d)))
+                                    (fun p => val (g (s1 p)) (s2 p));
+            lift := now; unlift := fun m => m |}.
+  - intros x. exists stt. reflexivity.
+  - intros D g d x [c e]. exists (sdepi d c). exact e.
+Defined.
+
+(** A proposition: its erasure is the unit type, and unlifting asks for
+    a proof. *)
+Definition PropP (Q : SProp) : Pack.
+Proof.
+  refine {| S := Box Q; P := unit; alg := fun _ _ => tt;
+            lift := fun _ => tt; unlift := fun _ => later Q box |}.
+  - intros [q]. exists q. reflexivity.
+  - intros D g d x H. exact H.
+Defined.
+
+(** Functions. [lift] takes a *partial* argument: it applies the
+    standard function only where the argument's unlifting is defined. *)
+Definition ArrP (A B : Pack) : Pack.
+Proof.
+  refine {| S := S A -> S B; P := P A -> P B;
+            alg := fun D g a => alg B D (fun d => g d a);
+            lift := fun f a => bindP B (unlift A a) (fun x => lift B (f x));
+            unlift := fun h => later (forall x : S A, def (unlift B (h (lift A x))))
+                                     (fun H x => val _ (H x)) |}.
+  - intros f.
+    pose (c := fun x => bindP_ok B (unlift A (lift A x)) x
+                         (fun x => lift B (f x)) (f x) (lift_ok A x) (lift_ok B (f x))).
+    exists (fun x => cd (c x)). simpl.
+    apply functional_extensionality. intros x. exact (cv (c x)).
+  - intros D g d h [c e]. simpl in *.
+    unshelve eexists.
+    + intros x. exact (cd (alg_ok B D (fun d => g d (lift A x)) d (h x)
+                             (@mkConv _ (unlift B (g d (lift A x))) (h x) (c x) (f_equal (fun k => k x) e)))).
+    + simpl. apply functional_extensionality. intros x.
+      exact (cv (alg_ok B D (fun d => g d (lift A x)) d (h x)
+                   (@mkConv _ (unlift B (g d (lift A x))) (h x) (c x) (f_equal (fun k => k x) e)))).
+Defined.
+
+(** The universe. A shadow code is a pack; its standard component is
+    the pack's [S]. Unlifting a code is total, and [lift] pairs a
+    standard type with a generic structure, so no typecase is needed. *)
+Definition GenP (Y : Type) : Pack.
+Proof.
+  refine {| S := Y; P := L Y;
+            alg := fun D g => later (sdep D (fun d => def (g d)))
+                                    (fun p => val (g (s1 p)) (s2 p));
+            lift := now; unlift := fun m => m |}.
+  - intros x. exists stt. reflexivity.
+  - intros D g d x [c e]. exists (sdepi d c). exact e.
+Defined.
+
+(** The double-negation-shift argument type [Π(Y:U). El(Q Y) → Bool],
+    and its standard embedding. The erasure takes *shadow codes* [c]; the
+    family's standard part depends only on [S c]. *)
+Section DNS.
+  Variable Q : Type -> SProp.
+
+  Definition Bc (c : Pack) : Pack := ArrP (PropP (Q (S c))) BoolP.
+
+  Definition GP : Pack.
+  Proof.
+    refine {| S := forall Y : Type, S (Bc (GenP Y));
+              P := forall c : Pack, P (Bc c);
+              alg := fun D g c => alg (Bc c) D (fun d => g d c);
+              lift := fun g c => lift (Bc c) (g (S c));
+              unlift := fun h => later (forall Y, def (unlift (Bc (GenP Y)) (h (GenP Y))))
+                                       (fun H Y => val _ (H Y)) |}.
+    - intros g. exists (fun Y => cd (lift_ok (Bc (GenP Y)) (g Y))).
+      simpl. apply functional_extensionality_dep. intros Y.
+      exact (cv (lift_ok (Bc (GenP Y)) (g Y))).
+    - intros D g d h [c e]. simpl in *.
+      exists (fun Y => cd (alg_ok (Bc (GenP Y)) D (fun d => g d (GenP Y)) d (h Y)
+                             (@mkConv _ (unlift (Bc (GenP Y)) (g d (GenP Y))) (h Y) (c Y) (f_equal (fun k => k Y) e)))).
+      simpl. apply functional_extensionality_dep. intros Y.
+      exact (cv (alg_ok (Bc (GenP Y)) D (fun d => g d (GenP Y)) d (h Y)
+                   (@mkConv _ (unlift (Bc (GenP Y)) (g d (GenP Y))) (h Y) (c Y) (f_equal (fun k => k Y) e)))).
+  Defined.
+
+  (** The double-negation-shift type [X := (Π(Y:U). El(Q Y) → Bool) → Bool]. *)
+  Definition XP : Pack := ArrP GP BoolP.
+
+  (** A crisp term that queries its argument at a real proof:
+      [z := λg. g ℕ q]. Its erasure applies the shadow argument to the
+      shadow code of [ℕ] and the fake proof [tt]. *)
+  Variable q : Q nat.
+  Definition z_std : S XP := fun g => g nat (box q).
+  Definition z_sh : P XP := fun gh => gh (GenP nat) tt.
+
+  (** The shadow unlifts to the standard value. No extension of [g] to a
+      total function is needed: [lift g] is defined exactly where [Q]
+      holds, and [z] only looks there. *)
+  Lemma z_conv : Conv (unlift XP z_sh) z_std.
+  Proof.
+    unshelve eexists.
+    - intros g. simpl. exact (sdepi q stt).
+    - reflexivity.
+  Qed.
+
+  (** Uniform injectivity is then immediate: two standard values whose
+      shadows agree, each with a convergence witness, are equal. *)
+  Lemma inj_X (s : P XP) (x y : S XP) :
+    Conv (unlift XP s) x -> Conv (unlift XP s) y -> x = y.
+  Proof. apply conv_unique. Qed.
+
+  (** And the standard embedding round-trips at [X]. *)
+  Lemma lift_ok_X (f : S XP) : Conv (unlift XP (lift XP f)) f.
+  Proof. apply lift_ok. Qed.
+End DNS.

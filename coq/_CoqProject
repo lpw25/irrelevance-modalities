@@ -120,4 +120,5 @@ theories/STEscape.v
 theories/LocksPhase.v
 theories/Functionality.v
 theories/ClosedElim.v
+theories/PartialShadows.v
 theories/CheckAssumptions.v
