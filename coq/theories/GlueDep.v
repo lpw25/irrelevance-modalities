@@ -244,3 +244,91 @@ Proof.
       reflexivity.
     + reflexivity.
 Qed.
+
+(** ** Raw 2-paths and the chain rule at an opaque function ([two-step.md] E42)
+
+    A raw 2-path between raw paths of [U] is a partial identity, or a
+    value part: a partial 2-path between their [PhiU]s. A function glue
+    on [U] carries a 2-dimensional raw action [apR2] and a raw 2-path
+    [apRc] comparing its action on a composite with the composite of
+    its actions. For an *opaque* valid such function, the step of the
+    raw-path chain rule then holds ([chain_step]). *)
+
+Definition V2 {X X'} (s s' : RU X X') : Type :=
+  forall dX dX' (h : vvU s) (h' : vvU s'), PhiU s dX dX' h = PhiU s' dX dX' h'.
+
+Definition R2 {X X'} (s s' : RU X X') : Type := (L (s = s') + L (V2 s s'))%type.
+
+Definition vv2 {X X'} {s s' : RU X X'} (t : R2 s s') : SProp :=
+  match t with inl l => def l | inr v => def v end.
+
+Definition Phi2 {X X'} {s s' : RU X X'} (t : R2 s s') (h2 : vv2 t)
+    dX dX' (h : vvU s) (h' : vvU s') : PhiU s dX dX' h = PhiU s' dX dX' h'.
+Proof.
+  destruct t as [l | v]; simpl in h2.
+  - destruct (val l h2). reflexivity.
+  - exact (val v h2 dX dX' h h').
+Defined.
+
+(** [Psi2]: equal [PhiU]s give a valid raw 2-path. [PhiU] at [U] does not
+    depend on the proofs of definedness, which are strict. *)
+Definition Psi2 {X X'} (s s' : RU X X')
+    (e : forall dX dX' (h : vvU s) (h' : vvU s'),
+         PhiU s dX dX' h = PhiU s' dX dX' h') : R2 s s' :=
+  inr (now e).
+
+(** An opaque function glue on [U] with its raw actions. *)
+Record GF := {
+  fap : GU -> GU;
+  fapR : forall X X', RU X X' -> RU (fap X) (fap X');
+  fapR2 : forall X X' (s s' : RU X X'), R2 s s' -> R2 (fapR X X' s) (fapR X X' s');
+  fapRc : forall X Y Z (s : RU X Y) (t : RU Y Z),
+      R2 (fapR X Z (compU s t)) (compU (fapR X Y s) (fapR Y Z t))
+}.
+
+Record dF (F : GF) : SProp := {
+  dfpt : forall X, def X -> def (fap F X);
+  dfpath : forall X X' (s : RU X X'), def X -> def X' -> vvU s ->
+           vvU (fapR F X X' s);
+  dfpath2 : forall X X' (s s' : RU X X') (t : R2 s s'), def X -> def X' ->
+            vvU s -> vvU s' -> vv2 t -> vv2 (fapR2 F X X' s s' t);
+  dfc : forall X Y Z (s : RU X Y) (t : RU Y Z), def X -> def Y -> def Z ->
+        vvU s -> vvU t -> vv2 (fapRc F X Y Z s t)
+}.
+
+(** The chain-rule step: [F] applied along [Psi (Phi s · q)] has the
+    same [PhiU] as [F] along [s] followed by [F] along [Psi q]. *)
+Lemma chain_step (F : GF) (dFv : dF F) {X Y Z : GU}
+    (dX : def X) (dY : def Y) (dZ : def Z)
+    (s : RU X Y) (hs : vvU s) (q : val Y dY = val Z dZ) :
+  let p := eq_trans (PhiU s dX dY hs) q in
+  PhiU (fapR F X Z (PsiU dX dZ p)) (dfpt F dFv X dX) (dfpt F dFv Z dZ)
+       (dfpath F dFv X Z (PsiU dX dZ p) dX dZ stt)
+  = eq_trans (PhiU (fapR F X Y s) (dfpt F dFv X dX) (dfpt F dFv Y dY)
+                   (dfpath F dFv X Y s dX dY hs))
+             (PhiU (fapR F Y Z (PsiU dY dZ q)) (dfpt F dFv Y dY) (dfpt F dFv Z dZ)
+                   (dfpath F dFv Y Z (PsiU dY dZ q) dY dZ stt)).
+Proof.
+  intros p.
+  pose (c := compU s (PsiU dY dZ q)).
+  pose (hc := vv_compU s (PsiU dY dZ q) hs stt).
+  (* the two raw paths have equal PhiU *)
+  assert (E : forall dX' dZ' (h : vvU (PsiU dX dZ p)) (h' : vvU c),
+             PhiU (PsiU dX dZ p) dX' dZ' h = PhiU c dX' dZ' h').
+  { intros dX' dZ' h h'.
+    exact (eq_sym (PhiU_comp s (PsiU dY dZ q) dX' dY dZ' hs stt)). }
+  pose (t := Psi2 (PsiU dX dZ p) c E).
+  pose proof (Phi2 (fapR2 F X Z _ _ t)
+                (dfpath2 F dFv X Z _ _ t dX dZ stt hc stt)
+                (dfpt F dFv X dX) (dfpt F dFv Z dZ)
+                (dfpath F dFv X Z (PsiU dX dZ p) dX dZ stt)
+                (dfpath F dFv X Z c dX dZ hc)) as E1.
+  pose proof (Phi2 (fapRc F X Y Z s (PsiU dY dZ q))
+                (dfc F dFv X Y Z s (PsiU dY dZ q) dX dY dZ hs stt)
+                (dfpt F dFv X dX) (dfpt F dFv Z dZ)
+                (dfpath F dFv X Z c dX dZ hc)
+                (vv_compU _ _ (dfpath F dFv X Y s dX dY hs)
+                          (dfpath F dFv Y Z (PsiU dY dZ q) dY dZ stt))) as E2.
+  refine (eq_trans E1 (eq_trans E2 _)).
+  exact (PhiU_comp _ _ _ (dfpt F dFv Y dY) _ _ _).
+Qed.

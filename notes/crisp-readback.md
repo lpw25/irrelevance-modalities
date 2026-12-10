@@ -606,7 +606,8 @@ in `U`, of the same form as (Nat) in `uniformity.md` §6.
    (`PhiU_PsiU`), and pointwise with funext's computation rule at
    `Π`.
 5. **Raw 2-paths (E42)**: write out `R²`, `Φ₂`, `Ψ₂` and the term
-   glue's `apR₂`, `apR∘` former by former; mechanise at `U`.
+   glue's `apR₂`, `apR∘` former by former. At `U`, the chain-rule step
+   at an opaque function is mechanised (`chain_step` in `GlueDep.v`).
 6. **Universes and cumulativity of glue codes**: `G_U` at each level,
    and the inclusion.
 7. **`∀`, `∃`, `coe`, `Param`.** By the groupoid model's rows: the

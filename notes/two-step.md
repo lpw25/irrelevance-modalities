@@ -2502,6 +2502,9 @@ model's `≈` made proof-relevant.
   All of these are 2-cells; no 3-cells are needed, as in (Nat).
 - **At set codomains** the 2-dimensional data is trivial.
 
-Status: recorded in `crisp-readback.md` §2 and §9. This is the old
+Status: recorded in `crisp-readback.md` §2 and §9. At `U` the step is
+mechanised: `chain_step` in `GlueDep.v` (no axioms) proves
+`Φ(apR_F(Ψ(Φ σ · q))) = Φ(apR_F σ) · Φ(apR_F(Ψ q))` for an opaque valid
+`F` with `apR₂` and `apR∘`. This is the old
 "Resp naturality" of E34–E35, now in a form that is uniform over all
 glue points.
