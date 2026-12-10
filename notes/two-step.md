@@ -1545,3 +1545,100 @@ and arrows. The results are `defl`, `app_conv`, `pack_prop` and
 `bad_not_mono`; only funext is assumed. The heterogeneous order at
 codes, i.e. the `Het` relations for `El` of varying codes, is not
 covered.
+
+### E32. E31 in the dependent case: the shadow world as a directed reflexive-graph model
+
+**Function shapes: the order in logical-relation form.**
+- Take `f ⊑ g := Π a a'. a ⊑ a' → f a ⊑ g a'`.
+- Then `Mono(f)` *is* `f ⊑ f`, and the carrier is the self-related
+  maps: `|Π| := Σ f. f ⊑ f`.
+- This is a reflexive-graph (relationally parametric) model, in the
+  style of Atkey–Ghani–Johann, with "more defined" as the relation.
+- The pointwise order of `MonotoneShadows.v` is equivalent on
+  monotone maps.
+- The logical-relation form makes reflexivity *judgemental*
+  (`projT2`), and the `Het` of a Π-code at reflexivity is then
+  judgementally the shape order.
+- No transitivity is used inside the model. `le_trans` is an operation
+  defined by shape, used by the deflation lemma and by the meta-level
+  fundamental lemma; no law about it is needed.
+
+**Codes.** `Ĉ₁ ⊑ Ĉ₂` is a record with four fields:
+1. `p : leL(std Ĉ₁, std Ĉ₂)`: a path where the left side is defined;
+2. a relation `Het : |El Ĉ₁| → |El Ĉ₂| → Type`;
+3. `Het z₁ z₂ → Conv(unlift z₁, v) → Conv(unlift z₂, tr_p v)`;
+4. `Het (lift_{Ĉ₁} v) (lift_{Ĉ₂} (tr_p v))`: lifts are related.
+
+Field 4 is needed for the Π case of field 3: the domain is probed at
+lifts.
+
+| code former | `Het` |
+|---|---|
+| `Π` | `Π z₁ z₂. Het_A z₁ z₂ → Het_B (f₁ z₁) (f₂ z₂)` |
+| `Σ` | componentwise |
+| `Id`, Bool, `○`, `♭`, `♯` | by the shape order of the carrier |
+| `GenP X` | the generic `leL` of unlifts, transported along `p` |
+
+Reflexivity of a code is `(leL_refl, shape order of |El Ĉ|, …)`.
+
+**Dependent monotonicity.** For `f : Π x̂. |El(Ĉ x̂)|`:
+- `Mono(f) := Π x̂ ŷ (r : x̂ ⊑ ŷ). Het_{Mono(Ĉ) r}(f x̂, f ŷ)`. It is
+  indexed by the family's own monotonicity, so the `std` path used is
+  canonical.
+- The fundamental lemma's dependent application case composes two
+  paths:
+  - `R''_U(⟦C⟧x, Ĉ(lift x))`;
+  - the path of `Mono(Ĉ)(defl)`.
+
+  The `R''` of the result is taken relative to that composite. Field 3
+  makes this consistent by construction.
+
+**Identity carriers: the order is squares.**
+- At `Co_U` the coarse components are paths `std X̂ = std Ŷ`. Over
+  `X̂₁ ⊑ X̂₂` and `Ŷ₁ ⊑ Ŷ₂` (paths `p_X`, `p_Y` where defined), the
+  order on coarse components is a commuting square
+  `p_Y · e₁ = e₂ · p_X`, i.e. 2-cell data in `U`.
+- It is shape-defined, and nothing has to be proved about it. It only
+  has to be *produced* by the monotonicity of terms that build paths.
+- Higher identity types give higher cubes, by the same shape
+  recursion.
+
+**Casts must be monotone in the path: a compatibility witness.**
+- `cast(e, x̂)` picks the structural transport when `e.struct` is
+  defined and the coarse cast otherwise.
+- If the carrier allows an arbitrary pair `(c, now s)`, then `e₁ = (c,
+  ⊥) ⊑ e₂ = (c, now s)` gives casts with different standard parts, and
+  `J`-terms lose monotonicity.
+- **Fix:** the structural component carries its agreement with the
+  coarse one,
+  `RawId(x̂, ŷ) := Σ(c : Co(x̂, ŷ)). L(Σ(s : x̂ = ŷ). c = co(s))`,
+  where `co(s)` is defined by `J`, so `co(refl) ≡ co_refl`.
+- `refl := (co_refl, now(refl, refl))`. So `cast(refl, x̂) ≡ x̂` still
+  holds judgementally (E21's regularity), and H is still `J` on the
+  structural component.
+- **Monotonicity of the switch.** For `e₁ ⊑ e₂` with `e₂ = (c₂, now(s,
+  q))` and `x̂` fixed, the switch is the chain
+  `coarse(c₁, x̂) ⊑ coarse(c₂, x̂) = coarse(co s, x̂) ⊑ transport_s x̂`:
+  - the first step is monotonicity of `coarse` in `c`;
+  - the middle equation is `q`;
+  - the last step is deflation, because `unlift(transport_s x̂) =
+    tr_{co s}(unlift x̂)` by `J` on `s`.
+
+  Monotonicity in `x̂` as well follows by composing this with
+  `transport_s`'s own monotonicity, using the operation `le_trans`.
+- Phantom paths (E19) are lifted standard paths with an undefined
+  structural component, so they are unaffected.
+
+**Status of obligation 2.**
+- The shadow world is a directed reflexive-graph model with partiality,
+  inside MLTT + SProp + funext (+ propext for `SProp`, if wanted).
+- Its components are:
+  - raw carriers, by shape;
+  - the order, by shape, proof-relevant at codes and identity carriers;
+  - `Mono` as reflexivity;
+  - codes carrying `std`, raw-computed, and `Het`;
+  - casts that are regular on `refl`, with coarse casts built
+    internally from `Mono` (E31).
+- What is left is the former-by-former write-up, now with a fixed
+  pattern for each former: carrier, order, `Mono`, `lift`/`unlift`,
+  `defl`.
