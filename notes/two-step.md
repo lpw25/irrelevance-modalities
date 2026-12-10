@@ -1118,3 +1118,45 @@ in the annotations of eliminators applied to the *same* neutrals.
 - To be written precisely as: *any two canonical paths between
   readbacks of SepTT-equal normal forms are equal, by the same
   induction as identity extension (`uniformity.md` §3.6)*.
+
+### E25. E22's coherence reduces to one point of the uniformity proof
+
+Look at the paths in E22's square separately.
+- **The substitution paths `σ`.** The readback commutes with hereditary
+  substitution *judgementally* for every SepTT reduction it creates,
+  with one exception:
+  - Π/Σ β, `J`-β, `♭`-β (`ε = fst`), `unbox ∘ box`: these are MLTT's own
+    or definitional;
+  - casts on `refl` in the shadow world: regular (E21);
+  - the exception is H-β, which is a path in E10(d)'s contractible
+    based space.
+
+  So the `σ`s are H-β paths, and every 2-cell between them exists
+  because the space is contractible.
+- **The conversion paths `γ`.** If the uniformity relation is built as a
+  *binary parametricity translation on the common skeleton*, defined on
+  all pairs of skeleton-equal terms (not only on normal forms), then it
+  commutes with substitution and with the lockstep reductions. So
+  `γ' ≡ γ[u]` *as relations*.
+- **What is left.** The passage from relations to paths is
+  `π_T` ("identity extension", `uniformity.md` §3.6). It is defined by
+  recursion on the *presentation* of `T`.
+  - Substitution can change the presentation, from a neutral `El n` to
+    a structural code.
+  - `π` then commutes only up to the presentation equivalence
+    (§3.5).
+  - So the remaining 2-cells are exactly the *naturality of the
+    presentation equivalence*. That is `uniformity.md` §5 item 1,
+    already flagged there as the delicate point.
+
+**So obligation 5 (coherence) and WP2 (uniformity) meet at one lemma.**
+> **(Nat)** The presentation equivalences
+> `⟦X⟧(x₁,x₂) ≃ Id(tr_{X^r} x₁, x₂)` are natural in substitutions that
+> turn a neutral code into a canonical one. The two composites of
+> equivalences around each such square are equal, as maps between
+> identity types.
+
+(Nat) involves maps between identity types, i.e. 2-cells at `U`. It is
+provable by `J` on the neutral code's path once that path is
+generalised with its endpoint. This is the "abstract the shared
+neutrals" argument of E24, now located at a single lemma.

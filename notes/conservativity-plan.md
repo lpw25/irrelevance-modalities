@@ -139,6 +139,10 @@ Uniform `inj` holds at every MLTT type, because:
    once, at the end.
    A candidate proof that the needed 2-cells exist is in `two-step.md`
    E24: abstract the shared neutrals over based path spaces.
+   E25 reduces the whole obligation to one lemma shared with WP2,
+   **(Nat)**: the presentation equivalences of `uniformity.md` §3.5
+   are natural under substitutions that turn a neutral code into a
+   canonical one.
 6. **Assembly.** Read back the normal form, then apply one final
    transport to `S`.
 
