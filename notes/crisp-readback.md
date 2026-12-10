@@ -117,8 +117,16 @@ Notes on the table.
 - **`idtoR e := inl (now e)`.**
 - **Composition** `∘ : R_A(w₁, w₂) → R_A(w₂, w₃) → R_A(w₁, w₃)`, needed
   by applications whose function and argument both vary (§7). It
-  matches identities first, on either side: `inl (now e) ∘ ρ` and
-  `ρ ∘ inl (now e)` are `ρ` transported along `e`. Otherwise:
+  matches identities first: on the left, then on the right. So
+  `inl (now e) ∘ ρ` and `ρ ∘ inl (now e)` are `ρ` transported along `e`.
+  - `r` is then a judgemental unit on both sides, except when *both*
+    arguments are identities. In MLTT, concatenation cannot be
+    judgementally unital on both sides.
+  - That case never arises from a term's raw action. On an identity
+    input `inl ℓ`, a term acts directly, by `inl` of `ap` of its glue
+    function along `ℓ`, without composing (§2).
+
+  Otherwise:
   - two identities give an identity;
   - value parts compose by composing transfers and concatenating paths
     at `L`-shapes, and pointwise at `Π`;
@@ -185,9 +193,12 @@ There is no standard component and no `Coh`.
 - **An opaque glue point**, such as the value of an ordinary variable
   of function type, has arbitrary `apR`, and the last field is data. It
   is needed by (Nat♭) (§9 (a)).
-- **Applications act by syntactic cases.** Concatenation cannot be
-  judgementally unital on both sides in MLTT. So the raw action of
-  `F N` in `x` is chosen by cases on the normal form:
+- **Raw actions of terms.** On an identity input `inl ℓ`, every term
+  acts by `inl` of `ap` (along `ℓ`) of its glue as a function of `x`.
+  On a value part it acts compositionally. **Applications act by
+  syntactic cases**, so that the unit laws are judgemental where
+  substitution needs them. The raw action of `F N` in `x` on a value
+  part is chosen by cases on the normal form:
   - if `F` does not mention `x`, it is `apR_F(N(ρ))`;
   - if `N` does not mention `x`, it is `F(ρ)` at `N`;
   - otherwise it is the composite.
