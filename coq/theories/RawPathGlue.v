@@ -4,10 +4,10 @@
     [B := 𝟎 → ℙ] and [T := B → U].
 
     The glue of a type carries raw paths, which are partial paths, and
-    validity is an [SProp]. A raw path in [B] is a pointwise family
-    together with an optional identity component. It is valid in [B]
-    when it is defined at valid points, and valid in [♭B] when, in
-    addition, its identity component is defined.
+    validity is an [SProp]. A raw path in [B] is either a partial
+    identity or a pointwise family. A family is valid in [B] when it is
+    defined at valid points; only defined identities are valid in
+    [♭B].
 
     The check shows that the three facts which E39 found incompatible
     hold together:
@@ -51,21 +51,19 @@ Definition def0 (_ : unit) : SProp := sFalse.
 
 Definition GB : Type := unit -> L bool.
 
-(** A raw path in [B]: a pointwise family and an optional identity. *)
+(** A raw path in [B]: a partial identity, or a pointwise family. *)
 Definition RB (h h' : GB) : Type :=
-  ((forall u, RL (h u) (h' u)) * L (h = h'))%type.
-Definition rB (h : GB) : RB h h := (fun u => rL (h u), now eq_refl).
+  (L (h = h') + (forall u, RL (h u) (h' u)))%type.
+Definition rB (h : GB) : RB h h := inl (now eq_refl).
 
 (** Validity of points of [B]: valid at valid arguments. *)
 Definition defB (h : GB) : SProp := forall u, def0 u -> def (h u).
-(** Validity of paths in [B] (pointwise at valid points) and in [♭B]
-    (a defined identity component). *)
+(** Validity of paths in [B] (an identity, or pointwise at valid
+    points) and in [♭B] (an identity only). *)
 Definition validB {h h'} (r : RB h h') : SProp :=
-  forall u, def0 u -> def (fst r u).
-Record validFB {h h'} (r : RB h h') : SProp := {
-  vid : def (snd r);
-  vpw : validB r
-}.
+  match r with inl l => def l | inr v => forall u, def0 u -> def (v u) end.
+Definition validFB {h h'} (r : RB h h') : SProp :=
+  match r with inl l => def l | inr _ => sFalse end.
 
 Definition f : GB := fun _ => now true.
 Definition g : GB := fun _ => now false.
@@ -83,21 +81,18 @@ Proof. intros u d. exact stt. Qed.
 Lemma g_valid : defB g.
 Proof. intros u d. exact stt. Qed.
 
-(** The raw path [f → g]: undefined everywhere, and with no identity
-    component. *)
-Definition rfg : RB f g :=
-  (fun _ => later sFalse (fun e => match e with end),
-   later sFalse (fun e => match e with end)).
+(** The raw path [f → g]: a pointwise family, undefined everywhere. *)
+Definition rfg : RB f g := inr (fun _ => later sFalse (fun e => match e with end)).
 
 Lemma rfg_valid : validB rfg.
 Proof. intros u d. exact d. Qed.
 
 Lemma rfg_not_validF : validFB rfg -> False.
-Proof. intros d. destruct (vid _ d). Qed.
+Proof. intros d. destruct d. Qed.
 
 (** Reflexivity is valid in [♭B]. *)
 Lemma rB_validF h : validFB (rB h).
-Proof. constructor. - exact stt. - intros u d. exact stt. Qed.
+Proof. exact stt. Qed.
 
 (** ** The universe and [T := B → U]
 
@@ -137,10 +132,13 @@ Definition fpack : FB := existT _ f (box f_valid).
 Definition apG (h : GB) : L Type :=
   later (defB h) (fun d => Idt (existT (fun h => Box (defB h)) h (box d)) fpack).
 
+(** [Id] over a [♭]-code acts through identities; on a pointwise family
+    it gives the error path. *)
 Definition apRG (h h' : GB) (r : RB h h') : RL (apG h) (apG h') :=
-  match snd r with
-  | now e => now (f_equal apG e)
-  | later D k => later D (fun d => f_equal apG (k d))
+  match r with
+  | inl (now e) => now (f_equal apG e)
+  | inl (later D k) => later D (fun d => f_equal apG (k d))
+  | inr _ => later sFalse (fun e => match e with end)
   end.
 
 Definition Gglue : GT.
@@ -153,8 +151,7 @@ Lemma G_valid_flat : validFT Gglue.
 Proof.
   constructor.
   - intros h d. exact d.
-  - intros h h' r [d _]. simpl. unfold apRG.
-    revert d. destruct (snd r); intros d; exact d.
+  - intros h h' [[e | D k] | v] d; exact d.
 Qed.
 
 (** [G]'s action on [rfg] is undefined; out of [♭B] nothing is owed. *)

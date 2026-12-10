@@ -35,8 +35,8 @@ document disagree, this document is current.
 - **Match on `now` first.** In `L`, `later ⊤ (λ_. x) ≠ now x`. They
   are equal only with propext for `SProp` and a `Σ`-presentation of
   `L`, which we avoid. So every operation on raw paths first matches
-  the identity component (§2). On `now e` it acts by `ap` along `e`;
-  only otherwise does it use a guarded definition. So raw actions send
+  `inl (now e)`, a defined identity (§1), and acts by `ap` along `e`.
+  Only otherwise does it use a guarded definition. So raw actions send
   `r` to `r` *judgementally* (`RawPathGlue.v`, `apRG`).
   - *Why this is needed.* Hereditary substitution of crisp variables
     contracts `J`- and H-redexes on `refl` inside box bodies. (Nat♭)
@@ -54,41 +54,54 @@ propositions `P`, `Q` gives `⌜♭○P⌝ ≡ ⌜♭○Q⌝`. Prop-Collapse and
 type congruences propagate this through every former. E38's
 `G_P := L(Box ⟦P⟧)` violated it.
 
-Every raw path has two parts: a **value part** `V_A(w, w')` and an
-optional **identity component** `L(w = w')`:
+A raw path is **either** a partial identity **or** a value part:
 ```
-R_A(w, w') := V_A(w, w') × L(w = w')        r_w := (v_w, now refl)
+R_A(w, w') := L(w = w') + V_A(w, w')          r_w := inl (now refl)
 ```
+Every raw path has a value part: for `inr v` it is `v`, and for
+`inl ℓ` it is *derived* from `ℓ` (`ℓ ↦ V(ℓ)`, defined by `J` and
+`alg`). So the two never disagree.
 
-| shape of `A` | `G_A` | value part `V_A(w, w')` | `v_w` |
-|---|---|---|---|
-| proposition | `𝟏` | `𝟏` | `tt` |
-| data (`Bool`, `ℕ`, `+`, …) | `L ⟦A⟧ₛ` (shape reading) | `L(Σ d d'. val w d = val w' d')` | `later (def w) (λd. (d, d, refl))` |
-| `U` | `L U` (partial standard codes) | as for data, with paths of codes | as for data |
-| `El X` | partial elements of `X`'s partial code | as for data, over the code | as for data |
-| `Π(x:B).C` | `Σ(ap : Π w. G_C(w)). apR : …` (§2) | `Π w. R_C(g w, g' w)` | `λw. r` |
-| `Σ(x:B).C` | `Σ(w : G_B). G_C(w)` | `Σ(ρ : R_B(w₁, w₁')). R_C(tr_ρ w₂, w₂')` | componentwise |
-| `Id_A(a, b)` | `R_A(a, b)` | as for data, with `unlift` of raw paths (`Φ`) | as for data |
-| `♭A'`, `♯A'`, `○A'` | `G_{A'}` | `V_{A'}` | `v` |
+| shape of `A` | `G_A` | value part `V_A(w, w')` |
+|---|---|---|
+| proposition | `𝟏` | `𝟏` |
+| data (`Bool`, `ℕ`, `+`, …) | `L ⟦A⟧ₛ` (shape reading) | `L(Σ(f : def w → def w'). Π d. val w d = val w' (f d))` |
+| `U` | `L U` (partial standard codes) | as for data, with paths of codes |
+| `El X` | partial elements of `X`'s partial code | as for data, over the code |
+| `Π(x:B).C` | `Σ(ap : Π w. G_C(w)). apR : …` (§2) | `Π w. R_C(g w, g' w)` |
+| `Σ(x:B).C` | `Σ(w : G_B). G_C(w)` | `Σ(ρ : R_B(w₁, w₁')). R_C(tr_ρ w₂, w₂')` |
+| `Id_A(a, b)` | `R_A(a, b)` | as for data, with `unlift` of raw paths (`Φ`) |
+| `♭A'`, `♯A'`, `○A'` | `G_{A'}` | `V_{A'}` |
 
 Notes on the table.
-- **Why a value part at data shapes.** Two valid glue points can differ
-  only in how their definedness is presented, e.g. `later D k` and
-  `now x` with `val (later D k) d = x`. They are standard-equal, and
-  `Ψ` (§5) must give a raw path between them. A partial path of *glue
-  points*, `L(w = w')`, cannot: identifying them would need propext
-  for `SProp`. The value part is a partial path of *standard values*.
-  - `v_w` is defined uniformly as `later (def w) (…)`. Its definedness
-    is then literally `def w`. Former actions on value parts have the
-    form `later (def ρ.1) (λ(d, d', e). (…, …, ap K e))`. So they
-    send `v` to `v` judgementally, since `def` of a partial code
-    `later (def w) (…)` is `def w`, and `ap K refl ≡ refl`.
-- **Why an identity component.** A value part does not determine a path
-  of glues. At `Π` the `apR` components are missing, and at `L`-shapes
-  the definedness presentation is. Formers over `♭`-codes need such a
-  path (§2), and so does exact transport. Raw actions match the
-  identity component first, which makes `r ↦ r` judgemental (see
-  "Match on `now` first" in the ambient theory).
+- **Why a value part.** Two valid glue points can differ only in how
+  their definedness is presented, e.g. `later D k` and `now x` with
+  `val (later D k) d = x`. They are standard-equal, and `Ψ` (§5) must
+  give a raw path between them. A partial path of *glue points*,
+  `L(w = w')`, cannot: identifying them would need propext for
+  `SProp`. The value part is a partial path of *standard values*.
+- **Why a definedness transfer `f`.** Transport in `El` along a value
+  part has to keep the definedness of the element it moves. Otherwise
+  transport along `r` would change it, which `tr_r = id` forbids. With
+  `f` it is
+  `tr (D, k) := (D, λz. (f (k z).1, transport (p (k z).1) (k z).2))`,
+  which is the identity on `r` by η. `Ψ` gives `f := λ_. d'`.
+- **Why an identity alternative.** A value part does not determine a
+  path of glues: at `Π` the `apR` components are missing, and at
+  `L`-shapes the definedness presentation is. Formers over `♭`-codes
+  need such a path (§2), and so does validity in `♭A` (§3). It is an
+  *alternative*, not a second component, for two reasons:
+  - a pair could carry a value part and an identity that disagree, and
+    an opaque crisp path would then read back inconsistently at
+    ordinary and at `♭`-positions;
+  - "is `inl`" is a decidable tag, so `valid_♭` is an `SProp`.
+- **`alg` on raw paths** produces `inr` of the `alg` of value parts. A
+  guard `D` does not reveal which constructor `k d` has. `alg` is only
+  used under validity guards at ordinary positions (`lift`, `Ψ`), so
+  nothing is lost.
+- **Matching.** Raw actions match `inl (now e)` first and act by `ap`
+  along `e`. So `r ↦ r` judgementally (see "Match on `now` first" in
+  the ambient theory).
 - **Proofs** are erased in `¶`-normal forms, so the glue of a proof is
   `tt`. Which proposition it proves is recorded only by validity (§3).
 - **Value parts at `Π`** are pointwise families of full raw paths over
@@ -96,17 +109,20 @@ Notes on the table.
   needs fillers at invalid points).
 - **Points of `Id` are raw paths** (groupoid model §3). This is what
   makes `J` and H act on junk.
-- **The error path** has value part `later ⊥ (λ_. ·)` at `L`-shapes,
-  pointwise at `Π`, and identity component `later ⊥ (λ_. ·)`.
-- **`idtoR : (w = w') → R_A(w, w')`** is defined by `J` from `r`.
+- **The error path** is `inr` of `later ⊥ (λ_. ·)` at `L`-shapes, and
+  pointwise at `Π`.
+- **`idtoR e := inl (now e)`.**
 - **Types act on raw paths through their codes.** A family `C` over
   `B` is `El` of a code family, whose glue is a function glue (§2).
   Transport `tr^C_ρ : G_C(w) → G_C(w')` is transport in `El` along the
-  partial path `apR_C(ρ)` in `U`:
-  `match apR_C ρ with now e ⇒ tr_e | later D k ⇒ alg D (λd. tr_{k d})`.
-  So `tr_r = id` judgementally whenever `apR_C(r) ≡ now refl`. That
-  holds for the glue of every term, by the match-on-`now` rule.
-  - It is *not* transport along `ρ`'s identity component. A crisp `J`
+  raw path `apR_C(ρ)` in `U`:
+  - `inl (now e)` gives `tr_e`;
+  - otherwise it is transport along the value part, as in the note on
+    definedness transfer.
+
+  So `tr_r = id` judgementally whenever `apR_C(r) ≡ r`. That holds for
+  the glue of every term, by the matching rule.
+  - It is *not* transport along `ρ`'s own identity. A crisp `J`
     along `funext h` has a raw path with no identity component, yet
     its glue must be defined. At phase 0, a variable `y` of a type `B`
     without an outer `♭` occurs only at positions of type `B`. A
@@ -114,7 +130,7 @@ Notes on the table.
     raw action in `y` uses only `valid_B`, which a funext path
     satisfies. A variable of type `♭A` occurs at `♭`-positions. Its paths
     in a crisp `J` are crisp elements of `Id_{♭A}`, which are valid
-    there and so have identity components.
+    there and so are identities (`inl`).
   - Type formers that are not codes (`Π`, `Σ` of large types) act in
     the same way, former by former.
 
@@ -124,8 +140,8 @@ Notes on the table.
   Π w w' (ρ : R_B(w, w')). R_C(tr^C_ρ(ap w), ap w')`.
 
 There is no standard component and no `Coh`.
-- For the glue of a term, `apR` sends `r` to `r` judgementally, and
-  its identity component is `ap` along `ρ`'s when that is `now`.
+- For the glue of a term, `apR` sends `inl ℓ` to `inl` of `ap` along
+  `ℓ`, so it sends `r` to `r` judgementally.
 - For an opaque crisp variable, `apR` is arbitrary data. Its only
   constraint is validity (§3). A variable is only ever replaced by the
   glue of a term, so no law about `apR(r)` is needed for it.
@@ -148,8 +164,8 @@ is never consulted.
   `unbox(box M) ≡ M` under `¶`).
 - `J_C(d, a, b, e)` ↦ `tr^C_{G(e)}(G(d))`. **H** is the same formula over
   `♭A`. `J`-β and H-β hold judgementally on `r`.
-- **funext** `h : Π x. f x = g x` ↦ `(λw. G(h)(w), later ⊥ ·)`, a
-  pointwise raw path with no identity component. It is valid at `Π`
+- **funext** `h : Π x. f x = g x` ↦ `inr (λw. G(h)(w))`, a pointwise
+  raw path that is not an identity. It is valid at `Π`
   (§3) but not at `♭Π`, matching `FunextDerivation.v`.
 
 **Code formers act on raw paths by partial paths in `U`.** The glue of
@@ -157,16 +173,16 @@ a code is a partial *standard* code, so a code's raw action must
 produce partial paths of standard codes. A path is needed here, not an
 equivalence: ♭-β at `(F g)♭` needs `unlift(ap_F(G g)) =
 unlift(ap_F(lift ⟦g⟧))` in `U` (§6), and there is no univalence. The
-argument positions are of three kinds. In every case the action first
-matches the identity component, and on `now e` gives `now (ap former
-e)`. The cases below describe the action otherwise.
+argument positions are of three kinds. In every case the action on
+`inl ℓ` is `inl` of `ap former` along `ℓ`. The cases below describe the
+action on `inr v`.
 - **Ordinary positions** (`Id(B, x, f)`, `Π`, `Σ`, `El`, …). The
   former acts by
   `later (valid_B ρ ∧ def w ∧ def w') (λd. ap former (Φ ρ d))`. This is
   possible because path validity is an `SProp`.
-- **`♭`-positions** (`Id(♭B, x, f♭)`, …). The former acts by
-  `match ρ.2 with now e ⇒ now (ap former e) | later D k ⇒ later D (…)`,
-  i.e. through the identity component.
+- **`♭`-positions** (`Id(♭B, x, f♭)`, …). On `inr v` the action is the
+  error path. `inr` paths are never valid in `♭B` (§3), so nothing is
+  lost.
 - **`♯`-positions.** `⟦♯A'⟧` is a proposition, so the former acts by
   `later (def w ∧ def w') (λd. ap former (prop-path))`.
 - **`○`-positions** contribute nothing.
@@ -189,28 +205,27 @@ is asked, so type equality under `¶` places no constraint on it.
 - `Id_A(a, b)`: `valid_A`;
 - `♭A'`, `♯A'`: as `A'`. `○A'`: `⊤`.
 
-**Paths** (`valid_A : R_A(w, w') → SProp`, used between valid points):
-Validity at ordinary types looks only at the value part `ρ.1`:
-- `L`-shapes: `def(ρ.1)`. Propositions: `⊤`;
-- `Π(x:B).C`: `Π w. def_B w → valid_C(ρ.1 w)`, i.e. valid at valid
-  points only.
+**Paths** (`valid_A : R_A(w, w') → SProp`, used between valid points).
+At ordinary types, `valid_A(inl ℓ) := def ℓ`, and on `inr v`:
+- `L`-shapes: `def v`. Propositions: `⊤`;
+- `Π(x:B).C`: `Π w. def_B w → valid_C(v w)`, i.e. valid at valid points
+  only.
 - `♯A'`: `⊤`. `♯in(a)` acts on paths as `a` does, and that action is
   arbitrary on paths of `Γ`, because `a` is typed in `Γ, 🔒♯`
   (groupoid model §1.5);
-- `♭A'`: `def(ρ.2) ∧ valid_{A'⁻}(ρ)`, where `A'⁻` strips an outer `♯`
-  and `valid_{○A}⁻ := ⊤`. These are the identities, as in the
-  groupoid model. They have a defined identity component, and their
-  pointwise part is valid in the underlying type.
-  - *Why the second conjunct.* `λz:♭♯A. flet u = z in sel u` acts by
-    the identity, so a path that is valid in `♭♯A` must be valid in
-    `A`.
-  - *Why not `Σ e. idtoR e = ρ`.* It is not a proposition, since
-    `L(x = y)` is not a set without propext for `SProp`.
+- `♭A'`: `valid(inl ℓ) := def ℓ` and `valid(inr v) := ⊥`. These are
+  the identities, as in the groupoid model. "Is `inl`" is a decidable
+  tag, so this is an `SProp`.
+  - An identity is valid in every type, so `λz:♭♯A. flet u = z in
+    sel u`, which acts by the identity, preserves validity.
+  - *Why not `Σ e. idtoR e = ρ` on a product of parts.* It is not a
+    proposition, since `L(x = y)` is not a set without propext for
+    `SProp`. The sum avoids the question.
 - `○A'`: `⊤`.
 
-Every use of a variable of `♭`-type is covered by the two conjuncts:
-- formers at `♭`-positions use `ρ.2`;
-- formers at ordinary positions use the pointwise part;
+Every use of a variable of `♭`-type is covered:
+- formers at `♭`-positions use the identity `ℓ`;
+- formers at ordinary positions use the value part derived from `ℓ`;
 - formers at `♯`-positions use only the endpoints;
 - `○` needs nothing.
 
@@ -245,10 +260,12 @@ These are defined hereditarily by the directing type.
 - `lift : ⟦A⟧ → G_A`, with `def(lift x)`:
   - at `Π`: `ap w := alg (def w) (λd. lift(x (unlift w d)))`, and `apR`
     through `Φ`.
-- `Φ : valid ρ → unlift w = unlift w'`: from the identity component at
-  `♭`, and pointwise at lifts with funext at `Π`. `Φ(r) = refl`.
+- `Φ : valid ρ → unlift w = unlift w'`: `ap unlift` along `ℓ` on
+  `inl ℓ`; on `inr v`, from the value part, pointwise at lifts with
+  funext at `Π`. `Φ(r) = refl`.
 - `Ψ : unlift w = unlift w' → R_A(w, w')`, valid:
-  - pointwise through `apR` of the arguments' lifts at `Π`;
+  - `inr` of the value part `(λ_. d', λ_. e)` at `L`-shapes;
+  - `inr`, pointwise through `apR` of the arguments' lifts, at `Π`;
   - `idtoR` of the injective `unlift` at `♭A'`.
 
   `Ψ` is what turns standard equality of junk-different glue points
@@ -346,7 +363,7 @@ under hereditary substitution. Relative to `shadow-world.md` §4:
 1. **Write out the raw-path fundamental lemma** (§7, λ-case), former by
    former, including `Σ`-codes with dependent transport and `El`.
 2. **The Σ raw paths**: transport in the family along the first
-   component, and the identity component.
+   component, and the derived value part of an `inl`.
 3. **(Nat♭) in full**, with the `apR` data (task #72).
 4. **Coherence of `Φ` and `Ψ`**: `Φ ∘ Ψ = id` up to a path, if the
    assembly needs it. (It is used only at `U`-positions.)

@@ -2407,3 +2407,33 @@ validity as a proposition. `L(Id)` makes this expressible in MLTT +
 SProp without deciding definedness. `RawPathGlue.v` checks E39's example: `f_ne_g`, `respect`,
 `G_valid_flat`, `G_not_valid`, `flat_embedding`, with no axioms.
 Task: rewrite `shadow-world.md` around E38 + E40.
+
+### E41. Refinements of E40 while consolidating (`crisp-readback.md`)
+
+Three corrections were made while writing `crisp-readback.md` and the
+checks `GlueTypes.v` and `RawPathGlue.v`.
+1. **Glue types are shape-only.** E38's `G_P := L(Box ⟦P⟧)` breaks
+   `○-Cong` at propositions, since `⌜♭○P⌝ ≡ ⌜♭○Q⌝`. Now `G_P := 𝟏`, and
+   `⟦P⟧` is the validity of `tt`.
+2. **Raw paths at data shapes need a value part.** A partial path of
+   glue points cannot relate `later D k` and `now x` with equal values
+   without propext for `SProp`. The value part carries a definedness
+   transfer `def w → def w'` and a path of values, so that transport in
+   `El` along `r` is the identity by η.
+3. **A raw path is a sum, not a product.** It is either a partial
+   identity or a value part, and the value part of an identity is
+   derived from it (`Vof` in `GlueTypes.v`).
+   - A product `(value, identity)` lets an opaque crisp path carry
+     parts that disagree. It would then read back inconsistently at
+     ordinary and at `♭`-positions, and agreement is not an `SProp`.
+   - With the sum, validity in `♭A` is "is `inl` and defined", a
+     decidable tag. Raw actions send `inl (now e)` to `inl (now (ap
+     e))`, so `r ↦ r` holds judgementally. This avoids `later ⊤ (λ_.
+     x) ≠ now x` in (Nat♭), where hereditary substitution contracts
+     `J`/H-redexes on `refl`.
+4. **Transport goes through the code's raw action**, not the path's
+   identity. So a crisp `J` along `funext h` still has defined glue.
+
+`GlueTypes.v` mechanises the generic links (`lft`, `unl`, `alg`, `Φ`,
+`Ψ`) for data, propositions and non-dependent functions, and the
+application case of the fundamental lemma (`app_FL`, no axioms).
