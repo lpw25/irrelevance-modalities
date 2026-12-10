@@ -1882,3 +1882,64 @@ Codes are never collapsed. Prop-Collapse and ST are type-level only.
 So (Nat♭) has the same form as (Nat), with the presentation
 equivalences replaced by `RR`-paths. Writing it out is the next
 paper-level task for obligation 3.
+
+### E36. A hole in E35: raw `std` of codes cannot see `W`
+
+**The hole.**
+- `⟦♭A⟧ = Σ(s : |A|)(w : W_A(s))(x : ⟦A⟧). R''` contains the
+  respect data `w`, which is not determined by `s`.
+- But the shadow model computes the standard component of a code from
+  *raw* values (E29): `std ⌜Id(♭A, â, b̂)⌝ = Id(⟦♭A⟧, unlift_{♭A} â,
+  unlift_{♭A} b̂)`. That needs a full pack from the raw shadow `â`
+  alone, `w` included, and `unlift_{♭A}` cannot produce it.
+- **Where it bites.** At `A` with a `U`-valued function position, where
+  `W` is real data: e.g. the crisp code `⌜Id(♭(B → U), F♭, G♭)⌝` and
+  its elements, which are structural paths between code-valued crisp
+  functions.
+  - Using a `W`-free reading inside `std` makes `R''_U` fail for these
+    codes.
+  - Reading `Id(♭A, …)` `W`-free in the readback breaks `J` at motives
+    over `♭A`, which need `W` of the variable.
+  - `ap` of the forgetful map is not an embedding, so H-η fails at
+    `♭(Id(♭A, …))`.
+
+**A tempting fix, and why it fails.**
+- **The idea.** Compute the standard component of box bodies per
+  `¶`-normal form, `rd(¶nf M) : L⟦A⟧`. Here `rd` is a syntax-directed
+  partial readback, with proofs as definedness: `rd(⋆ : P) := later
+  ⟦P⟧ id`. Then `std` is never raw, and E30's respect problem
+  disappears, since `rd(u g)` uses `x_u`, never `s_u`.
+- **Why it fails.** `rd` is not stable under substitution. Take `M = u
+  ⋆` with `⋆ : 𝟎`, an error point under `¶`, and substitute
+  `u := λx. 𝟏` (`FunextDerivation.v`'s `f`):
+  - `rd(¶nf(M[σ])) = rd(𝟏) = now ⊤`, because β under `¶` discards `⋆`;
+  - `rd(¶nf M)[σ] = bind(later ⊥ …, …)`, which is undefined.
+
+  The raw model has no such problem: the raw value of `⋆` is `tt`, and
+  `unlift(|f| tt) = ⊤`. That is why the standard component must come
+  from *raw evaluation* at proof positions. This is the original reason
+  for `unlift`/`R''`.
+
+**The constraint triangle.** Three requirements now pull against each
+other:
+1. **β-stability under `¶`.** It needs standard components obtained by
+   raw evaluation, at least at "exact" positions: proof arguments, and
+   `♭`-positions, where `lift` is exact.
+2. **Respect (E30).** It needs `W` at `♭(B → U)`-positions, and `W` is
+   type-directed data (E33).
+3. **Shape transparency.** It keeps `W` out of raw carriers.
+
+**The direction now being explored.**
+- Make the glue `W_A(s)` contain *all* the standard information about
+  `s`, standard value included: `⟦♭A⟧ = ⟦♭○A⟧ = Σ s. W_A(s)`, up to
+  the `D`-guard. H-η is then immediate.
+- Compute `W` per normal form, but *hereditarily through raw
+  evaluation*. The glue of a function takes the raw argument with its
+  glue: `W_{B→C}(s) := Π(x̂ : |B|)(w : W_B(x̂)). W_C(s x̂)`. Then a neutral
+  `u t̄` is glued by applying `W_u` to the raw `|t̄|` with their glue,
+  which is substitution-stable because the raw part is.
+- **The open question.** Proof arguments must not block. The glue at a
+  proposition cannot be a proof, since error points have none, so
+  `W_{P → C}` must avoid demanding one. A candidate: `W_P(tt) := 𝟏`,
+  with the standard value of a `P → C` function recorded separately
+  and related only at real proofs.
