@@ -1,5 +1,11 @@
 # The crisp readback: shape-only glue with raw path actions (11 Dec 2026)
 
+> **Superseded as a proof route (11 Dec 2026, `two-step.md` E43).** An
+> independent review found gaps in §1 (`G_U`), §3 (`valid_♭`) and §9
+> ((Nat♭) needs data term glue cannot supply). The current route is
+> `glue-model.md`. It reuses the raw-path machinery here, with the
+> corrections listed there.
+
 This is obligation 2 and the set-up of obligation 3 of
 `conservativity-plan.md`. It consolidates `two-step.md` E37, E38 and
 E40, and replaces `shadow-world.md` §1–2, whose raw-`std` design fails
