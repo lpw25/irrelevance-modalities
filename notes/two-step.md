@@ -928,3 +928,26 @@ Mechanised in section `Phantom2`:
 E17's table changes accordingly: `Co` at `El P → B` and at `Π` is
 `L` of the pointwise relation. E18's remark still holds: `Co` is
 defined by shape, and formers choose validity.
+
+### E20. Shadows must carry their reflexivity
+
+With E19's `Co`, reflexivity at a function type is *functoriality*:
+`Co_{A→B}(f̂, f̂) = Π x̂ ŷ e. L(Co_B(f̂ x̂, f̂ ŷ))`. An arbitrary MLTT
+function between carriers need not respect `Co`. For example, it may
+separate `inl b` from `later ⊤ (λ_. b)`.
+- **Shadows of terms.** Their reflexivity is built by the fundamental
+  lemma, by recursion on the term.
+- **Shadows of opaque outputs.** The readback chooses the reading of
+  `⌜♭A⌝`, so it reads `♭A` as `Σ(x : A)(s : |A|)(r : R''(x, s))(ρ :
+  Co_A(s, s))`. The function `φ` then supplies `ρ` with its output.
+  `ap` under `¶` on an opaque shadow uses `ρ`.
+
+The shadow world is thus a **proof-relevant partial setoid, without
+coherence**:
+- carriers;
+- shape-defined partial `Co`, with reflexivity as data;
+- partial casts;
+- validity.
+
+The per-term readback needs nothing beyond these: no regularity, and no
+higher coherence.
