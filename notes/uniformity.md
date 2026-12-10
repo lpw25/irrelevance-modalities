@@ -411,7 +411,7 @@ modal formers the relation is easy, because `ε`-equal terms are
 
 | former | relation on readbacks | why |
 |---|---|---|
-| `♭A` | packs `(s, w, x, r)` and `(s', w', x', r')` | `s ≡ s'` judgementally (strict shadow model); `w ≡ w'` (computed from the common `¶`-normal form); `Σ x. R''(x, s)` contractible, so the packs are *equal*, with no relation needed on `x` |
+| `♭A` | packs `(G(ε v₁), d₁)` and `(G(ε v₂), d₂)` | the glue is computed on the erasure, and `ε v₁ = ε v₂`, so the glues agree judgementally; `d₁`, `d₂` are `SProp` proofs. So the packs are judgementally *equal* (`crisp-readback.md` §4) |
 | `○A` | `𝟏` | trivial |
 | `♯A` | `Box ‖⟦A⟧‖` | SProp, total |
 | `∀`, `∃` | pushed into propositions (§28.4) | SProp |
@@ -429,12 +429,11 @@ identity-extension argument: every modal relation is either a
 proposition or determined by the shadow.
 
 **The one non-trivial interaction is H.** Two `ε`-equal normal forms
-may apply H to `ε`-equal paths. The pack-level path is `ap` of the
-contractible pack along the path in `⟦♭○A⟧`, by (F1) of
-`two-step.md` E30. So the relation at H's result is `ap` of the
-relation at the motive along the related input paths. The motive is
-read with `W`-components, and (Nat♭) gives the comparison
-(`shadow-world.md` §4).
+may apply H to `ε`-equal paths. The pack-level path is `ap_β⁻¹` of the
+path in `⟦♭○A⟧`, since `β` is an embedding (`crisp-readback.md` §4,
+§8). So the relation at H's result is `ap` of the relation at the
+motive along the related input paths. The motive is read at packs, and
+(Nat♭) gives the comparison (`crisp-readback.md` §9).
 
 ## 8. The ghost-free proof, without `uip` and without conditions (10 Dec 2026)
 
@@ -507,5 +506,95 @@ uniformity proof.
 
 **Still to write in full:**
 - Lemma E;
-- bidirectional typing of N-normal forms with `fe` neutral (§5.3);
-- the J case.
+- bidirectional typing of N-normal forms with `fe` neutral (§5.3).
+
+The J case is written out in §9.
+
+## 9. The J case of the fundamental lemma, in full (11 Dec 2026)
+
+This settles §5 item 1.
+
+**Setting.** A term-mode pair
+```
+J₁ := J_{B₁}(d₁, a₁, b₁, e₁)   ≍   J₂ := J_{B₂}(d₂, a₂, b₂, e₂)
+```
+in a pair context `Θ`. Here `A₁ ≍ A₂` is the type of the endpoints,
+and `B_i(y, q)` is the motive over `y : A_i` and `q : Id_{A_i}(a_i, y)`.
+The induction hypothesis gives:
+- `a^r : ⟦A⟧(a₁, a₂)`, `b^r : ⟦A⟧(b₁, b₂)`;
+- `e^r : ⟦Id_A(a, b)⟧(e₁, e₂) = Id(tr_{e₁,e₂}(a^r), b^r)`, where `tr`
+  transports a relation proof along the two paths;
+- the motive's relation `⟦B⟧`, in the extended pair context
+  `Θ, y₁, y₂, y^r, q₁, q₂, q^r`;
+- `d^r : ⟦B⟧[a^⋈, refl^⋈](d₁, d₂)`. Here `a^⋈ := (a₁, a₂, a^r)` and
+  `refl^⋈ := (refl, refl, refl)`. The last component is well typed
+  because `tr_{refl,refl}(a^r) ≡ a^r`.
+
+**Goal.** `⟦nf(B[b, e])⟧(J₁, J₂)`: the relation of the *normal form* of
+the instantiated motive, which is how the fundamental lemma states it.
+
+**Step 1: the generalised statement, by three `J`s.** For all
+`y₁ y₂ y^r q₁ q₂` and `q^r : Id(tr_{q₁,q₂}(a^r), y^r)`:
+```
+⟦B⟧[(y₁, y₂, y^r), (q₁, q₂, q^r)]( J_{B₁}(d₁, a₁, y₁, q₁), J_{B₂}(d₂, a₂, y₂, q₂) )
+```
+- `J` on `q₁` with `y₁` free: it suffices to take `y₁ := a₁` and
+  `q₁ := refl`.
+- `J` on `q₂` with `y₂` free: likewise `y₂ := a₂` and `q₂ := refl`.
+- Now `q^r : Id(a^r, y^r)`, since `tr_{refl,refl}` is the identity.
+  `J` on `q^r` with `y^r` free: it suffices to take `y^r := a^r` and
+  `q^r := refl`.
+- The goal is then `⟦B⟧[a^⋈, refl^⋈](J(d₁, …, refl), J(d₂, …,
+  refl))`. By `J`-β twice this is `⟦B⟧[a^⋈, refl^⋈](d₁, d₂)`, which is
+  inhabited by `d^r`.
+
+Each `J` generalises its endpoint and uses only `⟦B⟧` as a family. No
+property of the relations is needed, so the step is uniform in `B`.
+
+**Step 2: instantiate** at `b^⋈ := (b₁, b₂, b^r)` and
+`e^⋈ := (e₁, e₂, e^r)`. This gives `⟦B⟧[b^⋈, e^⋈](J₁, J₂)`: the
+relation in the *presentation* obtained by substituting into the
+motive's relation.
+
+**Step 3: change presentation.** `nf(B[b, e])` is computed by
+hereditary substitution. The translation is compositional, so it
+commutes with each step of hereditary substitution *judgementally*,
+with one exception:
+- `λ`-β: the translation of a redex is
+  `(λx₁ x₂ x^r. t^r) u₁ u₂ u^r`, which β-reduces to the translation of
+  the contractum;
+- projections and `case` on constructors: likewise;
+- `J`-β on `refl`: Step 1's construction computes to `d^r` on
+  `refl^⋈`, by `J`-β three times;
+- code formers: `ap` of the former, compositional;
+- **the exception, codes.** When a code variable `X` in `El X` is
+  replaced by a canonical code `c`, the relation changes from the
+  transport presentation `Id(tr_{c^r} x₁, x₂)` to the structural one
+  `⟦c⟧(x₁, x₂)`. The presentation equivalence `E_c` relates them.
+
+So by (Nat) (§6), applied to the substitution `[y := b, q := e]`, there
+is an equivalence
+```
+Ẽ_B : ⟦B⟧[b^⋈, e^⋈] ≃ ⟦nf(B[b, e])⟧,
+```
+built from the `E_c` at each code that hereditary substitution makes
+canonical, and from the identity elsewhere. Applying `Ẽ_B` to Step 2
+gives the goal.
+
+**Annotation differences.** `B₁` and `B₂` may differ in erased
+positions: proposition types in type positions, binder annotations and
+proofs. These positions have the total relation `⊤`, or carry no
+relation, so nothing above depends on them. The three `J`s of Step 1
+are taken in `B₁` and `B₂` separately, and only the relation `⟦B⟧` is
+shared.
+
+**Why no coherence is needed.** Step 1 is a term of the relation
+family, with no equation imposed. Step 3 uses `Ẽ_B` once. When `J₁, J₂`
+are later substituted again, the comparison of the two routes is (Nat)
+itself, whose proof composes each equivalence with its two homotopies
+once (§6).
+
+**Check against §4's examples.** In §21b the motive's propositions are
+in type position (Σ's second component), so the relation there is `⊤`,
+and Step 1 relates the two `J`s with no hypothesis. §24's example is no
+longer an equation of SepTT (§0).
