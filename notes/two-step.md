@@ -1730,3 +1730,66 @@ Resp(nf(M))[σ]  =  Resp(nf(M[σ]))      (paths between U-paths)
 
 Obligation 3 is therefore: the fundamental lemma at the level of `R''`,
 plus `Resp` per `¶`-normal form, plus (Nat♭).
+
+### E34. Where (Nat♭) is needed, and why a semantic `Resp` should give it judgementally
+
+**Where substitution meets `Resp`.**
+- Normal forms contain no `flet` over a canonical `t♭`, which would be
+  a redex. So crisp variables are bound over neutrals, and their `W`
+  are variables.
+- A crisp variable is replaced by a *term* in exactly two places:
+  - H's result type `C[e/p, b/u]`;
+  - the type of H's base case, `C[refl/p, a/u]`.
+- The readback needs a *path* between `readback(C)[pack(b)/u]` and
+  `readback(C[b/u])`. These are types that differ in embedded
+  `W`-components, so it needs 2-cells between `Resp` data, i.e.
+  between paths in `U`.
+- This is existence of 2-cells, not a coherence between transports.
+  E22-style coherence then applies on top, as on the standard side.
+
+**Make `Resp` semantic, not syntactic.**
+- E30 computed `Resp` from the `¶`-normal form to get Open-Cong.
+  Suppose instead `Resp` (and the `R''`-respect of subterms it uses) is
+  a *compositional interpretation of terms* that validates β and η
+  judgementally.
+- Then `Resp(M[σ]) ≡ Resp(M)[Resp σ]` judgementally (the substitution
+  lemma of a compositional interpretation).
+- `Resp(¶nf M) ≡ Resp(M)` judgementally, provided `Resp` validates the
+  `¶`-*reductions* used by normalisation.
+- Reading `(box M)♭` through `¶nf(M)` then gives both:
+  - Open-Cong, by uniqueness of normal forms;
+  - substitution stability, by the two judgemental equations.
+- So (Nat♭) holds on the nose, and no 2-cell argument is needed.
+
+**Why this need not break on `¶`'s type collapse.** `Resp` is
+type-directed through `unlift`, so the worry is Prop-Collapse and ST at
+the type level. But every `unlift` that `Resp` uses is directed by:
+- a *code*, which is element data: `std(⌜Id(Â, t₁, t₂)⌝)` uses
+  `unlift_Â`, and `El Â`'s link comes from `Â`; or
+- the phase-0 type of a crisp variable or of the box body's binder,
+  which is fixed by `A` in `♭○A`.
+
+Codes are never collapsed. Prop-Collapse and ST are type-level only.
+- **Example.** `y♭ ≡ y` under `¶` (ST-♭-Intro). Inside a code
+  `⌜Id(♭A', y♭, c♭)⌝` the `unlift` is directed by `⌜♭A'⌝` on both
+  sides, and the raw values agree. So `Resp` agrees.
+- **Junk.** Error points and terms at collapsed types reach `Resp`
+  only through codes whose `std` is undefined at lifts. There the
+  guard `D = def(unlift s)` is false, and no `Resp` is required.
+
+**Checks still to do.**
+1. **The `¶`-reductions.** Check that each one used by phase-`c`
+   normalisation (`CNf.v`) preserves the semantic `Resp` judgementally:
+   - β and η;
+   - `sel M ↦ M`, `a♭ ↦ a`, `unbox r ↦ r`, `inst g a ↦ g`,
+     `pack ↦ t`;
+   - the `J`/H computation rules.
+
+   The ST-erasures are raw identities on shadows and on the
+   code-directed `unlift`s, so they should hold.
+2. **Domain of definition.** `Resp` is partial, guarded by `D`, and its
+   definedness must be stable under these reductions. It is `def` of a
+   shadow, so this is immediate.
+3. **Variables.** `Resp` at a crisp variable's type is the pack's `W`,
+   a variable. Phase-0 binders give `unlift`-equivalence at their
+   declared phase-0 types.

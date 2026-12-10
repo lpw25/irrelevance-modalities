@@ -116,7 +116,9 @@ Uniform `inj` holds at every MLTT type, because:
    - So `Resp` is computed per `¶`-normal form of box bodies, as E30
      proposed.
    - What remains is shadow-side coherence (Nat♭): `Resp` commutes with
-     substitution up to 2-cells, by the method of `uniformity.md` §6.
+     substitution. E34 argues that it holds *judgementally* if `Resp`
+     is a compositional interpretation, read through `¶`-normal forms.
+     The check left is that `Resp` validates the `¶`-reductions.
    - The lemma itself is at the level of `R''`: `unlift |a|` converges
      to `⟦a⟧`.
 4. **CONV and uniformity** (WP2, `uniformity.md`). SepTT-equal MLTT
