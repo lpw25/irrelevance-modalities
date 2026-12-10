@@ -1254,7 +1254,8 @@ component paths `Ar : A₁ = A₂` and `Br`.
   induction needs at application nodes.
 
 **Remaining for (Nat):**
-- `E` at Σ, Id and sums, which follow the same pattern;
+- `E` at Σ (`ES`) and at Id (`EI`) are now mechanised too, for
+  arbitrary component paths; sums follow the same pattern;
 - at `U`, which is the identity;
 - at neutral codes, which is the identity by definition;
 - writing out the induction on terms, including `J^r`;
