@@ -339,3 +339,140 @@ give the per-term algorithm. (U-closed) is a statement about MLTT
 normal forms and SProp, and should be attacked next. Its difficulty is
 choosing shadows at codes the terms mention, without deciding equality
 of codes.
+
+### E10. Four findings and a new ingredient (10 Dec 2026, later)
+
+**(a) Closed and open conservativity coincide.** `Γ ⊢ S` in MLTT iff
+`⊢ Π Γ. S`. So the "principles in Γ" of E6 are just hypotheses of the
+statement. Conjecture R cannot use their truth. It must hold for
+*variables* of arbitrary type.
+
+**(b) §24.2's `m` is an inconsistent type.** Take
+`m : Π(Y:U)(F:Y→U)(y y':Y). El(F y) → El(F y')` with `Y := Bool` and
+`F := λb. if b then ⊤ else ⊥`. This gives `⊤ → ⊥`, so conservativity
+holds trivially there, and §24.2 shows nothing.
+- Consistent variants take a path or a squashed path as argument.
+- A path argument is replaceable by `J` (E6).
+- A squashed path moves the question to where the squash came from.
+
+So the code-family objection of §24.4 has no example yet.
+
+**(c) Mirroring: H on paths built from ordinary paths needs no DNS.**
+Suppose `e : Id(♭○A, s, t)` is built by eliminators over ordinary paths
+`p⃗`, with `refl` and crisp boxes at the leaves. These are the box-tree
+paths of §21.2(a), and they include the E3 composite whenever `q` and
+`q'` are of this kind. Read `H̄(e)` by `J` on `p⃗`, with motive
+```
+Π(dd : Dom(s(w))) (dd' : Dom(t(w))).  dec(s(w), dd) = dec(t(w), dd')
+```
+- `Dom(box M)` is an SProp. It is computed from the `¶`-normal form of
+  `M`. Every neutral `u ⋯ ⋆` with crisp head `u` contributes the
+  proposition of its proof slot, read from `u`'s *phase-0* type.
+  `dec(box M, dd)` rebuilds a phase-0 term from that normal form, filling
+  the slots from `dd`.
+- `Dom` is a function of the `¶`-normal form, so Open-Cong is respected.
+  `f p` and `f ⋆` both contribute `P`. A real `p` inhabits `P`, so
+  `Dom(box a)` is inhabited for every phase-0 crisp `a`.
+- At `p⃗ := refl` the two sides have the same normal form, and `dd`, `dd'`
+  are irrelevant. So the base case is `refl`.
+- At the endpoints, `dec(box a, d_a) = a`, by a correctness lemma for
+  `dec`.
+- **Limit.** `Dom` does not commute with substituting a crisp variable:
+  `Dom(u ⋆)[u := λ_.c] = P` but `Dom(c) = ⊤`. This is §11.2's
+  mismatch. So mirroring is per normal form, applied after all
+  substitutions. It does not reach crisp variables bound to opaque
+  outputs.
+
+Item (c) covers (U-closed) of E9 even with stuck `funext`: closed flat
+paths are box-trees over ordinary (e.g. `funext`) paths.
+
+**(d) New ingredient: shadows with SProp-guarded partiality instead of
+error points.** Let
+```
+L X := X ⊎ Σ(D : SProp). D → X
+```
+SProp is the dominance. `inl` makes the monad's left unit judgemental.
+Read shadows in a partial erasure `PE(A)`: props go to `1`, `abort` goes
+to undefined, and functions take partial arguments.
+- **The standard embedding becomes total.**
+  `lift_{A→B}(f)(x̂) := bind (unlift_A x̂) (λx. lift_B (f x))`, and
+  `unlift_{A→B}(ŝ) := λx. unlift_B (ŝ (lift_A x))`, defined where every
+  component is defined. The validity of `x̂` is absorbed into
+  definedness, so no decision on it is needed. With error points it
+  would have to be decided, and this is the totality half of §22.4.
+- **Universes.** A shadow code also carries a *standard* code:
+  `PE(U) := Σ(Y : L U). Struct(Y)`. This is sound because code equality
+  never collapses under `¶`. Prop-Collapse equates types, not codes, and
+  ○-Cong only concerns `○`. `unlift_U` is the projection. `lift_U(Y)`
+  pairs `Y` with a generic structure (`L(El Y)`, `return`, `id`), so no
+  typecase is needed.
+- **Uniform injectivity holds propositionally at every MLTT type.**
+  Take the logical relation `R` with `R_Bool(x, x̂) := x̂ defined and
+  equal to x`. By mutual induction, `R(x, lift x)` and
+  `R(x, x̂) → unlift x̂ = return x`. Hence `R(x,s) ∧ R(y,s) → x = y`.
+  - This includes `X = (Π Y:U. El(Q Y) → Bool) → Bool`: the argument
+    `g` is lifted *partially*, defined where `Q Y` holds. The crisp
+    term only queries `g` at real proofs, so it never needs the total
+    extension.
+  - It also includes codomain `U`, via the standard component.
+  - Phase-0 crisp terms satisfy `R(⟦a⟧, erase a)` by the fundamental
+    lemma. Their proof slots are real, so they meet no undefinedness.
+- **Coherence for H.** Use `R''(x, s) := Σ(d : def(unlift s)). x =
+  val(unlift s, d)`. Then `Σ x. R''(x, s)` is contractible when `s` is
+  defined. Read `♭A ↦ Σ(x : A)(s : PE A). R''(x, s)` and
+  `♭○A ↦ PE(A)`.
+  - The based space
+    `B := Σ(y : ⟦♭A⟧). Id(PE A, s_a, y.s) ≃ def(unlift s_a)` is
+    contractible.
+  - `H(C, d, e) := transport_C(π(e), d)`, with `π(e)` the contraction.
+  - H-β holds propositionally, and every coherence lives in `B`, so all
+    higher paths exist without UIP.
+  - ♭-β is judgemental, since `ε := fst`.
+
+  So §22's obstruction (uniform `inj` versus totality) is removed at
+  the propositional level. This is the "use SProp" direction: SProp as
+  the dominance of a partiality monad, with the strict unit that
+  Option 2's glue asks for.
+
+**(e) What still blocks a *model*.** Eq-Structural and
+Eq-Contracted♯ (Fig. `fig:structural`) make Eq-Contracted admissible
+in every context. So in any model the phase-0 reading of a term must be
+a function of its structural reading, judgementally, in every context.
+- Ordinary variables must then be structural (raw), so that
+  substitution is stable.
+- With raw ordinary variables, phase-0 identity has two choices, and
+  both fail:
+  - *Fine* (raw paths): lifting an `Id`-hypothesis fails, because
+    `raw(u)[lift ρ] ≠ lift(u[ρ])`. For `u = λp.true`, the left side
+    gives `inl true` and the right side gives `inr(P, …)`.
+  - *Coarse* (paths between decodings): `J`'s motive ranges over raw
+    `y` with only a coarse path, so it needs a proof-relevant setoid
+    structure. This is the paper's open "proof-relevant setoid model".
+- Interpreting ordinary-context `¶`-judgements trivially (`¶` as `⊥`)
+  also fails, for the same reason: Eq-Contracted would then equate all
+  phase-0 terms.
+
+So (d) helps a *per-term readback*, not a model.
+
+**(f) The per-term route now has one named gap besides Conjecture R.**
+With (c) and (d):
+- H on term-built paths: mirroring;
+- H on opaque outputs: uniform `inj` from (d), with coherence in
+  contractible `B`.
+
+What remains is **CONV** (task #47/#63): SepTT conversion on MLTT terms
+is coarser than MLTT conversion (the `f`, `g` example of
+§`sec:conservativity`). The readback must turn each such conversion
+into an MLTT path. That example's path lives in a set (`→ Bool`). A
+difference in annotations at codomain `U` gives a path in `U`, and
+without UIP its coherence is not automatic.
+
+**Next.**
+1. Characterise SepTT-only conversions between MLTT-typed normal forms.
+   Are they all *annotation* differences (motives and types that differ
+   in SProp components only)? If so, is there a canonical MLTT path by
+   structural recursion, functorial enough to make coherence automatic?
+2. Re-test E3 and §24 against (d). The packed opaque output
+   `n ⌜T⌝ G' x` now carries `R''`, so H on it is a transport in `B`.
+   Check that the code-family case of §24.2, with a consistent `m`, goes
+   through.
