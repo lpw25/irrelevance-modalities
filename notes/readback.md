@@ -1597,3 +1597,114 @@ than rules that add equations:
 So H-η is a natural, sound addition, and worth adding for its own sake
 because it completes H to an equivalence. It is not the missing piece
 for conservativity.
+
+## 23. Per-term classification, assuming conservativity holds (10 Dec 2026)
+
+Working assumption (user, 10 Dec): conservativity holds, so look for a
+per-term readback of normal forms rather than a uniform carrier for
+`♭A`. Per-term means the reading of each type may depend on the term,
+and only hereditary substitution into *types occurring in the term* has
+to commute judgementally.
+
+### 23.1 What H costs now
+
+With H an eliminator (§`h-induction.md` 5), H on `refl` reduces, so in a
+normal form H only meets neutral paths `e : Id(♭○A, (box a)♭, (box b)♭)`.
+Reading `H(C, d, a, b, e)` as `J` over `♭A` needs:
+- the old `H̄(e) : Id(♭A, a♭, b♭)`, i.e. the decoding of `e`;
+- the coherence `ap_β(H̄ e) = e`, to land in `C[b, e]` rather than
+  `C[b, ap_β(H̄ e)]`.
+
+Propositional H-η is derivable in SepTT, so the coherence is produced by
+the same recursion that produces `H̄(e)`. So the classification is about
+`H̄` on neutral paths, as before, with no extra obligation.
+
+### 23.2 Where exotic data can come from
+
+Call a type *exotic* if it is not an MLTT type (it mentions `♭`, `○`,
+`Id(♭○A, …)`, …). The term `t : A` has MLTT type in an MLTT context, and
+is β-normal. Follow a value of exotic type back to its source:
+- **Introductions in the term** (`(a)♭`, `(box M)♭`, `refl`, pairs, λ):
+  the readback sees their structure and can decode by recursion.
+- **Binders of the term:**
+  - The term's own outer λs have MLTT domains.
+  - A λ that is not outermost is an argument of a neutral application.
+    Its variable receives whatever the neutral's head passes it.
+  - Motive and branch variables of eliminators on neutrals of *MLTT*
+    type (`case` on a Bool variable, `J` on an MLTT path):
+    - branches are separate terms;
+    - `J`'s obligations under the motive are proved at `refl` and
+      transported, because the based path space is contractible.
+    No uniform injectivity is needed for these.
+- **Eliminators on neutrals of exotic type**, e.g. `J` over a neutral
+  path in `♭○A` (§21.3's problem case): the neutral's source is again on
+  this list.
+- **Opaque MLTT-context functions at exotic codes**, e.g.
+  `n ⌜T⌝ G' x` with `n : Π(X:U).(X→X)→X→X` and `T` exotic.
+
+Every chain ends at an introduction or at an opaque function. So the
+**only** source of values on which `H̄` must work without inspecting
+their construction is:
+
+> **(R)** outputs of MLTT-context functions instantiated at exotic codes,
+> and variables bound (by λ in arguments, `flet`, projections, motives)
+> to such outputs.
+
+Everything else is handled by recursion on the term together with
+contractibility of based path spaces.
+
+### 23.3 Why (R) may be harmless: no parametricity
+
+The readback of `n ⌜T⌝ G' x` is `⟦n⟧ ⟦⌜T⌝⟧ ⟦G'⟧ ⟦x⟧`. The readback chooses
+`⟦⌜T⌝⟧`. The only constraints are:
+- the term's own introductions at `T` (`G'`, `x`) must read into it;
+- the term's own eliminations of `n`'s output must read out of it;
+- the choice must respect judgemental equality of codes occurring in
+  the term.
+
+SepTT cannot relate `n` at `⌜T⌝` to `n` at an MLTT code: there is no
+parametricity (§22.5(a)). So an MLTT-visible conclusion cannot depend on
+*which* element of `⟦⌜T⌝⟧` `n` returns, only on what the term does with
+it. This is why counterexample searches keep failing: a fabricated
+output of `n` at `⌜T⌝` cannot be connected to an MLTT statement.
+
+So the readback may read `⌜T⌝` as a type whose elements *carry* what
+`H̄` needs. The natural choice uses the equivalence of §`h-induction.md`
+(now derivable):
+`ap_β : Id(♭A, u, v) ≃ Id(♭○A, β u, β v)`. Let `T*` be `T` with each
+`Id(♭○A, β u, β v)` replaced by `Id(♭A, u, v)`. SepTT proves `T ≃ T*`.
+Read `⌜T⌝` as `⟦T*⟧`. Then:
+- `H̄` on a component of `n`'s output is a projection, with no
+  injectivity needed;
+- `G'` and `x` are read into `⟦T*⟧` by composing with the equivalence.
+  The inverse direction uses H, *on the term's own data*, so recursion
+  supplies it.
+
+### 23.4 The residual question
+
+The `T*` reading changes how `Id(♭○A, s, t)` is read, depending on
+whether the endpoints are `β`-images. This is §22.2's conflict, now
+localised:
+- it arises only for types `Id(♭○A, w, y)` in the term whose endpoint is
+  a *variable* later instantiated by a `β`-image;
+- in a normal form, such a variable is a motive variable of `J` over a
+  path in `♭○A`, and its instances are `β u` with `u` a variable of
+  `♭A`. `β u` is the stuck `flet u'♭ := u in (box u')♭`, which is
+  recognisable syntactically.
+
+**Question for the next step:** can the reading be defined by
+recognising `flet`-neutral `β`-images in endpoints (and boxes of crisp
+phase-0 terms), so that it commutes with the hereditary substitutions
+that actually occur? If yes, (R) is discharged and the remaining cases
+are the recursive ones of §23.2.
+
+**What would refute this route:** a normal form where a path in `♭○A`
+whose endpoints are not syntactically `β`-images (e.g. boxes of
+`¶`-only bodies) is later identified with one whose endpoints are, by
+substitution into a type, so that plain and enriched readings must
+coincide judgementally.
+
+**Status:** not a proof. It reduces the uniform-injectivity obstruction
+of §22 to a syntactic compatibility question about one kind of
+substitution, using two new facts: H-η is derivable, and SepTT has no
+parametricity at exotic codes.
