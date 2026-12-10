@@ -215,8 +215,29 @@ contractible pack along it, and H-η is the embedding (E30, E33).
    induction that uses only the equivalences `E` and their homotopies.
    The `E` themselves are mechanised at Π, Σ and Id for arbitrary
    component paths (`PresentationPi.v`).
-6. **Assembly.** Read back the normal form, then apply one final
-   transport to `S`.
+6. **Assembly.** Given `Γ ⊢_SepTT t : S` with `Γ` and `S` in MLTT,
+   assume `Γ = ∅` and use `Π Γ. S` (the statement above).
+   1. **Normalise.** `v := nf₀(t)`, with `⊢ t ≡ v : S` (WP3).
+   2. **Read the type.** `S` and its phase-0 normal form `nf₀(S)` have
+      one `nfC`. So uniformity, for type pairs, gives a path
+      `γ_S : ⟦nf₀ S⟧ = S` in `U`. For a large `S`, use the code at a
+      higher level.
+   3. **Read the term.** `readback(v) : ⟦nf₀ S⟧`. This is defined by
+      recursion on `v`'s canonical derivation. It uses:
+      - the standard readings (§1);
+      - for crisp positions, the shadow world, packs and `W`
+        (`shadow-world.md`);
+      - for each conversion in the derivation, a transport along a path
+        from uniformity, from (Nat) for substituted types, and from
+        (Nat♭) at H's motive.
+      - **Opaque calls.** In the open form, a variable `φ` of `Γ`
+        applied to a code `⌜T⌝` reads as `φ ⟦⌜T⌝⟧`. This is well typed
+        because the code's reading is an element of `U`.
+   4. **Conclude.** `t' := tr_{γ_S}(readback(v)) : S`.
+
+   Nothing here depends on the choice of normal form or derivation
+   beyond what WP2 and (Nat)/(Nat♭) provide. The only axiom used on the
+   MLTT side is funext.
 
 ## 5. Where to find the arguments
 
