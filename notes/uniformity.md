@@ -319,3 +319,79 @@ turns it into `Id_T(a, b)`.
 4. **Funext computation.** The diagonal paths are `refl` only up to a
    path (fe applied to pointwise `refl`); identity extension tolerates
    this because π is natural.
+
+## 6. Naturality of presentations, (Nat) (10 Dec 2026)
+
+This is needed both here (§5 item 1) and for the coherence of the
+conservativity readback (`conservativity-plan.md` item 5,
+`two-step.md` E22–E27).
+
+**Setting.** A pair context `Θ^⋈` contains:
+- a code variable `X : U` in term position, with `X₁, X₂` and
+  `X^r : X₁ = X₂`;
+- later variables, possibly of types built from `El X`. A variable
+  `y : El X` has `y^r : tr_{X^r} y₁ = y₂`, the transport presentation,
+  because `X` is neutral.
+
+Let `σ := [X := c]` with `c` a canonical code. Its pair substitution
+is `σ^⋈ := [X₁ := c₁, X₂ := c₂, X^r := c^r]`, where `c^r` is `ap` of the
+code former along the component paths. In `(Θ[σ])^⋈` the variable
+`y : El c` instead has the *structural* relation `⟦c⟧(y₁, y₂)`.
+
+**Presentation equivalences.** `E_c : ⟦c⟧(x₁,x₂) ≃ Id(tr_{c^r} x₁, x₂)`,
+for *arbitrary* component paths. These are mechanised at Π, Σ and Id
+(`coq/theories/PresentationPi.v`: `E`, `ES`, `EI`; funext as an
+equivalence is the only axiom). The proof generalises the component
+paths with their endpoints and uses `J`. At `U` and at neutral codes
+`E` is the identity.
+
+**Induced equivalences.** By induction on a type `T` of `Θ`, define
+`Ẽ_T : ⟦T⟧[σ^⋈][κ] ≃ ⟦T[σ]⟧`:
+- at `El X`: `E_c⁻¹`;
+- at Π: pointwise, `Ẽ(r) := λ z₁ z₂ z^r. Ẽ_F(r z₁ z₂ (Ẽ_D⁻¹ z^r))`;
+- at Σ: componentwise;
+- at `Id_T(a, b)`: `ap Ẽ_T`, composed with the commutation of `Ẽ_T`
+  with the transports `tr_{e₁,e₂}` of relation proofs. That
+  commutation is proved by `J` on `e₁`, `e₂`, which is uniform in them;
+- at `U` and at other neutral codes: the identity.
+
+Here `κ : (Θ[σ])^⋈ → Θ^⋈[σ^⋈]` is the context morphism defined by
+induction on the telescope: it sends each `z^r` to `Ẽ_D⁻¹(z^r)`, where
+`D` is `z`'s type. This handles later variables whose types depend on
+`El X` (E26's telescope caveat). Nothing needs to be abstracted.
+
+**(Nat).** For every term `t : T` of `Θ`, there is a path
+`(t[σ])^r = Ẽ_T(t^r[σ^⋈][κ])`.
+
+*Proof.* By induction on `t`:
+- **Variables.**
+  - `y : El X`: `Ẽ_{El X}(E_c(y^r)) = y^r` by the homotopy `eg ∘ ef = id`.
+  - Other variables: by the definition of `κ` and the same homotopy.
+- **λ and application.** By the induction hypothesis and the homotopy
+  `Ẽ_D ∘ Ẽ_D⁻¹ = id` at the domain (mechanised form: `apply_nat`).
+- **Codes in term position.** The relation is `Id_U` and `Ẽ_U` is the
+  identity.
+  - For `X` itself, both sides are `c^r`.
+  - For a former applied to codes mentioning `X`, both sides are `ap`
+    of the former along the components' paths, which agree by the
+    induction hypothesis. Funext's computation rule is used at Π- and
+    Σ-code families.
+- **`J`.** `J^r` is built by `J` on the pair of paths and on the
+  relation path. `Ẽ` at `Id` commutes with it, by `J`.
+- **`fe`.** Its relation proof says that `fe` commutes with transport.
+  `Ẽ` at Π preserves this, since `fe` is an equivalence.
+- **Proofs.** The relations are `⊤`.
+
+No case uses a coherence between homotopies: each case composes
+equivalences and uses their two homotopies once. ∎
+
+**Consequence for the readback.** Coercion paths are `π_T` applied to
+relation proofs (§3.6). Two routes to the same coercion give paths
+equal by `ap π_T` of a (Nat) path. Each remaining type mismatch is then
+repaired by one transport along `ap` of the family over that 2-cell,
+and nothing depends on it further.
+
+**What this does not cover.** Conditional relations (§3.4). The
+ghost-free system has none, per this note's status update. In the
+ghost system the condition proofs would enter `Ẽ`, and the diagonal
+argument of §3.6 needed UIP for `Ω` exactly there.

@@ -143,6 +143,10 @@ Uniform `inj` holds at every MLTT type, because:
    **(Nat)**: the presentation equivalences of `uniformity.md` §3.5
    are natural under substitutions that turn a neutral code into a
    canonical one.
+   (Nat) is now proved on paper (`uniformity.md` §6). It is an
+   induction that uses only the equivalences `E` and their homotopies.
+   The `E` themselves are mechanised at Π, Σ and Id for arbitrary
+   component paths (`PresentationPi.v`).
 6. **Assembly.** Read back the normal form, then apply one final
    transport to `S`.
 
