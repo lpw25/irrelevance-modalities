@@ -1433,3 +1433,108 @@ it out.
 coherence argument for `U`-valued crisp functions. This is the third
 place where proof-relevant coherence at `U` appears: E22/E25 on the
 standard side, E24's model route, and now here.
+
+### E31. Resolution of E29/E30: monotonicity in the definedness order, in the carrier
+
+E30's (F3) assumed that respect has to be indexed by `unlift`-equality.
+It does not. A *directed* relation suffices, and that relation is
+shape-defined.
+
+**The definedness order `⊑`.** It is defined by shape on raw carriers:
+- **At `L X`:** `(x ⊑ y) := Π(d : def x). Σ(d' : def y). val x d =
+  val y d'`.
+- **At function shapes:** pointwise.
+- **At codes:** `Ĉ₁ ⊑ Ĉ₂` consists of
+  - a path `std Ĉ₁ ⊑ std Ĉ₂` (proof-relevant);
+  - a relation `Het` between `|El Ĉ₁|` and `|El Ĉ₂|`;
+  - a proof that `Het` implies `⊑` of the `unlift`s along that path.
+
+  Reflexivity uses the shape order of `|El Ĉ|`.
+
+`⊑` refers to no standard reading of a *type*, only to the `std`
+components of codes, which are element data. So `♭B`, `♯B`, `○B` and
+`B` get the same `⊑` (shape transparency), and so do all propositions
+(Prop-Collapse).
+
+**Monotonicity in the carrier.**
+- `|Π(x : B). C| := Σ(f : Π x̂. |C x̂|). Mono(f)`, where `Mono(f) := Π x̂
+  ŷ (r : x̂ ⊑ ŷ). f x̂ ⊑_r f ŷ`, heterogeneous over `C`'s action on `r`.
+- Shape-defined, so (F3) does not apply.
+- Every former's raw interpretation is monotone, with its `Mono`
+  computed compositionally:
+  - SepTT has no "catch", so undefinedness cannot be observed;
+  - `bind`, pairing, application and code formers are monotone.
+- Monotonicity is a strict part of the model: `Mono(λx. t)` is `t`'s
+  action on `⊑`, so β and η hold on the nose. Transitivity of `⊑` is
+  used only in the meta-level fundamental lemma.
+
+**`lift` is the bottom of its fibre.**
+- `lift` and `unlift` are monotone, by `bind` and by pointwise
+  application to lifts.
+- **Deflation lemma.** If `R''(y₀, x̂)`, i.e. `unlift x̂ ↓ y₀`, then
+  `lift y₀ ⊑ x̂`.
+  - The proof is by induction on shape.
+  - At functions, `lift y₀ x̂' = lift(bind(unlift x̂', y₀))`. When
+    `unlift x̂' ↓ z₀`, this is `lift(y₀ z₀) ⊑ x̂(lift z₀) ⊑ x̂ x̂'`: the
+    first step by IH, the second by `Mono(x̂)` at `lift z₀ ⊑ x̂'`, using
+    the IH at the domain.
+  - When `unlift x̂'` is undefined, `lift` gives `⊥`, which is below
+    everything.
+
+**Packs need only `R''`.**
+- Take `⟦♭A⟧ := Σ(s : |A|)(x : ⟦A⟧). R''(x, s)`.
+- `R''` at function types holds exactly at lifted arguments, since
+  `unlift f̂ := λy₀. unlift(f̂ (lift y₀))`.
+- So `Σ x. R''(x, s)` is a proposition, and `⟦♭A⟧ ↪ |A| = ⟦♭○A⟧`
+  satisfies (F1).
+- H is `ap` of the contractible pack along a carrier path, as
+  originally planned. Paths in `|A|` include paths of `Mono` data, and
+  nothing compares those with anything else.
+
+**Fundamental lemma, application case.** Claim:
+`R''(⟦f⟧⟦a⟧, |f| |a|)`.
+1. IH for `a`, then the deflation lemma, give `lift⟦a⟧ ⊑ |a|`.
+2. `Mono(|f|)` gives `|f|(lift⟦a⟧) ⊑ |f| |a|`. For a crisp variable
+   `f`, the `Mono` comes from the carrier element in its pack. For
+   opaque packs it is whatever `φ` returned, and that is enough.
+3. `unlift` is monotone, and the IH for `f` gives
+   `unlift(|f|(lift⟦a⟧)) ↓ ⟦f⟧⟦a⟧`.
+4. So `unlift(|f| |a|) ↓ ⟦f⟧⟦a⟧`.
+
+The `U`-paths are composites of `Mono` paths and `R''` paths, built at
+meta level and never compared. E30's bad shadow
+`s(ĝ) = code(El(def(ĝ X̂ᵇ) → Bool))` is not monotone: it would need a
+path `(⊥ → Bool) = (⊤ → Bool)`. So it is not in the carrier.
+
+**A bonus: coarse casts become model-internal.**
+- E24's coarse cast used per-term standard readings of the motive.
+- With `Mono`, `std(C x̂) = std(C ŷ)` along a coarse path `e` can be
+  built inside the model. It is the composite of three paths:
+
+  | step | path | justified by |
+  |---|---|---|
+  | 1 | `std(C x̂) = std(C (lift (unlift x̂)))` | `Mono(C)`, deflation |
+  | 2 | `std(C (lift (unlift x̂))) = std(C (lift (unlift ŷ)))` | `ap` along `unlift e` |
+  | 3 | `std(C (lift (unlift ŷ))) = std(C ŷ)` | `Mono(C)`, deflation |
+
+  Each step is defined when `std(C (lift (unlift x̂)))` is. That is the
+  partiality the shadow world already allows.
+- So the shadow world may now be a shape-directed *model* of the
+  `¶`-theory, with no per-term inputs.
+- The `std` components of codes are raw-computed (E29), so retagging is
+  not needed.
+
+**What remains for obligation 2** (now: "shadow model with `⊑`"):
+- define the heterogeneous `⊑` at `U` and its `Het` relations for each
+  code former (`Π`, `Σ`, `Id`, `El`, `○`, `♭`, `♯`, `∀`/`∃`, `Param`,
+  `GenP`);
+- give `Mono` for each term former, and check β/η and the
+  shape-transparency term rules on `Mono` components (`a♭ ≡ a`,
+  `sel M ≡ M`, `unbox r ≡ r` are raw identities, so their `Mono` is the
+  same);
+- check that the structural-vs-coarse choice in `cast` is monotone. A
+  coarse result is below the structural one, by deflation, when the
+  two agree at the standard level.
+
+Obligation 3 (the fundamental lemma) is then routine at the level of
+`R''`.

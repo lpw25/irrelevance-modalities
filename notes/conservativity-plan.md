@@ -26,7 +26,7 @@ the standard side.
 | `○A` (ordinary context) | `𝟏` |
 | `¶` in an ordinary context | `⊥` (the context has no standard points) |
 | `♯A` | `Box ‖⟦A⟧‖` (total identity) |
-| `♭A` | `Σ(x : ⟦A⟧)(s : |A|)(r : R''(x, s))(ρ : Co_A(s, s))` |
+| `♭A` | `Σ(s : |A|)(x : ⟦A⟧). R''(x, s)`, with `Mono` inside `|A|` (E31) |
 | `∀`, `∃` | pushed into the propositions (§28.4) |
 | `Param(I)` | per term, up to paths |
 | an opaque call `φ ⌜T⌝ …` | `φ` applied to the code of `T`'s reading |
@@ -71,8 +71,9 @@ A *pack* for each type in the normal form consists of:
   - Codes carry standard components, computed from *raw* values
     (E29), never from standard readings. `lift_U` uses a generic
     structure (`GenP`), so no typecase is needed.
-- **Reflexivity data.** Shadows of opaque outputs carry `ρ : Co(s, s)`,
-  i.e. functoriality.
+- **Monotonicity (E31).** Carriers of function shapes carry `Mono`
+  for the definedness order `⊑`. Coarse casts are built from it inside
+  the model.
 
 `J` under `¶` is the cast. Crisp `J` under `¶` (Lemma `locks-phase`)
 uses the structural component (E16).
@@ -105,17 +106,16 @@ Uniform `inj` holds at every MLTT type, because:
      readings, so shadows store no functoriality data.
    - **`♯` codes:** use two-mode validity (E24): `⊤` for ordinary
      values, `V_A` for crisp ones.
-3. **Fundamental lemma for crisp phase-0 terms.** *Gap (E29): packs
-   must carry the logical relation, which is not a singleton at `A → U`,
-   and H's transport compares such witnesses. Candidate fix (c): store
-   only the `lift`-instance at positive-`U` positions.* **E30:** H-η
-   forces `⟦♭A⟧ → ⟦♭○A⟧` to be an embedding, and ♭-β forces *respect*
-   data at `U`-valued crisp functions. That data cannot be part of a
-   shape-only carrier, so it must live in `⟦♭○A⟧`, computed per
-   `¶`-normal form. The open point is the coherence of that data under
-   substitution (2-cells in `U`). The hope is a (Nat)-style argument. `unlift |a|`
-   converges to `⟦a⟧`, and `ρ_a` exists. For `J` this is "a cast along
-   a lifted path is a standard transport", by `J` on the path.
+3. **Fundamental lemma for crisp phase-0 terms.**
+   - E29 and E30 found a gap: `U`-valued crisp functions need
+     *respect* data.
+   - E31 closes it with monotonicity in the shape-defined definedness
+     order `⊑`, stored in the carrier, plus the deflation lemma
+     (`lift` is the bottom of its fibre).
+   - So packs carry only `R''` and embed into shadows, which H-η needs.
+   - The lemma is stated at the level of `R''`: `unlift |a|` converges
+     to `⟦a⟧`. For `J` this is "a cast along a lifted path is a
+     standard transport", by `J` on the path.
 4. **CONV and uniformity** (WP2, `uniformity.md`). SepTT-equal MLTT
    terms are propositionally equal, and the readback of SepTT-equal
    normal types are path-equal in `U`.
