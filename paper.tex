@@ -91,7 +91,9 @@
 \newcommand{\JJ}[5]{\JJname_{#1}(#2, #3, #4, #5)}
 \newcommand{\JJk}[7]{\JJname^{#1,#2}_{#3}(#4, #5, #6, #7)}
 \newcommand{\HHname}{\textrm{H}}
-\newcommand{\HH}[2]{\HHname\predsubsub{#1}\if\relax\detokenize{#2}\relax\else(#2)\fi}
+\newcommand{\HH}[5]{\HHname_{#1}(#2, #3, #4, #5)}
+\newcommand{\HHbarname}{\overline{\HHname}}
+\newcommand{\HHbar}[1]{\HHbarname(#1)}
 \newcommand{\vect}[2]{\textrm{Vec}\;{#1}\;{#2}}
 \newcommand{\truncated}[1]{\Vert #1 \Vert}
 \newcommand{\squashname}{\mathrm{sq}}
@@ -549,9 +551,11 @@ eliminator or otherwise assume Uniqueness of Identity Proofs.
 Structural equality is the identity type at a $\flat$-type,
 $\tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}$, for crisp $a$ and $b$. We
 apply the observations about term equality to these identity types via
-an extra operation $\HH{\contract}{}$, which turns a structural
-identity between $\boxo{\contract}{a}$ and $\boxo{\contract}{b}$ into a
-structural identity between $a$ and $b$.
+an extra eliminator $\HHname$, structural path induction: path
+induction for structural identities from $\boxo{\contract}{a}$ to
+$\boxo{\contract}{b}$, with a crisp motive variable. Its main instance
+turns a structural identity between $\boxo{\contract}{a}$ and
+$\boxo{\contract}{b}$ into a structural identity between $a$ and $b$.
 
 Earlier versions of SepTT also had \emph{extension types}
 $\ext{A}{\contract}{a}$, the elements of $A$ equal to a boundary $a$
@@ -569,7 +573,9 @@ so it disappears from equations decided in the contracted phase, and
 \subsection{Function extensionality}
 
 An earlier version of SepTT had no $\flat$ or $\sharp$, extension types
-with arbitrary boundaries, and $\HH{\contract}{}$ at every type. It
+with arbitrary boundaries, and an operation $\HHname$ at every type,
+which turned a path between $\boxo{\contract}{a}$ and
+$\boxo{\contract}{b}$ into a path between $a$ and $b$. It
 refuted function extensionality: with $f \defn
 \lam{x}{\tyempty}{\tyunit}$ and $g \defn \lam{x}{\tyempty}{\tyempty}$,
 the extension type $\ext{\prop}{\contract}{\app{h}{\unit}}$ is a family
@@ -582,13 +588,13 @@ cannot be observed should not count.
 The parts of that theory which lead to contradictions are exactly those
 which contain subterms considered only up to structural equality and
 which can be fed to $\JJname$ along a non-structural path: extension
-types, and $\HH{\contract}{}$ at every type. SepTT drops the first and
-restricts the second. $\HH{\contract}{}$ is stated only at
-$\flat$-types, whose paths are structural, using $\flat$; it is the
-internal form of \textsc{Eq-Contracted$\sharp$}, and $\flat$ and
-$\sharp$ are what make both safe. SepTT then refutes only structural
+types, and $\HHname$ at every type. SepTT drops the first and
+restricts the second. $\HHname$ is stated only for paths at
+$\flat$-types, whose paths are structural, using $\flat$, and its main
+instance is the internal form of \textsc{Eq-Contracted$\sharp$}; $\flat$
+and $\sharp$ are what make both safe. SepTT then refutes only structural
 function extensionality, at $\flatty{(\tyempty \to \prop)}$, by
-$\HH{\contract}{}$ (Theorem~\ref{thm:funext}). The structure-sharing
+$\HHname$ (Theorem~\ref{thm:funext}). The structure-sharing
 formers rely on structural equality but do not expose it: the raw part
 of each is that of its family, which does not depend on the index, so
 no family can observe structure through them. In a setoid model
@@ -621,7 +627,7 @@ Section~\ref{sec:hyperdoctrine} shows that the structure-sharing formers
 are the quantifiers and equality of a hyperdoctrine of validity, and the
 modalities operations on its fibres.
 Section~\ref{sec:no-ext} explains why SepTT has no extension types, the
-restrictions on $\HH{\contract}{}$ and $\sharp$, and what SepTT says
+restrictions on $\HHname$ and $\sharp$, and what SepTT says
 about function extensionality. Parameterised types are added in
 Section~\ref{sec:param}.
 
@@ -671,16 +677,16 @@ types $\Paramname^{\kind,\kindb}$ with their families and applications,
 where $\kind$ is the
 sort of a domain or index (or of the type of an identity or a sum) and
 $\kindb$ that of a codomain, motive or family.  $\JJname^{\kind,\kindb}$ also
-carries the type $A$ of its endpoints, and so does $\coename$, with its
-family.  $\tyfallname$ and $\tyexname$ record the sort and level of
-their index, the elimination of $\tyexname$ carries its family and its
-motive, and $\HH{\contract}{e}$ records the left endpoint $a$ of
-its type: then $\HH{\contract}{\refl{x}}$ reduces to $\refl{\flatin{a}}$ at
-every phase, whereas $\refl{x'}$ for $x = \flatin{(\boxo{\contract}{x'})}$
-is in general well typed only under $\PP{\contract}$.  Likewise
-$\JJ{B}{d}{a}{b}{\refl{x}}$ computes to $\subst{d}{z}{a}$ from its own
+carries the type $A$ of its endpoints, and so do $\HHname^{\kind,\kindb}$
+and $\coename$, the latter with its family.  $\tyfallname$ and
+$\tyexname$ record the sort and level of
+their index, and the elimination of $\tyexname$ carries its family and its
+motive.  $\JJ{B}{d}{a}{b}{\refl{x}}$ computes to $\subst{d}{z}{a}$ from its own
 annotations, whatever $x$ is, when $a \termeq b$
-(\textsc{$\tyidname$-$\beta$-Refl}, Fig.~\ref{fig:mltt-types}).  The annotations are
+(\textsc{$\tyidname$-$\beta$-Refl}, Fig.~\ref{fig:mltt-types}).  Likewise
+$\HH{C}{d}{a}{b}{\refl{x}}$ computes to $d$, whatever $x$ is, when
+$a \termeq b$ in $\lockf{\Gamma}$ (\textsc{H-$\beta$},
+Fig.~\ref{fig:hrule}).  The annotations are
 determined by the typing derivation, and the interpretation of
 Section~\ref{sec:model} reads them: it is directed by syntax, not by
 derivations.  In the mechanisation each typing judgement also records the
@@ -705,7 +711,7 @@ restricts what can be done with a term.
   & & \mid & \tyunitT \mid \unitT & \text{(relevant unit)} \\
   & & \mid & \tysig{x}{A}{B} \mid \pair{a}{b} \mid \fst{p} \mid \snd{p} & \text{(dependent pairs)} \\
   & & \mid & \tysum{A}{B} \mid \inl{a} \mid \inr{b} \mid \case{C}{s}{x}{l}{y}{r} & \text{(sums)} \\
-  & & \mid & \tyid{A}{a}{b} \mid \refl{a} \mid \JJ{B}{d}{a}{b}{e} \mid \HH{\contract}{e} & \text{(identity types)} \\
+  & & \mid & \tyid{A}{a}{b} \mid \refl{a} \mid \JJ{B}{d}{a}{b}{e} \mid \HH{C}{d}{a}{b}{e} & \text{(identity types)} \\
   & & \mid & \openm{\contract} A \mid \boxo{\contract}{a} \mid \unboxo{\contract}{a} & \text{(open modality)} \\
   & & \mid & \closedm{\contract} A \mid \boxc{\contract}{a} \mid \letboxc{y}{A}{\contract}{x}{a}{b} & \text{(closed modality)} \\
   & & \mid & \flatty{A} \mid \flatin{a} \mid \flet{u}{a}{b} & \text{(flat)} \\
@@ -1537,25 +1543,86 @@ a crisp variable or a restriction.
 
 Structural equality of crisp terms is the identity type at a
 $\flat$-type, $\tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}$. Applying the
-counit to a path shows that structural identity implies identity. The
-rule \textsc{H} (Fig.~\ref{fig:hrule}) turns a structural identity
-between $\boxo{\contract}{a}$ and $\boxo{\contract}{b}$ into one between
-$a$ and $b$: it internalises \textsc{Eq-Contracted$\sharp$}, and says
-that structural identity types are $\openm{\contract}$-modal. It is
-stated at $\flat$-types because the identity type of
-$\openm{\contract}{A}$ is observationally trivial
-(Section~\ref{sec:contracted}), so at $A$ itself it would identify all
-elements of $A$ (Section~\ref{sec:funext}). This is the role of $\flat$
-and $\sharp$ in SepTT: they make \textsc{Eq-Contracted$\sharp$}, and its
-propositional counterpart \textsc{H}, safe. A principle that held for
+counit to a path shows that structural identity implies identity.
+
+The rule \textsc{H} (Fig.~\ref{fig:hrule}) is \emph{structural path
+induction}: path induction for structural identities between boxes.
+For crisp $a$ and $b$, it eliminates a path
+\[
+e \types
+\tyid{\flatty{\openm{\contract}{A}}}{\flatin{(\boxo{\contract}{a})}}{\flatin{(\boxo{\contract}{b})}}
+\]
+into a motive $C$ over a crisp variable $u \mathrel{::} A$ and a path
+$p$ from $\flatin{(\boxo{\contract}{a})}$ to
+$\flatin{(\boxo{\contract}{u})}$. Given a base case $d$ at $a$ and
+$\refl{}$, it gives $\HH{C}{d}{a}{b}{e}$ at $b$ and $e$, and it
+computes to $d$ on reflexivity (\textsc{H-$\beta$}). The motive
+variable must be crisp: $\flatin{(\boxo{\contract}{u})}$ is formed
+behind $\lockglyph_{\flat}$, where only crisp variables are usable.
+
+The main instance has the motive $C_0 \defn
+\tyid{\flatty{A}}{\flatin{a}}{\flatin{u}}$ and the base case
+$\refl{\flatin{a}}$:
+\[
+\HHbar{e} \defn \HH{C_0}{\refl{\flatin{a}}}{a}{b}{e} \types
+\tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}.
+\]
+It turns a structural identity between $\boxo{\contract}{a}$ and
+$\boxo{\contract}{b}$ into one between $a$ and $b$. So it internalises
+\textsc{Eq-Contracted$\sharp$}, and says that structural identity types
+are $\openm{\contract}$-modal. By \textsc{H-$\beta$},
+$\HHbar{\refl{x}} \termeq \refl{\flatin{a}}$.
+
+\textsc{H} is stated for paths at $\flatty{\openm{\contract}{A}}$
+because the identity type of $\openm{\contract}{A}$ is observationally
+trivial (Section~\ref{sec:contracted}). For paths at
+$\openm{\contract}{A}$ itself, $\HHbarname$ would identify all elements of
+$A$ (Section~\ref{sec:funext}). This is the role of $\flat$ and
+$\sharp$ in SepTT: they make \textsc{Eq-Contracted$\sharp$}, and its
+propositional counterpart $\HHbarname$, safe. A principle that held for
 judgemental equality but failed propositionally would be suspicious;
 with $\flat$ it holds for both, for structural equality. \textsc{H} is
-a primitive rule, with a computation rule \textsc{H-$\beta$}.
+a primitive rule, with a computation rule \textsc{H-$\beta$}. Its
+congruence rule compares the motives in the context of the motive, and
+the endpoints in $\lockf{\Gamma}$.
+
+\paragraph{H-$\eta$.} Let $\beta \types \flatty{A} \to
+\flatty{\openm{\contract}{A}}$ be $\beta\,w \defn
+\flet{u}{w}{\flatin{(\boxo{\contract}{u})}}$, so that
+$\beta\,\flatin{a} \termeq \flatin{(\boxo{\contract}{a})}$ by
+$\flat$-$\beta$, and let $\mathrm{ap}_\beta$ be its action on paths, by
+$\JJname$. Then $\HHbarname$ and $\mathrm{ap}_\beta$ are inverse up to
+paths:
+\begin{itemize}
+\item $\HHbar{\mathrm{ap}_\beta\,\rho} = \rho$, by $\JJname$ on
+  $\rho \types \tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}$, with a
+  $\flat$-elimination in the motive;
+\item $\mathrm{ap}_\beta\,(\HHbar{e}) = e$, by \textsc{H} with the
+  motive
+  $\mathrm{ap}_\beta\,(\HH{C_0}{\refl{\flatin{a}}}{a}{u}{p}) = p$
+  and the base case $\refl{\refl{}}$. At $a$ and $\refl{}$ both sides
+  are $\refl{}$, by \textsc{H-$\beta$} and \textsc{$\tyidname$-$\beta$}.
+\end{itemize}
+So $\mathrm{ap}_\beta$ is an equivalence between
+$\tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}$ and
+$\tyid{\flatty{\openm{\contract}{A}}}{\flatin{(\boxo{\contract}{a})}}{\flatin{(\boxo{\contract}{b})}}$.
+The second item is \emph{propositional} H-$\eta$. Its judgemental form,
+$\mathrm{ap}_\beta\,(\HHbar{e}) \termeq e$, is not a rule of SepTT, and
+must not be added. It fails in the setoid model
+(Section~\ref{sec:obs-model}), where judgemental equality is raw
+equality at every raw point: at a raw point where $e$ is the error
+element, $\mathrm{ap}_\beta\,(\HHbar{e})$ is $\refl{}$. It also fails
+in the model of Section~\ref{sec:model}, for the reason that
+$\JJname$ has no judgemental $\eta$ rule there: transporting
+$\refl{}$ along a path $q$ of the target is not judgementally $q$.
+With $\HHbarname$ alone as a primitive, as in earlier versions of
+SepTT, the first item is derivable, but we know no derivation of the
+second.
 
 \begin{remark}\label{rem:h-derivable}
 In an earlier version of SepTT with \emph{crisp} extension types, whose
 type and boundary were formed in $\lockf{\Gamma}$ and then the phase,
-\textsc{H} was derivable. For a crisp $u \types \openm{\contract}{A}$,
+the operation $\HHbarname$, then a rule of its own, was derivable. For a crisp $u \types \openm{\contract}{A}$,
 transport along $e \types
 \tyid{\flatty{\openm{\contract}{A}}}{\flatin{(\boxo{\contract}{a})}}{\flatin{(\boxo{\contract}{b})}}$
 in the family
@@ -1565,11 +1632,13 @@ $\lambda t.\,\flet{s}{t}{\refl{\flatin{a}}}$ to a function that, applied
 to the element $\flatin{(\inext{\contract}{b})}$ of
 $\flatty{T(\boxo{\contract}{b})}$, gives the required path; on
 $\refl{}$ it computes to $\refl{\flatin{a}}$, which is
-\textsc{H-$\beta$}. This derivation was mechanised for that rule set
-(\texttt{HDerivation}, \texttt{ty\_Hterm}). SepTT has no extension
-types (Section~\ref{sec:no-ext}), so \textsc{H} is a rule. The same
+\textsc{H-$\beta$} for $\HHbarname$. This derivation was mechanised for
+that rule set (\texttt{HDerivation}, \texttt{ty\_Hterm}). We do not
+know whether the general rule \textsc{H}, with an arbitrary motive, is
+derivable there. SepTT has no extension types
+(Section~\ref{sec:no-ext}), so \textsc{H} is a rule. The same
 construction with a non-crisp $u$ would derive an unrestricted
-$\HH{\contract}{}$, which refutes function extensionality
+$\HHbarname$, which refutes function extensionality
 (Section~\ref{sec:funext}).
 \end{remark}
 
@@ -1577,19 +1646,23 @@ $\HH{\contract}{}$, which refutes function extensionality
 \centering
 \begin{mathpar}
 \inferrule*[right=H]
-  {\lockf{\Gamma} \turn a \types A \\
+  {\lockf{\Gamma} \turn A \isty{\kind} \\
+   \lockf{\Gamma} \turn a \types A \\
    \lockf{\Gamma} \turn b \types A \\\\
+   \cbind{\cbindc{\Gamma}{u}{A}}{p}{\tyid{\flatty{\openm{\contract}{A}}}{\flatin{(\boxo{\contract}{a})}}{\flatin{(\boxo{\contract}{u})}}} \turn C \isty{\kindb} \\\\
+   \Gamma \turn d \types \subst{\subst{C}{p}{\refl{\flatin{(\boxo{\contract}{a})}}}}{u}{a} \\
    \Gamma \turn e \types \tyid{\flatty{\openm{\contract}{A}}}{\flatin{(\boxo{\contract}{a})}}{\flatin{(\boxo{\contract}{b})}}}
-  {\Gamma \turn \HH{\contract}{e} \types \tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}}
+  {\Gamma \turn \HH{C}{d}{a}{b}{e} \types \subst{\subst{C}{p}{e}}{u}{b}}
 \and
 \inferrule*[right=H-$\beta$]
-  {\lockf{\Gamma} \turn a \types A \\
-   \Gamma \turn \HH{\contract}{\refl{x}} \types \tyid{\flatty{A}}{\flatin{a}}{\flatin{b}} \\
-   \Gamma \turn \refl{\flatin{a}} \types \tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}}
-  {\Gamma \turn \HH{\contract}{\refl{x}} \termeq \refl{\flatin{a}} \types \tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}}
+  {(\text{premises on } A,\ a,\ b,\ C \text{ and } d \text{ as in \textsc{H}}) \\\\
+   \Gamma \turn \refl{x} \types \tyid{\flatty{\openm{\contract}{A}}}{\flatin{(\boxo{\contract}{a})}}{\flatin{(\boxo{\contract}{b})}} \\
+   \lockf{\Gamma} \turn a \termeq b \types A}
+  {\Gamma \turn \HH{C}{d}{a}{b}{\refl{x}} \termeq d \types \subst{\subst{C}{p}{\refl{x}}}{u}{b}}
 \end{mathpar}
-\caption{Structural identity. \textsc{H-$\beta$} computes on any
-  well-typed reflexivity, from the annotation $a$ of $\HHname$, like
+\caption{Structural identity: structural path induction. The motive $C$
+  binds a crisp variable $u$ and a path $p$. \textsc{H-$\beta$} computes
+  on any well-typed reflexivity, from the annotations of $\HHname$, like
   \textsc{$\tyidname$-$\beta$-Refl}.}
 \label{fig:hrule}
 \end{figure}
@@ -2392,7 +2465,7 @@ structural model validates every rule layerwise, and the setoid
 model validates every derivable equation raw (Section~\ref{sec:obs-model}).
 The setoid model also validates function extensionality. So no
 escaped equation can give structural function extensionality, an
-unrestricted $\HH{\contract}{}$, or anything else that this model
+unrestricted $\HHbarname$, or anything else that this model
 refutes. The $\flat$-equations never identify $\flatin{a}$ with
 $\flatin{b}$ for raw-different $a$ and $b$, and type equalities escape
 only through $\openm{\contract}$, whose validity structure is trivial,
@@ -2416,7 +2489,7 @@ $\lockc{\Gamma}$. Two derivations give a contradiction.
   \turn \openm{\contract}{\tyempty} \termeq \tyempty \types \prop$, hence
   $\openm{\contract}{\tyempty} \tyeq \tyempty$, and
   $\boxo{\contract}{\unit} \types \tyempty$ in the empty context.
-\item \emph{By $\openname$-$\eta$ and \textsc{H}, without
+\item \emph{By $\openname$-$\eta$ and $\HHbarname$, without
   \textsc{Eq-Contracted$\sharp$}.} By \textsc{Eq-Structural} the code
   equation holds in $\crestrict{\Gamma}{\contract}$. Then
   $\openname$-$\eta$ gives the unlocked equation $\cempty \turn
@@ -2424,7 +2497,7 @@ $\lockc{\Gamma}$. Two derivations give a contradiction.
   \boxo{\contract}{\tyempty} \types \openm{\contract}{\prop}$; the codes
   are closed, hence crisp, so $\refl{}$ inhabits
   $\tyid{\flatty{\openm{\contract}{\prop}}}{\flatin{(\boxo{\contract}{(\openm{\contract}{\tyempty})})}}{\flatin{(\boxo{\contract}{\tyempty})}}$;
-  \textsc{H} and the counit of $\flat$ give
+  $\HHbarname$ and the counit of $\flat$ give
   $\tyid{\prop}{\openm{\contract}{\tyempty}}{\tyempty}$; transporting
   $\boxo{\contract}{\unit}$ along it gives an element of $\tyempty$.
 \end{itemize}
@@ -2487,17 +2560,20 @@ carrier, would be formable.
 \paragraph{Structural identity.} In $\lockc{\Gamma}$,
 $\flatty{\openm{\contract}{A}} \tyeq A$ and
 $\flatin{(\boxo{\contract}{a})} \termeq a$, so the input and output
-types of \textsc{H},
+types of $\HHbarname$,
 \[
 \tyid{\flatty{\openm{\contract}{A}}}{\flatin{(\boxo{\contract}{a})}}{\flatin{(\boxo{\contract}{b})}}
 \qquad\text{and}\qquad
 \tyid{\flatty{A}}{\flatin{a}}{\flatin{b}},
 \]
 are both equal to $\tyid{A}{a}{b}$ there. Nothing escapes, because in
-$\Gamma$ the two types differ. An optional rule
-$\lockc{\Gamma} \turn \HH{\contract}{e} \termeq e$ would make \textsc{H}
-a structural identity like coercion; it is sound in both models, but
-nothing here needs it.
+$\Gamma$ the two types differ. A rule
+$\lockc{\Gamma} \turn \HHbar{e} \termeq e$ would make $\HHbarname$ a
+structural identity like coercion. It must not be added, for the same
+reason as judgemental H-$\eta$ (Section~\ref{sec:structural-id}):
+$\lockc{\Gamma}$ has the raw points of $\Gamma$, and at one where $e$
+is the error element of the setoid model, $\HHbar{e}$ is
+$\refl{}$.
 
 \paragraph{Crispness.} Escaped equations relate terms that are already
 typed in $\Gamma$; they never type a crisp construction on an ordinary
@@ -2689,7 +2765,7 @@ $\tyfallname$-Irr, $\tyexname$-Irr & the counit and the unit are raw identities 
 \textsc{Coe}, \textsc{Coe-Irr} & the substitution property of equality, as a raw identity & $\exists_\delta \psi \le \varphi(y)$ in the syntactic preorder \\
 substitution & Beck--Chevalley & unchanged \\
 \textsc{ST} for $\openm{\contract}$, $\sharp$, $\flat$ & --- & top, closure operator, interior operator with $\flat \dashv \sharp$ in the fibre \\
-\textsc{H} & \textsc{Eq-Contracted$\sharp$} internalised at $\flat$-types & input and output types equal in $\lockc{\Gamma}$
+\textsc{H}, at its instance $\HHbarname$ & \textsc{Eq-Contracted$\sharp$} internalised at $\flat$-types & input and output types of $\HHbarname$ equal in $\lockc{\Gamma}$
 \end{tabular}
 \end{center}
 The irrelevance rules, and in their strong form the term-level rules of
@@ -3000,7 +3076,8 @@ consistent with function extensionality, and $\tyfallname$ is primitive.
 a raw section. Sufficient syntactic conditions exist, and each misses
 something. Over crisp variables, whose observational equality is raw
 equality, (F) is trivial; but crisp boundaries are needed only to derive
-\textsc{H} (Remark~\ref{rem:h-derivable}), which SepTT takes as a rule.
+$\HHbarname$ (Remark~\ref{rem:h-derivable}), and SepTT takes \textsc{H}
+as a rule.
 A \emph{closed lock}, behind which ordinary variables are available only
 under $\closedm{\contract}$ and in annotations, makes the boundary
 constant along $\sim$ and so implies (F); with discrete variables
@@ -3014,7 +3091,7 @@ fibrancy is a property of validity and a typing judgement under
 $\PP{\contract}$ records none; good syntactic fibrancy conditions are
 subtle. We prefer to drop extension types. Their uses are covered:
 casts that compute away under $\PP{\contract}$ by coercion
-(Section~\ref{sec:vec-example}), \textsc{H} by a rule, and the
+(Section~\ref{sec:vec-example}), $\HHbarname$ by the rule \textsc{H}, and the
 refutation of structural function extensionality by \textsc{H}
 (Theorem~\ref{thm:funext}).
 
@@ -3049,7 +3126,7 @@ $\exfalsoname$, so function extensionality would give a path $p \types
 principles of the cohesive setting would turn such a path into a
 contradiction, and SepTT restricts both.
 
-\paragraph{Unrestricted $\HH{\contract}{}$.} With $a, b \types
+\paragraph{Unrestricted \textsc{H}.} With $a, b \types
 \mathrm{Bool}$ and $f' \defn \lam{x}{\tyempty}{a}$, $g' \defn
 \lam{x}{\tyempty}{b}$, transport $\refl{}$ from $f'$ to $g'$ along a
 path, in the motive
@@ -3059,11 +3136,14 @@ h \mapsto
 \]
 This gives
 $\tyid{\openm{\contract}{\mathrm{Bool}}}{\boxo{\contract}{a}}{\boxo{\contract}{b}}$,
-and an unrestricted $\HH{\contract}{}$ would turn it into
-$\tyid{\mathrm{Bool}}{a}{b}$, refuting function extensionality at
-$a \defn \mathrm{true}$, $b \defn \mathrm{false}$. With
-\textsc{H} at $\flat$-types this fails: $\flatin{(\app{h}{\unit})}$
-needs $h$ to be crisp, and $\JJname$ binds an ordinary variable.
+and an unrestricted \textsc{H}, for paths at $\openm{\contract}{A}$
+with an ordinary motive variable, would turn it into
+$\tyid{\mathrm{Bool}}{a}{b}$, by the motive
+$\tyid{\mathrm{Bool}}{a}{u}$ and the base case $\refl{a}$. This refutes
+function extensionality at $a \defn \mathrm{true}$, $b \defn
+\mathrm{false}$. With \textsc{H} at $\flat$-types this fails:
+$\flatin{(\app{h}{\unit})}$ needs $h$ to be crisp, and $\JJname$ binds
+an ordinary variable.
 
 \paragraph{Cohesive $\sharp$-formation.} Spatial type theory's
 $\sharp$-formation would make $\sharpty{\tyid{\flatty{(\tyempty\to\prop)}}{\flatin{h}}{\flatin{g}}}$
@@ -3101,9 +3181,16 @@ Work in context $e : \tyid{\flatty{(\tyempty \to \prop)}}{\flatin{f}}{\flatin{g}
   \tyid{\flatty{\openm{\contract}{\prop}}}{\flatin{(\boxo{\contract}{\tyunit})}}{\flatin{(\boxo{\contract}{\tyempty})}}.
   \]
 \item \textsc{H}, at $A \defn \prop$, $a \defn \tyunit$ and $b \defn
-  \tyempty$, gives
-  $\HH{\contract}{\mathrm{ap}_{\varphi}\,e} \types
-  \tyid{\flatty{\prop}}{\flatin{\tyunit}}{\flatin{\tyempty}}$.
+  \tyempty$, with the motive $C_0 \defn
+  \tyid{\flatty{\prop}}{\flatin{\tyunit}}{\flatin{u}}$ and the base
+  case $\refl{\flatin{\tyunit}}$, gives
+  \[
+  \HHbar{\mathrm{ap}_{\varphi}\,e} \defn
+  \HH{C_0}{\refl{\flatin{\tyunit}}}{\tyunit}{\tyempty}{\mathrm{ap}_{\varphi}\,e}
+  \types \tyid{\flatty{\prop}}{\flatin{\tyunit}}{\flatin{\tyempty}}.
+  \]
+  The motive is well formed because the crisp $u$ is usable behind
+  $\lockglyph_{\flat}$.
 \item Applying the counit $\flatty{\prop} \to \prop$ gives
   $\tyid{\prop}{\tyunit}{\tyempty}$.
 \item Transporting $\unit \types \tyunit$ along it gives an element of
@@ -3113,8 +3200,8 @@ Work in context $e : \tyid{\flatty{(\tyempty \to \prop)}}{\flatin{f}}{\flatin{g}
 
 For the ordinary identity type $\tyid{\tyempty \to \prop}{f}{g}$ there
 is no such argument: $\varphi$ needs its argument crisp, $\flatin{}$
-cannot be applied to an ordinary path, and \textsc{H} applies only at
-$\flat$-types. The model of Section~\ref{sec:model} refutes
+cannot be applied to an ordinary path, and \textsc{H} applies only to
+paths at $\flat$-types. The model of Section~\ref{sec:model} refutes
 function extensionality itself (Proposition~\ref{prop:funext-model}),
 so SepTT is consistent with its negation. SepTT is designed to be
 consistent with function extensionality as well, with funext available
@@ -3576,7 +3663,10 @@ variables.
   \JJname \text{ on } h \text{ generalising } b_{\mathsf{v}}\text{, ending at } d_{\mathsf{v}}[a_{\mathsf{e}}, a_{\mathsf{c}}, a_{\mathsf{v}}]
   \text{; for } \eiderrname\text{, } \bot\text{-elimination on } p_{\mathsf{v}}} \\
 \multicolumn{3}{l}{\quad \text{(propositional } A\text{: } d_{\mathsf{v}} \text{ directly)}} \\
-\llbracket \HH{\contract}{e} \rrbracket &\defn& \llbracket e \rrbracket \\[0.8em]
+\llbracket \HH{C}{d}{a}{b}{e} \rrbracket &\defn& \llbracket \JJ{C}{d}{a}{b}{e} \rrbracket
+  \text{ over } \flatty{A}\text{, reading } u \text{ as } y\text{, with } C \text{ constant in } x \text{ and } d \text{ in } z \\
+\multicolumn{3}{l}{\quad \text{(well typed: } \llbracket \tyid{\flatty{\openm{\contract}{A}}}{\flatin{(\boxo{\contract}{a})}}{\flatin{(\boxo{\contract}{u})}} \rrbracket
+  = \llbracket \tyid{\flatty{A}}{\flatin{a}}{\flatin{u}} \rrbracket\text{; } d \text{ is used only at } a\text{)}} \\[0.8em]
 \multicolumn{3}{l}{\textbf{Flat and sharp}} \\
 \llbracket \flatty{A} \rrbracket &\defn& \llbracket A \rrbracket \qquad
 \llbracket \flatin{a} \rrbracket \defn \llbracket a \rrbracket \qquad
@@ -3930,12 +4020,17 @@ rules.
   phase $\mathsf{c}$ code equality also compares validity predicates,
   $\top$ for $\openm{\contract}{A}$ against $A_{\mathsf{c}}$.
 \item[\textsc{H}, \textsc{H-$\beta$}]
-  These hold because $\flat$ is read as the identity, and the
+  $\HH{C}{d}{a}{b}{e}$ is interpreted as $\JJname$ over $\flatty{A}$,
+  with a motive constant in its first endpoint and a base case used
+  only at $a$. This is well typed because $\flat$, $\openm{\contract}$
+  and $\boxo{\contract}{}$ are read as the identity on the shape and
+  contracted layers, crisp variables as ordinary ones, and the
   identity types of $\openm{\contract} A$ at $\boxo{\contract}{a}$,
-  $\boxo{\contract}{b}$ and of $A$ at $a$, $b$ have identical
+  $\boxo{\contract}{u}$ and of $A$ at $a$, $u$ have identical
   interpretations in every layer: validity of an identity does not
-  mention the validity of $A$. The interpretation of $\refl{c}$ does not
-  mention $c$.
+  mention the validity of $A$. \textsc{H-$\beta$} is then
+  \textsc{$\tyidname$-$\beta$-Refl}; the interpretation of $\refl{c}$
+  does not mention $c$.
 \item[$\openname$, $\closedname$] The $\beta$ and $\eta$ rules hold
   componentwise. The premise of \textsc{$\closedname$-Elim} is
   interpreted in phase $\mathsf{c}$ with both variables in scope. It
@@ -4072,7 +4167,12 @@ of the rule because $a \termeq b$ and $\refl{a} \termeq \refl{c}$ (by
 functionality in the three variables of $B$). The latter follows by
 \textsc{Eq-Contracted} from $a \termeq c$ in
 $\crestrict{\Gamma}{\contract}$, the inversion of $\refl{c}$ in the
-logical relation of Section~\ref{sec:decidability}. With these
+logical relation of Section~\ref{sec:decidability}. \textsc{H-$\beta$}
+and the congruence rule of \textsc{H} need functionality of the motive
+in its crisp variable. No $\lambda$ abstracts a crisp variable, so this
+comes from the same logical relation at $\crestrict{\Gamma}{\contract}$,
+where the motive is related to itself at related arguments, and
+\textsc{Eq-Contracted} (\texttt{instH\_cong}). With these
 theorems, Functionality (Lemma~\ref{lem:functionality}) is mechanised
 as stated.
 
@@ -4114,10 +4214,11 @@ closed generic terms, typed once and instantiated by substitution.
 Separately, structural function extensionality is refuted by an
 explicit SepTT typing derivation in the deep embedding, at the type
 $\flatty{(\tyempty \to \prop)}$, following the proof of
-Theorem~\ref{thm:funext} via \textsc{H} (\texttt{flat\_funext\_refuted},
+Theorem~\ref{thm:funext} via \textsc{H} at the instance
+$\HHbarname$ (\texttt{flat\_funext\_refuted},
 \texttt{FunextDerivation.v}). An earlier derivation went through the
 crisp extension types of an earlier rule set, and so did the derivation
-of \textsc{H} in Remark~\ref{rem:h-derivable}; both were mechanised for
+of $\HHbarname$ in Remark~\ref{rem:h-derivable}; both were mechanised for
 that rule set.
 
 \paragraph{Remaining checks.}
@@ -4152,7 +4253,7 @@ the congruence of $\boxo{\contract}{}$ give
 $\boxo{\contract}{\mathsf{tt}} \termeq \boxo{\contract}{\mathsf{ff}}$
 in $\lockf{\cdot}$; the congruence of $\flat$-\textsc{Intro} turns
 this into a structural identity at $\flatty{\openm{\contract}{\mathrm{Bool}}}$,
-and \textsc{H} and the counit give
+and $\HHbarname$ and the counit give
 $\tyid{\mathrm{Bool}}{\mathsf{tt}}{\mathsf{ff}}$. The culprit is the
 assumption that judgemental equality is structural: judgementally,
 lock weakening for equations (admissible because every rule is stable
@@ -4654,9 +4755,20 @@ Corollary~\ref{cor:casts}.
   over $L(\Gamma)$ need only respect raw equality, which is why the
   cohesive $\sharp$-formation would be a different and harmful former
   (Section~\ref{sec:funext}).
-\item \textsc{H}: $\HH{\contract}{e} \mapsto e$. $e$ is valid iff
+\item \textsc{H}: $\HH{C}{d}{a}{b}{e} \mapsto
+  \mathrm{cast}_{\sigma C(a,\mathsf{refl}), \sigma C(b,e)}(d)$, defined at
+  every raw point, as for $\JJname$. In
+  $\flatty{\openm{\contract}{A}}$ every raw point is valid and the
+  relation is raw equality, so $e$ is valid iff
   $\flatin{(\boxo{\contract}{a})} = \flatin{(\boxo{\contract}{b})}$
-  raw, iff $a = b$ raw, and then $\flatin{a} \sim \flatin{b}$.
+  raw and $e = \mathsf{refl}$, that is iff $a = b$ raw and $e =
+  \mathsf{refl}$. Then the two fibres are raw-equal, the cast is the
+  identity by Lemma~\ref{lem:strict-regularity}, and the result is
+  valid because $d$ is. \textsc{H-$\beta$} holds raw for the same
+  reason. Respect for $\sim$ along the context is as for $\JJname$,
+  and simpler: valid paths of $\flatty{\openm{\contract}{A}}$ are
+  identities, and so are those of the crisp coordinate of the motive,
+  so no transport is non-trivial.
 \item $\tyfallname$: shape $X = \sigma(T(\gamma, \mathsf{err}))$;
   $\fall{i}{u} \mapsto u(\gamma, \mathsf{err})$, which is $u(\gamma, a)$
   raw by the premise; $\inst{g}{a} \mapsto g$. Validity and $\sim$ by
@@ -4969,7 +5081,8 @@ $\tyex{i}{I}{T}$ to $\subst{T}{i}{\epsilon_I}$. It is a reduction of
 types only: as codes, $\openm{\contract}{A}$ and $A$ stay apart
 (Section~\ref{sec:st-danger}). In every phase $\JJname$ and
 $\HHname$ compute on any $\refl{x}$, from their annotations
-(\textsc{$\tyidname$-$\beta$-Refl}, \textsc{H-$\beta$}).
+(\textsc{$\tyidname$-$\beta$-Refl}, \textsc{H-$\beta$}), and a
+$\HHname$ on a neutral path is neutral, like a $\JJname$.
 
 \paragraph{First pass: shapes.} The first relation lives at worlds that
 prove $\PP{\contract}$ (\texttt{NLRe.v} and the files that follow it).
@@ -5020,7 +5133,9 @@ transparency), and the argument of a neutral application
 $\papp{F}{a}$ of a parameterised type is ignored (\textsc{Param-Irr}).
 Type packs carry shape normal forms, so equal types have equal ones.
 Neutrals infer their type and sort, and the inferred type is compared
-with the type at which a neutral is used. Normal forms are unique, stable
+with the type at which a neutral is used. A neutral $\HHname$, like a
+neutral $\JJname$, records the normal forms of its motive, its base
+case, both endpoints and its path. Normal forms are unique, stable
 under renaming and sound (\texttt{CNfDet.v}, \texttt{CNfRen.v},
 \texttt{CNfSound.v}); the fundamental lemma of the second relation
 (\texttt{fundamentalC} in \texttt{CFundMain.v}) makes them complete: in a

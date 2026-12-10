@@ -96,6 +96,9 @@ the form of §1.1.
   stays semantic under locks", with the ♭-funext refutation, with
   crispness, or with the ghost rules. Optionally, add H-Irr
   `D ⊢ H e ≡ e`. H is then a structural identity like coe.
+  *(10 Dec 2026: superseded. H is now structural path induction, and
+  H-Irr for its instance at `Id(♭A, a♭, y♭)` fails in M_set. See
+  `h-induction.md`.)*
 - **○ ≅ ∀(i:𝟎).A is still not internal** (§1.7). Only
   `∀(i:𝟎).A ≤ ○A` holds syntactically. The converse needs a rule
   "`e : 𝟎` proves ¶". That rule is sound in M_set but not in the
@@ -419,6 +422,12 @@ escape only through ○ (and ○ₑ), whose validity is trivial.
   in D. That equation follows from Id-injectivity, which is
   metatheoretic. At A := ○B, H becomes (with item 5 of §1.4) a trivial
   endomap of `Id(♭○B, a♭, b♭)`. Harmless.
+
+  *(10 Dec 2026: superseded. H is now structural path induction, with
+  a crisp motive variable, and the old H is its instance at the motive
+  `Id(♭A, a♭, y♭)`. In M_set it is a cast, like J, so at a raw point
+  with `e = err` the old instance gives `refl`, not `e`. H-Irr is then
+  unsound in M_set and must not be added. See `h-induction.md` §3.)*
 - **Structural identity and "Id stays semantic under locks."** ST
   holds only under ¶. Behind 🔒♯ without ¶, `Id(♭A,…)`, `Id(A,…)`,
   `Id(♯A,…)` and `Id(○A,…)` remain distinct types with different
@@ -1061,6 +1070,9 @@ and ~ are respected (by Lemma F and its corollaries).
   - Validity: e ∈ V iff (box a)♭ = (box b)♭ raw iff a = b raw, and
     then a♭ ~_{Fl A} b♭.
   - H-β holds raw.
+  - *(10 Dec 2026: for H as structural path induction the clause is
+    `H(C, d, e) ↦ cast_{C(a, refl), C(b, e)}(d)`; see
+    `h-induction.md` §3.)*
 - **∀.** The shape is X = σ(T(γ, err)). Λi.u ↦ u(γ, err), which is
   u(γ, a) raw by the premise. g•a ↦ g.
   - Validity and respect for ~: by the All clause and L4 (§3.4).
