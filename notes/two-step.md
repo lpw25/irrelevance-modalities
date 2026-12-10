@@ -2628,5 +2628,33 @@ a family applied along a valid raw path gives a valid raw path of codes.
   `U` *by* the base's `U`. Here `G_U` is a separate universe of glue
   codes. To be rechecked when (i) is written.
 
-Status: proposed. The next step is to check (i)–(iv) against the
-concrete failures above and the test suite of `crisp-readback.md` §6.
+**Refinements found while checking.**
+- **No type-directed guards inside glue.** Glue is computed on `nfC`,
+  which has erased the propositions in type positions, so glue cannot
+  consult validity.
+  - Every guard in a glue clause must be shape-level: definedness of
+    value parts and of partial codes.
+  - `crisp-readback.md`'s former actions at ordinary positions
+    (guarded by `valid_B ρ`) are rewritten with the definedness of
+    `ρ`'s value part. Validity is asked only by the fundamental lemma.
+- **Dependent application.** The raw action of `f a`, when the domain
+  family varies, needs a filler `z → tr_{σ†}(tr_σ z)`. It is built by
+  recursion on the family's shape from `σ`'s value part: transfers
+  and the path `vp · vp⁻¹`, guarded by definedness. The fundamental
+  lemma only needs it to be valid when `σ` is, which holds.
+- **Composition laws are not needed**, only that `∘`, `†`, transport
+  and fillers preserve validity. So findings 3–5 do not arise.
+- **(iv) still has WP2's `J`-case coherence.** The unary statement at a
+  `J` term gives a path over `FL_B` instantiated at `(G b, G e)`, but it
+  is wanted over `FL_{nf(B[b,e])}`. Relating them is a (Nat)-type
+  2-cell, as in the binary proof (`uniformity.md` §6). It concerns MLTT
+  normal forms only, with no crisp data, so WP2's argument applies.
+  - `unl ∘ lift ≡ id` judgementally at `L`-shapes and `Π`, by
+    `val (later sUnit k) d ≡ k d` and η, which keeps the comparison
+    small.
+
+Status: proposed. The next step is to write (i)–(iv) out. Done so far:
+- (i): the glue-code record, mechanised for `U`, `El` and dependent
+  `Π` (`GlueDep.v`), to be adapted to glue codes;
+- (iii): the rule-by-rule list (`crisp-readback.md` §7, adapted);
+- (iv): WP2 (`uniformity.md`).

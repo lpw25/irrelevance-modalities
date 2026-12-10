@@ -20,6 +20,21 @@ every SepTT conversion it uses becomes a transport along a path that
 merely *exists*. Neither UIP nor regularity of transports is needed on
 the standard side.
 
+**Route change proposed (11 Dec 2026, `two-step.md` E43).** An
+independent review found that the per-normal-form readback's crisp
+coherence, (Nat♭), needs data that term glue cannot supply. The
+proposed route avoids it: read *every* term through the glue, computed
+on the mechanised `¶`-normal form `nfC`, and prove `SProp` validity by
+induction on typing derivations. The standard world is consulted once,
+for the closed MLTT statement `S` (`std(G S) = S`, a unary form of
+WP2). This removes:
+- WP3;
+- the per-normal-form readback and its coherence;
+- (Nat♭) and E42.
+
+The obligations below are kept as a record until the new route is
+written out.
+
 **Paper draft (11 Dec 2026).** `conservativity-draft.tex` is the
 section that will replace the conjecture in `paper.tex`. It is not yet
 `\input`; it compiles when swapped in. It states the theorem, the
