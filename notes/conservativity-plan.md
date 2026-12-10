@@ -26,7 +26,7 @@ the standard side.
 | `○A` (ordinary context) | `𝟏` |
 | `¶` in an ordinary context | `⊥` (the context has no standard points) |
 | `♯A` | `Box ‖⟦A⟧‖` (total identity) |
-| `♭A` | `Σ(s : |A|)(x : ⟦A⟧). R''(x, s)`, with `Mono` inside `|A|` (E31) |
+| `♭A` | `Σ(s : |A|)(w : W(s))(x : ⟦A⟧). R''(x, s)`; `⟦♭○A⟧ = Σ s. W(s)` with `W` the guarded respect data (E30, E33) |
 | `∀`, `∃` | pushed into the propositions (§28.4) |
 | `Param(I)` | per term, up to paths |
 | an opaque call `φ ⌜T⌝ …` | `φ` applied to the code of `T`'s reading |
@@ -71,9 +71,9 @@ A *pack* for each type in the normal form consists of:
   - Codes carry standard components, computed from *raw* values
     (E29), never from standard readings. `lift_U` uses a generic
     structure (`GenP`), so no typecase is needed.
-- **Monotonicity (E31).** Carriers of function shapes carry `Mono`
-  for the definedness order `⊑`. Coarse casts are built from it inside
-  the model.
+- **Respect (E30, E33).** It is not in the carriers. It is in
+  `⟦♭○A⟧`, indexed by `unlift`-equivalence. E31's monotone carriers
+  fail at `♭`-positions.
 
 `J` under `¶` is the cast. Crisp `J` under `¶` (Lemma `locks-phase`)
 uses the structural component (E16).
@@ -107,15 +107,18 @@ Uniform `inj` holds at every MLTT type, because:
    - **`♯` codes:** use two-mode validity (E24): `⊤` for ordinary
      values, `V_A` for crisp ones.
 3. **Fundamental lemma for crisp phase-0 terms.**
-   - E29 and E30 found a gap: `U`-valued crisp functions need
-     *respect* data.
-   - E31 closes it with monotonicity in the shape-defined definedness
-     order `⊑`, stored in the carrier, plus the deflation lemma
-     (`lift` is the bottom of its fibre).
-   - So packs carry only `R''` and embed into shadows, which H-η needs.
-   - The lemma is stated at the level of `R''`: `unlift |a|` converges
-     to `⟦a⟧`. For `J` this is "a cast along a lifted path is a
-     standard transport", by `J` on the path.
+   - E29 and E30 found that `U`-valued packed crisp functions need
+     *respect* data. By H-η the data cannot sit in the pack beside the
+     shadow, so it must sit in `⟦♭○A⟧`.
+   - E31 put it in the carrier as monotonicity. E33 shows that fails at
+     `♭`-positions: `unlift_{♭A}` is not monotone. The relation must be
+     `unlift`-equivalence, which is type-directed.
+   - So `Resp` is computed per `¶`-normal form of box bodies, as E30
+     proposed.
+   - What remains is shadow-side coherence (Nat♭): `Resp` commutes with
+     substitution up to 2-cells, by the method of `uniformity.md` §6.
+   - The lemma itself is at the level of `R''`: `unlift |a|` converges
+     to `⟦a⟧`.
 4. **CONV and uniformity** (WP2, `uniformity.md`). SepTT-equal MLTT
    terms are propositionally equal, and the readback of SepTT-equal
    normal types are path-equal in `U`.

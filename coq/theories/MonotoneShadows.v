@@ -17,6 +17,10 @@
     [bad_not_mono] shows that the shadow which breaks [♭]-β in E30 is
     not monotone, so it is not in the carrier.
 
+    Scope ([notes/two-step.md] E33): the fragment has no [♭]. At
+    [♭]-positions [unlift] is not monotone, and E31's monotone carriers
+    fail there; respect then has to be type-directed data.
+
     Function extensionality is the only axiom. *)
 
 From Coq Require Import FunctionalExtensionality.

@@ -1655,3 +1655,78 @@ the argument:
 - `app_convD` is the dependent application case: convergence holds up
   to the composite of `R''_U` at the lift and the family's own `std`
   path.
+
+### E33. Correction to E31: monotone carriers fail at `♭`-positions
+
+**The failure.** The standard reading of `♭A` contains the shadow:
+`⟦♭A⟧ = Σ(s : |A|)(x : ⟦A⟧). R''`. So `unlift_{♭A}(â) = (â, …)` is not
+monotone. If `â ⊑ â'` are distinct valid shadows, they unlift to
+distinct packs, for example `â = lift(λ_. true)` and `â' = |λ_.
+true|` at `A = U → Bool`.
+
+Three consequences:
+1. **Lifts at `♭`-domains are not monotone.**
+   - Take a standard `F : ⟦♭A⟧ → U` that separates `â` from `â'`, e.g.
+     `λw. φ' ⌜♭A⌝ w` with `φ'` opaque. It has no monotone shadow.
+   - So E31's carrier `Σ f. Mono f` at `♭A → U` has no `lift F`.
+   - But `unlift` at `(♭A → U) → C` probes at `lift F` for *every*
+     standard `F`.
+2. **Monotone carriers also over-identify.**
+   - If the carrier at `♭A → Bool` held only monotone maps, then for
+     `|p₁| ⊑ |p₂|` the crisp terms `t₁ = λh. h p₁` and
+     `t₂ = λh. h p₁ ∧ h p₂` would get path-equal shadows.
+   - Their standard readings differ at a separating `F`, against the
+     embedding (F1).
+3. **Code formers are not monotone in `♭`-typed arguments.** `std(⌜Id(♭A,
+   â, b̂)⌝) = Id(⟦♭A⟧, unlift â, unlift b̂)`, and `â ⊑ â'` gives no
+   path between `unlift â` and `unlift â'`.
+   - An SProp guard cannot help: a squashed `â = â'` gives no path.
+   - Requiring totality for `♭`-validity does not help either. Crisp
+     terms built with coarse casts along packed paths are legitimately
+     partial at junk inputs, and they must still be `♭`-introducible.
+
+So E31's lemmas hold in their fragment, which has no `♭`: that is what
+`MonotoneShadows.v` checks. But the order needed for respect is not
+shape-defined in general. At `♭`-positions it must be *equality*, and
+shape cannot see `♭` (ST-♭).
+
+**What survives.**
+- At `♭`-domains no respect is needed. Lifts there are exact
+  (`lift_{♭A} p = p.s`), so the application case of the fundamental
+  lemma uses no monotonicity.
+- At probes no respect is needed either. `lift F` evaluates through
+  `unlift`, and `unlift |g| ↓ ⟦g⟧` is the induction hypothesis.
+- Respect is needed only for *packed* function shadows (crisp
+  variables) with relevant codomain, at the pairs `(lift⟦g⟧, |g|)`.
+- The right relation is `unlift`-equivalence. It is type-directed: at
+  `♭`-positions it is equality, elsewhere agreement at lifts.
+
+**Consequence: E30's placement is forced.**
+- Respect is type-directed data, so it is not part of a carrier.
+- By (F1) it lives in `⟦♭○A⟧ := Σ(s : |A|). W(s)`, where
+  `W(s) := Σ(D : SProp). D → Resp_A(s)`, `D := def(unlift_A s)`, and
+  `Resp` is indexed by `unlift_A`-equivalence of *valid* arguments.
+- `(box M)♭` is read per `¶`-normal form, so Open-Cong holds.
+- The application case is E30's: `x_F ⟦g⟧ = std(s_F |g|)` by
+  `Resp_F(|g|, lift⟦g⟧)`, which needs `unlift |g| = unlift(lift⟦g⟧)`
+  and holds by the induction hypothesis.
+
+**The crux, stated once.** This is *shadow-side coherence*: for a box
+body `M` and a substitution `σ` of crisp variables,
+```
+Resp(nf(M))[σ]  =  Resp(nf(M[σ]))      (paths between U-paths)
+```
+- Both sides are `U`-paths `std(|M[σ]| x̂) = std(|M[σ]| ŷ)`. Their
+  endpoints agree judgementally, because the shadow world is a strict
+  model.
+- Each side is built by `ap` of code formers along `unlift` paths, with
+  the neutral crisp variables' packed `Resp` as the only base cases.
+- This has the same form as E22's standard-side 2-cells: canonical
+  paths built uniformly in shared neutrals. E24 and E25 treat those by
+  abstracting the neutrals over based path spaces, then (Nat).
+- **Conjecture (Nat♭).** The `Resp`-construction is natural in the
+  neutrals' packs, in the sense of `uniformity.md` §6. If it holds, the
+  two sides are equal by the same induction.
+
+Obligation 3 is therefore: the fundamental lemma at the level of `R''`,
+plus `Resp` per `¶`-normal form, plus (Nat♭).
