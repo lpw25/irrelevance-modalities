@@ -32,9 +32,15 @@ document disagree, this document is current.
 - An **`L`-algebra** is a type `X` with `alg : (D : SProp) → (D → X) →
   X`. `L X` is one, by flattening, and `Π` and `Σ` of `L`-algebras are
   pointwise. All glue types are `L`-algebras.
-- Operations on partial values are defined by matching on
-  `now`/`later`. So they compute judgementally on `now`, which gives
-  `J`-β and `apR(r) = r` on the nose (`RawPathGlue.v`, `apRG`).
+- **Match on `now` first.** In `L`, `later ⊤ (λ_. x) ≠ now x`. They
+  are equal only with propext for `SProp` and a `Σ`-presentation of
+  `L`, which we avoid. So every operation on raw paths first matches
+  the identity component (§2). On `now e` it acts by `ap` along `e`;
+  only otherwise does it use a guarded definition. So raw actions send
+  `r` to `r` *judgementally* (`RawPathGlue.v`, `apRG`).
+  - *Why this is needed.* Hereditary substitution of crisp variables
+    contracts `J`- and H-redexes on `refl` inside box bodies. (Nat♭)
+    then compares `tr_r(G d)` with `G d` as points of a glue type.
 
 ## 1. Glue types and raw paths, by shape
 
@@ -54,7 +60,7 @@ type congruences propagate this through every former. E38's
 | data (`Bool`, `ℕ`, `+`, …) | `L ⟦A⟧ₛ` (shape reading) | `L(w = w')` | `now refl` |
 | `U` | `L U` (partial standard codes) | `L(w = w')` | `now refl` |
 | `El X` | partial elements of `X`'s partial code | `L(w = w')` over the code | `now refl` |
-| `Π(x:B).C` | `Σ(ap : Π w. G_C(w))(apR : …). apR(r) = r` (§2) | `(Π w. R_C(g w, g' w)) × L(g = g')` | `(λw. r, now refl)` |
+| `Π(x:B).C` | `Σ(ap : Π w. G_C(w)). apR : …` (§2) | `(Π w. R_C(g w, g' w)) × L(g = g')` | `(λw. r, now refl)` |
 | `Σ(x:B).C` | `Σ(w : G_B). G_C(w)` | `Σ(ρ : R_B). R_C(tr_ρ ·, ·) × L(= )` | componentwise |
 | `Id_A(a, b)` | `R_A(a, b)` | `L(ρ = ρ')` | `now refl` |
 | `♭A'`, `♯A'`, `○A'` | `G_{A'}` | `R_{A'}` | `r` |
@@ -78,7 +84,8 @@ Notes on the table.
   Transport `tr^C_ρ : G_C(w) → G_C(w')` is transport in `El` along the
   partial path `apR_C(ρ)` in `U`:
   `match apR_C ρ with now e ⇒ tr_e | later D k ⇒ alg D (λd. tr_{k d})`.
-  So `tr_r = id` judgementally, by `apR(r) = r`.
+  So `tr_r = id` judgementally whenever `apR_C(r) ≡ now refl`. That
+  holds for the glue of every term, by the match-on-`now` rule.
   - It is *not* transport along `ρ`'s identity component. A crisp `J`
     along `funext h` has a raw path with no identity component, yet
     its glue must be defined. At phase 0, a variable `y` of a type `B`
@@ -93,12 +100,17 @@ Notes on the table.
 
 ## 2. Function glue and the actions of formers
 
-`G_{Π(x:B).C} := Σ(ap : Π w. G_C(w))
-  (apR : Π w w' (ρ : R_B(w, w')). R_C(tr^C_ρ(ap w), ap w')).
-  Π w. apR(r_w) = r_{ap w}`.
+`G_{Π(x:B).C} := Σ(ap : Π w. G_C(w)).
+  Π w w' (ρ : R_B(w, w')). R_C(tr^C_ρ(ap w), ap w')`.
 
-There is no standard component and no `Coh`. The last field is data;
-by `J` it gives `apR ∘ idtoR = idtoR ∘ ap`.
+There is no standard component and no `Coh`.
+- For the glue of a term, `apR` sends `r` to `r` judgementally, and
+  its identity component is `ap` along `ρ`'s when that is `now`.
+- For an opaque crisp variable, `apR` is arbitrary data. Its only
+  constraint is validity (§3). A variable is only ever replaced by the
+  glue of a term, so no law about `apR(r)` is needed for it.
+- (`RawPathGlue.v` keeps an `apR_refl` field. It holds for the glue
+  of `G`, and nothing uses it.)
 
 **Glue of terms.** It is computed per `¶`-normal form, compositionally,
 with *directing types* from the use site (E35). A local binder is read
@@ -125,7 +137,9 @@ a code is a partial *standard* code, so a code's raw action must
 produce partial paths of standard codes. A path is needed here, not an
 equivalence: ♭-β at `(F g)♭` needs `unlift(ap_F(G g)) =
 unlift(ap_F(lift ⟦g⟧))` in `U` (§6), and there is no univalence. The
-argument positions are of three kinds.
+argument positions are of three kinds. In every case the action first
+matches the identity component, and on `now e` gives `now (ap former
+e)`. The cases below describe the action otherwise.
 - **Ordinary positions** (`Id(B, x, f)`, `Π`, `Σ`, `El`, …). The
   former acts by
   `later (valid_B ρ ∧ def w ∧ def w') (λd. ap former (Φ ρ d))`. This is
@@ -285,8 +299,8 @@ H-η is `ap_β`.
 H's motive is read at `pack(b)` and must match the readback of
 `C[b/u]`. So the glue and the fundamental-lemma paths must be natural
 under hereditary substitution. Relative to `shadow-world.md` §4:
-- **`Resp`** is replaced by the `apR` components and the `apR(r) = r`
-  fields. These are compositional, and the glue of a redex is that of
+- **`Resp`** is replaced by the `apR` components. These are
+  compositional and send `r` to `r` judgementally, and the glue of a redex is that of
   its contractum, so the λ-case chain rule becomes functoriality of
   the raw action. `apR` of a composite is computed as a composite.
 - **The FL paths at `U`** remain. They are composites of `ap` of
