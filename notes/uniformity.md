@@ -488,7 +488,24 @@ MLTT + SProp + funext. The proof is §3.8 with term mode only.
 - type pairs (§0);
 - `ε`-equal phase-0 SepTT normal forms (§7).
 
+**CONV from the mechanisation.** CONV needs no separate proof. It
+follows from three facts:
+- **(a)** `eq_contracted_adm`: phase-0 equality of well-typed terms is
+  equality under `¶`;
+- **(b)** `conv_iff_nf_c`: equality under `¶` is equality of `nfC`;
+- **(c)** Lemma E of `phase0-normalisation.md`: `nfC(t) = ε(nf₀ t)`.
+  For an MLTT term, `nf₀` is its N-normal form, and `ε` erases exactly:
+  - proofs;
+  - binder-domain annotations, harmlessly, since both sides have one
+    type;
+  - propositions inside motives, which `nfT` maps to `⋆`.
+
+So `≍` can be *defined* as "same `nfC`". This is one statement for MLTT
+terms (CONV) and for phase-0 SepTT normal forms (§7). Lemma E is then
+the single bridge between the mechanised decision procedure and the
+uniformity proof.
+
 **Still to write in full:**
-- the derivation of CONV from the decision procedure;
+- Lemma E;
 - bidirectional typing of N-normal forms with `fe` neutral (§5.3);
 - the J case.
