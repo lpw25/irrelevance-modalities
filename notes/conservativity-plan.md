@@ -34,9 +34,9 @@ the groupoid model of `groupoid-model.md` is Hofmann–Streicher on MLTT.
 | # | obligation | state | where |
 |---|---|---|---|
 | 1 | phase-0 normal forms (WP3) | plan on paper: existence only, via a reducibility relation with declarative equality; uniqueness modulo `ε` from layer C, by Lemma E (sketched) | `phase0-normalisation.md` |
-| 2 | shadow world | consolidated; former checks done except a full write-up | `shadow-world.md` §1–2 |
-| 3 | fundamental lemma | at the level of `R''`, plus guarded respect `W`; the application case is mechanised without `♭`; the H readback (embedding, `J` on images, H-β up to a path) is mechanised | `shadow-world.md` §3; `MonotoneShadows.v`, `HReadback.v` |
-| 3′ | (Nat♭) | proof sketch (chain rule); code-path chain rule mechanised | `shadow-world.md` §4; `ChainRule.v` |
+| 2 | crisp readback (glue) | consolidated: shape-only glue, raw path actions, type-directed `SProp` validity; E39's example mechanised | `crisp-readback.md`; `RawPathGlue.v` |
+| 3 | fundamental lemma | statement and case sketch for the glue; the raw-path fundamental lemma is to be written former by former; the H readback (embedding, `J` on images, H-β up to a path) is mechanised | `crisp-readback.md` §7–§8; `HReadback.v` |
+| 3′ | (Nat♭) | proof sketch (chain rule), restated for `apR`; code-path chain rule mechanised | `crisp-readback.md` §9, `shadow-world.md` §4; `ChainRule.v` |
 | 4 | WP2 uniformity | clean ghost-free statement without `uip` (Hedberg at propositions); extended to modal normal forms; still to write: CONV from `CDecide.v`, the J case | `uniformity.md` §7, §8 |
 | 5 | coherence | reduced to (Nat); (Nat) proved on paper; presentation equivalences mechanised | `uniformity.md` §6; `PresentationPi.v` |
 | 6 | assembly | routine given 1–5 | §4 item 6 |

@@ -7,6 +7,7 @@
 > respect (`Coh`) at function types, computed per normal form (E38).
 > E40 amends this: glue types are shape-only, `Coh` is replaced by a raw
 > path action with `SProp` validity, and E39's obstruction disappears.
+> **The current design is in `crisp-readback.md`.**
 > §3's H argument, §4's chain rule, and the former checks carry over;
 > §1–2 are kept as a record. A rewrite is pending.
 

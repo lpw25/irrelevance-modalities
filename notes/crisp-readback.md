@@ -1,0 +1,299 @@
+# The crisp readback: shape-only glue with raw path actions (11 Dec 2026)
+
+This is obligation 2 and the set-up of obligation 3 of
+`conservativity-plan.md`. It consolidates `two-step.md` E37, E38 and
+E40, and replaces `shadow-world.md` §1–2, whose raw-`std` design fails
+at `♭`-typed code arguments (E36). `shadow-world.md` §3 (H) and §4 (the
+chain rule) carry over, restated in §8–§9 below. Where the log and this
+document disagree, this document is current.
+
+**Lineage, in one paragraph.**
+- E29–E35 read crisp data through raw values with standard links. E36
+  showed that raw codes cannot see the respect data.
+- E37–E38 carried the standard side as a partial, junk-sensitive
+  *glue*, with respect (`Coh`) at function types compared with a
+  standard value.
+- E39 found that `○-Cong` puts non-respecting elements into `♭○(B →
+  U)`, and that `Coh` is not a proposition without UIP.
+- E40 hunted for a counterexample and found none. The groupoid model
+  (`groupoid-model.md`) is Hofmann–Streicher on MLTT, and it shows the
+  fix:
+  - respect is the raw action of every element on raw paths, not data
+    compared with a standard value;
+  - validity is a proposition;
+  - glue types depend only on shape.
+
+**Ambient theory.**
+- The target is MLTT with `SProp` and funext; no UIP, no univalence,
+  no propext.
+- `L X := now X | later (D : SProp) (D → X)`, with `def : L X →
+  SProp` and `val : (m : L X) → def m → X` (`PartialShadows.v`).
+- `Box : SProp → Type`.
+- An **`L`-algebra** is a type `X` with `alg : (D : SProp) → (D → X) →
+  X`. `L X` is one, by flattening, and `Π` and `Σ` of `L`-algebras are
+  pointwise. All glue types are `L`-algebras.
+- Operations on partial values are defined by matching on
+  `now`/`later`. So they compute judgementally on `now`, which gives
+  `J`-β and `apR(r) = r` on the nose (`RawPathGlue.v`, `apRG`).
+
+## 1. Glue types and raw paths, by shape
+
+Every phase-0 type `A` has a **glue type** `G_A` and a family of **raw
+paths** `R_A(w, w')`, with a reflexivity `r_w`. Both are determined by
+the *shape* of `A`, i.e. by `A` up to type equality under `¶`.
+
+**Why shape.** `○-Cong` makes `⌜♭○A⌝ ≡ ⌜♭○A'⌝` whenever `A ≡ A'`
+under `¶`, and `⟦♭○A⟧ := G_A` (§4). For example, every pair of
+propositions `P`, `Q` gives `⌜♭○P⌝ ≡ ⌜♭○Q⌝`. Prop-Collapse and the
+type congruences propagate this through every former. E38's
+`G_P := L(Box ⟦P⟧)` violated it.
+
+| shape of `A` | `G_A` | `R_A(w, w')` | `r_w` |
+|---|---|---|---|
+| proposition | `𝟏` | `𝟏` | `tt` |
+| data (`Bool`, `ℕ`, `+`, …) | `L ⟦A⟧ₛ` (shape reading) | `L(w = w')` | `now refl` |
+| `U` | `L U` (partial standard codes) | `L(w = w')` | `now refl` |
+| `El X` | partial elements of `X`'s partial code | `L(w = w')` over the code | `now refl` |
+| `Π(x:B).C` | `Σ(ap : Π w. G_C(w))(apR : …). apR(r) = r` (§2) | `(Π w. R_C(g w, g' w)) × L(g = g')` | `(λw. r, now refl)` |
+| `Σ(x:B).C` | `Σ(w : G_B). G_C(w)` | `Σ(ρ : R_B). R_C(tr_ρ ·, ·) × L(= )` | componentwise |
+| `Id_A(a, b)` | `R_A(a, b)` | `L(ρ = ρ')` | `now refl` |
+| `♭A'`, `♯A'`, `○A'` | `G_{A'}` | `R_{A'}` | `r` |
+
+Notes on the table.
+- **Proofs** are erased in `¶`-normal forms, so the glue of a proof is
+  `tt`. Which proposition it proves is recorded only by validity (§3).
+- **Raw paths at `Π`** are pointwise families over *all* glue points,
+  with no naturality (groupoid model §1.4: funext needs fillers at
+  invalid points). They also carry an **optional identity component**
+  `L(g = g')`. A pointwise family does not determine a path of glues,
+  since the `apR` components are missing, and formers over `♭`-codes
+  need one (§2).
+- **Points of `Id` are raw paths** (groupoid model §3). This is what
+  makes `J` and H act on junk.
+- **The error path** is `later ⊥ (λ_. ·)` at `L`-shapes, pointwise
+  at `Π`.
+- **`idtoR : (w = w') → R_A(w, w')`** is defined by `J` from `r`.
+- **Types act on raw paths.** For a family `C` over `B`,
+  `tr^C_ρ : G_C(w) → G_C(w')` is transport along the defined part of
+  `ρ`, extended by `alg`. At `L`-shapes it is `match ρ with now e ⇒
+  tr_e | later D k ⇒ alg D (λd. tr_{k d})`. At `Π`-shapes it uses
+  the identity component. So `tr_r = id` judgementally.
+
+## 2. Function glue and the actions of formers
+
+`G_{Π(x:B).C} := Σ(ap : Π w. G_C(w))
+  (apR : Π w w' (ρ : R_B(w, w')). R_C(tr^C_ρ(ap w), ap w')).
+  Π w. apR(r_w) = r_{ap w}`.
+
+There is no standard component and no `Coh`. The last field is data;
+by `J` it gives `apR ∘ idtoR = idtoR ∘ ap`.
+
+**Glue of terms.** It is computed per `¶`-normal form, compositionally,
+with *directing types* from the use site (E35). A local binder is read
+at the glue point of its directing type, so the binder's own `¶`-type
+is never consulted.
+- `λx. M` ↦ `(λw. G(M)[w/x], λρ. G^R(M)[ρ/x], …)`, where `G^R(M)`
+  is the raw path action of `M` in `x`, defined by the same recursion.
+- An application is `ap` (respectively `apR`) of the head. The glue of
+  a redex is therefore the glue of its contractum, by construction
+  (E38).
+- `flet u = p in N` ↦ `G(N)[G(p)/u]`, and on paths `N`'s action. This
+  is positive `♭`-η, as shape transparency demands.
+- Introductions and eliminations of `♭`, `♯` and `○` are the identity
+  on glue, as shape transparency demands (`a♭ ≡ a`, `sel M ≡ M`,
+  `unbox(box M) ≡ M` under `¶`).
+- `J_C(d, a, b, e)` ↦ `tr^C_{G(e)}(G(d))`. **H** is the same formula over
+  `♭A`. `J`-β and H-β hold judgementally on `r`.
+- **funext** `h : Π x. f x = g x` ↦ `(λw. G(h)(w), later ⊥ ·)`, a
+  pointwise raw path with no identity component. It is valid at `Π`
+  (§3) but not at `♭Π`, matching `FunextDerivation.v`.
+
+**Code formers act on raw paths by partial paths in `U`.** The glue of
+a code is a partial *standard* code, so a code's raw action must
+produce partial paths of standard codes. A path is needed here, not an
+equivalence: ♭-β at `(F g)♭` needs `unlift(ap_F(G g)) =
+unlift(ap_F(lift ⟦g⟧))` in `U` (§6), and there is no univalence. The
+argument positions are of three kinds.
+- **Ordinary positions** (`Id(B, x, f)`, `Π`, `Σ`, `El`, …). The
+  former acts by
+  `later (valid_B ρ ∧ def w ∧ def w') (λd. ap former (Φ ρ d))`. This is
+  possible because path validity is an `SProp`.
+- **`♭`-positions** (`Id(♭B, x, f♭)`, …). The former acts by
+  `match ρ.2 with now e ⇒ now (ap former e) | later D k ⇒ later D (…)`,
+  i.e. through the identity component.
+- **`♯`-positions.** `⟦♯A'⟧` is a proposition, so the former acts by
+  `later (def w ∧ def w') (λd. ap former (prop-path))`.
+- **`○`-positions** contribute nothing.
+
+¶-normal forms keep modal code formers (`nfcC`), so the case is chosen
+by the code, never by the type of a variable.
+
+## 3. Validity
+
+Validity is type-directed, not shape-directed. Under `¶` no validity
+is asked, so type equality under `¶` places no constraint on it.
+
+**Points** (`def_A : G_A → SProp`):
+- proposition `P`: `⟦P⟧`;
+- data, `U`, `El`: `def`;
+- `Π(x:B).C`: `(Π w. def_B w → def_C(ap w)) ∧ (Π w w' ρ. valid_B ρ →
+  valid_C(apR ρ))`, i.e. preserves valid points and valid paths, as in
+  the groupoid model;
+- `Σ`: componentwise;
+- `Id_A(a, b)`: `valid_A`;
+- `♭A'`, `♯A'`: as `A'`. `○A'`: `⊤`.
+
+**Paths** (`valid_A : R_A(w, w') → SProp`, used between valid points):
+- `L`-shapes: `def ρ`. Propositions: `⊤`;
+- `Π(x:B).C`: `Π w. def_B w → valid_C(ρ.1 w)`, i.e. valid at valid
+  points only. The identity component is ignored;
+- `♯A'`: `⊤`. `♯in(a)` acts on paths as `a` does, and that action is
+  arbitrary on paths of `Γ`, because `a` is typed in `Γ, 🔒♯`
+  (groupoid model §1.5);
+- `♭A'`: `def(ρ.2) ∧ valid_{A'⁻}(ρ)`, where `A'⁻` strips an outer `♯`
+  and `valid_{○A}⁻ := ⊤`. These are the identities, as in the
+  groupoid model. They have a defined identity component, and their
+  pointwise part is valid in the underlying type.
+  - *Why the second conjunct.* `λz:♭♯A. flet u = z in sel u` acts by
+    the identity, so a path that is valid in `♭♯A` must be valid in
+    `A`.
+  - *Why not `Σ e. idtoR e = ρ`.* It is not a proposition, since
+    `L(x = y)` is not a set without propext for `SProp`.
+- `○A'`: `⊤`.
+
+Every use of a variable of `♭`-type is covered by the two conjuncts:
+- formers at `♭`-positions use `ρ.2`;
+- formers at ordinary positions use the pointwise part;
+- formers at `♯`-positions use only the endpoints;
+- `○` needs nothing.
+
+Reflexivity is valid everywhere.
+
+## 4. Readings of crisp types
+
+```
+⟦♭○A⟧ := G_A          ⟦♭A⟧ := Σ(g : G_A). Box(def_A g)
+```
+- **β** `: ⟦♭A⟧ → ⟦♭○A⟧` is the first projection. Its fibres are `Box`
+  of an `SProp`, so it is an embedding, and H-η holds (`HReadback.v`,
+  `RawPathGlue.v` `flat_embedding`).
+- **Counit** `♭A → A` is `unlift` (§5).
+- **Elements.**
+  - `(box M)♭ ↦ G(¶nf M)`.
+  - `a♭ ↦ (G(¶nf a), FL_a)`, with `FL_a : def(G(¶nf a))` from the
+    fundamental lemma (§7).
+- **`♯A`** is read as `Box ‖⟦A⟧‖`, a proposition. **`○A`** at phase 0
+  is read as `𝟏`.
+- **Ordinary MLTT types** keep their standard readings. The glue is
+  only consulted under `♭`.
+
+## 5. Standard links
+
+These are defined hereditarily by the directing type.
+- `unlift : (w : G_A) → def w → ⟦A⟧`:
+  - `val` at `L`-shapes;
+  - the identity on `⟦P⟧` at propositions;
+  - `λy. unlift(ap_w(lift y))` at `Π`;
+  - the pairing `(w, box d)` at `♭A'`, which is injective.
+- `lift : ⟦A⟧ → G_A`, with `def(lift x)`:
+  - at `Π`: `ap w := alg (def w) (λd. lift(x (unlift w d)))`, and `apR`
+    through `Φ`.
+- `Φ : valid ρ → unlift w = unlift w'`: from the identity component at
+  `♭`, and pointwise at lifts with funext at `Π`. `Φ(r) = refl`.
+- `Ψ : unlift w = unlift w' → R_A(w, w')`, valid:
+  - pointwise through `apR` of the arguments' lifts at `Π`;
+  - `idtoR` of the injective `unlift` at `♭A'`.
+
+  `Ψ` is what turns standard equality of junk-different glue points
+  into a raw path along which a valid function must act.
+
+## 6. The test suite (examples from E29–E39)
+
+| example | where | outcome |
+|---|---|---|
+| `f := λx:𝟎. 𝟏`, `g := λx:𝟎. 𝟎`, `φ z := flet u = z in (box(u ⋆))♭` | E39 (1), `FunextDerivation.v` | `ap_f tt = now ⊤ ≠ now ⊥ = ap_g tt`, so `f♭ ≠ g♭`; `φ(f♭)` and `(box 𝟏)♭` have the same glue (`RawPathGlue.v` `f_ne_g`) |
+| valid crisp `F : (𝟎 → ℙ) → U` | E39 (2), E30 (F2) | `apR_F ρ_{fg}` is a defined path `F f = F g`, part of `F`'s glue (`respect`) |
+| `G p := ⌜Id(♭B, p, f♭)⌝`, `(box G)♭ ∈ ♭○(B → U)` | E39 (3) | valid out of `♭B`, not out of `B`; owes nothing at `ρ_{fg}` (`G_valid_flat`, `G_not_valid`) |
+| `(box(λx. u(x♭)))♭`, `u := λp. flet v = p in K v` | E39 | `apR` is `K`'s before and after `flet`-β |
+| E30's bad shadow `ĝ ↦ code(El(def(ĝ X̂ᵇ)) → Bool)` | E30 (F2) | not valid: its `apR` at `Ψ(|g|, lift⟦g⟧)` would be a path between `⊤ → Bool` and `⊥ → Bool` |
+| `u ⋆` with `u := λx. 𝟏` | E36 | glue `ap_u tt`, equal to the glue of `𝟏` after β |
+| `⌜Id(♭A, F♭, G♭)⌝` | E36 | the glue of the code is built from the arguments' glue; its raw action goes through identity components |
+| `λz:♭♯A. flet u = z in sel u` | E40 | requires the second conjunct of `valid_♭` |
+
+## 7. The fundamental lemma (obligation 3)
+
+**Statement.** For a crisp phase-0 term `t : A`, in an environment that
+reads crisp variables as elements of `⟦♭·⟧` and ordinary variables
+standardly:
+1. `def_A(G(¶nf t))`;
+2. `unlift(G(¶nf t)) = ⟦t⟧`, a path in `⟦A⟧`.
+
+For `¶`-normal box bodies there is no validity obligation (`○`).
+
+**Cases** (sketch).
+- **Crisp variable `u`.** Its element `(g_u, d_u)` gives both parts
+  directly.
+- **`λ`.** (1) asks that the body's glue preserve valid points and
+  valid paths in the variable. This is the induction hypothesis
+  together with the *raw-path* fundamental lemma: for valid `ρ`, the
+  term's action `G^R(M)[ρ/x]` is valid. That lemma is proved by the
+  same induction, case by case on the former, using the action rules
+  of §2.
+- **Application `F a`.** (1) is immediate from `F`'s validity. For
+  (2): `unlift(ap_F(G a)) = unlift(ap_F(lift ⟦a⟧))` by `Φ(apR_F(Ψ
+  …))`, where `Ψ` uses (2) for `a`; then `= ⟦F⟧ ⟦a⟧` by (2) for `F`.
+  This is where respect is used, and it is part of `F`'s glue.
+- **Codes.** By the action rules; (2) is `ap` of the standard former.
+- **`J`, H.** Transport along `G(e)`, and `Φ(G(e))` relates it to the
+  standard `J`; H through §8.
+- **`♭`, `♯`, `○`.** Identity on glue; validity by §3's clauses.
+- **funext.** `Φ` at `Π` is funext of the pointwise `Φ`s.
+
+The induction is on the phase-0 normal form (WP3,
+`phase0-normalisation.md`), with Lemma E relating it to the `¶`-normal
+form.
+
+## 8. H
+
+`β : ⟦♭A⟧ → ⟦♭○A⟧` is an embedding (§4), so `ap_β : Id(p, q) ≃
+Id(β p, β q)`. The readback of `H(C, d, a, b, e)`:
+1. read `e` standardly: `ê := ⟦e⟧ : G(a) = G(b)`, a path in
+   `⟦♭○A⟧ = G_A`. The glue of `e` is needed only when H occurs inside a
+   box body, where §2's transport formula is used;
+2. lift `ê` to `pack(a) = pack(b)` in `⟦♭A⟧` by `ap_β⁻¹`;
+3. apply `J` in `⟦♭A⟧` with the motive read at packs, which is defined
+   at every point;
+4. fix the endpoints along the paths given by (Nat♭) and (Nat).
+
+Mechanised in `HReadback.v` (`Hread`, `Hread_refl`), with no axioms.
+H-η is `ap_β`.
+
+## 9. (Nat♭)
+
+H's motive is read at `pack(b)` and must match the readback of
+`C[b/u]`. So the glue and the fundamental-lemma paths must be natural
+under hereditary substitution. Relative to `shadow-world.md` §4:
+- **`Resp`** is replaced by the `apR` components and the `apR(r) = r`
+  fields. These are compositional, and the glue of a redex is that of
+  its contractum, so the λ-case chain rule becomes functoriality of
+  the raw action. `apR` of a composite is computed as a composite.
+- **The FL paths at `U`** remain. They are composites of `ap` of
+  standard formers along `Φ`-paths, and the chain rule of
+  `ChainRule.v` (`apF_comp`, `PiPath_comp`) applies as before.
+- **No naturality is needed in sets**, i.e. at data types and
+  propositions.
+
+## 10. Open items
+
+1. **Write out the raw-path fundamental lemma** (§7, λ-case), former by
+   former, including `Σ`-codes with dependent transport and `El`.
+2. **The Σ raw paths**: transport in the family along the first
+   component, and the identity component.
+3. **(Nat♭) in full**, with the `apR` data (task #72).
+4. **Coherence of `Φ` and `Ψ`**: `Φ ∘ Ψ = id` up to a path, if the
+   assembly needs it. (It is used only at `U`-positions.)
+5. **Universes and cumulativity of glue codes**: `G_U` at each level,
+   and the inclusion.
+6. **`∀`, `∃`, `coe`, `Param`.** By the groupoid model's rows: the
+   glue is the shared raw structure of the fibre at the error index,
+   and the raw transport along index paths is the identity.
