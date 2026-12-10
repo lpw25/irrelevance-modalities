@@ -634,3 +634,68 @@ only `functional_extensionality_dep`.
 This checks the claim that the DNS and universe cases of §22.3 are
 not obstructions once shadows are partial. It does not touch the
 negative-phantom case of E11–E12, which needs identity types.
+
+### E14. A proof-relevant setoid model with partial raw carriers (attempt)
+
+The target is a model in which:
+- SepTT's judgemental equality is raw (structural) equality;
+- phase-0 identity is proof-relevant and validates funext;
+- MLTT types are equivalent to themselves through `lift` and `unlift`;
+- H holds because `♭` uses structural identity.
+
+**What partiality buys at function types out of propositions.**
+- Read `raw(El P → B) := L(raw B)`, one partial value, since the
+  argument is irrelevant. Then `lift f := later P (λp. lift (f p))`, and
+  the carrier does not mention `P`, so it is `¶`-invariant.
+- The raw identity there can carry *definedness as data*:
+  `RawId(m, m') := Π(d : def m)(d' : def m'). RawId_B(val m d, val m' d')`.
+- A phantom path such as `λq.true = λq.absurd q` at `El ⊥ → Bool` then
+  has a raw counterpart, and validity (`P` implies definedness) is a
+  predicate on the type, not part of the raw carrier.
+
+So E11's phantom case disappears *for the identity type itself*.
+
+**Where it stops.** Three requirements cannot all be met:
+1. **`J` must compute judgementally on raw carriers.** It holds under
+   `¶` as well as at phase 0, and Eq-Structural makes phase 0 a
+   function of raw.
+2. **Phase-0 identity must be coarse.** Funext needs it, and with it
+   the identification of partial representatives
+   (`inl b` against `later D (λ_. b)`).
+3. **Phase-0 identity must be proof-relevant.** There is no UIP. At
+   `U` it must carry code paths.
+
+The tension between them:
+- **(1) with (2).** `J` is a cast between fibres. Fibres of a family
+  over raw values differ as soon as the family's raw carrier depends on
+  the value: through codes (`El(code(y))`) and through `♭`, whose
+  identity is structural.
+- **Regularity.** A cast along a coarse path must be the identity on
+  `refl`, judgementally. The paper's setoid model gets regularity by
+  making every fibre's raw carrier the same, so the cast is literally
+  the identity. That makes raw paths carry nothing, which is UIP and
+  contradicts (3).
+- **Carrying the path.** A raw identity that carries the standard path
+  must also carry the code path at `U`. Then the raw identity on codes
+  is MLTT's `Id` on packs. But a standard code has many packs: the
+  syntactic pack of `⌜El P → Bool⌝` is not `GenP(El P → Bool)`. So the
+  phantom case reappears at `U`: codes that are standard-equal but
+  raw-distinct.
+- **Moving everything to 2LTT** (raw in the outer layer, with UIP;
+  standard in the inner layer) does not help. Eq-Structural makes the
+  standard path a function of the raw path, so the raw carrier of
+  `Id(El P → Bool, f, g)` must contain the standard path. Without `P`,
+  that is only possible with the coarse, data-carrying definedness above,
+  and then casts along Kleene-style paths have no inverse definedness
+  map, so regularity fails again.
+
+**Conclusion.** The remaining requirement is proof-relevant
+observational equality with judgemental regularity, for an
+observational identity that is coarser than the carriers. That is the
+open problem of higher observational type theory. Partiality removes
+the totality obstruction and the phantom case at function types out
+of propositions, but not this one. So a model-side proof of
+conservativity needs a HOTT-strength construction. The per-term
+readback route (E10(f)), which needs no regularity for opaque
+families, remains the more promising one. Its open core is
+Conjecture R at negative phantom types (E11–E12).
