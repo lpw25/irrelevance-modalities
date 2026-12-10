@@ -287,13 +287,42 @@ Qed.
 
 (** ** [H]: [Id(♭ℙ, 𝟏♭, 𝟎♭)] *)
 
-Definition hp : tm := tH (kT 0) tunit ap.
+(** The motive [y, p ↦ Id(♭ℙ, 𝟏♭, y♭)], over the crisp [y :: ℙ] and
+    [p : Id(♭○ℙ, (box 𝟏)♭, (box y)♭)]: the old [H] as an instance of
+    structural path induction. *)
+Definition CH : tm := tid (kT 0) FP (tfint tunit) (tfint (tvar 1)).
+Definition hp : tm := tH (kT 0) (kT 0) P CH (trefl (kT 0) (tfint tunit)) tunit tempty ap.
+
+Lemma wf_HctxP G : wf G -> wf (Hctx G P (kT 0) tunit).
+Proof.
+  intros HG. pose proof (wf_crispP G HG) as HC. unfold Hctx. cbn.
+  apply wf_var; [exact HC|]. apply decode.
+  change (typ (ecrisp P (kT 0) :: G) (tid (kT 0) FOP (tfint (tbox tunit)) (tfint (tbox (tvar 0))))
+            (tsort (kT (lvl (kT 0)))) (usort (kT (lvl (kT 0))))).
+  assert (HL : wf (elock Mflat :: ecrisp P (kT 0) :: G)) by now apply wf_lock.
+  apply ty_idform; [now apply ty_FOP | |].
+  - apply ty_fint; [now apply isty_OP | apply ty_box, ty_unit; now apply wf_restr].
+  - apply ty_fint; [now apply isty_OP |]. apply ty_box.
+    assert (HR : wf (erestr :: elock Mflat :: ecrisp P (kT 0) :: G)) by now apply wf_restr.
+    apply ty_var; [exact HR | lk].
+Qed.
 
 Lemma ty_hp : typ G1 hp (tid (kT 0) FP (tfint tunit) (tfint tempty)) (kT 0).
 Proof.
   assert (HL : wf (elock Mflat :: G1)) by (apply wf_lock; exact wf_G1).
-  change (typ G1 (tH (kT 0) tunit ap) (tid (kT 0) (tflat (kT 0) P) (tfint tunit) (tfint tempty)) (kT (lvl (kT 0)))).
-  apply (ty_H G1 P tunit tempty ap (kT 0)); [now apply isty_P | now apply ty_unit | now apply ty_empty | exact ty_ap'].
+  pose proof (wf_HctxP G1 wf_G1) as HH.
+  change (typ G1 hp (inst2 CH tempty ap) (kT 0)).
+  apply (ty_H G1 P CH (trefl (kT 0) (tfint tunit)) tunit tempty ap (kT 0) (kT 0)).
+  - now apply isty_P.
+  - now apply ty_unit.
+  - now apply ty_empty.
+  - apply decode. change (typ (Hctx G1 P (kT 0) tunit) CH (tsort (kT (lvl (kT 0)))) (usort (kT (lvl (kT 0))))).
+    assert (HHL : wf (elock Mflat :: Hctx G1 P (kT 0) tunit)) by now apply wf_lock.
+    apply ty_idform; [now apply ty_FP | apply ty_fint; [now apply isty_P | now apply ty_unit] |].
+    apply ty_fint; [now apply isty_P |]. unfold Hctx in *. apply ty_var; [exact HHL | lk].
+  - change (typ G1 (trefl (kT 0) (tfint tunit)) (tid (kT 0) FP (tfint tunit) (tfint tunit)) (kT (lvl (kT 0)))).
+    apply ty_refl; [exact (isty_FP _ wf_G1) | apply ty_fint; [now apply isty_P | now apply ty_unit]].
+  - exact ty_ap'.
 Qed.
 
 (** ** The counit [ε : ♭ℙ → ℙ], [ε x := let u♭ ≔ x in u], and transport *)

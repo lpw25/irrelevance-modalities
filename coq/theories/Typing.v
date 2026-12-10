@@ -49,6 +49,15 @@ Definition boxinst (B : tm) : tm :=
 Definition Jctx (G : ctx) (A : tm) (k : kind) : ctx :=
   evar (tid k (wk (wk A)) (tvar 1) (tvar 0)) (kT (lvl k)) :: evar (wk A) k :: evar A k :: G.
 
+(** The context [Γ, y :: A, p : Id(♭○A, (box a)♭, (box y)♭)] of an [H]
+    motive: a crisp variable and a structural identity from [a] to it. *)
+Definition Hctx (G : ctx) (A : tm) (k : kind) (a : tm) : ctx :=
+  evar (tid k (tflat k (topen k (wk A))) (tfint (tbox (wk a))) (tfint (tbox (tvar 0)))) (kT (lvl k))
+    :: ecrisp A k :: G.
+
+(** The type [Id(♭○A, (box a)♭, (box b)♭)] of the path eliminated by [H]. *)
+Definition Hid (k : kind) (A a b : tm) : tm := tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b)).
+
 (** Sums are of relevant types. *)
 Definition sumsort (k : kind) : Prop := match k with kT _ => True | kP => False end.
 
@@ -103,10 +112,13 @@ with typ : ctx -> tm -> tm -> kind -> Prop :=
     isty G A kA -> isty (Jctx G A kA) B kB -> typ (evar A kA :: G) d (reflinst kA B) kB ->
     typ G a A kA -> typ G b A kA -> typ G e (tid kA A a b) (kT (lvl kA)) ->
     typ G (tJ kA kB A B d a b e) (inst3 B a b e) kB
-| ty_H G A a b e k :
+(* structural path induction: [J] for paths from [(box a)♭] to boxes of
+   crisp terms, with a crisp motive variable *)
+| ty_H G A C d a b e k kC :
     isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k -> typ (elock Mflat :: G) b A k ->
-    typ G e (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b))) (kT (lvl k)) ->
-    typ G (tH k a e) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
+    isty (Hctx G A k a) C kC -> typ G d (inst2 C a (trefl k (tfint (tbox a)))) kC ->
+    typ G e (Hid k A a b) (kT (lvl k)) ->
+    typ G (tH k kC A C d a b e) (inst2 C b e) kC
 (* open modalities *)
 | ty_openform G A k : typ (erestr :: G) A (tsort k) (usort k) -> typ G (topen k A) (tsort k) (usort k)
 | ty_box G a A k : typ (erestr :: G) a A k -> typ G (tbox a) (topen k A) k
@@ -298,21 +310,15 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
 | J_beta G A B d a kA kB :
     isty G A kA -> isty (Jctx G A kA) B kB -> typ (evar A kA :: G) d (reflinst kA B) kB -> typ G a A kA ->
     tmeq G (tJ kA kB A B d a a (trefl kA a)) (inst1 d a) (inst3 B a a (trefl kA a)) kB
-| H_beta G A a k : typ (elock Mflat :: G) a A k ->
-    typ G (tH k a (trefl k (tfint (tbox a)))) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k)) ->
-    tmeq G (tH k a (trefl k (tfint (tbox a)))) (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k))
-(* [J] and [H] compute on any reflexivity whose type is well formed, with
-   the data recorded in their annotations (for [J], when its endpoints are
-   equal). The reduction relation uses this form, which needs no inversion
-   of the type of [refl x]. *)
 | J_beta_refl G A B d a b x kA kB :
     isty G A kA -> isty (Jctx G A kA) B kB -> typ (evar A kA :: G) d (reflinst kA B) kB -> typ G a A kA ->
     typ G b A kA -> typ G (trefl kA x) (tid kA A a b) (kT (lvl kA)) -> tmeq G a b A kA ->
     tmeq G (tJ kA kB A B d a b (trefl kA x)) (inst1 d a) (inst3 B a b (trefl kA x)) kB
-| H_beta_refl G A a b x k : typ (elock Mflat :: G) a A k ->
-    typ G (tH k a (trefl k x)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)) ->
-    typ G (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)) ->
-    tmeq G (tH k a (trefl k x)) (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
+| H_beta G A C d a b x k kC :
+    isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k -> typ (elock Mflat :: G) b A k ->
+    isty (Hctx G A k a) C kC -> typ G d (inst2 C a (trefl k (tfint (tbox a)))) kC ->
+    typ G (trefl k x) (Hid k A a b) (kT (lvl k)) -> tmeq (elock Mflat :: G) a b A k ->
+    tmeq G (tH k kC A C d a b (trefl k x)) d (inst2 C b (trefl k x)) kC
 | open_beta G a A k : typ G a A k -> haspred G -> tmeq G (tunbox (tbox a)) a A k
 | open_eta G a b A k : typ G a (topen k A) k -> typ G b (topen k A) k ->
     tmeq (erestr :: G) (tunbox a) (tunbox b) A k -> tmeq G a b (topen k A) k
@@ -356,11 +362,11 @@ with tmeq : ctx -> tm -> tm -> tm -> kind -> Prop :=
     tyeq G A A' kA -> tyeq (Jctx G A kA) B B' kB -> tmeq (evar A kA :: G) d d' (reflinst kA B) kB ->
     tmeq G a a' A kA -> tmeq G b b' A kA -> tmeq G e e' (tid kA A a b) (kT (lvl kA)) ->
     tmeq G (tJ kA kB A B d a b e) (tJ kA kB A' B' d' a' b' e') (inst3 B a b e) kB
-| cong_H G A a a' b e e' k :
-    isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k -> typ (elock Mflat :: G) b A k ->
-    tmeq (elock Mflat :: G) a a' A k ->
-    tmeq G e e' (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b))) (kT (lvl k)) ->
-    tmeq G (tH k a e) (tH k a' e') (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k))
+| cong_H G A A' C C' d d' a a' b b' e e' k kC :
+    tyeq (elock Mflat :: G) A A' k -> tyeq (Hctx G A k a) C C' kC ->
+    tmeq G d d' (inst2 C a (trefl k (tfint (tbox a)))) kC ->
+    tmeq (elock Mflat :: G) a a' A k -> tmeq (elock Mflat :: G) b b' A k -> tmeq G e e' (Hid k A a b) (kT (lvl k)) ->
+    tmeq G (tH k kC A C d a b e) (tH k kC A' C' d' a' b' e') (inst2 C b e) kC
 (* the code of [○A] depends only on the type [A] under [¶] *)
 | cong_open G A A' k : typ (erestr :: G) A (tsort k) (usort k) -> typ (erestr :: G) A' (tsort k) (usort k) ->
     tyeq (erestr :: G) A A' k -> tmeq G (topen k A) (topen k A') (tsort k) (usort k)

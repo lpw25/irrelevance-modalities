@@ -91,7 +91,7 @@ Fixpoint whnf (ph : phase) (t : tm) : Prop :=
   | tapp _ f _ => whnf (sub ph) f /\ match f with tlam _ _ _ => False | _ => True end
   | tinst _ f _ => holds ph = false /\ whnf (sub ph) f /\ match f with tLam _ _ _ _ => False | _ => True end
   | tJ _ _ _ _ _ _ _ e => whnf (sub ph) e /\ match e with trefl _ _ => False | _ => True end
-  | tH _ _ e => whnf (sub ph) e /\ match e with trefl _ _ => False | _ => True end
+  | tH _ _ _ _ _ _ _ e => whnf (sub ph) e /\ match e with trefl _ _ => False | _ => True end
   | tunbox a => holds ph = false /\ whnf (sub ph) a /\ match a with tbox _ => False | _ => True end
   | tletbox _ _ _ _ a _ => holds ph = false /\ whnf (sub ph) a /\ match a with tcbox _ => False | _ => True end
   | tfst _ _ p | tsnd _ _ p => whnf (sub ph) p /\ match p with tpair _ _ _ _ => False | _ => True end
@@ -135,8 +135,8 @@ Inductive red : phase -> tm -> tm -> Prop :=
 | r_inst ph k f f' a : holds ph = false -> red (sub ph) f f' -> red ph (tinst k f a) (tinst k f' a)
 | r_Jbeta ph kA kB A B d a b k x : red ph (tJ kA kB A B d a b (trefl k x)) (inst1 d a)
 | r_J ph kA kB A B d a b e e' : red (sub ph) e e' -> red ph (tJ kA kB A B d a b e) (tJ kA kB A B d a b e')
-| r_Hbeta ph k a k' x : red ph (tH k a (trefl k' x)) (trefl k (tfint a))
-| r_H ph k a e e' : red (sub ph) e e' -> red ph (tH k a e) (tH k a e')
+| r_Hbeta ph k kC A C d a b k' x : red ph (tH k kC A C d a b (trefl k' x)) d
+| r_H ph k kC A C d a b e e' : red (sub ph) e e' -> red ph (tH k kC A C d a b e) (tH k kC A C d a b e')
 | r_unboxbeta ph a : holds ph = false -> red ph (tunbox (tbox a)) a
 | r_unbox ph a a' : holds ph = false -> red (sub ph) a a' -> red ph (tunbox a) (tunbox a')
 | r_letboxbeta ph kA kC A B a b : holds ph = false -> red ph (tletbox kA kC A B (tcbox a) b) (inst1 b a)

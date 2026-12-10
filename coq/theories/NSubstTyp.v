@@ -208,6 +208,15 @@ Proof.
   - cbn. rewrite !subst_wk. reflexivity.
 Qed.
 
+Lemma wsub_Hctx G A k a D s :
+  SubCtx (Hctx G A k a) -> wsub D s G -> wsub (Hctx D (subst s A) k (subst s a)) (ups_n 2 s) (Hctx G A k a).
+Proof.
+  intros HS Hs. unfold Hctx in *. cbn [ups_n].
+  apply wsub_up; [exact HS| |].
+  - apply wsub_cup; [exact (proj1 HS) | exact Hs | reflexivity].
+  - cbn. rewrite !subst_wk. reflexivity.
+Qed.
+
 Definition Swf G := SubCtx G.
 Definition Sisty G A k := SubCtx G /\ forall D s, wsub D s G -> isty D (subst s A) k.
 Definition Styp G t A k := SubCtx G /\ forall D s, wsub D s G -> typ D (subst s t) (subst s A) k.
@@ -236,7 +245,7 @@ Ltac destr_S :=
          end.
 
 Ltac sub_ctx :=
-  cbn [SubCtx Jctx] in *; first [ assumption | tauto | (repeat split; assumption) | intuition idtac ].
+  cbn [SubCtx Jctx Hctx] in *; first [ assumption | tauto | (repeat split; assumption) | intuition idtac ].
 
 Ltac wsub_solve :=
   first
@@ -244,6 +253,7 @@ Ltac wsub_solve :=
     | apply wsub_restr; wsub_solve
     | apply wsub_lock; wsub_solve
     | apply wsub_Jctx; [sub_ctx | wsub_solve]
+    | apply wsub_Hctx; [sub_ctx | wsub_solve]
     | eapply wsub_up; [sub_ctx | wsub_solve | try reflexivity; sub_rw; reflexivity]
     | eapply wsub_cup; [sub_ctx | wsub_solve | try reflexivity; sub_rw; reflexivity] ].
 
@@ -266,6 +276,19 @@ Ltac sub_prem Hs :=
 
 Ltac sub_case rule :=
   destr_S; split; [sub_ctx | intros ?D ?s ?Hs; cbn [subst] in *; sub_rw; eapply rule; sub_prem Hs].
+
+Ltac sub_premH Hs :=
+  first
+    [ sub_prem Hs
+    | match goal with
+      | H : forall D s, wsub D s _ -> ?J D (subst s ?t) (subst s (inst2 ?C ?a ?e)) _ |- ?J _ (subst _ ?t) _ _ =>
+          let HH := fresh in pose proof (H _ _ Hs) as HH; rewrite subst_inst2 in HH; cbn [subst] in HH; exact HH
+      | H : forall D s, wsub D s _ -> ?J D (subst s ?t) (subst s ?t') (subst s (inst2 ?C ?a ?e)) _ |- ?J _ (subst _ ?t) _ _ _ =>
+          let HH := fresh in pose proof (H _ _ Hs) as HH; rewrite subst_inst2 in HH; cbn [subst] in HH; exact HH
+      end ].
+
+Ltac sub_caseH rule :=
+  destr_S; split; [sub_ctx | intros ?D ?s ?Hs; cbn [subst ups_n] in *; unfold Hid in *; sub_rw; eapply rule; sub_premH Hs].
 
 (** The body premise of [unpack], under [Γ, i : A, x : B, 🔒♯, ¶]. *)
 Ltac body_prem Hs :=
@@ -324,7 +347,7 @@ Proof.
   - sub_case ty_idform.
   - sub_case ty_refl.
   - sub_case ty_J.
-  - sub_case ty_H.
+  - sub_caseH ty_H.
   - sub_case ty_openform.
   - sub_case ty_box.
   - sub_case ty_unbox.
@@ -414,9 +437,8 @@ Proof.
   - sub_case pi_beta.
   - sub_case pi_eta.
   - sub_case J_beta.
-  - sub_case H_beta.
   - sub_case J_beta_refl.
-  - sub_case H_beta_refl.
+  - sub_caseH H_beta.
   - sub_case open_beta.
   - sub_case open_eta.
   - sub_case closed_beta.
@@ -442,7 +464,7 @@ Proof.
   - sub_case cong_exfalso.
   - sub_case cong_refl.
   - sub_case cong_J.
-  - sub_case cong_H.
+  - sub_caseH cong_H.
   - sub_case cong_open.
   - sub_case cong_box.
   - sub_case cong_unbox.
@@ -645,6 +667,23 @@ Lemma tyeq_inst3 G A kA B B' kB a b e : tyeq (Jctx G A kA) B B' kB ->
   typ G a A kA -> typ G b A kA -> typ G e (tid kA A a b) (kT (lvl kA)) ->
   tyeq G (inst3 B a b e) (inst3 B' a b e) kB.
 Proof. intros HB Ha Hb He. exact (sub_tyeq _ _ _ _ _ _ HB (wsub_inst3 _ _ _ _ _ _ Ha Hb He)). Qed.
+
+(** The two variables of an [H] motive: a crisp endpoint and a path. *)
+Lemma wsub_instH G A k a b e : typ (elock Mflat :: G) b A k -> typ G e (Hid k A a b) (kT (lvl k)) ->
+  wsub G (scons e (scons b tvar)) (Hctx G A k a).
+Proof.
+  intros Hb He. unfold Hctx. apply wsub_scons.
+  - apply wsub_cscons; [exact (wsub_id _ (typ_wf _ _ _ _ He)) | rewrite subst_id; exact Hb].
+  - cbn [subst]. rewrite !subst_scons_wk, !subst_id. exact He.
+Qed.
+
+Lemma isty_instH G A k a C kC b e : isty (Hctx G A k a) C kC ->
+  typ (elock Mflat :: G) b A k -> typ G e (Hid k A a b) (kT (lvl k)) -> isty G (inst2 C b e) kC.
+Proof. intros HC Hb He. exact (sub_isty _ _ _ _ _ HC (wsub_instH _ _ _ _ _ _ Hb He)). Qed.
+
+Lemma tyeq_instH G A k a C C' kC b e : tyeq (Hctx G A k a) C C' kC ->
+  typ (elock Mflat :: G) b A k -> typ G e (Hid k A a b) (kT (lvl k)) -> tyeq G (inst2 C b e) (inst2 C' b e) kC.
+Proof. intros HC Hb He. exact (sub_tyeq _ _ _ _ _ _ HC (wsub_instH _ _ _ _ _ _ Hb He)). Qed.
 
 (** *** The substitutions of the premises of the eliminators
 

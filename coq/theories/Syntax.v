@@ -49,7 +49,8 @@ Inductive tm : Type :=
 | tid (kA : kind) (A a b : tm)
 | trefl (kA : kind) (a : tm)
 | tJ (kA kB : kind) (A B d a b e : tm)        (* B binds 3 (x, y, p), d binds 1 (z) *)
-| tH (kA : kind) (a e : tm)                  (* a is the left endpoint *)
+| tH (kA kC : kind) (A C d a b e : tm)        (* structural path induction at boxes:
+                                                C binds 2 (crisp y :: A, p), d binds 0 *)
 | topen (kA : kind) (A : tm)
 | tbox (a : tm)
 | tunbox (a : tm)
@@ -113,7 +114,7 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
   | tid kA A a b => tid kA (ren r A) (ren r a) (ren r b)
   | trefl kA a => trefl kA (ren r a)
   | tJ kA kB A B d a b e => tJ kA kB (ren r A) (ren (upr_n 3 r) B) (ren (upr r) d) (ren r a) (ren r b) (ren r e)
-  | tH kA a e => tH kA (ren r a) (ren r e)
+  | tH kA kC A C d a b e => tH kA kC (ren r A) (ren (upr_n 2 r) C) (ren r d) (ren r a) (ren r b) (ren r e)
   | topen kA A => topen kA (ren r A)
   | tbox a => tbox (ren r a)
   | tunbox a => tunbox (ren r a)
@@ -169,7 +170,8 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
   | trefl kA a => trefl kA (subst s a)
   | tJ kA kB A B d a b e =>
       tJ kA kB (subst s A) (subst (ups_n 3 s) B) (subst (ups s) d) (subst s a) (subst s b) (subst s e)
-  | tH kA a e => tH kA (subst s a) (subst s e)
+  | tH kA kC A C d a b e =>
+      tH kA kC (subst s A) (subst (ups_n 2 s) C) (subst s d) (subst s a) (subst s b) (subst s e)
   | topen kA A => topen kA (subst s A)
   | tbox a => tbox (subst s a)
   | tunbox a => tunbox (subst s a)

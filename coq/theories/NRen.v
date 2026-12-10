@@ -248,6 +248,15 @@ Proof.
   - cbn. rewrite <- !wk_ren. reflexivity.
 Qed.
 
+Lemma wren_Hctx G A k a D r :
+  RenCtx (Hctx G A k a) -> wren D r G -> wren (Hctx D (ren r A) k (ren r a)) (upr_n 2 r) (Hctx G A k a).
+Proof.
+  intros HR Hr. unfold Hctx in *. cbn [upr_n].
+  apply wren_up; [exact HR| |].
+  - apply wren_cup; [exact (proj1 HR) | exact Hr | reflexivity].
+  - cbn. rewrite <- !wk_ren. reflexivity.
+Qed.
+
 Lemma wren_Lam G A kA D r :
   RenCtx (erestr :: evar (wk A) kA :: evar A kA :: G) -> wren D r G ->
   wren (erestr :: evar (wk (ren r A)) kA :: evar (ren r A) kA :: D) (upr (upr r))
@@ -275,7 +284,7 @@ Ltac destr_R :=
          end.
 
 Ltac ren_ctx :=
-  cbn [RenCtx Jctx] in *; first [ assumption | tauto | (repeat split; assumption) | intuition idtac ].
+  cbn [RenCtx Jctx Hctx] in *; first [ assumption | tauto | (repeat split; assumption) | intuition idtac ].
 
 Ltac wren_solve :=
   first
@@ -283,6 +292,7 @@ Ltac wren_solve :=
     | apply wren_restr; wren_solve
     | apply wren_lock; wren_solve
     | apply wren_Jctx; [ren_ctx | wren_solve]
+    | apply wren_Hctx; [ren_ctx | wren_solve]
     | apply wren_Lam; [ren_ctx | wren_solve]
     | eapply wren_up; [ren_ctx | wren_solve | try reflexivity; ren_rw; reflexivity]
     | eapply wren_cup; [ren_ctx | wren_solve | try reflexivity; ren_rw; reflexivity] ].
@@ -310,6 +320,20 @@ Ltac ren_prem Hr :=
 Ltac ren_case rule :=
   destr_R; split; [ren_ctx | intros ?D ?r ?Hr; cbn [ren] in *; ren_rw;
                              eapply rule; ren_prem Hr].
+
+Ltac ren_premH Hr :=
+  first
+    [ ren_prem Hr
+    | match goal with
+      | H : forall D r, wren D r _ -> ?J D (ren r ?t) (ren r (inst2 ?C ?a ?e)) _ |- ?J _ (ren _ ?t) _ _ =>
+          let HH := fresh in pose proof (H _ _ Hr) as HH; rewrite ren_inst2 in HH; cbn [ren] in HH; exact HH
+      | H : forall D r, wren D r _ -> ?J D (ren r ?t) (ren r ?t') (ren r (inst2 ?C ?a ?e)) _ |- ?J _ (ren _ ?t) _ _ _ =>
+          let HH := fresh in pose proof (H _ _ Hr) as HH; rewrite ren_inst2 in HH; cbn [ren] in HH; exact HH
+      end ].
+
+Ltac ren_caseH rule :=
+  destr_R; split; [ren_ctx | intros ?D ?r ?Hr; cbn [ren upr_n] in *; unfold Hid in *; ren_rw;
+                             eapply rule; ren_premH Hr].
 
 Ltac body_prem r A B k kA G D :=
     match goal with H : forall D r, wren D r (erestr :: elock Msharp :: evar (wk _) _ :: evar (wk _) _ :: evar _ _ :: _) -> tmeq _ _ _ _ _ |- _ =>
@@ -388,7 +412,7 @@ Proof.
   - ren_case ty_idform.
   - ren_case ty_refl.
   - ren_case ty_J.
-  - ren_case ty_H.  (* new *)
+  - ren_caseH ty_H.
   - ren_case ty_openform.
   - ren_case ty_box.
   - ren_case ty_unbox.
@@ -478,9 +502,8 @@ Proof.
   - ren_case pi_beta.
   - ren_case pi_eta.
   - ren_case J_beta.
-  - ren_case H_beta.
   - ren_case J_beta_refl.
-  - ren_case H_beta_refl.
+  - ren_caseH H_beta.
   - ren_case open_beta.
   - ren_case open_eta.
   - ren_case closed_beta.
@@ -541,7 +564,7 @@ Proof.
   - ren_case cong_exfalso.
   - ren_case cong_refl.
   - ren_case cong_J.
-  - ren_case cong_H.  (* new *)
+  - ren_caseH cong_H.
   - ren_case cong_open.
   - ren_case cong_box.
   - ren_case cong_unbox.
