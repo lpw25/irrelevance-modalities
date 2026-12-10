@@ -2114,3 +2114,62 @@ paths in `U`. It is E30's respect.
   - (b) (Nat♭), i.e. naturality of the `Coh` data under hereditary
     substitution, needed at H's substituted motive. The chain rule of
     `ChainRule.v` applies.
+
+### E39. An obstruction common to E29–E38: ○-Cong forces non-respecting elements into `♭○(B → U)`
+
+Let `B` be a type whose crisp elements can differ "in junk" while
+being standard-equal: `B := 𝟎 → ℙ`, with `f := λx. 𝟏` and
+`g := λx. 𝟎`, as in `FunextDerivation.v`. Let `T := B → U`.
+
+**Three forced facts.**
+1. **Junk-sensitivity.** The reading of `♭○T` must separate glues that
+   differ only on error-point arguments.
+   - *Why.* `φ(f♭) ≡ (box 𝟏)♭` for `φ z := flet u = z in (box(u ⋆))♭`.
+     This holds by β under `¶`, which discards the error point `⋆ : 𝟎`.
+     So the reading of `u ⋆` at `u := f` must be `now ⊤`, although
+     `⋆` has no standard value.
+   - Consequently a function's reading must be defined on undefined
+     arguments, i.e. junk-sensitive (E36, E38).
+2. **Respect.** The reading of a crisp `F : T`, as a pack in `♭T`, must
+   carry *respect*: proof-relevant paths in `U` between
+   `F`'s glue at junk-different but standard-equal arguments.
+   - *Why.* By ♭-β at `(F g)♭`, the standard value `x_F ⟦g⟧` must agree
+     with the glue of `F g`, i.e. `F`'s glue at `g`'s glue (E30).
+   - For an opaque pack, this data can only come from the reading.
+3. **Non-respecting elements in `♭○T`.** By ○-Cong, `○(♭B → U) ≡ ○(B →
+   U)`, since `♭B ≡ B` under `¶`. So for a crisp `G : ♭B → U`:
+   - `(box G)♭` is an element of `♭○T`;
+   - by Open-Cong it equals `(box(λx. G(x♭)))♭`.
+
+   `G` may separate the packs of `f♭` and `g♭`, which are different
+   standard values of `♭B`. Then `(box G)♭`'s glue does *not* respect
+   `B`'s standard equality. One example is
+   `G := λp. ⌜Id(♭B, p, f♭)⌝`.
+
+**The conflict.** H-η requires `⟦♭T⟧ → ⟦♭○T⟧` to induce equivalences
+on paths, i.e. to be an embedding. By (2), `⟦♭T⟧` carries respect data
+`Coh`, and that data is a type of paths in `U`, not a proposition. By
+(3), `⟦♭○T⟧` cannot uniformly carry `Coh`. So `Coh` must be dropped by
+`β`, and then `β`'s fibres contain `Coh`, which is not a proposition.
+- **Making `Coh` optional in `⟦♭○T⟧` does not help.** Whether it is
+  present is not stable under H's substitution of crisp variables. For
+  example, `(box(λx. u(x♭)))♭` with `u := λp. flet v = p in K v`
+  becomes respecting after `flet`-β under `¶`.
+
+**Status.**
+- Every design so far has a per-normal-form reading of `♭○A` and an
+  MLTT-internal reading of `♭A` that embeds into it. All of them
+  founder here: E29–E35 through raw `std`, E37–E38 through glue.
+- The obstruction involves exactly:
+  - proof-relevance of `U` (respect is not a proposition without UIP);
+  - junk-sensitivity forced by β under `¶`;
+  - ○-Cong identifying `○(♭B → U)` with `○(B → U)`.
+
+  Over a base with UIP, `Coh` is a proposition and the conflict
+  disappears.
+- **Not yet known:**
+  - whether a cleverer reading avoids it, e.g. with readings of `♭○T`
+    that are not per-normal-form;
+  - whether SepTT + funext proves an MLTT statement that MLTT + SProp
+    + funext does not. A candidate would have to use H-η at `♭(B → U)`
+    for such a `B` to force respect paths to be canonical.
