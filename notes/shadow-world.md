@@ -285,9 +285,22 @@ once, through its naturality. ∎ (sketch)
      positions.
    - **`∀`/`∃`/`coe`.** Pushed into propositions or validity-only, so
      they carry no `U`-data.
-   - **Still to write:** casts whose motive type occurs inside `Co`
-     types (dependent Π), checked against shape transparency (E17's
-     risk).
+   - **Casts and shape transparency** (E17's risk). Casts must be
+     shape-directed, because they occur inside the `Co` types of the
+     carriers.
+     - **Definition.** They are defined by recursion on the motive's
+       *shape normal form* (`nfT`), which is the ST/Prop-Collapse
+       quotient. Formers are cast componentwise. A subfamily that does
+       not mention the variable is cast by the identity. At `El` of a
+       varying code, the coarse cast goes through the codes' own links
+       (element data). So no cast consults a type-directed `unlift`.
+     - **Check.** `♭C(x)` with `x` ordinary is ill-formed unless `C`
+       does not mention `x`, since `C` is formed in `lockf Γ`. So
+       `♭`-families are constant, and cast by the identity. Their packs
+       are therefore never sent through `lift ∘ unlift`, which would
+       lose the shadow.
+     - At `○C(x)` the reading is `𝟏`, and at `♯C(x)` it is SProp. So the
+       fundamental lemma's statement for `J` holds at every motive.
 3. **Phase-0 normal forms with proofs** (WP3). `nfC` is computed under
    `¶` and strips `♭`/`♯`/`○`, so it cannot serve. The readback needs
    phase-0 normal forms that keep modal structure. Proofs may be any
