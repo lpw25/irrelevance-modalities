@@ -1,8 +1,9 @@
 # Conservativity: current proof plan (10 Dec 2026)
 
-This document consolidates `two-step.md` E8–E35, which records the
-exploration and its corrections. The shadow world is consolidated in
-`shadow-world.md`, and phase-0 normalisation in `phase0-normalisation.md`. Where the two disagree, this
+This document consolidates `two-step.md` E8–E41, which records the
+exploration and its corrections. The crisp readback is consolidated in
+`crisp-readback.md`, and phase-0 normalisation in
+`phase0-normalisation.md`. Where the two disagree, this
 document is current.
 
 **Statement.** If `Γ ⊢_SepTT t : S` with `Γ` and `S` in MLTT + SProp +
@@ -62,61 +63,41 @@ Here `R''(x, s) := Σ(d : def(unlift s)). x = val(unlift s, d)`. So
 transport in a contractible based space. H-β holds up to a path in that
 space.
 
-## 2. The shadow world (crisp contexts and box bodies)
+## 2. The crisp readback (crisp contexts and box bodies)
 
-A *pack* for each type in the normal form consists of:
-- **Carrier `|A|`.** It is fixed by shape and strictly `¶`-invariant,
-  so Prop-Collapse, Open-Cong, ○-Cong and shape transparency hold on
-  the nose. Error points become partiality:
-  `L X := X ⊎ Σ(D:SProp). D → X`, and `abort ↦` undefined. Carriers
-  are `L`-algebras.
-- **Identity carrier.** `RawId_A(x̂, ŷ) := Σ(c : Co_A(x̂, ŷ)).
-  L(Id_{|A|}(x̂, ŷ))`. It has a coarse component and a partial
-  structural component, both defined by shape.
-  - `Co` at function types is **partial pointwise**, with definedness
-    as data (E19): `Co_{Π(x:A).B}(f̂, ĝ) := Π x̂ ŷ e. L(Co_B(cast e (f̂
-    x̂), ĝ ŷ))`.
-  - `Co_U` is the identity of standard components (proof-relevant).
-  - `Co` at `Bool`/sums compares partial values where defined.
-  - `refl := (co_refl, now refl)`.
-- **Validity.** Formers choose which elements, and which identity
-  elements, are valid (E18):
-  - MLTT types use the coarse component on valid arguments;
-  - `♭` requires the structural component to be defined, and reads it;
-  - `○` and `♯` are total.
-- **Casts along motives.** These are defined by recursion on the
-  motive's syntax (per term):
-  - they use the structural component when it is defined, so they are
-    *regular* on `refl`, judgementally (E21);
-  - otherwise they use a coarse cast, which is partial, through
-    `unlift`/`lift` at code families.
-- **Standard component and maps.** `unlift : |A| → L ⟦A⟧` and
-  `lift : ⟦A⟧ → |A|` satisfy `Conv (unlift (lift x)) x`.
-  - `lift` takes partial arguments, so it is total. This includes the
-    double-negation-shift type over `U` (`PartialShadows.v`).
-  - Codes carry standard components, computed from *raw* values
-    (E29), never from standard readings. `lift_U` uses a generic
-    structure (`GenP`), so no typecase is needed.
-- **Respect (E30, E33).** It is not in the carriers. It is in
-  `⟦♭○A⟧`, indexed by `unlift`-equivalence. E31's monotone carriers
-  fail at `♭`-positions.
-
-`J` under `¶` is the cast. Crisp `J` under `¶` (Lemma `locks-phase`)
-uses the structural component (E16).
+Superseded design: the shadow world of E10–E35 (`shadow-world.md`
+§1–2), with carriers, `RawId = Co × L(Id)`, `std` on raw codes and
+respect `W`. The current design is in `crisp-readback.md`. In brief:
+- **Glue types `G_A`**, determined by shape. `⟦♭○A⟧ := G_A`.
+  - Propositions have `G := 𝟏`, data `L ⟦A⟧ₛ`, `U` partial standard
+    codes.
+  - Functions have `ap` together with a raw path action `apR`.
+- **Raw paths** `R_A(w, w') := L(w = w') + V_A(w, w')`: a partial
+  identity, or a value part. At `L`-shapes a value part is a partial
+  path of standard values with a definedness transfer; at `Π` it is a
+  pointwise family over all glue points. Raw actions send identities
+  to identities, so `r ↦ r` judgementally.
+- **Validity** is type-directed and `SProp`-valued: on points (`def`)
+  and on raw paths. Identities are valid everywhere. At ordinary types
+  value parts are checked at valid points; in `♭A` only identities are
+  valid; in `♯A` every path is valid.
+- `⟦♭A⟧ := Σ(g : G_A). Box(def g)`, with counit `unlift`.
+- **Standard links** `unlift`, `lift`, `Φ` (valid raw path ⇒ equal
+  standard values) and `Ψ` (equal standard values ⇒ valid raw path).
+  `Ψ` gives valid raw paths between junk-different glue points, and a
+  valid function's raw action carries them to paths in `U`. That is the
+  respect E30 and E39 needed.
+- **Why this shape.** The groupoid model (`groupoid-model.md`) is
+  Hofmann–Streicher on MLTT. Read in MLTT + SProp, it gives exactly
+  this, and it blocks counterexamples of dimension ≤ 1 (E40).
 
 ## 3. Why H is readable everywhere
 
-`⟦♭A⟧ = Σ(s : |A|)(w : W(s))(x : ⟦A⟧). R''(x, s)` embeds into
-`⟦♭○A⟧ = Σ s. W(s)`, since `Σ x. R''(x, s)` is a proposition. So H, a
-path in `⟦♭○A⟧` between `(box a)♭` and `(box b)♭`, is `ap` of the
-contractible pack along it, and H-η is the embedding (E30, E33).
-- **Ingredients of the paths given to H:**
-  - shadows, which come from the strict shadow model;
-  - `W`, the guarded respect data, computed per `¶`-normal form (E35).
-- **Where coherence is needed.** At H's substituted motive, (Nat♭)
-  is needed (E34, E35).
-- **Phantom paths.** Standard paths between `lift`s lift to partial
-  pointwise raw paths (E15, E19; `PartialShadows.v`).
+`β : ⟦♭A⟧ → ⟦♭○A⟧` is the first projection, with `SProp` fibres, so it
+is an embedding, and H-η is `ap_β`. H's path `ê := ⟦e⟧` lives in
+`⟦♭○A⟧`. It lifts along `ap_β⁻¹` to a path of packs, and `J` in `⟦♭A⟧`
+reads the motive at packs (`HReadback.v`). At H's substituted motive
+(Nat♭) is needed (`crisp-readback.md` §8–§9).
 
 ## 4. Obligations
 
@@ -152,36 +133,30 @@ contractible pack along it, and H-η is the embedding (E30, E33).
      derivations would need coherence between different derivations of
      one judgement. That is the UIP-dependent step of
      reflection-elimination translations (Oury; Winterhalter et al.).
-2. **The shadow world, written in full, former by former.**
-   Consolidated in `shadow-world.md`. The cases
-   are Π (dependent, partial casts), Σ, Id, `U` (packs with standard
-   components), `♭`, `○`, `♯`, `∀`/`∃`/`Param`/`coe`, H. It must be a
-   strict model of the `¶`-theory at the level of carriers and
-   `RawId`.
-   - **Risk:** a hidden dependence on validity in a cast term that
-     occurs inside a `Co` type.
-   - **Risk (E23), resolved in E24:** coarse casts go through standard
-     readings, so shadows store no functoriality data.
-   - **`♯` codes:** use two-mode validity (E24): `⊤` for ordinary
-     values, `V_A` for crisp ones.
-3. **Fundamental lemma for crisp phase-0 terms.**
-   - E29 and E30 found that `U`-valued packed crisp functions need
-     *respect* data. By H-η the data cannot sit in the pack beside the
-     shadow, so it must sit in `⟦♭○A⟧`.
-   - E31 put it in the carrier as monotonicity. E33 shows that fails at
-     `♭`-positions: `unlift_{♭A}` is not monotone. The relation must be
-     `unlift`-equivalence, which is type-directed.
-   - So `Resp` is computed per `¶`-normal form of box bodies, as E30
-     proposed.
-   - What remains is shadow-side coherence (Nat♭): `Resp` commutes with
-     substitution, up to 2-cells, at H's motive.
-     - E35 defines `Resp` on `¶`-normal forms with directing types, so
-       collapsed `¶`-types are never consulted.
-     - E35 also reduces (Nat♭) to an induction of the same form as
-       (Nat), using `RR`-paths, functoriality of `ap` and naturality
-       of homotopies.
-   - The lemma itself is at the level of `R''`: `unlift |a|` converges
-     to `⟦a⟧`.
+2. **The crisp readback (glue), written in full, former by former.**
+   Consolidated in `crisp-readback.md` (E37, E38, E40, E41), which
+   supersedes the shadow world of `shadow-world.md` §1–2.
+   - Glue types `G_A` and raw paths `R_A` are determined by shape.
+   - A raw path is a partial identity or a value part.
+   - Function glue carries a raw path action.
+   - Validity is type-directed and `SProp`-valued.
+   - `⟦♭○A⟧ := G_A` and `⟦♭A⟧ := Σ g. Box(def g)`.
+
+   Still to write out: the dependent cases (`Π`, `Σ`, `El` transport
+   along raw actions), `U` at each level, and `∀`/`∃`/`coe`/`Param`.
+   Mechanised so far: data types, propositions and non-dependent
+   functions (`GlueTypes.v`), and E39's example (`RawPathGlue.v`).
+3. **Fundamental lemma for crisp phase-0 terms**
+   (`crisp-readback.md` §7). For a crisp phase-0 `t : A`:
+   `def(G(¶nf t))` and `unlift(G(¶nf t)) = ⟦t⟧`.
+   - Respect at `U`-valued crisp functions (E29–E39) is now the
+     function's own raw action along `Ψ`. Its application case is
+     mechanised (`app_FL`, no axioms).
+   - Still to write: the *raw-path* fundamental lemma (terms preserve
+     valid raw paths), former by former, and (Nat♭) with the `apR`
+     data (`crisp-readback.md` §9). Raw actions send `r` to `r`
+     judgementally, so hereditary substitution's `refl`-redexes need no
+     extra 2-cells.
 4. **CONV and uniformity** (WP2, `uniformity.md`). SepTT-equal MLTT
    terms are propositionally equal, and the readback of SepTT-equal
    normal types are path-equal in `U`. With WP3's choice this extends
@@ -235,8 +210,7 @@ contractible pack along it, and H-η is the embedding (E30, E33).
    3. **Read the term.** `readback(v) : ⟦nf₀ S⟧`. This is defined by
       recursion on `v`'s canonical derivation. It uses:
       - the standard readings (§1);
-      - for crisp positions, the shadow world, packs and `W`
-        (`shadow-world.md`);
+      - for crisp positions, the glue (`crisp-readback.md`);
       - for each conversion in the derivation, a transport along a path
         from uniformity, from (Nat) for substituted types, and from
         (Nat♭) at H's motive.
