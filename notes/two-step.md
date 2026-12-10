@@ -1642,3 +1642,16 @@ Reflexivity of a code is `(leL_refl, shape order of |El Ĉ|, …)`.
 - What is left is the former-by-former write-up, now with a fixed
   pattern for each former: carrier, order, `Mono`, `lift`/`unlift`,
   `defl`.
+
+*Mechanised.* `MonotoneShadows.v` checks the parts of E32 that carry
+the argument:
+- `CLe`, the order between codes, with E32's fields 1–4 and two
+  compatibility fields with the partiality algebras: `Het` absorbs
+  `alg` on the left, and is preserved by `alg` on the right whenever
+  `D` holds. The compatibility fields are needed for `lift`, which
+  binds over a partial `unlift`.
+- `CLe_refl` is the shape order.
+- `CLe_arr` shows the arrow code former is monotone.
+- `app_convD` is the dependent application case: convergence holds up
+  to the composite of `R''_U` at the lift and the family's own `std`
+  path.

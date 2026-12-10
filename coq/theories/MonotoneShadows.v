@@ -242,3 +242,130 @@ Section Bad.
     pose proof (f_equal (fun k => k (box stt)) back). discriminate.
   Qed.
 End Bad.
+
+(** ** Codes and the dependent case ([notes/two-step.md] E32)
+
+    The order between two shadow codes is a path between their standard
+    types together with a heterogeneous relation between their carriers.
+    The relation transports convergence along the path (field 3 of E32),
+    relates lifts (field 4), and is compatible with the partiality
+    algebras. Reflexivity is the shape order of the carrier. *)
+
+Definition tr {X Y : Type} (e : X = Y) (x : X) : Y :=
+  match e in _ = Y return Y with eq_refl => x end.
+
+Lemma tr_inv {X Y : Type} (e : X = Y) (y : Y) : tr e (tr (eq_sym e) y) = y.
+Proof. destruct e. reflexivity. Defined.
+
+Lemma tr_inv' {X Y : Type} (e : X = Y) (x : X) : tr (eq_sym e) (tr e x) = x.
+Proof. destruct e. reflexivity. Defined.
+
+Record CLe (C1 C2 : MPack) := {
+  cp : S C1 = S C2;
+  het : P C1 -> P C2 -> Type;
+  het_unlift : forall z1 z2 v, het z1 z2 ->
+      Conv (unlift C1 z1) v -> Conv (unlift C2 z2) (tr cp v);
+  het_lift : forall v, het (lift C1 v) (lift C2 (tr cp v));
+  het_alg_l : forall D (g : D -> P C1) z2, (forall d, het (g d) z2) -> het (alg C1 D g) z2;
+  het_alg_r : forall D (g : D -> P C2) z1 d, het z1 (g d) -> het z1 (alg C2 D g)
+}.
+Arguments cp {C1 C2}. Arguments het {C1 C2}.
+Arguments het_unlift {C1 C2}. Arguments het_lift {C1 C2}.
+
+Definition CLe_refl (C : MPack) : CLe C C.
+Proof.
+  refine {| cp := eq_refl; het := le C |}.
+  - exact (unlift_mono C).
+  - intros v. apply le_refl.
+  - exact (alg_le C).
+  - exact (alg_ge C).
+Defined.
+
+Lemma het_bind_l {C1 C2} (c : CLe C1 C2) {X} (m : L X) (k : X -> P C1) z2 :
+  (forall x, Conv m x -> het c (k x) z2) -> het c (bindM C1 m k) z2.
+Proof.
+  intros H. destruct m as [x|D f]; simpl.
+  - apply H. exact (@mkConv _ (now x) x stt eq_refl).
+  - apply het_alg_l. intros d. apply H. exact (@mkConv _ (later D f) (f d) d eq_refl).
+Defined.
+
+Lemma het_bind_r {C1 C2} (c : CLe C1 C2) {X} (m : L X) x (k : X -> P C2) z1 :
+  Conv m x -> het c z1 (k x) -> het c z1 (bindM C2 m k).
+Proof.
+  intros [d e] H. destruct m as [x'|D f]; simpl in *.
+  - destruct e. exact H.
+  - destruct e. exact (het_alg_r _ _ c D (fun d => k (f d)) z1 d H).
+Defined.
+
+(** The arrow code former is monotone: from orders between the domains
+    and between the codomains, an order between the function codes. *)
+Lemma arrow_path {X1 X2 Y1 Y2 : Type} (p : X1 = X2) (q : Y1 = Y2) :
+  (X1 -> Y1) = (X2 -> Y2).
+Proof. destruct p, q. reflexivity. Defined.
+
+Lemma tr_arrow {X1 X2 Y1 Y2 : Type} (p : X1 = X2) (q : Y1 = Y2) (F : X1 -> Y1) x2 :
+  tr (arrow_path p q) F x2 = tr q (F (tr (eq_sym p) x2)).
+Proof. destruct p, q. reflexivity. Defined.
+
+Section ArrCode.
+  Variables A1 A2 B1 B2 : MPack.
+  Variable cA : CLe A1 A2.
+  Variable cB : CLe B1 B2.
+
+  Definition CLe_arr : CLe (ArrM A1 B1) (ArrM A2 B2).
+  Proof.
+    refine (@Build_CLe (ArrM A1 B1) (ArrM A2 B2) (arrow_path (cp cA) (cp cB))
+              (fun f1 f2 => forall z1 z2, het cA z1 z2 ->
+                                   het cB (projT1 f1 z1) (projT1 f2 z2)) _ _ _ _).
+    - intros f1 f2 F H c. apply conv_of. intros x2.
+      refine (eq_rect _ (fun v => Conv _ v) _ _ (eq_sym (tr_arrow (cp cA) (cp cB) F x2))).
+      pose (x1 := tr (eq_sym (cp cA)) x2).
+      assert (hl : het cA (lift A1 x1) (lift A2 x2)).
+      { pose proof (het_lift cA x1) as h. unfold x1 in h |- *.
+        rewrite tr_inv in h. exact h. }
+      exact (het_unlift cB _ _ (F x1) (H _ _ hl) (conv_at A1 B1 f1 F c x1)).
+    - intros F z1 z2 h. simpl. unfold liftA.
+      apply het_bind_l. intros x1 c1.
+      apply (het_bind_r cB (unlift A2 z2) (tr (cp cA) x1)).
+      + exact (het_unlift cA _ _ x1 h c1).
+      + refine (eq_rect _ (fun v => het cB _ (lift B2 v)) _ _
+                (eq_sym (tr_arrow (cp cA) (cp cB) F (tr (cp cA) x1)))).
+        rewrite tr_inv'. apply het_lift.
+    - intros D g f2 H z1 z2 h. simpl. apply het_alg_l. intros d. exact (H d z1 z2 h).
+    - intros D g f1 d H z1 z2 h. simpl.
+      apply (het_alg_r _ _ cB D (fun d => projT1 (g d) z2) _ d). exact (H z1 z2 h).
+  Defined.
+End ArrCode.
+
+(** The dependent application case. A family of shadow codes [Cf] over
+    [A] is monotone, with its order between codes, and agrees with a
+    standard family [Fs] at lifted arguments ([R''] at the universe).
+    A dependent function shadow is monotone over the family's own
+    monotonicity. Convergence of the function at lifts and of the
+    argument give convergence of the application at the raw argument,
+    up to the composite of the two standard paths. *)
+Section DepApp.
+  Variable A : MPack.
+  Variable Cf : P A -> MPack.
+  Variable MonoC : forall a a', le A a a' -> CLe (Cf a) (Cf a').
+  Variable Fs : S A -> Type.
+  Variable path : forall x, S (Cf (lift A x)) = Fs x.
+
+  Definition DP : Type :=
+    { f : forall a, P (Cf a) & forall a a' (r : le A a a'), het (MonoC a a' r) (f a) (f a') }.
+
+  Definition unliftD (h : DP) : L (forall x, Fs x) :=
+    later (forall x, def (unlift (Cf (lift A x)) (projT1 h (lift A x))))
+          (fun H x => tr (path x) (val _ (H x))).
+
+  Lemma app_convD (h : DP) (a : P A) F x (cx : Conv (unlift A a) x) :
+    Conv (unliftD h) F ->
+    Conv (unlift (Cf a) (projT1 h a))
+         (tr (cp (MonoC _ _ (defl A a x cx))) (tr (eq_sym (path x)) (F x))).
+  Proof.
+    intros [c e].
+    apply (het_unlift (MonoC _ _ (defl A a x cx)) (projT1 h (lift A x))).
+    - apply (projT2 h).
+    - exists (c x). rewrite <- e. simpl. symmetry. apply tr_inv'.
+  Qed.
+End DepApp.
