@@ -858,3 +858,35 @@ formers along term paths, so no univalence is used. No equation
   `¶`-invariant, including the cast *terms* that occur inside `Co`
   types (dependent Π). This is the place where a hidden dependence on
   validity could reappear.
+
+### E18. Correction to E17: the identity carrier is fixed by shape alone
+
+Shape transparency (ST-♭, ST-○, ST-♯, ST-∀, ST-∃) makes `♭A`, `○A`, `♯A`
+and `A` equal *as types* under `¶`. So their identity types must have
+the same shadow carrier. E17 gave `♭` a structural `Co` and `○` a total
+`Co`. That breaks this at the type level.
+
+**Fix.** The phase-0 relation is a *validity* choice, as in the paper's
+setoid model, where these formers "act only on the PER".
+- `Co` and `RawId := Σ(c : Co). L(Id_{|A|})` are defined by **shape**
+  alone, as a "Kleene" identity that compares partial values where both
+  are defined. This needs no validity predicate: at `El P → B` it uses
+  `def` of the partial value, never `P`.
+- Each former chooses which identity elements are valid, and which
+  component gives the standard meaning:
+
+| former | valid identity elements | standard meaning of a path |
+|---|---|---|
+| `A` (MLTT) | coarse component on valid endpoints | `unlift` of the coarse component |
+| `♭A` | structural component defined | that structural path (H is `J` on it) |
+| `○A` | all | trivial |
+| `♯A` | endpoints valid | trivial |
+| `∀`, `∃` | intersection / union, as for elements | as for `A` |
+
+- Casts are likewise defined by shape, so they do not depend on which
+  former they come from.
+- The risk named in E17 (cast terms inside `Co` types) is therefore
+  harmless for ST, since casts never see validity.
+- The remaining check is Prop-Collapse inside *codes*. Codes keep their
+  propositions, and the standard components of packs do too, but
+  carriers and `Co` never read them.
