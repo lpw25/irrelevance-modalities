@@ -59,6 +59,55 @@ Lemma JV_ren kA kB X PA f g a b e ca cb ce h va vb ve F k r :
        (tren r F) (tren r k).
 Proof. rewrite !tren_as_tsubst. apply JV_sub. Qed.
 
+(** ** Substitution into the generic terms of [H] *)
+
+Lemma clb_HEgen kA kB : clb 5 (HEgen kA kB) = true.
+Proof. destruct kA, kB; reflexivity. Qed.
+
+Lemma HE_sub kA kB f u a b e s :
+  tsubst s (HE kA kB f u a b e) = HE kA kB (tsubst s f) (tsubst s u) (tsubst s a) (tsubst s b) (tsubst s e).
+Proof.
+  unfold HE. rewrite tsubst_tsubst. eapply clb_subst; [apply clb_HEgen |].
+  intros [|[|[|[|[|n]]]]] Hn; try reflexivity; lia.
+Qed.
+Lemma HE_ren kA kB f u a b e r :
+  tren r (HE kA kB f u a b e) = HE kA kB (tren r f) (tren r u) (tren r a) (tren r b) (tren r e).
+Proof. rewrite !tren_as_tsubst. apply HE_sub. Qed.
+
+Lemma clb_HCgen kA kB : clb 6 (HCgen kA kB) = true.
+Proof. destruct kA, kB; reflexivity. Qed.
+
+Lemma HC_sub kA kB f u a b e hu s :
+  tsubst s (HC kA kB f u a b e hu) =
+    HC kA kB (tsubst s f) (tsubst s u) (tsubst s a) (tsubst s b) (tsubst s e) (tsubst s hu).
+Proof.
+  unfold HC. rewrite tsubst_tsubst. eapply clb_subst; [apply clb_HCgen |].
+  intros n Hn. do 6 (destruct n as [|n]; [reflexivity |]). lia.
+Qed.
+Lemma HC_ren kA kB f u a b e hu r :
+  tren r (HC kA kB f u a b e hu) =
+    HC kA kB (tren r f) (tren r u) (tren r a) (tren r b) (tren r e) (tren r hu).
+Proof. rewrite !tren_as_tsubst. apply HC_sub. Qed.
+
+Lemma clb_HVgen kA kB : clb 16 (HVgen kA kB) = true.
+Proof. destruct kA, kB; reflexivity. Qed.
+
+Lemma HV_sub kA kB X PA f u a b e ca cb ce hu va vb ve F ku s :
+  tsubst s (HV kA kB X PA f u a b e ca cb ce hu va vb ve F ku) =
+    HV kA kB (tsubst s X) (tsubst s PA) (tsubst s f) (tsubst s u) (tsubst s a) (tsubst s b) (tsubst s e)
+       (tsubst s ca) (tsubst s cb) (tsubst s ce) (tsubst s hu) (tsubst s va) (tsubst s vb) (tsubst s ve)
+       (tsubst s F) (tsubst s ku).
+Proof.
+  unfold HV. rewrite tsubst_tsubst. eapply clb_subst; [apply clb_HVgen |].
+  intros n Hn. do 16 (destruct n as [|n]; [reflexivity |]). lia.
+Qed.
+Lemma HV_ren kA kB X PA f u a b e ca cb ce hu va vb ve F ku r :
+  tren r (HV kA kB X PA f u a b e ca cb ce hu va vb ve F ku) =
+    HV kA kB (tren r X) (tren r PA) (tren r f) (tren r u) (tren r a) (tren r b) (tren r e)
+       (tren r ca) (tren r cb) (tren r ce) (tren r hu) (tren r va) (tren r vb) (tren r ve)
+       (tren r F) (tren r ku).
+Proof. rewrite !tren_as_tsubst. apply HV_sub. Qed.
+
 
 (** ** Index arithmetic for the contracted and valid layers *)
 
@@ -667,6 +716,14 @@ Proof.
   intros [|n]; cbn; try reflexivity. rewrite ece_r2. reflexivity.
 Qed.
 
+(** The erased motive of [H] moved into the contracted layer. *)
+Lemma lamE2_C_ren r B :
+  tren (r2 r) (tren ece (tLam (tLam (E B)))) = tren ece (tLam (tLam (E (ren (upr_n 2 r) B)))).
+Proof.
+  rewrite E_ren. cbn [tren]. rewrite !tren_tren. do 2 f_equal. apply tren_ext.
+  intros [|[|n]]; cbn; try reflexivity. rewrite ece_r2. reflexivity.
+Qed.
+
 (** ** [let u♭ ≔ M in N] is substitution: commutation helpers *)
 
 Lemma flet2_ren rho a0 b0 X :
@@ -723,7 +780,7 @@ Proof.
       rewrite ?caseCrel_ren, ?Ec_ren, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6, ?tren_r2_upr;
       reflexivity
   | _ =>
-    kdestr; cbn [ren C]; rewrite ?JC_ren, ?lamE3_C_ren, ?lamE1_C_ren;
+    kdestr; cbn [ren C]; rewrite ?JC_ren, ?lamE3_C_ren, ?lamE1_C_ren, ?HC_ren, ?lamE2_C_ren;
     rewrite ?Ec_ren, ?IHt, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6;
     cbn [isP isT ksig tren]; crw; elrw; rewrite ?tren_r2_upr, ?r2_even; try reflexivity;
     shrw; cbn [tren]; elrw; shrw; try reflexivity
@@ -797,6 +854,14 @@ Proof.
   cbn [ups_n Syntax.ups]. unfold Syntax.wk. rewrite !E_ren. unfold twk, Ec. rewrite !tren_tren. apply tren_ext. intros; reflexivity.
 Qed.
 
+Lemma lamE2_C_sub sg B :
+  tsubst (s2 sg) (tren ece (tLam (tLam (E B)))) = tren ece (tLam (tLam (E (subst (ups_n 2 sg) B)))).
+Proof.
+  rewrite E_subst. cbn [tren tsubst]. do 2 f_equal. rewrite tsubst_tren, tren_tsubst. apply tsubst_ext.
+  intros [|[|n]]; [reflexivity | reflexivity |]. cbn [upr ups]. unfold ece at 1. rewrite s2_odd.
+  cbn [ups_n Syntax.ups]. unfold Syntax.wk. rewrite !E_ren. unfold twk, Ec. rewrite !tren_tren. apply tren_ext. intros; reflexivity.
+Qed.
+
 Lemma C_subst t : forall sg, C (subst sg t) = tsubst (s2 sg) (C t).
 Proof.
   induction t; intros sg;
@@ -826,7 +891,7 @@ Proof.
         ?tsubst_s2_ups;
       reflexivity
   | _ =>
-    kdestr; cbn [subst C]; rewrite ?JC_sub, ?lamE3_C_sub, ?lamE1_C_sub;
+    kdestr; cbn [subst C]; rewrite ?JC_sub, ?lamE3_C_sub, ?lamE1_C_sub, ?HC_sub, ?lamE2_C_sub;
     rewrite ?Ec_subst, ?IHt, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6;
     cbn [isP isT ksig tsubst]; csb; elsb; rewrite ?tsubst_s2_ups; try reflexivity;
     try (rewrite s2_even; reflexivity);
@@ -886,6 +951,22 @@ Lemma lamCv9_ren r B :
   = tLam (tLam (tLam (tLam (tLam (tLam (tLam (tLam (tLam (Cv (ren (upr_n 3 r) B)))))))))).
 Proof. rewrite Cv_ren. cbn [tren]. do 9 f_equal. apply tren_ext. intros m. symmetry. apply r3_upr3. Qed.
 
+(** The components of [H] in the validity layer. *)
+Lemma lamE2_V_ren r B :
+  tren (r3 r) (tren eve (tLam (tLam (E B)))) = tren eve (tLam (tLam (E (ren (upr_n 2 r) B)))).
+Proof.
+  rewrite E_ren. cbn [tren]. rewrite !tren_tren. do 2 f_equal. apply tren_ext.
+  intros [|[|n]]; cbn; try reflexivity. rewrite eve_r3. reflexivity.
+Qed.
+Lemma r3_upr2 r m : r3 (Syntax.upr (Syntax.upr r)) m = upr (upr (upr (upr (upr (upr (r3 r)))))) m.
+Proof.
+  rewrite r3_upr. do 3 (destruct m as [|m]; [reflexivity|]). cbn [upr]. rewrite r3_upr. reflexivity.
+Qed.
+Lemma lamCv6_ren r B :
+  tren (r3 r) (tLam (tLam (tLam (tLam (tLam (tLam (Cv B)))))))
+  = tLam (tLam (tLam (tLam (tLam (tLam (Cv (ren (upr_n 2 r) B))))))).
+Proof. rewrite Cv_ren. cbn [tren]. do 6 f_equal. apply tren_ext. intros m. symmetry. apply r3_upr2. Qed.
+
 Lemma Cv_sum_ren k A B r : Cv (tsum k (ren r A) (ren r B)) = tren (r3 r) (Cv (tsum k A B)).
 Proof. exact (Cv_ren (tsum k A B) r). Qed.
 
@@ -930,7 +1011,7 @@ Proof.
       rewrite ?Ev_ren, ?Cv_ren, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6, ?tren_r3_upr;
       reflexivity
   | _ =>
-    kdestr; cbn [ren V]; rewrite ?JV_ren, ?lamE3_V_ren, ?lamE1_V_ren, ?lamC2_V_ren, ?lamCv9_ren;
+    kdestr; cbn [ren V]; rewrite ?JV_ren, ?lamE3_V_ren, ?lamE1_V_ren, ?lamC2_V_ren, ?lamCv9_ren, ?HV_ren, ?lamE2_V_ren, ?lamCv6_ren;
     rewrite ?Ev_ren, ?Cv_ren, ?IHt, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6;
     cbn [tren]; elrw; rewrite ?tren_r3_upr, ?r3_0; try reflexivity
   end.
@@ -1038,6 +1119,22 @@ Lemma lamCv9_sub sg B :
   = tLam (tLam (tLam (tLam (tLam (tLam (tLam (tLam (tLam (Cv (subst (ups_n 3 sg) B)))))))))).
 Proof. rewrite Cv_subst. cbn [tsubst]. do 9 f_equal. apply tsubst_ext. intros m. symmetry. apply s3_ups3. Qed.
 
+Lemma lamE2_V_sub sg B :
+  tsubst (s3 sg) (tren eve (tLam (tLam (E B)))) = tren eve (tLam (tLam (E (subst (ups_n 2 sg) B)))).
+Proof.
+  rewrite E_subst. cbn [tren tsubst]. do 2 f_equal. rewrite tsubst_tren, tren_tsubst. apply tsubst_ext.
+  intros [|[|n]]; [reflexivity | reflexivity |]. cbn [upr ups]. unfold eve at 1. rewrite s3_2.
+  cbn [ups_n Syntax.ups]. unfold Syntax.wk. rewrite !E_ren. unfold twk, Ev. rewrite !tren_tren. apply tren_ext. intros; reflexivity.
+Qed.
+Lemma s3_ups2 sg m : s3 (Syntax.ups (Syntax.ups sg)) m = ups (ups (ups (ups (ups (ups (s3 sg)))))) m.
+Proof.
+  rewrite s3_ups. do 3 (destruct m as [|m]; [reflexivity|]). cbn [ups]. rewrite s3_ups. reflexivity.
+Qed.
+Lemma lamCv6_sub sg B :
+  tsubst (s3 sg) (tLam (tLam (tLam (tLam (tLam (tLam (Cv B)))))))
+  = tLam (tLam (tLam (tLam (tLam (tLam (Cv (subst (ups_n 2 sg) B))))))).
+Proof. rewrite Cv_subst. cbn [tsubst]. do 6 f_equal. apply tsubst_ext. intros m. symmetry. apply s3_ups2. Qed.
+
 Lemma Cv_sum_subst k A B sg : Cv (tsum k (subst sg A) (subst sg B)) = tsubst (s3 sg) (Cv (tsum k A B)).
 Proof. exact (Cv_subst (tsum k A B) sg). Qed.
 
@@ -1081,7 +1178,7 @@ Proof.
       rewrite ?Ev_subst, ?Cv_subst, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6, ?tsubst_s3_ups;
       reflexivity
   | _ =>
-    kdestr; cbn [subst V]; rewrite ?JV_sub, ?lamE3_V_sub, ?lamE1_V_sub, ?lamC2_V_sub, ?lamCv9_sub;
+    kdestr; cbn [subst V]; rewrite ?JV_sub, ?lamE3_V_sub, ?lamE1_V_sub, ?lamC2_V_sub, ?lamCv9_sub, ?HV_sub, ?lamE2_V_sub, ?lamCv6_sub;
     rewrite ?Ev_subst, ?Cv_subst, ?IHt, ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6;
     cbn [tsubst]; elsb; rewrite ?tsubst_s3_ups; try reflexivity;
     rewrite s3_0; reflexivity

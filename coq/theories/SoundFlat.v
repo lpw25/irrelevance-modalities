@@ -233,32 +233,6 @@ Proof.
   - apply C_inst_fint.
 Qed.
 
-(** *** Rules restricted to crisp data: instances of the old ones *)
-
-Lemma s_H_flat G A a b e k : Pisty (elock Mflat :: G) A k ->
-  Ptyp (elock Mflat :: G) a A k -> Ptyp (elock Mflat :: G) b A k ->
-  Ptyp G e (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b))) (kT (lvl k)) ->
-  Ptyp G (tH k a e) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
-Proof. intros _ Ha Hb He. exact (s_H G A a b e k Ha Hb He). Qed.
-
-Lemma sr_cong_H_flat G A a a' b e e' k : Pisty (elock Mflat :: G) A k ->
-  Ptyp (elock Mflat :: G) a A k -> Ptyp (elock Mflat :: G) b A k -> Ptmeq (elock Mflat :: G) a a' A k ->
-  Ptmeq G e e' (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b))) (kT (lvl k)) ->
-  Ptmeq G (tH k a e) (tH k a' e') (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
-Proof. intros _ Ha Hb Haa He. exact (sr_cong_H G A a a' b e e' k Ha Hb Haa He). Qed.
-
-Lemma s_H_beta_flat G A a k : Ptyp (elock Mflat :: G) a A k ->
-  Ptyp G (tH k a (trefl k (tfint (tbox a)))) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k)) ->
-  Ptmeq G (tH k a (trefl k (tfint (tbox a)))) (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k)).
-Proof. intros Ha H. exact (s_H_beta G A a k Ha H). Qed.
-
-Lemma s_H_beta_refl_flat G A a b x k : Ptyp (elock Mflat :: G) a A k ->
-  Ptyp G (tH k a (trefl k x)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)) ->
-  Ptyp G (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)) ->
-  Ptmeq G (tH k a (trefl k x)) (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
-Proof. intros Ha H1 H2. exact (s_H_beta_refl G A a b x k Ha H1 H2). Qed.
-
-
 (** *** Type-level congruences: [♭] and [♯] are the identity on codes *)
 
 Lemma sr_tyeq_flat G A A' k : Ptyeq (elock Mflat :: G) A A' k ->

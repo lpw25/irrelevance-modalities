@@ -106,9 +106,12 @@ The constructions that use these layers:
     points of `A`.
   - This is sound because of the constancy premise under `🔒♯, ¶`.
 - **`coe`** moves only validity.
+- **`H`** (structural path induction) is `J` over `♭○A` with the motive
+  and the base case at the fixed endpoint `a` only; the target `J` is
+  based. Its layers are generic terms typed once in `SoundHGen.v`.
 
 Each case of the induction is a lemma in one of `Sound.v` and
-`SoundPi.v` … `SoundST.v`. `SoundMain.v` assembles them:
+`SoundPi.v` … `SoundH.v`. `SoundMain.v` assembles them:
 - `soundness`: every derivable judgement translates to derivable target
   judgements;
 - `relative_consistency`: a closed proof of `𝟎` gives a closed target term

@@ -24,6 +24,7 @@ theories/SoundJ.v
 theories/SoundCumul.v
 theories/SoundSubst.v
 theories/SoundCongJ.v
+theories/SoundHGen.v
 theories/SoundCongMisc.v
 theories/SoundFall.v
 theories/SoundCongFall.v
@@ -36,6 +37,7 @@ theories/SoundCoe.v
 theories/SoundExists.v
 theories/SoundFlat.v
 theories/SoundST.v
+theories/SoundH.v
 theories/SoundMain.v
 theories/NTyping.v
 theories/NSubst.v
