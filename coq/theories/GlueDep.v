@@ -332,3 +332,40 @@ Proof.
   refine (eq_trans E1 (eq_trans E2 _)).
   exact (PhiU_comp _ _ _ (dfpt F dFv Y dY) _ _ _).
 Qed.
+
+(** ** Fact 1 of the chain rule: a code former's raw action
+
+    A unary code former [K : Type -> Type] acts on partial codes, with
+    the same definedness, and on raw paths of [U]. It sends identities
+    to identities, so [rU] to [rU] judgementally ([Kact_r]), preserves
+    validity ([vv_Kact]), and its [PhiU] is [ap K] of the input's
+    ([PhiU_Kact]). *)
+Section Former.
+  Variable K : Type -> Type.
+
+  Definition Kg (X : GU) : GU := later (def X) (fun d => K (val X d)).
+
+  Definition Kact {X X'} (r : RU X X') : RU (Kg X) (Kg X') :=
+    match r with
+    | inl (now e) => inl (now (f_equal Kg e))
+    | inl (later D k) => inl (later D (fun d => f_equal Kg (k d)))
+    | inr v => inr (later (def v) (fun h =>
+        @Build_VT (Kg X) (Kg X') (vf (val v h))
+                  (fun d => f_equal K (vp (val v h) d))))
+    end.
+
+  Lemma Kact_r X : Kact (rU X) = rU (Kg X).
+  Proof. reflexivity. Qed.
+
+  Lemma vv_Kact {X X'} (r : RU X X') : vvU r -> vvU (Kact r).
+  Proof. destruct r as [[e | D k] | v]; simpl; intros h; exact h. Qed.
+
+  Lemma PhiU_Kact {X X'} (r : RU X X') dX dX' (h : vvU r) :
+    PhiU (Kact r) dX dX' (vv_Kact r h) = f_equal K (PhiU r dX dX' h).
+  Proof.
+    destruct r as [[e | D k] | v]; simpl.
+    - destruct e. reflexivity.
+    - simpl in h. destruct (k h). reflexivity.
+    - reflexivity.
+  Qed.
+End Former.

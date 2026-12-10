@@ -101,7 +101,8 @@ By induction on `t`, along hereditary substitution.
   their parts, which agree by the induction hypothesis.
 
 The only 2-cells used are:
-- facts 1–3;
+- facts 1–3, mechanised at `U` (`PhiU_Kact`, `PhiU_comp`,
+  `PhiU_PsiU` in `GlueDep.v`);
 - functoriality of `ap`;
 - `chain_step` at opaque crisp functions;
 - (Nat) on the standard side.
