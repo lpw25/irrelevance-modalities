@@ -154,3 +154,45 @@ Not a model, but H-Ind must fit:
   boxes). It does not remove `readback.md` §22. There, uniform
   injectivity is implied by H already, so a stronger rule cannot weaken
   the requirement.
+
+## 5. Revised form: a crisp motive variable, and the name H (10 Dec 2026)
+
+**Name.** H-Ind subsumes H and H-β, so it takes the name **H**. The old
+H is the instance at the motive `Id(♭A, a♭, y♭)`.
+
+**No `β`.** Bind the motive's variable *crisply*, instead of as
+`y : ♭A` with `β y`:
+```
+🔒♭Γ ⊢ a : A        🔒♭Γ ⊢ b : A
+Γ, y :: A, e : Id(♭○A, (box a)♭, (box y)♭) ⊢ C type
+Γ ⊢ d : C[a/y, refl/e]
+Γ ⊢ e₀ : Id(♭○A, (box a)♭, (box b)♭)
+─────────────────────────────────────────────── H
+Γ ⊢ H(C, d, e₀) : C[b/y, e₀/e]
+
+H(C, d, refl) ≡ d                              H-β
+```
+- `(box y)♭` is well typed: the crisp `y` is usable under `🔒♭`.
+- H-β is stated on any well-typed `refl`, like `J_beta_refl`.
+- The context `Γ, y :: A, e : …` mixes a crisp and an ordinary
+  extension. Both already occur in `Typing.v` (`ecrisp`, `evar`).
+
+**The old H.** `H(y e. Id(♭A, a♭, y♭), refl, e₀) : Id(♭A, a♭, b♭)`,
+which is the old type exactly.
+
+**Equivalent to §2's H-Ind.**
+- From §2 to this form: specialise `y := y♭`.
+- From this form to §2: use the motive at `y₀ : ♭A` by
+  `let b♭ := y₀ in Π(e₀ : Id(♭○A, (box a)♭, (box b)♭)). C[b♭, e₀]`,
+  abstracting `e₀` so that `♭`-elimination can change its type.
+
+So nothing is lost, and the rule needs no auxiliary term.
+
+**Models.** The checks of §3 are unchanged:
+- **Structural:** crisp variables translate as ordinary ones.
+- **Setoid and groupoid:** a crisp coordinate's valid paths are
+  identities, so the motive's fibres over valid points are exactly those
+  used in §3.
+
+`β` and `ap_β` now appear only in the *derived* round-trip statement
+(propositional H-η), not in any rule.
