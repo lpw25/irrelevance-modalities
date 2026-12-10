@@ -769,6 +769,9 @@ New rules (`Typing.v`, user-approved change to SepTT):
   the usual premises, `refl x : Id A a b` and `¶e ⊢ a ≡ b : A`.
 - `H_beta_refl`: `H_P a (refl x) ≡ refl a : Id A a b` given
   `a : A`, `H_P a (refl x) : Id A a b` and `refl a : Id A a b`.
+  (Superseded 10 Dec 2026: H is now structural path induction, and its
+  single `H_beta` computes on any well-typed `refl x`; see
+  `notes/h-induction.md` §5 and `SoundH.s_H_beta`.)
 
 Integration:
 
