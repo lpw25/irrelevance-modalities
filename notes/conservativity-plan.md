@@ -94,7 +94,10 @@ contractible pack along it, and H-η is the embedding (E30, E33).
 
 ## 4. Obligations
 
-1. **Phase-0 normal forms keeping proofs** (WP3).
+1. **Phase-0 normal forms keeping proofs** (WP3; on paper first, by the
+   user's choice; `phase0-normalisation.md`). Only *existence* is
+   needed. Uniqueness modulo erasure follows from the mechanised
+   `complete_c`, and relating `ε`-equal normal forms moves to WP2.
    - The mechanisation decides phase-0 equality *through* `¶`
      (`Decide.v`), so no phase-0 normal form exists yet.
    - `nfC` cannot serve: it is computed under `¶`, where shape
@@ -155,7 +158,10 @@ contractible pack along it, and H-η is the embedding (E30, E33).
      to `⟦a⟧`.
 4. **CONV and uniformity** (WP2, `uniformity.md`). SepTT-equal MLTT
    terms are propositionally equal, and the readback of SepTT-equal
-   normal types are path-equal in `U`.
+   normal types are path-equal in `U`. With WP3's choice this extends
+   to `ε`-equal phase-0 normal forms, which also differ in modal
+   bookkeeping such as `flet` placement and `♭`-η
+   (`phase0-normalisation.md` §4).
 5. **Coherence lemma.** On canonical derivations of normal forms, the
    readback with inserted transports is well typed, given:
    - substitution into types up to code paths, built by `ap` of type
