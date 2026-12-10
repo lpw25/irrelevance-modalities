@@ -476,3 +476,74 @@ without UIP its coherence is not automatic.
    `n ⌜T⌝ G' x` now carries `R''`, so H on it is a transport in `B`.
    Check that the code-family case of §24.2, with a consistent `m`, goes
    through.
+
+### E11. Correction to E10(d): uniform injectivity fails at negative Id
+
+E10(d) claimed uniform injectivity "at every MLTT type". That is false.
+It holds for Bool, props, Σ, Π, and `U` in either position, including
+the DNS type over `U`. It fails when an **identity type occurs in a
+negative position** and its endpoints differ only at fake proofs.
+
+**Counterexample to the claim.**
+```
+X := Π(p : Id(El ⊥ → Bool, λq. true, λq. absurd q)). Bool
+z := λp. J(p; λ_ _. Bool; true)        b := λp. J(p; λ_ _. Bool; false)
+```
+- **Standard side.** The domain is inhabited by funext: a path `p₀`.
+  Then `⟦z⟧ p₀ = true` and `⟦b⟧ p₀ = false`, so `⟦z⟧ ≠ ⟦b⟧`.
+- **Partial-erasure side.**
+  - `PE(El ⊥ → Bool) = 1 → L Bool`. The two endpoints erase to
+    `λ_. inl true` and `λ_. inr(⊥, absurd)`, which are raw-distinct.
+  - So the raw path type is empty and `PE(Id(…)) ≃ L(∅)`. Its elements
+    are `inr(D, f)` with `D → ∅`.
+  - On every such element, `s_z` and `s_b` are `inr(D, …)` with
+    functions out of an empty `D`. So `s_z = s_b` by funext.
+- **Result.** The readback inhabits
+  `⟦Id(♭○X, (box z)♭, (box b)♭)⟧`. SepTT proves its negation: H gives
+  `z = b`, which is refuted. So (d) is not a sound reading of H at `X`.
+
+**Why partiality cannot repair it.** Lifting a standard path `p : u =
+v` needs a raw path `û = v̂`. With partiality, the definedness
+proposition would be "`û` and `v̂` are raw-equal". That is not an SProp,
+and a squash of it cannot be eliminated into a path. The mismatch is
+forced:
+- ¶-invariance (Prop-Collapse, ○-Cong) makes `PE(El P → B)` see
+  behaviour at fake proofs;
+- the standard identity type does not see it.
+
+Functions that differ only at fake proofs are therefore standard-equal
+but raw-distinct. This is exactly what Theorem `funext` exploits
+(`Id(♭(𝟎→ℙ), f♭, g♭) → 𝟎`).
+
+**What remains true.**
+- (d) still removes DNS and codomain `U` from the problem list
+  (§22.3). The residual class is negative identity types with
+  "phantom" standard paths, i.e. standard paths with no raw
+  counterpart.
+- This is not a counterexample to conservativity. To use H at `X`,
+  SepTT needs a shadow path at `♭○X`. Its only sources are:
+  - `refl`, which requires `z ≡_¶ b`, and that is not the case here;
+  - box-trees, which are handled by mirroring (E10(c));
+  - an opaque principle `φ : Π T s t. Θ(T,s,t) → Id(T,s,t)`, used with a
+    premise `Θ(♭○X, …)` that SepTT proves.
+
+  For a counterexample, `Φ` must be MLTT-consistent while SepTT proves
+  `Θ` at `♭○X` for `z, b`. SepTT knows almost nothing about `♭○X`
+  beyond its structure. By H, shadow paths and flat paths are
+  equivalent, and SepTT *refutes* the flat path here. So no `Θ` found
+  so far works.
+- **Conjecture R, refined:** opaque principles cannot make SepTT prove
+  a premise that yields a shadow path at a type with phantom standard
+  paths, unless the readback can discharge it.
+
+**Status of the per-term route after E10–E11.**
+
+| source of the path given to H | reading |
+|---|---|
+| `refl` | judgemental (Eq-Contracted) |
+| box-trees over ordinary paths | mirroring (E10(c)) |
+| opaque output, at types without negative phantom `Id` | uniform `inj` via partial erasure (E10(d)) |
+| opaque output, at types with negative phantom `Id` | **open** (refined Conjecture R) |
+
+In all rows, CONV/uniformity (E10(f)) is still needed for
+Eq-Contracted on MLTT terms.
