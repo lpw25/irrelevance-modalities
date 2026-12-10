@@ -164,9 +164,29 @@ For a crisp phase-0 term `t : A` in an environment of packs:
 **`J`.** A cast along a lifted path is a standard transport, by `J` on
 the path, using the compatibility witness.
 
-**H.** H is `ap` of the contractible pack along the path in
-`⟦♭○A⟧`. Its motive is read at `pack(b)`, against the readback of
-`C[b/u]`, using (Nat♭).
+**H, precisely.** Let `β : ⟦♭A⟧ → ⟦♭○A⟧`, `(s, w, x, r) ↦ (s, w)`.
+Its fibres are `Σ x. R''(x, s)`, which are propositions
+(`pack_prop`). So `β` is an embedding, and
+`ap_β : Id(p, q) ≃ Id(β p, β q)`. This is a standard MLTT fact about
+`Σ`-projections with propositional fibres; no funext is needed.
+
+The readback of `H(C, d, a, b, e)`:
+1. Read `e` as `ê : (|a|, W_a) = (|b|, W_b)` in `⟦♭○A⟧`.
+2. Lift it: `ε := ap_β⁻¹(ê) : pack(a) = pack(b)` in `⟦♭A⟧`.
+3. Apply `J` in `⟦♭A⟧` along `ε`, with motive
+   `λ(w : ⟦♭A⟧)(π : pack(a) = w). readback(C)[w/u, ap_β π/p]`, and base
+   `readback(d)`. The motive is well defined at *every* `w`, because
+   `w` is a pack. Working in `⟦♭○A⟧` directly would need `unlift s`
+   to be defined at intermediate points.
+4. Two coercions fix the endpoints, along paths that exist:
+   - the motive at `(pack(b), ε)` has `ap_β ε = ê` (by `ap_β ∘ ap_β⁻¹ =
+     id`);
+   - `readback(C)[pack(b)/u]` is compared with `readback(C[b/u])` by
+     (Nat♭) and (Nat), and the base case at `pack(a)` likewise.
+
+**H-β.** On `e = refl`, `ê` is `refl` up to the path between `W_a`
+computed twice. `ap_β⁻¹(refl) = refl`, so `J` computes, and H-β holds
+up to these paths. **H-η** is the equivalence `ap_β`.
 
 ## 4. (Nat♭): naturality of the crisp data under substitution
 
