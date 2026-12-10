@@ -283,3 +283,59 @@ If Conjecture R holds, the per-term algorithm is:
    on normal forms: the result type is inhabited by a term built from
    the call's arguments in the packed world. Check that replacement
    commutes with the downstream typing, which is a per-term substitution.
+
+### E8. Where crisp data can come from, and a classical sanity bound
+
+**Sources of crisp data in a proof of an MLTT statement.** The context
+`Γ` and the statement have only ordinary variables, and `(-)♭` needs a
+term typed under `🔒♭`. So a crisp value in a normal-form proof is one
+of:
+- a closed crisp term;
+- a crisp variable bound by `flet` on an ordinary value of a `♭`-type.
+  That value comes from an in-term introduction `(a)♭` of such a term,
+  or from an **opaque call at a `♭`-code**;
+- an H-motive variable. It ranges over the based path space, so it is
+  instantiated by the above.
+
+By E6, replaceable opaque calls can be removed. So arbitrary crisp
+values, the only ones for which (U) is in doubt, come only from
+**non-replaceable principles in `Γ`**. This is the content of
+Conjecture R.
+
+**Classical bound (sketch, not checked).** Over a classical set model
+`M` of the base:
+- totality holds, since shadows exist once every proposition is
+  decided;
+- (U) holds at every type.
+
+So the structural model over `M` should accept any interpretation of
+`Γ`. Then `Γ ⊢_SepTT t : A` would imply `M ⊨ Γ → A`, i.e. every
+MLTT-visible theorem of SepTT is **classically valid**.
+- So a counterexample to conservativity must be a statement that is
+  classically valid but not provable in MLTT + SProp + funext
+  (+ propext).
+- Given E3, the natural candidates are instances of the double-negation
+  shift, or principles at codomain `U`.
+
+**Quick check for such a statement.** A proof of a DNS-like statement
+would need H on crisp data derived from the statement's *ordinary*
+variables, which is impossible. Closed instances only involve closed
+crisp data, for which (U) reduces to injectivity between closed terms.
+- **Open:** injectivity between closed terms. A closed crisp term
+  uses its argument only at closed proofs. But turning a shadow-level
+  equation into a value-level one still needs a shadow agreeing with
+  `F` at those points, i.e. a function on `U₀` that picks out the codes
+  used. Not resolved.
+
+### E9. Current frontier (one statement)
+
+> **(U-closed)** For closed crisp phase-0 terms `a, b : X` at any type,
+> a path between their shadows yields a path between their values.
+> **(R)** Non-replaceable opaque principles yield (U) for the crisp values
+> they produce.
+
+Together with E6's replacement and the lift packing of E2, these would
+give the per-term algorithm. (U-closed) is a statement about MLTT
+normal forms and SProp, and should be attacked next. Its difficulty is
+choosing shadows at codes the terms mention, without deciding equality
+of codes.
