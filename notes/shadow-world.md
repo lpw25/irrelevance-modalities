@@ -1,0 +1,184 @@
+# The shadow world and the crisp readback (consolidated, 10 Dec 2026)
+
+This collects `two-step.md` E10–E35, with their corrections, into one
+definition. It is obligation 2, and the set-up of obligation 3, of
+`conservativity-plan.md`. Where the log and this document disagree,
+this document is current.
+
+**Ambient theory.**
+- MLTT with `SProp` and funext. Prop-ext for `SProp` may be used where
+  marked.
+- Partiality: `L X := X ⊎ Σ(D : SProp). D → X`, with `def` and `val`.
+  `Conv(m, x) := Σ(d : def m). val m d = x`.
+- Carriers are `L`-algebras: `alg : Π(D : SProp). (D → P) → P`.
+
+**Two layers.**
+- **The shadow model `|−|`.** A strict model of the `¶`-theory, built
+  by shape only. It interprets crisp contexts and box bodies.
+- **The standard links.** `lift`, `unlift`, `R''` and `Resp` connect
+  shadows to standard readings. They are defined by the *phase-0 type*,
+  or by a *code*, never by a `¶`-type. So shape transparency and
+  Prop-Collapse never see them.
+
+## 1. The shadow model
+
+### 1.1 Carriers (by shape)
+
+| shape | carrier `|T|` | notes |
+|---|---|---|
+| `Bool`, sums | `L Bool`, `L(|A| ⊎ |B|)` | |
+| proposition `El P` | `𝟏` | every proposition, whatever `P` (Prop-Collapse) |
+| `Π(x:A).B` | `Π(x̂ : |A|). |B x̂|` | raw functions; no monotonicity (E33) |
+| `Σ(x:A).B` | `Σ(x̂ : |A|). |B x̂|` | |
+| `Id(A, a, b)` | `RawId_A(|a|, |b|)` (§1.2) | |
+| `U` | shadow codes (§1.3) | |
+| `El Ĉ` | the carrier stored in `Ĉ` | |
+| `○A`, `♭A`, `♯A` | `|A|` | ST-○, ST-♭, ST-♯ |
+| `∀(i:I).T`, `∃(i:I).T` | `|T|`, constant in `i` by the formation premise | |
+| `Param(I)` | one shape code | E28 |
+
+`abort` and the other error points are the undefined elements
+`alg ⊥ (λ())`.
+
+### 1.2 Identity carriers
+
+- **Coarse component `Co_T(x̂, ŷ)`.** It is defined by shape.
+  - At `L`-shapes it compares where both sides are defined. At
+    propositions it is `𝟏`.
+  - At function shapes it is **partial pointwise** (E19):
+    `Co_{Π(x:A).B}(f̂, ĝ) := Π x̂ ŷ (e : Co_A(x̂, ŷ)). L(Co_{B ŷ}(cast_B
+    e (f̂ x̂), ĝ ŷ))`.
+  - At Σ it is componentwise over the cast.
+  - At `U` it is a path between standard components (proof-relevant,
+    partial): `Co_U(Ĉ, D̂) := Π d d'. val(std Ĉ) d = val(std D̂) d'`.
+  - At `Id` it is the identity of coarse components.
+- **Structural component, with a compatibility witness** (E32):
+  `RawId_T(x̂, ŷ) := Σ(c : Co_T(x̂, ŷ)). L(Σ(s : x̂ = ŷ). c = co(s))`,
+  where `co(s)` is defined by `J` on `s`, so `co(refl) ≡ co_refl`. The
+  witness is what makes the fundamental lemma hold for `J`: a cast's
+  standard behaviour is that of `unlift c`.
+- `refl := (co_refl, now(refl, refl))`.
+
+### 1.3 Shadow codes
+
+A shadow code `Ĉ ∈ |U|` is a record with these fields:
+- a carrier `P_Ĉ`, its algebra, and `Co`/`RawId`/`cast` structure, by
+  the shape of the code;
+- a partial standard component `std Ĉ : L U`, computed from **raw**
+  values (E29). For example, `std ⌜Id(Â, â, b̂)⌝ := Id(std Â,
+  unlift_Â â, unlift_Â b̂)`, and `std ⌜Π Â B̂⌝ := Π(x : std Â).
+  std(B̂(lift_Â x))`;
+- under `d : def(std Ĉ)`, a link `lift_Ĉ`/`unlift_Ĉ` between `P_Ĉ` and
+  `El(val(std Ĉ) d)`, with `lift_ok : Conv(unlift(lift x), x)`.
+
+`lift_U X := GenP X`, the generic code with carrier `L X` and
+`std = now X` (`PartialShadows.v`). There is no typecase.
+
+### 1.4 Casts
+
+`cast_C(e, x̂)` picks a transport by `e`'s structural component:
+- `now(s, q)`: `transport_{|C|} s x̂`. So `cast(refl, x̂) ≡ x̂`, and
+  `J`-β and H-β hold on the nose (E21).
+- `later`: the **coarse cast** `lift_{C ŷ}(transport_{std∘C}(unlift e)
+  (unlift x̂))`. It is partial, and goes through standard components
+  (E24).
+
+### 1.5 Validity (two modes)
+
+Validity is a family of SProp predicates chosen by the formers (E18).
+Under `¶` validity is forgotten, so it need not respect shape
+transparency.
+- **Phase-0 meaning of a path.**
+  - MLTT formers: the coarse component on valid endpoints.
+  - `♭A`: the structural component.
+  - `○A`: trivial. `♯A`: valid endpoints.
+- **`♯A` has two modes** (E24): `⊤` for ordinary values, `V_A` for
+  crisp ones.
+
+## 2. Standard links (phase-0 types and codes)
+
+**Readings.** For a phase-0 type `A` in a crisp context, define
+`⟦A⟧`, `lift_A : ⟦A⟧ → |A|` and `unlift_A : |A| → L⟦A⟧` by recursion
+on `A`'s normal form.
+
+| `A` | `⟦A⟧` | `lift_A` | `unlift_A` |
+|---|---|---|---|
+| `Bool` | `Bool` | `now` | `id` |
+| `El P` | `Box ⟦P⟧` | `tt` | `later ⟦P⟧ box` |
+| `Π(x:B).C` | `Π(x:⟦B⟧).⟦C⟧` | `λx̂. bind(unlift_B x̂, lift_C ∘ f)` | `λŝ. later(Π y₀. def …) (…)` |
+| `U` | `U` | `GenP` | `std` |
+| `El Ĉ` | `El(std Ĉ)` | the code's link | the code's link |
+| `○A` | `𝟏` | the undefined element | `now ⋆` |
+| `♭A` | `Σ(s : |A|)(w : W_A(s))(x : ⟦A⟧). R''(x, s)` | `(s, w, x, r) ↦ s` | `ŝ ↦ bind(unlift_A ŝ, …)`, guarded by `W` |
+| `♯A` | `Box ‖⟦A⟧‖` | undefined | trivial |
+| `Param(I)` | `⟦I⟧ → U` | per term | per term |
+
+- In the `Π` row, `unlift` probes only at lifts. It converges when
+  every probe does; that is the double-negation shift, solved by
+  SProp-partiality.
+- `○` and `♯`: shadows matter only crisply.
+- `∀` and `∃` are pushed into propositions (§28.4).
+
+**The convergence relation and respect.**
+- **Convergence.** `R''_A(x, ŝ) := Conv(unlift_A ŝ, x)`. So
+  `Σ x. R''(x, ŝ)` is a proposition.
+- **`unlift`-equivalence `RR_A`** (E35). It is agreement of `unlift`s,
+  pointwise at lifts for functions. At `U` it is a path between `std`s,
+  and at `♭A'` a path of shadows.
+- **Hereditary respect:**
+  `Resp_{B→C}(ŝ) := Π(x̂ valid)(y₀)(c : unlift x̂ ↓ y₀).
+  RR_C(ŝ x̂, ŝ(lift y₀)) × Resp_C(ŝ x̂)`.
+  It is trivial when `C` has no `U`-valued position.
+- **Guarded respect:** `W_A(ŝ) := Σ(D : SProp). D → Resp_A(ŝ)`, with
+  `D := def(unlift_A ŝ)`.
+
+**`♭○A` and the embedding.** `⟦♭○A⟧ := Σ(s : |A|). W_A(s)`.
+- `(box M)♭` reads as `(|M|, W(¶nf M))`, where `W(¶nf M)` is computed
+  on the `¶`-normal form (E35). Open-Cong then holds by uniqueness of
+  normal forms.
+- `⟦♭A⟧ → ⟦♭○A⟧` is an embedding, since `Σ x. R''` is a proposition.
+  That is what H-η requires (E30 F1).
+
+**Why respect is not in the carrier.** E31 tried to put respect in the
+carrier as monotonicity for a shape-defined definedness order. That
+works without `♭` (`MonotoneShadows.v`). It fails at `♭`-positions,
+where `unlift_{♭A}` is not monotone (E33).
+
+## 3. The fundamental lemma (crisp phase-0 terms)
+
+For a crisp phase-0 term `t : A` in an environment of packs:
+1. `R''_A(⟦t⟧, |t|)`;
+2. `W_A(|t|)` is defined, and its value is `W(¶nf t)`. The latter
+   agrees with the former by (Nat♭).
+
+**Application case `F g`.**
+- If the head `F` is a crisp variable, use `Resp_F` from its pack, at
+  `(|g|, lift⟦g⟧)`.
+- If the domain is a `♭`-type, lifts are exact, so no respect is
+  needed.
+- At probes `lift F'`, evaluation goes through `unlift`, so no respect
+  is needed either.
+- Mechanised for the `♭`-free fragment in `MonotoneShadows.v`
+  (`app_conv`, `app_convD`), with monotonicity in place of `Resp`.
+
+**`J`.** A cast along a lifted path is a standard transport, by `J` on
+the path, using the compatibility witness.
+
+**H.** H is `ap` of the contractible pack along the path in
+`⟦♭○A⟧`. Its motive is read at `pack(b)`, against the readback of
+`C[b/u]`, using (Nat♭).
+
+## 4. Open items
+
+1. **(Nat♭)** (E35). Naturality of `Resp` and of `R''_U` under
+   hereditary substitution. The plan is an induction of the same form
+   as (Nat) (`uniformity.md` §6), with `RR`-paths in place of
+   presentation equivalences.
+2. **Former-by-former checks** of the strict shadow model:
+   - casts inside `Co` types;
+   - the `Param` code;
+   - `coe`.
+3. **Phase-0 normal forms with proofs** (WP3). `nfC` is computed under
+   `¶` and strips `♭`/`♯`/`○`, so it cannot serve. The readback needs
+   phase-0 normal forms that keep modal structure. Proofs may be any
+   well-typed terms, since their readback lands in SProp.

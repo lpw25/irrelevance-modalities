@@ -97,13 +97,18 @@ contractible pack along it, and H-η is the embedding (E30, E33).
 1. **Phase-0 normal forms keeping proofs** (WP3).
    - The mechanisation decides phase-0 equality *through* `¶`
      (`Decide.v`), so no phase-0 normal form exists yet.
+   - `nfC` cannot serve: it is computed under `¶`, where shape
+     transparency strips `♭`, `♯` and `○`. The readback needs that
+     modal structure.
    - **Cheaper target.** Proofs are read into SProp, where every
-     coherence is free. So it suffices to have `nfC`-shaped normal
-     forms whose erased proof positions carry *some* phase-0
-     well-typed proof term, not necessarily normal.
+     coherence is free. So the normal forms may carry *any* phase-0
+     well-typed proof term in proof positions, not necessarily normal.
+     Uniqueness is needed only up to `¶`-equality, which is phase-0
+     equality by Eq-Contracted.
    - The readback reads such proofs by recursion on any derivation,
      with transports along CONV paths between propositions.
-2. **The shadow world, written in full, former by former.** The cases
+2. **The shadow world, written in full, former by former.**
+   Consolidated in `shadow-world.md`. The cases
    are Π (dependent, partial casts), Σ, Id, `U` (packs with standard
    components), `♭`, `○`, `♯`, `∀`/`∃`/`Param`/`coe`, H. It must be a
    strict model of the `¶`-theory at the level of carriers and
