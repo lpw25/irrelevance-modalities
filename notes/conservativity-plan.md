@@ -20,8 +20,16 @@ merely *exists*. Neither UIP nor regularity of transports is needed on
 the standard side.
 
 **Status of the obligations (§4), 10 Dec 2026.** The crisp side is
-now the glue design of `two-step.md` E37–E38, which supersedes the
-raw-`std` design in `shadow-world.md` §1–2.
+now the glue design of `two-step.md` E37–E38, as amended by E40:
+- glue types and raw paths are determined by shape;
+- function glue carries a raw path action, where a raw path is a
+  pointwise family of partial paths with an optional identity
+  component;
+- validity is type-directed and `SProp`-valued.
+
+This supersedes the raw-`std` design in `shadow-world.md` §1–2. E39's
+obstruction is resolved there, and the counterexample hunt found none:
+the groupoid model of `groupoid-model.md` is Hofmann–Streicher on MLTT.
 
 | # | obligation | state | where |
 |---|---|---|---|

@@ -125,4 +125,5 @@ theories/PresentationPi.v
 theories/MonotoneShadows.v
 theories/ChainRule.v
 theories/HReadback.v
+theories/RawPathGlue.v
 theories/CheckAssumptions.v

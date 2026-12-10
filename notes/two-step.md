@@ -2167,9 +2167,226 @@ on paths, i.e. to be an embedding. By (2), `⟦♭T⟧` carries respect data
 
   Over a base with UIP, `Coh` is a proposition and the conflict
   disappears.
+- **Resolved by E40.** There is no counterexample at dimension ≤ 1
+  (groupoid model). The conflict comes from comparing respect with a
+  standard value; raw path actions with `SProp` validity avoid it.
 - **Not yet known:**
   - whether a cleverer reading avoids it, e.g. with readings of `♭○T`
     that are not per-normal-form;
   - whether SepTT + funext proves an MLTT statement that MLTT + SProp
     + funext does not. A candidate would have to use H-η at `♭(B → U)`
     for such a `B` to force respect paths to be canonical.
+
+### E40. The counterexample hunt from E39 fails, and the failure shows the fix: raw path actions with partial paths
+
+**1. Ordinary data cannot reach the crisp side.** Any counterexample has
+to be built from closed crisp constructions that are handed to opaque
+functions from the statement.
+- `♭`-intro checks its body in `Γ, 🔒♭`. There an ordinary variable of
+  `Γ` is visible only through `look_flat`/`clookup`, which needs `¶`
+  in `Γ` itself (`cl_phase`). A `¶` added *after* the lock does not
+  reach left of it. So `(box x)♭` is not typable for an ordinary `x`,
+  and there is no map `A → ♭○A`.
+- Under `🔒♯` every variable is crisp (`cl_sharp`). So `x ↦ ((box
+  x)♭)♯ : A → ♯(♭○A)` exists, and H can be used on ordinary data
+  *inside* `♯`. But only a crisp `M : ♯C` can be eliminated, so these
+  results stay in `♯C`.
+- Under `¶` everything is crisp, but those results stay in `○C`.
+- So an MLTT statement's proof meets crisp data only as closed crisp
+  terms, `λ`-bound variables of `♭`-type, and opaque `φ ⌜♭T⌝`. This is
+  the readback's situation, so a counterexample is exactly a closed
+  crisp configuration that no reading can match.
+
+**2. Dimension ≤ 1: the groupoid model rules it out.**
+`groupoid-model.md` §1–§5 and §9 give a model of SepTT + funext in raw
+categories with error paths and proof-relevant PERs. Its MLTT fragment
+is the Hofmann–Streicher groupoid model, with `U₀` univalent for sets.
+Its rows are sketched (§4), and H is checked raw at identities. So no
+MLTT statement that fails in the groupoid model is provable, and UIP at
+`U₀` in particular is not. Here is how the model meets E39's three
+forced facts.
+- **Junk-sensitivity.** Raw functors are defined at `err`. For `B :=
+  𝟎 → ℙ`, `|B| = {f, g}`, and the only raw path `f → g` is `ε`.
+- **Respect.** `ε : f → g` is *valid* in `B`, since `𝟎` has no valid
+  point, so `B` is contractible. A valid `F : B → U` sends it to a
+  valid raw path `F(ε) : F f → F g` in `U`, a bijection. Respect is
+  **part of the raw point `F`**: its action on raw paths.
+- **Non-respecting elements of `♭○T`.** In `♭B` only identities are
+  valid, so `ε` is not. A crisp `G : ♭B → U` still *has* a raw action
+  `G(ε)`, but it need not be valid. For `G p := ⌜Id(♭B, p, f♭)⌝`, `Id`
+  acts on `ε` by `e ↦ r ∘ e ∘ ε† = ε`, an invalid pair of maps.
+  `○` makes every raw point valid, so `(box G)♭` is a point of `♭○T`,
+  and `○-Cong` holds because `♭B` and `B` have the same raw category.
+- **Why there is no conflict.** Every point of `♭○T` carries a raw
+  path action uniformly. `♭T` is the subset whose action preserves
+  validity, and validity is a proposition. So `β : ♭T → ♭○T` is an
+  embedding, since both are discrete. E39's
+  "making `Coh` optional is not substitution-stable" does not arise:
+  the raw action is computed compositionally from the term, never by
+  asking whether the term respects. E39's example
+  `(box(λx. u(x♭)))♭` with `u := λp. flet v = p in K v` has raw action
+  `u(ε) = K(ε)`, before and after `flet`-β.
+
+So E39 is not an obstruction to conservativity. It is an artefact of
+designs in which respect is *compared with a standard value*, which
+makes it extra data in `β`'s fibre. In the model, respect is raw data
+that every element has, and *validity* is the proposition.
+
+A counterexample at dimension ≥ 2 is not excluded by the groupoid
+model, which truncates `𝕋_n` for `n ≥ 1`. But nothing in E39's
+mechanism depends on dimension, and the readback fix below uses MLTT's
+own identity types for the higher structure.
+
+**3. The fix for the readback: glue types with partial raw paths.**
+This keeps E38, the glue per `¶`-normal form, and separates it as the
+groupoid model does: the glue *types* and raw paths are determined by
+shape, and validity is a predicate that depends on the full type.
+
+0. **Shape-only glue types (a correction to E38).** `○-Cong` makes
+   `⌜♭○P⌝ ≡ ⌜♭○Q⌝` for any propositions `P`, `Q`. So `G_P` cannot be
+   E38's `L(Box ⟦P⟧)`: for `⊤` and `⊥` these are not equivalent. The
+   same argument applies to every type former, through
+   Prop-Collapse and the type congruences. Hence:
+   - `G_A` and `R_A` are determined by the shape of `A`;
+   - the proposition `P` lives in the validity predicate
+     `def_P(⋆) := ⟦P⟧`;
+   - `G_P := 𝟏`, as in the groupoid model, where every proposition has
+     the raw category `{⋆}`. `¶`-normal forms erase proofs, so the glue
+     of a proof term is `⋆`.
+1. **Raw paths are partial paths.** Each glue type comes with a family
+   `R_A(w, w')` of *raw paths* and a reflexivity `r_w`:
+   - data and `U`: `R(w, w') := L(Id(w, w'))`, with `L X := X ⊎ Σ(D :
+     SProp). D → X`, and `r := now refl`;
+   - propositions: `R := 𝟏`;
+   - `Π(x:B).C`: `R(g, g') := Π w. R_C(g w, g' w)`, over *all* glue
+     points, with no naturality;
+   - `Σ`: componentwise, with transport in the family (below);
+   - `Id_A(a, b)`: `G := R_A(a, b)`, the groupoid model's "points of
+     `Id` are raw paths", with `R := L(Id)` (codiscrete in the model);
+   - `♭A'`, `♯A'` and `○A'`: as for `A'`. These change validity, not raw
+     structure.
+
+   The error path is `later ⊥ (λ_. ·)`. Every glue type is an
+   `L`-algebra, closed under `later D (λd. x)`, since `L` types are and
+   `Π` and `Σ` are pointwise. So **types act on raw paths**: transport
+   along `ρ` is `later (def ρ) (λd. tr (val ρ d))`. This is the groupoid
+   model's §1.2, and `algA` in `MonotoneShadows.v` is the same
+   structure. There is a map `idtoR : (w = w') → R_A(w, w')`, defined
+   by `J` from `r`.
+2. **Function glue carries a raw path action.**
+   `G_{Π(x:B).C} := Σ(ap : Π w. G_C(w))(apR : Π w w' (ρ : R_B(w,w')).
+   R_C(tr_ρ(ap w), ap w')). apR(r_w) = r_{ap w}`.
+   The last component is data. It makes `apR ∘ idtoR = idtoR ∘ ap`,
+   by `J`. There is no standard component `m` and no `Coh`.
+3. **Validity**, type-directed, on points (`SProp`) and on raw paths:
+   - points: `def` at `L` types; `⟦P⟧` at propositions;
+     `(Π w. def w → def(ap w)) ∧ (Π w w' ρ. valid_B ρ →
+     valid_C(apR ρ))` at `Π`, where `valid_U ρ := def ρ`; `⊤` at `○A'`; as for `A'` at `♭A'`;
+   - paths of `A` not under `♭`: `def ρ` at `L`, `⊤` at propositions,
+     and `Π w. def w → valid_C(ρ w)` at `Π`, i.e. valid at valid
+     points only;
+   - paths of `♭A'`: `valid_{♭A'}(ρ) := def(ρ.2)`, i.e. `ρ` carries a
+     defined identity component (item 4). These are the identities, as
+     in the groupoid model, and validity is still an `SProp`.
+   - So a function out of `♭A'` owes only `valid(apR ρ)` for such `ρ`.
+     That reduces to `apR(idtoR e)`, which equals `idtoR(ap e)` and
+     is valid. **A crisp `G : ♭B → U`
+     owes nothing at a junk path `f → g`.**
+
+   `unlift : (g : G_A) → def g → ⟦A⟧` reads the standard value, and
+   `lift : ⟦A⟧ → G_A` (with `def ∘ lift`) goes back:
+   - at `Π`, `unlift g d := λy. unlift(ap_g(lift y))(…)`, and
+     `lift x` has `ap w := later (def w) (λd. lift(x (unlift w d)))`;
+   - at propositions, `unlift` is the identity on `⟦P⟧`;
+   - at `♭A'`, `⟦♭A'⟧` is itself `Σ g. Box(def g)`, and `unlift` is
+     the pairing, which is injective. So `Ψ` there is `idtoR` of a
+     path of glues, as validity in `♭A'` requires.
+
+4. **Code formers act on raw paths by partial *paths* in `U`.** E38's
+   glue of a code is a partial standard code (`G_U := L U`). Raw paths
+   in `U` must therefore be partial paths, not pairs of maps as in the
+   groupoid model. ♭-β at `(F g)♭` needs a path `unlift(ap_F(G g)) =
+   unlift(ap_F(lift ⟦g⟧))` in `U`, and without univalence an equivalence
+   does not give one. So a former must turn raw paths of its arguments
+   into a partial path of standard codes. There are two cases.
+   - **At ordinary positions.** Validity of raw paths is an `SProp`, so
+     `Φ` can be used inside `later`. For example `⌜Id(B, x, f)⌝` acts
+     on `ρ : R_B(w, w')` by `later (valid_B ρ ∧ def w ∧ def w') (λd.
+     ap (λy. Id(⟦B⟧, y, ⟦f⟧)) (Φ ρ d))`.
+   - **At `♭`-positions.** A pointwise family does not determine a path
+     of glues, because the `apR` components are missing. So raw paths
+     carry an **optional identity component**:
+     `R_Π(g, g') := (Π w. R_C(ap_g w, ap_g' w)) × L(Id(G_Π, g, g'))`,
+     and likewise at every shape whose `R` is not already `L(Id)`.
+     - `idtoR e := (pointwise, now e)`.
+     - `valid_{♭A'}(ρ) := def(ρ.2)`, an `SProp`. Testing
+       `Σ e. idtoR e = ρ` instead would not be a proposition, since
+       `L(x = y)` is not a set without propext for `SProp`.
+     - Formers over a `♭`-code act by `later (def ρ.2) (λd. ap … (val
+       ρ.2 d))`.
+     - `r` is `(r, now refl)`, so `apR(r) = r` can be met.
+     - `ρ_{fg}` has no identity component, since `G f ≠ G g`. So
+       `⌜Id(♭B, p, f♭)⌝` acts on it by an undefined path, as E39 (3)
+       needs.
+   `R` is still determined by shape, and `R_{♭A} = R_A` as `○-Cong`
+   requires. ¶-normal forms keep modal code formers (`nfcC`), so the
+   choice between the two cases is made by the code, not by the type of
+   the variable.
+
+**Readings.** `⟦♭○A⟧ := G_A` and `⟦♭A⟧ := Σ(g : G_A). Box(def g)`.
+At `Id_{♭A'}(a, b)`, `def` of a point `ρ` is `valid_{♭A'}(ρ) =
+def(ρ.2)`.
+- `β` is the first projection, with `SProp` fibres. So it is an
+  embedding, and `HReadback.v` applies unchanged.
+- The counit `♭A → A` is `unlift`.
+- `a♭ ↦ (G(¶nf a), FL_a)`. Here `FL_a : def(G(¶nf a))` is the
+  fundamental lemma, and ♭-β's standard part is a path `unlift(G a) =
+  ⟦a⟧` (Lemma E side).
+
+**Checks.**
+- **E39 (1), junk-sensitivity.** This is unchanged from E38, with the
+  erased proof `⋆ : G_𝟎 = 𝟏`: `ap_f(⋆) = now ⊤ ≠ now ⊥ = ap_g(⋆)`, so
+  `f♭ ≠ g♭` in `⟦♭B⟧`. Both are valid, since `def_𝟎(⋆) = ⊥`, and
+  `unlift` sends both to the unique element of `⟦B⟧`.
+- **E39 (2), respect.** The raw path `ρ_{fg} := λ⋆. later ⊥ absurd` in
+  `R_B(G f, G g)` is valid in `B`, since validity of paths at `Π` is
+  only asked at valid `w`, and `G_𝟎` has none. So for a valid crisp `F : B →
+  U`, `apR_F ρ_{fg}` is a *defined* partial path, i.e. a path `F f = F
+  g` in `U`. It is a component of `F`'s glue, not extra data.
+- **E39 (3), `(box G)♭`.** `G`'s glue has `apR` computed by the
+  fundamental lemma from `G`'s `¶`-normal form. For `G p := ⌜Id(♭B, p,
+  f♭)⌝`, `apR_G ρ_{fg}` is `Id`'s action on `ρ_{fg}`, an undefined
+  partial path in `U`. That is allowed: `ρ_{fg}` is not valid in `♭B`,
+  since the glues of `f` and `g` differ (E39 (1)), so `ρ_{fg}` is not
+  `idtoR` of any path. So `G`'s validity does not ask for it.
+- **E39's substitution example.** `apR` of `flet v = p in K v` along a
+  path in `p` is `K`'s `apR`, the same recipe before and after
+  `flet`-β.
+- **♭-β at `(F g)♭`, junk-different arguments.** `G g` and `lift ⟦g⟧`
+  are valid with equal `unlift`. A hereditary map
+  `Ψ : unlift w = unlift w' → R(w, w')` gives a *valid* raw path
+  between them. It is defined at `Π` pointwise through `apR` of the
+  arguments' lifts, as `unlift` is. Then `apR_F (Ψ …)` is defined, because `F`
+  is valid, and its value is the respect path.
+- **FunextDerivation.** `φ(f♭) ≡ (box 𝟏)♭` as in E38. `ρ_{fg}` is a
+  valid raw path in `B`, but `φ` sees `♭B`, where it owes nothing.
+
+**What remains.** The obligations are E38's, restated.
+- (a) The glue's fundamental lemma, now with `apR` and `def`. Its new
+  content is the raw path action of each former, and that terms
+  preserve validity of paths. This is the groupoid model's "terms are
+  raw functors" read in MLTT. The two maps `Φ : valid ρ → unlift w =
+  unlift w'` and `Ψ` (above) are defined hereditarily.
+- (b) (Nat♭): naturality of `ap`/`apR` under hereditary substitution,
+  as before (`ChainRule.v`). Strictness of raw functoriality, the
+  groupoid model's §7(1), becomes this coherence. Raw paths are
+  `L(Id)`, so their 2-cells are paths in `U` as before, not new data.
+
+**Status.** No counterexample. The hunt located the mistake in E37–E39:
+respect was compared with a standard value. A second mistake, in E38,
+was glue types that depend on propositions. The groupoid model shows the
+alternative: shape-only glue with raw path actions, and type-directed
+validity as a proposition. `L(Id)` makes this expressible in MLTT +
+SProp without deciding definedness. `RawPathGlue.v` checks E39's example: `f_ne_g`, `respect`,
+`G_valid_flat`, `G_not_valid`, `flat_embedding`, with no axioms.
+Task: rewrite `shadow-world.md` around E38 + E40.
