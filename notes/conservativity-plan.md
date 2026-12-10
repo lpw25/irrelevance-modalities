@@ -107,6 +107,22 @@ contractible pack along it, and H-η is the embedding (E30, E33).
      equality by Eq-Contracted.
    - The readback reads such proofs by recursion on any derivation,
      with transports along CONV paths between propositions.
+   - **Scope (10 Dec).** No phase-0 normaliser exists: `NRed.v`'s `ph0`
+     is used only by the definitions. The layers S and C (about 22k
+     lines) live at `¶`-worlds. WP3 is a new logical relation at
+     phase-0 worlds whose normal forms keep:
+     - `♭`/`♯`/`○` introductions and eliminations;
+     - `flet` over neutrals (with commuting conversions);
+     - proofs.
+
+     Packs can come from layer S, as layer C does.
+   - **Uniqueness.** Uniqueness is needed only modulo annotations
+     (types inside terms, which WP2 relates) and proofs. Without it the
+     readback's coherence lemma loses canonical derivations.
+   - **Why derivations cannot replace normal forms.** Reading
+     derivations would need coherence between different derivations of
+     one judgement. That is the UIP-dependent step of
+     reflection-elimination translations (Oury; Winterhalter et al.).
 2. **The shadow world, written in full, former by former.**
    Consolidated in `shadow-world.md`. The cases
    are Π (dependent, partial casts), Σ, Id, `U` (packs with standard
