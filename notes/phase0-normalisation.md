@@ -38,6 +38,28 @@ Uniqueness is *not* part of WP3:
     `nfC`'s image.
   - That last step is an induction on `v`.
 
+  **Proof of Lemma E, in more detail.** Let `v₀ := nf₀ t`. Then
+  `Γ ⊢ t ≡ v₀` at phase 0, hence at `Γ, ¶`, so `nfC(t) = nfC(v₀)` by
+  `complete_c`. It remains to show `nfC Γ v₀ A k (ε v₀)` for
+  `v₀ ∈ Nf₀`, by induction on `v₀`. `ε` is defined to follow `nfC`'s
+  clauses:
+
+  | `v₀` | `ε(v₀)` | the `nfC` clause that matches |
+  |---|---|---|
+  | `λx. b`, pairs, `⋆` | the same former on `ε` of the parts | `nfC_pi`/`nfC_sig`/`nfC_unit`, after the phase-c β-step |
+  | `a♭` | `ε(a)` | phase-c reduction computes the introduction away; `redTy` strips `♭` from the type |
+  | `flet u = n in M`, `n` neutral | `ε(M)[ε(n)/u]` | `letbox_st`. `n` is neutral and `M` is η-long, so the substitution creates no redex |
+  | `box M` | `M` | `M` is already an `nfC` at `Γ, ¶`; under `¶`, box and unbox compute away |
+  | `♯`-introduction, `Λ`, `pack` | `ε` of the body | the validity-only formers compute away |
+  | a proof `p` | `⋆` | `nfC_irr` |
+  | a neutral spine | `ε` of the head and arguments; `sel M ↦ M`, `inst g a ↦ g`; motives by `nfT` | `nfneC` |
+  | codes | `ε` of the components; the modal code formers kept; `○`-bodies by `nfT` | `nfcC` (`nfcC_flat`, `nfcC_sharp`, `nfcC_open`) |
+
+  **η-expansion agrees.** At `♭(Π…)`, the `Nf₀` expansion
+  `flet u = n in (λx. u x)♭` erases to `λx. n x`, which is `nfC`'s
+  η-expansion at the shape `Π`. The same holds at the other modal
+  formers.
+
 ## 2. The normal forms `Nf₀`
 
 Phase-0 normal forms are β-normal and η-long at Π, Σ and the unit.
