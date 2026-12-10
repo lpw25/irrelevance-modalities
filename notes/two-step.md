@@ -1220,3 +1220,43 @@ arguments.
 It is the single place where the absence of UIP has to be paid for.
 Writing it out in full is the next concrete task for WP2 and for
 obligation 5 together.
+
+### E27. From (Nat) to E22's 2-cells; a mechanised step
+
+**The 2-cells come from (Nat) by `ap`.** (Nat) is stated
+propositionally. Up to a path, the relation proof of a substituted
+term equals the substituted relation proof converted along the
+presentation equivalences `E`. The readback's coercion paths are `π`
+(identity extension) applied to relation proofs. So two routes give
+two coercion paths, and these are equal by `ap π` of the (Nat) path.
+
+Each remaining type mismatch is then repaired by one more transport,
+along `ap` of the family over that 2-cell. Nothing depends on the
+2-cells in turn, so the regress stops.
+
+**(Nat) itself** is an induction on terms. It uses only that each `E`
+is an equivalence, with its two homotopies:
+- variables: by the definition of `E` at `El c`;
+- λ and application: `E`'s action on relational application;
+- `J`: `ap` of `E` on identity types.
+
+No coherence between the homotopies is used.
+
+**Mechanised.** `coq/theories/PresentationPi.v` is standalone, and its
+only axiom is funext, taken as an equivalence through
+`functional_extensionality_dep_good`. It defines the structural
+relation and the transport relation of a Π-code pair with *arbitrary*
+component paths `Ar : A₁ = A₂` and `Br`.
+- `E`: the two relations are equivalent. The proof generalises the
+  component paths, uses `J`, and uses `fe`'s computation rule
+  (`tr_PiPath_refl`).
+- `apply_nat`: `E` commutes with application, which is the case the
+  induction needs at application nodes.
+
+**Remaining for (Nat):**
+- `E` at Σ, Id and sums, which follow the same pattern;
+- at `U`, which is the identity;
+- at neutral codes, which is the identity by definition;
+- writing out the induction on terms, including `J^r`;
+- the telescope caveat of E26 (abstracting endpoints that later
+  variables depend on).

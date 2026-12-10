@@ -121,4 +121,5 @@ theories/LocksPhase.v
 theories/Functionality.v
 theories/ClosedElim.v
 theories/PartialShadows.v
+theories/PresentationPi.v
 theories/CheckAssumptions.v
