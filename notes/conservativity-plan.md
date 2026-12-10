@@ -1,0 +1,132 @@
+# Conservativity: current proof plan (10 Dec 2026)
+
+This document consolidates `two-step.md` E8–E21, which records the
+exploration and its corrections. Where the two disagree, this
+document is current.
+
+**Statement.** If `Γ ⊢_SepTT t : S` with `Γ` and `S` in MLTT + SProp +
+funext, then `Γ ⊢ t' : S` in MLTT + SProp + funext for some `t'`.
+- Closed and open conservativity coincide: use `⊢ Π Γ. S`.
+- Context variables are opaque hypotheses. The proof never uses their
+  truth.
+
+**Route.** Normalise, then read back each normal form into MLTT. The
+readback is per normal form, not a model. A model fails at the universe
+condition for `♯` and `Param` codes (E21, `conservative-model.md`
+§28.4). The readback has a canonical derivation per normal form, so
+every SepTT conversion it uses becomes a transport along a path that
+merely *exists*. Neither UIP nor regularity of transports is needed on
+the standard side.
+
+## 1. Standard readings
+
+| SepTT | standard reading |
+|---|---|
+| MLTT formers | themselves |
+| `○A` (ordinary context) | `𝟏` |
+| `¶` in an ordinary context | `⊥` (the context has no standard points) |
+| `♯A` | `Box ‖⟦A⟧‖` (total identity) |
+| `♭A` | `Σ(x : ⟦A⟧)(s : |A|)(r : R''(x, s))(ρ : Co_A(s, s))` |
+| `∀`, `∃` | pushed into the propositions (§28.4) |
+| `Param(I)` | per term, up to paths |
+| an opaque call `φ ⌜T⌝ …` | `φ` applied to the code of `T`'s reading |
+
+Here `R''(x, s) := Σ(d : def(unlift s)). x = val(unlift s, d)`. So
+`Σ x. R''(x, s)` is contractible when `s` is defined, and H is a
+transport in a contractible based space. H-β holds up to a path in that
+space.
+
+## 2. The shadow world (crisp contexts and box bodies)
+
+A *pack* for each type in the normal form consists of:
+- **Carrier `|A|`.** It is fixed by shape and strictly `¶`-invariant,
+  so Prop-Collapse, Open-Cong, ○-Cong and shape transparency hold on
+  the nose. Error points become partiality:
+  `L X := X ⊎ Σ(D:SProp). D → X`, and `abort ↦` undefined. Carriers
+  are `L`-algebras.
+- **Identity carrier.** `RawId_A(x̂, ŷ) := Σ(c : Co_A(x̂, ŷ)).
+  L(Id_{|A|}(x̂, ŷ))`. It has a coarse component and a partial
+  structural component, both defined by shape.
+  - `Co` at function types is **partial pointwise**, with definedness
+    as data (E19): `Co_{Π(x:A).B}(f̂, ĝ) := Π x̂ ŷ e. L(Co_B(cast e (f̂
+    x̂), ĝ ŷ))`.
+  - `Co_U` is the identity of standard components (proof-relevant).
+  - `Co` at `Bool`/sums compares partial values where defined.
+  - `refl := (co_refl, now refl)`.
+- **Validity.** Formers choose which elements, and which identity
+  elements, are valid (E18):
+  - MLTT types use the coarse component on valid arguments;
+  - `♭` requires the structural component to be defined, and reads it;
+  - `○` and `♯` are total.
+- **Casts along motives.** These are defined by recursion on the
+  motive's syntax (per term):
+  - they use the structural component when it is defined, so they are
+    *regular* on `refl`, judgementally (E21);
+  - otherwise they use a coarse cast, which is partial, through
+    `unlift`/`lift` at code families.
+- **Standard component and maps.** `unlift : |A| → L ⟦A⟧` and
+  `lift : ⟦A⟧ → |A|` satisfy `Conv (unlift (lift x)) x`.
+  - `lift` takes partial arguments, so it is total. This includes the
+    double-negation-shift type over `U` (`PartialShadows.v`).
+  - Codes carry standard components, and `lift_U` uses a generic
+    structure (`GenP`), so no typecase is needed.
+- **Reflexivity data.** Shadows of opaque outputs carry `ρ : Co(s, s)`,
+  i.e. functoriality.
+
+`J` under `¶` is the cast. Crisp `J` under `¶` (Lemma `locks-phase`)
+uses the structural component (E16).
+
+## 3. Why H is readable everywhere
+
+| source of the path given to H | reading |
+|---|---|
+| `refl` | judgemental |
+| box-trees over ordinary paths | mirroring (E10(c)), or uniformly as below |
+| opaque outputs | `inj` from `R''` |
+
+Uniform `inj` holds at every MLTT type, because:
+- `lift` is total (partiality);
+- phantom standard paths lift to partial pointwise paths
+  (E15, E19; `PartialShadows.v` sections `Phantom` and `Phantom2`).
+
+## 4. Obligations
+
+1. **Phase-0 normalisation keeping proofs** (WP3). Extend layer C
+   (`CLR.v`, `CFund*.v`) to worlds that do not prove `¶`.
+2. **The shadow world, written in full, former by former.** The cases
+   are Π (dependent, partial casts), Σ, Id, `U` (packs with standard
+   components), `♭`, `○`, `♯`, `∀`/`∃`/`Param`/`coe`, H. It must be a
+   strict model of the `¶`-theory at the level of carriers and
+   `RawId`.
+   - **Risk:** a hidden dependence on validity in a cast term that
+     occurs inside a `Co` type.
+3. **Fundamental lemma for crisp phase-0 terms.** `unlift |a|`
+   converges to `⟦a⟧`, and `ρ_a` exists. For `J` this is "a cast along
+   a lifted path is a standard transport", by `J` on the path.
+4. **CONV and uniformity** (WP2, `uniformity.md`). SepTT-equal MLTT
+   terms are propositionally equal, and the readback of SepTT-equal
+   normal types are path-equal in `U`.
+5. **Coherence lemma.** On canonical derivations of normal forms, the
+   readback with inserted transports is well typed, given:
+   - substitution into types up to code paths, built by `ap` of type
+     formers (no univalence);
+   - the paths of items 3–4 and of H-β.
+
+   No equation between transports is required.
+6. **Assembly.** Read back the normal form, then apply one final
+   transport to `S`.
+
+## 5. Where to find the arguments
+
+- **Obstructions overcome:**
+  - totality, i.e. the double-negation-shift and `U` cases
+    (`readback.md` §22; `two-step.md` E10(d), `PartialShadows.v`);
+  - phantom paths (E11, E15, E19);
+  - regularity (E14, E21).
+- **Obstructions that force per-term rather than a model:** the
+  universe condition at `♯` and `Param` (E21, `conservative-model.md`
+  §28.4).
+- **Corrections made along the way:**
+  - E11 corrects E10(d);
+  - E19 corrects E15;
+  - E18 and E21 correct E17.
