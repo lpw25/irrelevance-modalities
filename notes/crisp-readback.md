@@ -541,7 +541,7 @@ proved by induction on `N`, using three facts about `Φ`:
    arguments are identities or irrelevant.
 2. `Φ(ρ ∘ σ) = Φ ρ · Φ σ`. On value parts at `L`-shapes this is the
    definition of `∘`; with an identity on either side it follows by
-   `J`.
+   `J`. Mechanised at `U` (`PhiU_comp` in `GlueDep.v`).
 3. `Φ(Ψ e) = e` (`PhiU_PsiU` in `GlueDep.v`, by `refl`).
 
 The code-former steps then use functoriality of `ap`, and at `Π` and

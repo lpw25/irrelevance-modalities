@@ -153,3 +153,94 @@ Proof.
   rewrite (trE_law r (pap g X) stt (ppt g d X dX) dX stt) in e.
   exact e.
 Qed.
+
+(** ** Composition of raw paths in [U]
+
+    Identities are matched first, on the left and then on the right, so
+    [rU] is a judgemental unit on both sides when the other argument is
+    not itself an identity ([compU_rl], [compU_rr]). Validity is
+    preserved, and [PhiU] is functorial ([PhiU_comp]). This is fact 2 of
+    the raw-path chain rule ([notes/crisp-readback.md] §9). *)
+
+Definition VT_of_eq {X X'} (e : X = X') : VT X X' :=
+  match e with eq_refl => {| vf := fun d => d; vp := fun d => eq_refl |} end.
+
+Definition vofU {X X'} (r : RU X X') : L (VT X X') :=
+  match r with
+  | inl (now e) => now (VT_of_eq e)
+  | inl (later D k) => later D (fun d => VT_of_eq (k d))
+  | inr v => v
+  end.
+
+Definition vtcomp {X Y Z} (v : VT X Y) (w : VT Y Z) : VT X Z :=
+  {| vf := fun d => vf w (vf v d);
+     vp := fun d => eq_trans (vp v d) (vp w (vf v d)) |}.
+
+Definition Lvcomp {X Y Z} (a : L (VT X Y)) (b : L (VT Y Z)) : L (VT X Z) :=
+  later (sdep (def a) (fun _ => def b))
+        (fun q => vtcomp (val a (s1 q)) (val b (s2 q))).
+
+Definition compU {X Y Z} (r : RU X Y) (s : RU Y Z) : RU X Z :=
+  match r with
+  | inl (now e) =>
+      match e in _ = Y' return RU Y' Z -> RU X Z with eq_refl => fun s => s end s
+  | _ =>
+      match s with
+      | inl (now e') =>
+          match e' in _ = Z' return RU X Z' with eq_refl => r end
+      | _ => inr (Lvcomp (vofU r) (vofU s))
+      end
+  end.
+
+Lemma compU_rl {X Z} (s : RU X Z) : compU (rU X) s = s.
+Proof. reflexivity. Qed.
+
+Lemma compU_rr {X Y} (v : L (VT X Y)) : compU (inr v) (rU Y) = inr v.
+Proof. reflexivity. Qed.
+
+Lemma vv_vofU {X X'} (r : RU X X') : vvU r -> def (vofU r).
+Proof. destruct r as [[e | D k] | v]; simpl; intros h; exact h. Qed.
+
+Lemma vv_compU {X Y Z} (r : RU X Y) (s : RU Y Z) :
+  vvU r -> vvU s -> vvU (compU r s).
+Proof.
+  intros hr hs.
+  destruct r as [[e | D k] | v].
+  - destruct e. exact hs.
+  - destruct s as [[e' | D' k'] | v'].
+    + destruct e'. exact hr.
+    + exact (sdepi (vv_vofU (inl (later D k)) hr) (vv_vofU (inl (later D' k')) hs)).
+    + exact (sdepi (vv_vofU (inl (later D k)) hr) hs).
+  - destruct s as [[e' | D' k'] | v'].
+    + destruct e'. exact hr.
+    + exact (sdepi hr (vv_vofU (inl (later D' k')) hs)).
+    + exact (sdepi hr hs).
+Qed.
+
+(** [PhiU] factors through [vofU]. *)
+Lemma PhiU_vof {X X'} (r : RU X X') dX dX' (h : vvU r) :
+  PhiU r dX dX' h = vp (val (vofU r) (vv_vofU r h)) dX.
+Proof.
+  destruct r as [[e | D k] | v]; simpl.
+  - destruct e. reflexivity.
+  - simpl in h. destruct (k h). reflexivity.
+  - reflexivity.
+Qed.
+
+Lemma PhiU_comp {X Y Z} (r : RU X Y) (s : RU Y Z) dX dY dZ
+    (hr : vvU r) (hs : vvU s) :
+  PhiU (compU r s) dX dZ (vv_compU r s hr hs)
+  = eq_trans (PhiU r dX dY hr) (PhiU s dY dZ hs).
+Proof.
+  destruct r as [[e | D k] | v].
+  - destruct e. simpl. destruct (PhiU s dY dZ hs). reflexivity.
+  - destruct s as [[e' | D' k'] | v'].
+    + destruct e'. simpl. reflexivity.
+    + simpl. destruct (k hr). destruct (k' hs). reflexivity.
+    + simpl. destruct (k hr). simpl. reflexivity.
+  - destruct s as [[e' | D' k'] | v'].
+    + destruct e'. simpl. reflexivity.
+    + simpl. destruct (k' hs). simpl.
+      reflexivity.
+    + reflexivity.
+Qed.
