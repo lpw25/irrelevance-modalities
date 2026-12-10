@@ -1,22 +1,18 @@
 % Draft of the conservativity section (Section~\ref{sec:conservativity}).
 % Not yet \input into paper.tex: the paper still states a conjecture.
-% Notes: notes/conservativity-plan.md, notes/crisp-readback.md,
-% notes/uniformity.md, notes/phase0-normalisation.md.
+% Notes: notes/glue-model.md (the route), notes/two-step.md E40-E43,
+% notes/uniformity.md (the final step), notes/crisp-readback.md (raw paths).
 
 \providecommand{\Base}{\mathsf{N}}
-\providecommand{\Glue}[1]{\mathsf{G}_{#1}}
-\providecommand{\Raw}[3]{\mathsf{R}_{#1}(#2, #3)}
-\providecommand{\Val}[3]{\mathsf{V}_{#1}(#2, #3)}
 \providecommand{\Lift}{\mathsf{L}}
 \providecommand{\now}{\mathsf{now}}
 \providecommand{\later}{\mathsf{later}}
 \providecommand{\defd}{\mathsf{def}}
-\providecommand{\valid}{\mathsf{valid}}
 \providecommand{\unl}{\mathsf{unl}}
 \providecommand{\lft}{\mathsf{lift}}
-\providecommand{\rd}[1]{\llbracket #1 \rrbracket}
-\providecommand{\nfz}{\mathsf{nf}_0}
-\providecommand{\er}{\varepsilon}
+\providecommand{\std}{\mathsf{std}}
+\providecommand{\Gl}{\mathcal{G}}
+\providecommand{\nfc}{\mathsf{nf}_{\contract}}
 
 \subsection{Conservativity}
 \label{sec:conservativity}
@@ -31,360 +27,236 @@ $\Base$ for some $t'$.
 \end{theorem}
 
 Closed and open conservativity coincide, by abstracting $\Gamma$, so we
-take $\Gamma$ empty. We do not build a model of SepTT over $\Base$. A
-model would have to interpret the codes of $\sharp$-types and of
-parameterised types in the universe of $\Base$, uniformly in their
-arguments, and $\Base$ has no such codes. Instead we read back
-\emph{normal forms}: a SepTT proof of
-an MLTT statement is normalised, and its normal form is read into
-$\Base$ by recursion, with each conversion it relies on read as a
-transport along a path. Three facts carry the proof.
-\begin{enumerate}
-\item Every phase-0 term has a normal form that keeps its modal
-  structure and its proofs (Section~\ref{sec:cons-nf}).
-\item Crisp data, which MLTT cannot express, is read through a
-  \emph{glue}: a partial, junk-sensitive interpretation in $\Base$ of
-  the shape of each type, with raw paths and a validity predicate
-  (Section~\ref{sec:cons-glue}).
-\item Terms that SepTT identifies have readbacks that are equal up to a
-  path, coherently enough that the transports inserted by the readback
-  compose (Section~\ref{sec:cons-unif}).
-\end{enumerate}
-No step uses uniqueness of identity proofs. The glue is modelled on the
-proof-relevant setoid model of Section~\ref{sec:obs-model}, read
-inside $\Base$; we explain the connection in
-Section~\ref{sec:cons-glue}.
+take $\Gamma$ empty. The proof interprets SepTT in $\Base$ by a
+\emph{glue}: the proof-relevant setoid model of
+Section~\ref{sec:obs-model}, read inside $\Base$. Two devices make this
+interpretation possible without uniqueness of identity proofs.
+\begin{itemize}
+\item The glue is computed on $\PP{\contract}$-normal forms, so
+  judgementally equal terms have identical interpretations, and no
+  coherence between derivations arises.
+\item Validity is a predicate valued in $\SProp$, and it is the only
+  thing proved by induction on derivations.
+\end{itemize}
+The base theory's own meanings are consulted once, at the end, for the
+statement $S$.
 
-\subsubsection{Phase-0 normal forms}
-\label{sec:cons-nf}
-
-The normaliser of Section~\ref{sec:decidability} works under
-$\PP{\contract}$: its normal forms $\mathsf{nf}_{\contract}$ strip the
-introductions and eliminations of $\flat$, $\sharp$, $\openname$,
-$\forall$ and $\exists$, as shape transparency allows, and erase
-proofs. The readback needs that structure, so it reads phase-0 normal
-forms. Let $\er$ be the erasure that $\mathsf{nf}_{\contract}$
-performs.
-
-\begin{theorem}[Phase-0 normal forms]\label{thm:nf0}
-If $\Gamma \turn t \types A$ and $\Gamma$ does not prove
-$\PP{\contract}$, there is a normal form $v$ with $\Gamma \turn v
-\types A$ and $\Gamma \turn t \termeq v \types A$. A deterministic
-choice $\nfz(t)$ satisfies $\er(\nfz(t)) = \mathsf{nf}_{\contract}(t)$.
-\end{theorem}
-
-Normal forms are $\beta$-normal and $\eta$-long at $\Pi$, $\Sigma$ and
-the unit. A neutral of type $\flatty{A}$ is $\eta$-expanded as
-$\flet{u}{n}{(\eta\,u)^\flat}$. Elements of $\openm{\contract}{A}$ are
-boxes of $\mathsf{nf}_{\contract}$ normal forms. In positions of
-proposition type \emph{any} well-typed term is allowed; these are read
-into $\SProp$, where no coherence is needed.
-
-\begin{proof}[Proof sketch]
-Existence is by a Kripke reducibility relation on phase-0 worlds, of
-the same design as the mechanised relation at $\PP{\contract}$-worlds,
-with two changes. Types are analysed by phase-0 weak-head reduction, so
-$\flat$, $\sharp$, $\openname$, $\forall$ and $\exists$ have clauses of
-their own. And the equality half is declarative: reducible terms are
-related when they are judgementally equal, as in the relation of
-\citet{abel2018decidability}. So the equality rules that relate
-different phases (\textsc{Eq-Structural}, \textsc{Eq-Contracted$\sharp$},
-shape transparency, \textsc{Prop-Irr}) only ask that both sides be
-reducible. The one lemma needed about types is that reducibility is
-closed under phase-0 type equality. It follows from injectivity and
-no-confusion of type formers at phase 0. These hold because phase-0
-type equality is code equality under $\PP{\contract}$, decided on
-$\mathsf{nf}_{\contract}$ normal forms of codes, which keep the modal
-code formers. Box bodies are normalised by the mechanised relation in
-the world $\Gamma, \PP{\contract}$. The second claim holds because
-$\nfz(t)$ and $t$ are equal at phase 0, hence under $\PP{\contract}$
-(Proposition~\ref{prop:eq-contracted}). So they have the same
-$\mathsf{nf}_{\contract}$, and $\er(v)$ is one for normal $v$, by
-induction on $v$, clause by clause against the definition of
-$\mathsf{nf}_{\contract}$.
-\end{proof}
-
-So phase-0 normal forms are unique modulo $\er$. The readback is
-defined on one of them, and Section~\ref{sec:cons-unif} shows that
-$\er$-equal normal forms have path-equal readbacks.
-
-\subsubsection{The glue}
-\label{sec:cons-glue}
-
-\paragraph{What has to be read.} An MLTT statement quantifies over
+\paragraph{What the glue must do.} An MLTT statement quantifies over
 ordinary data only. Ordinary variables are invisible behind
-$\lockglyph_{\flat}$ unless the context proves $\PP{\contract}$: there
-is no map $A \to \flatty{\openm{\contract}{A}}$. Under
-$\lockglyph_{\sharp}$ or $\PP{\contract}$ every variable is crisp, but
-the results stay in $\sharpty{C}$ or $\openm{\contract}{C}$, and only
-crisp elements of $\sharpty{C}$ can be eliminated. So a proof of an
-MLTT statement meets crisp data in three ways: as closed crisp terms,
-as variables of $\flat$-type bound inside the proof, and as elements of
-$\flat$-types passed to or returned by functions of the statement
-($\varphi\,\ulcorner\flatty{T}\urcorner$, for $\varphi \types \Uni{} \to
-\Uni{}$). Each needs a reading in $\Base$. Three examples fix what the
-reading must do. Take $B \defn \tyempty \to \prop$, $f \defn
-\lambda x.\,\tyunit$ and $g \defn \lambda x.\,\tyempty$, as in
-Section~\ref{sec:funext}.
+$\lockglyph_{\flat}$ unless the context proves $\PP{\contract}$, so
+there is no map $A \to \flatty{\openm{\contract}{A}}$. A proof of an
+MLTT statement therefore meets crisp data in three ways:
+\begin{itemize}
+\item as closed crisp terms;
+\item as variables of $\flat$-type bound inside the proof;
+\item as elements of SepTT types given to the functions of the
+  statement, such as $\varphi\,\ulcorner\flatty{T}\urcorner$ for
+  $\varphi \types \Uni{} \to \Uni{}$.
+\end{itemize}
+Three examples fix what the interpretation must do. Take
+$B \defn \tyempty \to \prop$, $f \defn \lambda x.\,\tyunit$ and
+$g \defn \lambda x.\,\tyempty$, as in Section~\ref{sec:funext}.
 \begin{itemize}
 \item \emph{Junk.} $\flatin{f}$ and $\flatin{g}$ are distinct in
-  $\flatty{B}$ (Section~\ref{sec:funext}). The witness is
-  $\flet{u}{z}{\flatin{(\boxo{\contract}{u\,\unit})}}$, which reads $u$
-  at the error point $\unit \types \tyempty$. So a crisp function must
-  be read on arguments that have no standard value, although $B$ is
-  contractible in $\Base$.
-\item \emph{Respect.} For a crisp $F \types B \to \Uni{}$ and crisp
-  $g' \types B$, $\flatin{(F\,g')}$ has the counit $F\,g'$. So the
-  reading of $F$ at a junk-presented argument must agree, by a path in
-  $\Uni{}$, with its reading at the standard one.
+  $\flatty{B}$. The witness reads a crisp $u \types B$ at the error
+  point $\unit \types \tyempty$ under $\PP{\contract}$. So functions
+  must be interpreted on arguments with no standard value, although $B$
+  is contractible in $\Base$.
+\item \emph{Respect.} A crisp $F \types B \to \Uni{}$ applied to $f$
+  and to $g$ must give equal types, by a path in $\Uni{}$, since $f = g$
+  in $B$.
 \item \emph{Non-respecting elements.} By \textsc{$\openname$-Cong},
   $\openm{\contract}{(\flatty{B} \to \Uni{})} \tyeq
-  \openm{\contract}{(B \to \Uni{})}$. So for crisp $G \types
-  \flatty{B} \to \Uni{}$ that separates $\flatin{f}$ from $\flatin{g}$,
-  such as $G\,p \defn \ulcorner\tyid{\flatty{B}}{p}{\flatin{f}}\urcorner$,
-  $\flatin{(\boxo{\contract}{G})}$ is an element of
-  $\flatty{\openm{\contract}{(B \to \Uni{})}}$ that respects nothing.
+  \openm{\contract}{(B \to \Uni{})}$. Take a crisp $G \types \flatty{B}
+  \to \Uni{}$ that separates $\flatin{f}$ from $\flatin{g}$, such as
+  $G\,p \defn \ulcorner\tyid{\flatty{B}}{p}{\flatin{f}}\urcorner$. Then
+  $\flatin{(\boxo{\contract}{G})}$ lies in
+  $\flatty{\openm{\contract}{(B \to \Uni{})}}$ and respects nothing.
 \end{itemize}
-By H-$\eta$, the reading of $\flatty{A}$ must embed into that of
-$\flatty{\openm{\contract}{A}}$. Respect at $\Uni{}$-valued functions is
-a family of paths in $\Uni{}$, which is not a proposition. If it were
-data beside the reading of $\flatty{\openm{\contract}{A}}$, the
-embedding would fail; if it were required of every element of
-$\flatty{\openm{\contract}{A}}$, the third example would have no
-reading. The proof-relevant setoid model shows the way out. There a
-point of a function type is a raw functor, which acts on \emph{raw
-paths}, valid or not, and validity is a property. Respect is then the
-raw action of every element, and only its validity distinguishes
-$\flatty{A}$ from $\flatty{\openm{\contract}{A}}$. The glue reads this
-in $\Base$.
+By H-$\eta$, the interpretation of $\flatty{A}$ must embed into that of
+$\flatty{\openm{\contract}{A}}$. Respect is a family of paths in
+$\Uni{}$, not a proposition, so it cannot be what distinguishes the
+two. In the setoid model a point of a function type is a raw functor:
+it acts on \emph{raw paths}, valid or not, and validity is a property.
+Respect is then the raw action, which every element has, and validity
+alone separates the two types.
 
-\paragraph{Glue types and raw paths.} Let $\Lift\,X \defn \now\,X \mid
-\later\,(D \types \SProp)\,(D \to X)$, with $\defd$ and $\mathsf{val}$.
-Each phase-0 type $A$ has a \emph{glue type} $\Glue{A}$ and raw paths
-$\Raw{A}{w}{w'}$, both determined by the \emph{shape} of $A$, that is
-by $A$ up to type equality under $\PP{\contract}$. This is forced by
-\textsc{$\openname$-Cong}, since $\Glue{A}$ will be the reading of
-$\flatty{\openm{\contract}{A}}$.
+\subsubsection{Glue codes}
+\label{sec:cons-glue}
+
+Let $\Lift\,X \defn \now\,X \mid \later\,(D \types \SProp)\,(D \to X)$,
+with $\defd$ and $\mathsf{val}$. A \emph{glue code} is a record in
+$\Base$ with two parts.
 \begin{itemize}
-\item Propositions have $\Glue{P} \defn \tyunit$: proofs are erased,
-  and which proposition holds is a matter of validity.
-\item Data types have $\Glue{A} \defn \Lift\,\rd{A}$, and $\Uni{}$ has
-  partial standard codes, $\Glue{\Uni{}} \defn \Lift\,\Uni{}$. A neutral
-  $\mathrm{El}\,X$ has partial elements of the partial code $X$.
-\item $\Pi(x \types B).C$ has pairs $(\mathsf{ap}, \mathsf{apR})$ of a
-  map $\mathsf{ap} : \Pi w.\,\Glue{C}(w)$ and a raw action
-  $\mathsf{apR} : \Pi w\,w'\,(\rho \types \Raw{B}{w}{w'}).\,
-  \Raw{C}{\mathsf{tr}_\rho(\mathsf{ap}\,w)}{\mathsf{ap}\,w'}$,
-  with a path $\mathsf{apR}(r_w) = r_{\mathsf{ap}\,w}$, and one
-  dimension up, an action on raw 2-paths and a raw 2-path comparing
-  $\mathsf{apR}(\sigma \circ \tau)$ with $\mathsf{apR}\,\sigma \circ
-  \mathsf{apR}\,\tau$. These replace the strict functoriality of raw
-  functors and their preservation of related paths in the setoid model;
-  at set-valued codomains they are trivial.
-  $\Sigma$ is componentwise; $\tyidname_A(a,b)$ has $\Raw{A}{a}{b}$;
-  $\flatty{A}$, $\sharpty{A}$ and $\openm{\contract}{A}$ have
-  $\Glue{A}$.
-\item A raw path is a partial identity or a \emph{value part}:
-  $\Raw{A}{w}{w'} \defn \Lift(w = w') + \Val{A}{w}{w'}$, with
-  reflexivity $r_w \defn \mathsf{inl}(\now\,\mathsf{refl})$. At
-  $\Lift$-shapes a value part is a partial path between standard values
-  with a transfer of definedness in each direction; at $\Pi$ it is a
-  family of raw paths over \emph{all} glue points, with no naturality.
+\item A \emph{shape part}:
+  \begin{itemize}
+  \item a carrier $G$ with an $\Lift$-algebra structure;
+  \item raw paths $R(w, w') \defn \Lift(w = w') + V(w, w')$: a partial
+    identity, or a \emph{value part}, which is a partial path between
+    standard values with transfers of definedness;
+  \item reflexivity, composition, an involution, and transport and
+    fillers for families.
+  \end{itemize}
+\item A \emph{validity part}:
+  \begin{itemize}
+  \item predicates $\mathsf{dp}$ on points and $\mathsf{vr}$ on raw
+    paths, valued in $\SProp$;
+  \item a partial standard code $\std$;
+  \item $\unl$ from valid points to $\std$, and $\lft$ from $\std$ into
+    valid points;
+  \item $\Phi$ from valid raw paths to standard paths, and $\Psi$ back.
+  \end{itemize}
 \end{itemize}
-Raw paths have composition, an involution, and an action of every type
-family by transport, defined by recursion on the family's shape as in
-the setoid model ($\Pi$ by conjugation). Every operation first matches
-$\mathsf{inl}(\now\,e)$ and acts along $e$, so $r$ is a judgemental
-unit and transport along $r$ is the identity. Value parts are needed
-because two glue points that differ only in how their definedness is
-presented, such as $\now\,x$ and $\later\,D\,(\lambda\_.\,x)$, are equal
-only up to propositional extensionality for $\SProp$. Partial
-identities are needed by formers applied at $\flat$-positions, which act
-through paths of glue points. They are alternatives rather than
-components, so that the two can never disagree.
+Each code former of SepTT has a glue code.
+\begin{itemize}
+\item Propositions have carrier $\tyunit$, and validity is the
+  proposition itself.
+\item Data types have $\Lift$ of their standard reading.
+\item $\Uni{}$ has glue codes as its carrier, so $\mathrm{El}$ of a code
+  variable is the carrier it denotes.
+\item $\Pi$ has pairs of a map and a raw action.
+\item $\tyidname_A(a,b)$ has the raw paths of $A$.
+\item $\flatty{A}$, $\sharpty{A}$ and $\openm{\contract}{A}$ have the
+  shape part of $A$. Only identities are valid in $\flatty{A}$, and
+  every point and raw path is valid in $\openm{\contract}{A}$.
+\end{itemize}
+Every proposition code has the same shape part, and the modal formers
+pass the shape part through. So codes that are equal as types under
+$\PP{\contract}$ have judgementally equal shape parts, as
+\textsc{$\openname$-Cong} requires. Only the validity part sees the
+whole code.
 
-\paragraph{Validity.} Validity is type-directed and $\SProp$-valued, on
-points ($\defd_A$) and on raw paths ($\valid_A$). A proof of $P$ is
-valid when $\rd{P}$ holds. A function is valid when it sends valid
-points to valid points and valid raw paths to valid raw paths. At an
-ordinary type, a partial identity is valid when defined, and a value
-part when it is defined at valid points. In $\flatty{A}$ only identities
-are valid; in $\sharpty{A}$ every raw path is; in
-$\openm{\contract}{A}$ every point and raw path is. A function out of
-$\flatty{B}$ therefore owes nothing on value parts, and the third
-example is a valid element of $\flatty{\openm{\contract}{(B\to\Uni{})}}$
-that is not valid at $\flatty{(B \to \Uni{})}$.
+The \emph{glue} $\Gl(v)$ of a $\PP{\contract}$-normal form $v$ is
+defined compositionally, in an environment of glue points:
+\begin{itemize}
+\item abstraction gives the pair of the body's glue and its raw action;
+\item application applies the map;
+\item introductions and eliminations of $\flat$, $\sharp$ and
+  $\openname$ are the identity, as shape transparency requires;
+\item $\JJname$ and H transport along the glue of their path;
+\item proofs are $\unit$;
+\item function extensionality gives a pointwise raw path.
+\end{itemize}
+In the first example, the glues of $f$ and $g$ differ at the erased
+proof. In the third, the glue of $G$ is valid at $\flatty{B} \to
+\Uni{}$, which owes nothing at the non-identity raw path from $f$ to
+$g$, but it is not valid at $B \to \Uni{}$.
 
-\paragraph{Standard links.} By recursion on types there are
-$\unl : \Pi(w \types \Glue{A}).\,\defd\,w \to \rd{A}$ and $\lft : \rd{A}
-\to \Glue{A}$, with $\defd(\lft\,x)$ and $\unl(\lft\,x) = x$, and two
-maps between raw paths and standard paths:
-\[
-\Phi : \valid\,\rho \to \unl\,w = \unl\,w', \qquad
-\Psi : \unl\,w = \unl\,w' \to \Raw{A}{w}{w'}, \quad \valid(\Psi\,e).
-\]
-$\Psi$ gives a valid raw path between junk-different glue points with
-equal standard values. A valid function's raw action carries it to a
-valid raw path, and $\Phi$ turns that into a path. This is respect.
+\subsubsection{Validity}
 
-\paragraph{Readings.} The crisp types are read as
-\[
-\rd{\flatty{\openm{\contract}{A}}} \defn \Glue{A}, \qquad
-\rd{\flatty{A}} \defn \Sigma(g \types \Glue{A}).\,\mathrm{Box}(\defd_A\,g),
-\]
-with the counit $\flatty{A} \to A$ read as $\unl$. The map $\beta :
-\rd{\flatty{A}} \to \rd{\flatty{\openm{\contract}{A}}}$ is the first
-projection, whose fibres are strict propositions, so it is an
-embedding and $\mathrm{ap}_\beta$ is an equivalence on paths. This is
-H-$\eta$. $\sharpty{A}$ is read as $\mathrm{Box}\,\truncated{\rd{A}}$,
-and $\openm{\contract}{A}$ at phase 0 as $\tyunit$.
-$\flatin{(\boxo{\contract}{M})}$ is read as the glue of the normal
-form $M$, and a crisp $\flatin{a}$ as the pair of the glue of
-$\er(\nfz\,a)$ and the proof of validity given by
-Lemma~\ref{lem:cons-fl}.
+For a phase-0 term $t$, write $\Gl(t) \defn \Gl(\nfc(t))$, where $\nfc$
+is the normaliser of Section~\ref{sec:decidability}. Since $\nfc$ is a
+function of $t$ up to judgemental equality, judgementally equal terms
+have the same glue.
 
-\paragraph{H.} A path $e$ between $\flatin{(\boxo{\contract}{a})}$ and
-$\flatin{(\boxo{\contract}{b})}$ is read as a path $\hat e$ in
-$\Glue{A}$. $\mathrm{ap}_\beta^{-1}(\hat e)$ is a path between the
-readings of $\flatin{a}$ and $\flatin{b}$ in $\rd{\flatty{A}}$, and
-$\HH{C}{d}{a}{b}{e}$ is read as $\JJname$ along it, with the motive read
-at the points of $\rd{\flatty{A}}$. H-$\beta$ holds up to a path.
-
-\subsubsection{The crisp fundamental lemma}
-
-The glue of a term is computed on its erasure, compositionally: an
-abstraction is read as the pair of its body's glue and its body's raw
-action, the glue of a code is built from the glue of its arguments with
-$\unl$ at the leaves, and introductions and eliminations of $\flat$,
-$\sharp$ and $\openname$ are the identity, as shape transparency
-requires.
-
-\begin{lemma}[Fundamental lemma for crisp terms]\label{lem:cons-fl}
-For a crisp phase-0 normal form $\Gamma \turn v \types A$ under
-readings of its free variables:
-\begin{enumerate}
-\item the glue of $\er(v)$ is valid at $A$;
-\item $\unl$ of it is path-equal to the standard reading of $v$;
-\item for every ordinary variable $x \types B$ of $v$ and valid raw
-  path $\rho$ of $B$, the raw action of $v$ along $\rho$ is valid.
-\end{enumerate}
+\begin{lemma}[Substitution]\label{lem:cons-subst}
+$\Gl(t[\sigma])$ is equal to $\Gl(t)$ in the environment $\Gl(\sigma)$,
+by a path in the total space of glue codes and their carriers.
 \end{lemma}
 \begin{proof}[Proof sketch]
-By simultaneous induction on $v$. Abstractions use (3) for their body.
-At an application $F\,a$, (1) is the validity of $F$, and (2) is
-\[
-\unl(\mathsf{ap}_F\,a) = \unl(\mathsf{ap}_F(\lft\,\rd{a})) =
-\rd{F}\,\rd{a},
-\]
-where the first step is $\Phi(\mathsf{apR}_F(\Psi\,p))$ for the path $p$
-given by (2) at $a$. At code formers, (2) is $\mathrm{ap}$ of the
-former. For (3): identities are valid everywhere, and every action sends
-identities to identities, so the only non-trivial cases are value parts
-at ordinary positions, which (1) supplies at valid points. A variable
-of $\flat$-type can only vary along identities, since its raw paths
-are valid in $\flatty{A}$.
+$\nfc(t[\sigma])$ is the hereditary substitution of $\nfc(\sigma)$ into
+$\nfc(t)$. Each step of hereditary substitution has a counterpart in
+the glue:
+\begin{itemize}
+\item it is judgemental for $\beta$, $\flat$-$\beta$, $\JJname$- and
+  H-$\beta$ on reflexivity (transport along reflexivity is the
+  identity), and eliminations of constructors;
+\item it holds up to a path where the glue of a variable is replaced by
+  the glue of a term.
+\end{itemize}
 \end{proof}
 
-\subsubsection{Uniformity and coherence}
-\label{sec:cons-unif}
-
-\begin{theorem}[Uniformity]\label{thm:uniformity}
-If $v_1$ and $v_2$ are phase-0 normal forms of type $S$ with
-$\er(v_1) = \er(v_2)$, their readbacks are equal up to a path in
-$\Base$.
-\end{theorem}
-
-For MLTT terms, $\er$-equality is equality of normal forms after
-erasing proofs and the propositions in type positions of annotations.
-Propositions and codes in term position are kept, since
-\textsc{Prop-Collapse} is a type equality only.
-
+\begin{lemma}[Fundamental lemma]\label{lem:cons-fl}
+If $\Gamma \turn t \types A$, then for every valid environment $\gamma$
+of glue points, $\Gl(t)[\gamma]$ is valid at the glue code of $A$. For
+every valid environment of raw paths, the raw action of $\Gl(t)$ is
+valid.
+\end{lemma}
 \begin{proof}[Proof sketch]
-By a binary parametricity translation over the common erasure
-skeleton. Type positions get relations defined structurally: $\top$ at
-propositions, the identity type at $\Uni{}$, and transport along the
-code's path at a neutral code. Term positions get relation proofs; codes
-in term position get paths in $\Uni{}$, built by $\mathrm{ap}$ of code
-formers. For a code $c$ substituted for a variable of $\Uni{}$, the
-structural relation and the transport presentation are related by an
-equivalence $E_c$ (the presentation lemma, by $\JJname$ on the component
-paths and function extensionality). Identity extension holds because
-diagonal code paths are reflexivity up to a path, and the relation at a
-proposition is a proposition by Hedberg's theorem, since elements of a
-strict proposition are definitionally equal; no uniqueness of identity
-proofs is used.
-
-The $\JJname$ case proves the relation of the two eliminations for
-generalised endpoints, by three uses of $\JJname$: on each of the two
-paths, and then on the relation path. It instantiates the result, and
-converts it from the presentation obtained by substituting into the
-motive's relation to the relation of the normal form of the
-instantiated motive. The translation is compositional, so every step
-of hereditary substitution is matched judgementally, except where a
-neutral code becomes canonical. There the conversion is $E_c$. Their
-naturality under substitution, \textbf{(Nat)}, is proved by induction on
-terms: each case composes the equivalences and uses each of their two
-homotopies once.
-
-At modal formers the relation is trivial or determined by the glue:
-$\er$-equal normal forms have the same erasure, so their glues agree
-judgementally, and validity proofs are strict propositions.
+By induction on the derivation. The statement is a strict proposition,
+so different derivations need no comparison.
+\begin{itemize}
+\item \emph{Conversion.} Types that are equal at phase 0 have equal
+  codes, hence the same normal form and the same validity.
+\item \emph{Premises under $\PP{\contract}$}, such as box bodies,
+  $\openname$-formation and type equalities. A context that proves
+  $\PP{\contract}$ has no valid environment.
+\item \emph{Locks} restrict the valid raw paths: only identities
+  through $\lockglyph_\flat$, all raw paths through $\lockglyph_\sharp$.
+\item \emph{Application and the eliminators} use
+  Lemma~\ref{lem:cons-subst}, and transport validity along its path.
+\item \emph{$\JJname$} uses two facts: a family's raw action sends
+  valid raw paths to valid raw paths of codes, and transport preserves
+  validity.
+\item \emph{H} uses that its path is valid in
+  $\flatty{\openm{\contract}{A}}$, hence an identity, and that
+  transport along an identity preserves validity, by $\JJname$.
+\item \emph{Function extensionality.} A valid pointwise family is a
+  valid raw path.
+\end{itemize}
 \end{proof}
-
-\paragraph{Coherence.} The readback of a normal form is defined by
-recursion on its canonical derivation. Each conversion it uses is
-replaced by a transport along the path that
-Theorem~\ref{thm:uniformity} provides. Two routes to the same
-conversion give paths that agree by (Nat), up to $\mathrm{ap}$ of the
-projection from relations to identity types. No equation between
-transports is required. At H the motive is read at the reading of
-$\flatin{b}$ and must match the readback of $C[b/u]$. The glue half of
-this is judgemental, except where hereditary substitution removes a
-subterm's dependence on an ordinary variable. There it uses the law
-$\mathsf{apR}(r) = r$, which every function glue carries as data:
-glue is compositional, $\beta$ holds by construction, raw actions on
-identities are computed directly, and $r$ is a judgemental unit
-wherever composition meets it. What remains is the
-naturality of the paths of Lemma~\ref{lem:cons-fl}(2) at $\Uni{}$. It
-reduces to a chain rule for raw actions. The chain rule uses
-$\Phi(\rho \circ \sigma) = \Phi\rho \cdot \Phi\sigma$,
-$\Phi(\Psi e) = e$ and functoriality of $\mathrm{ap}$, and, at an
-opaque crisp function, its 2-dimensional raw action.
 
 \subsubsection{Proof of Theorem~\ref{thm:conservativity}}
 
-Let $\turn t \types S$ in SepTT with function extensionality, with $S$
-in $\Base$.
-\begin{enumerate}
-\item Let $v \defn \nfz(t)$ (Theorem~\ref{thm:nf0}).
-\item $S$ and $\nfz(S)$ have the same erasure, so
-  Theorem~\ref{thm:uniformity}, for types, gives a path
-  $\gamma : \rd{\nfz(S)} = S$ in $\Uni{}$.
-\item Read back $v$: by recursion on its canonical derivation, with
-  standard readings at MLTT formers, the glue at crisp positions
-  (Section~\ref{sec:cons-glue}), function extensionality read as
-  itself, and each conversion read as a transport. Coherence makes
-  this well typed, giving $\rd{v} \types \rd{\nfz(S)}$.
-\item Take $t' \defn \mathsf{tr}_\gamma(\rd{v})$. \qedhere
-\end{enumerate}
+Let $\turn t \types S$ with $S$ in $\Base$. By
+Lemma~\ref{lem:cons-fl}, $\Gl(t)$ is valid at the glue code of $S$, so
+$\unl(\Gl(t))$ is an element of the standard part
+$\std(\Gl(\ulcorner S \urcorner))$. It remains to give a path
+$\std(\Gl(\ulcorner S \urcorner)) = S$ in $\Uni{}$, and to transport
+along it.
 
-\paragraph{What is mechanised.} The normaliser at
-$\PP{\contract}$-worlds and the decision procedure
-(Section~\ref{sec:decidability}); the presentation equivalences at
-$\Pi$, $\Sigma$ and $\tyidname$; the chain rule for code paths; the
-readback of H through the embedding $\beta$; and the glue for data
-types, propositions, functions and the universe, with the application
-case of Lemma~\ref{lem:cons-fl} and the three examples above. The
-phase-0 normaliser and the readback as a whole are on paper.
+$\nfc$ has erased the proofs in $S$, and the propositions in type
+positions of its annotations, so this is a uniformity statement. Its
+binary form says that MLTT normal forms with the same erasure are equal
+up to a path. It is proved by a parametricity translation over the
+common erasure skeleton.
+\begin{itemize}
+\item Relations are structural on type formers, are the identity type
+  at $\Uni{}$, and are transport along the code's path at a neutral
+  code.
+\item Identity extension holds because the relation at a proposition is
+  a proposition: elements of a strict proposition are definitionally
+  equal, so Hedberg's theorem applies.
+\item The $\JJname$ case uses $\JJname$ three times, on the two paths
+  and on the relation path. It changes presentation by equivalences,
+  whose naturality under substitution is proved by induction on terms.
+\end{itemize}
+The unary form needed here relates an MLTT normal form to the standard
+part of its glue, in an environment of lifted variables, where
+$\unl \circ \lft$ is the identity. It is proved by the same induction.
+\qed
+
+\paragraph{No faithful copies are needed.} A model of SepTT in $\Base$,
+in the usual sense, would have to give each code a faithful copy in
+$\Uni{}$. That fails at $\flat$: H makes structural identity on
+$\flatty{\openm{\contract}{A}}$ non-trivial, while
+$\openm{\contract}{A}$ is contractible. It also fails at parameterised
+types. The glue asks only that each code's standard part admit $\unl$
+from valid points and $\lft$ into them. That is what interpreting a
+function $\varphi \types \Pi(X \types \Uni{}).\,\mathrm{El}\,X \to C$ of
+the statement at a SepTT code requires. The standard part of
+$\flatty{X}$ is built from the \emph{carrier} of $X$, not from its
+standard part, and this is how H is interpreted.
+
+\paragraph{What is mechanised.}
+\begin{itemize}
+\item The normaliser and decision procedure
+  (Section~\ref{sec:decidability}).
+\item The glue for data types, propositions and functions.
+\item The glue for the universe, $\mathrm{El}$ and dependent functions,
+  with transport, composition and value parts.
+\item The three examples above.
+\item The presentation equivalences of the uniformity proof at $\Pi$,
+  $\Sigma$ and $\tyidname$.
+\end{itemize}
+The glue of the remaining formers, Lemmas~\ref{lem:cons-subst}
+and~\ref{lem:cons-fl}, and the final step are on paper.
 
 \paragraph{Uniqueness of identity proofs.} $\Base$ does not prove
-uniqueness of identity proofs for $\SProp$: a model refutes it in which
-every type carries a label, a map into a type with a non-trivial loop,
-which terms ignore. Theorem~\ref{thm:conservativity} implies that
+uniqueness of identity proofs for $\SProp$: it is refuted by a model in
+which every type carries a label, a map into a type with a non-trivial
+loop, which terms ignore. Theorem~\ref{thm:conservativity} implies that
 SepTT does not prove it either. The proof-relevant setoid model shows
-this directly: it validates SepTT with function extensionality, is the
-Hofmann--Streicher groupoid model on MLTT, with a univalent universe of
-sets, and gives $\prop$ a non-trivial loop. The glue above is that
-model read inside $\Base$: raw paths with an error path become partial
-identities and value parts, and validity, which is a property of raw
-data there, becomes an $\SProp$-valued predicate.
+this directly. It validates SepTT with function extensionality. On MLTT
+it is the Hofmann--Streicher groupoid model, with a univalent universe
+of sets, and it gives $\prop$ a non-trivial loop.
