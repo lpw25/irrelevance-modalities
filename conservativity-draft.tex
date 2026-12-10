@@ -175,7 +175,12 @@ $\flatty{\openm{\contract}{A}}$.
   map $\mathsf{ap} : \Pi w.\,\Glue{C}(w)$ and a raw action
   $\mathsf{apR} : \Pi w\,w'\,(\rho \types \Raw{B}{w}{w'}).\,
   \Raw{C}{\mathsf{tr}_\rho(\mathsf{ap}\,w)}{\mathsf{ap}\,w'}$,
-  with a path $\mathsf{apR}(r_w) = r_{\mathsf{ap}\,w}$.
+  with a path $\mathsf{apR}(r_w) = r_{\mathsf{ap}\,w}$, and one
+  dimension up, an action on raw 2-paths and a raw 2-path comparing
+  $\mathsf{apR}(\sigma \circ \tau)$ with $\mathsf{apR}\,\sigma \circ
+  \mathsf{apR}\,\tau$. These replace the strict functoriality of raw
+  functors and their preservation of related paths in the setoid model;
+  at set-valued codomains they are trivial.
   $\Sigma$ is componentwise; $\tyidname_A(a,b)$ has $\Raw{A}{a}{b}$;
   $\flatty{A}$, $\sharpty{A}$ and $\openm{\contract}{A}$ have
   $\Glue{A}$.
@@ -340,9 +345,11 @@ $\mathsf{apR}(r) = r$, which every function glue carries as data:
 glue is compositional, $\beta$ holds by construction, raw actions on
 identities are computed directly, and $r$ is a judgemental unit
 wherever composition meets it. What remains is the
-naturality of the paths of Lemma~\ref{lem:cons-fl}(2) at $\Uni{}$, which
-reduces to the chain rule $\Phi(\rho \circ \sigma) = \Phi\rho \cdot
-\Phi\sigma$, $\Phi(\Psi e) = e$, and functoriality of $\mathrm{ap}$.
+naturality of the paths of Lemma~\ref{lem:cons-fl}(2) at $\Uni{}$. It
+reduces to a chain rule for raw actions. The chain rule uses
+$\Phi(\rho \circ \sigma) = \Phi\rho \cdot \Phi\sigma$,
+$\Phi(\Psi e) = e$ and functoriality of $\mathrm{ap}$, and, at an
+opaque crisp function, its 2-dimensional raw action.
 
 \subsubsection{Proof of Theorem~\ref{thm:conservativity}}
 
