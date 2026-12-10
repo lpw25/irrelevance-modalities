@@ -805,3 +805,56 @@ whose identity has a coarse component and a partial structural
 component, with casts defined per motive.* This is the next thing to
 write out former by former: Π (dependent), Σ, Id, U, `♭`, `○`, `♯`,
 `∀`/`∃`/`Param`.
+
+### E17. Former-by-former sketch of the shadow world (obligation 2)
+
+**Packs.** Each type in a normal form gets:
+- a carrier `|A|`, which is `¶`-invariant strictly;
+- a coarse identity `Co_A`, with `refl`, `sym` and `trans` up to paths;
+- the shadow identity `RawId_A := Σ(c : Co_A). L(Id_{|A|})`;
+- validity `V_A`;
+- a standard type `⟦A⟧`, with `unlift`/`lift` as in `PartialShadows.v`;
+- an equivalence between valid `Co_A` and `Id_⟦A⟧` after `unlift`.
+
+Families get *casts* along `Co`:
+- total on valid elements when the index is used non-crisply, which is
+  always the case at phase 0;
+- partial otherwise, i.e. under `¶` with a crisply used index.
+
+| former | carrier | `Co` | standard | notes |
+|---|---|---|---|---|
+| `Bool`, sums | `Bool`, sums | `Id` | itself | total carriers suffice |
+| `El P` | `𝟏` | total | `Box P` | validity `P` |
+| `El P → B` | `L |B|` | `Π d d'. Co_B(val, val')` | `Box P → ⟦B⟧` | E15; lift `later P …` |
+| `Π(x:A).B` | `Π x̂. |B x̂|` | `Π x̂ ŷ e. Co_{B ŷ}(cast e (f̂ x̂), ĝ ŷ)`, partial-aware | `Π x. ⟦B⟧(lift x)` | funext on valid elements |
+| `Σ` | `Σ` | componentwise over the cast | `Σ` | |
+| `Id(A,a,b)` | `RawId_A(â, b̂)` | `Id` on the coarse component | `Id_⟦A⟧` | casts by `trans`; structural part partial |
+| `U` | packs | `Id_U` of standard components | `U` | `El`-casts via `unlift`/`lift`, total on valid |
+| `○A` | `|A|` | total | `𝟏` | Open-Cong and ○-Cong are strict |
+| `♭A` | `|A|` | `Id_{|A|}` (structural) | valid packs | H is `J` on it, with E10(d)'s contractible based space |
+| `♯A` | `|A|` | total on valid | `Box ‖⟦A⟧‖` | |
+| `∀`, `∃`, `Param` | as in the structural model, with undefined in place of error points | pushed (§28.4) | per-term, up to paths | §28.4's failures concern faithful copies, not readback |
+
+**Coherence.** The readback translates one canonical derivation per
+normal form. Each conversion it uses becomes a transport along a path
+that exists:
+- `J`-β is `cast refl ≈ id`;
+- Open-Cong is strict on carriers;
+- H-β is a path in a contractible space;
+- Eq-Contracted on MLTT terms is uniformity (WP2).
+
+Substitution into types holds up to code paths built by `ap` of type
+formers along term paths, so no univalence is used. No equation
+*between* transports is required, so UIP is not needed.
+
+**Status.** No conceptual obstruction is known to the per-term route.
+- Remaining work, as I see it:
+  - write the table's cases in full, especially dependent Π with
+    partial casts, `U`, and `Param`;
+  - the coherence lemma for the readback;
+  - WP2 (uniformity);
+  - WP3 (phase-0 normalisation keeping proofs).
+- **Risk to watch.** At the type level, everything must be strictly
+  `¶`-invariant, including the cast *terms* that occur inside `Co`
+  types (dependent Π). This is the place where a hidden dependence on
+  validity could reappear.
