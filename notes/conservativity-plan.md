@@ -108,7 +108,12 @@ Uniform `inj` holds at every MLTT type, because:
 3. **Fundamental lemma for crisp phase-0 terms.** *Gap (E29): packs
    must carry the logical relation, which is not a singleton at `A → U`,
    and H's transport compares such witnesses. Candidate fix (c): store
-   only the `lift`-instance at positive-`U` positions.* `unlift |a|`
+   only the `lift`-instance at positive-`U` positions.* **E30:** H-η
+   forces `⟦♭A⟧ → ⟦♭○A⟧` to be an embedding, and ♭-β forces *respect*
+   data at `U`-valued crisp functions. That data cannot be part of a
+   shape-only carrier, so it must live in `⟦♭○A⟧`, computed per
+   `¶`-normal form. The open point is the coherence of that data under
+   substitution (2-cells in `U`). The hope is a (Nat)-style argument. `unlift |a|`
    converges to `⟦a⟧`, and `ρ_a` exists. For `J` this is "a cast along
    a lifted path is a standard transport", by `J` on the path.
 4. **CONV and uniformity** (WP2, `uniformity.md`). SepTT-equal MLTT

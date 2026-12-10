@@ -1343,3 +1343,93 @@ code equality never collapses under `¶`". The second part is wrong.
 
 This again puts the difficulty at proof-relevance at `U`, now on the
 shadow side.
+
+### E30. E29's gap made precise: what H-η and ♭-β force on packs
+
+**Two facts used below.**
+- Eq-Contracted is admissible in every context. So two terms that are
+  both typed at phase 0 and equal under `¶` are equal at phase 0, and
+  have the same phase-0 normal form. Only *type* equality is coarser
+  under `¶` (Prop-Collapse, the type congruences, shape transparency).
+- Shape transparency makes `♭A`, `♯A`, `○A` and `A` equal types under
+  `¶`. So a shadow carrier of a type may depend only on its shape.
+  Nothing that refers to `⟦B⟧` can occur in the carrier of `B → C`.
+
+**(F1) H-η forces packs to be propositional over the shadow.**
+- H-η makes `Id(♭A, a♭, b♭) ≃ Id(♭○A, (box a)♭, (box b)♭)`. The
+  equivalence is derivable in SepTT, so the readback must build it for
+  *variables* `w₁ w₂ : ♭A` too, whose packs are arbitrary elements of
+  the reading (an opaque `φ ⌜♭A⌝` returns any of them).
+- Hence the map `⟦♭A⟧ → ⟦♭○A⟧` must be an embedding *provably in
+  MLTT*.
+- If `⟦♭○A⟧ ≃ |A|`, then `⟦♭A⟧ ≃ Σ(s : |A|). P(s)` with `P`
+  proposition-valued. `R''` passes this test, since `Σ x. R''(x, s)` is
+  a proposition. The logical relation does not, as E29 found.
+
+**(F2) ♭-β forces *respect* at `U`-valued function types, as data.**
+- Take a crisp `F : B → U` with shadow `s_F`, and a crisp `g : B`.
+  ♭-β and compositional standard readings give a path in `U`:
+  ```
+  val(s_F)(⟦g⟧) = std(s_F |g|),   with val(s_F)(x₀) := std(s_F (lift x₀))
+  ```
+  Some choice of `val` is needed, and any choice meets the same problem.
+- In general `|g| ≠ lift ⟦g⟧`. `|g|` is the raw term, and it may be
+  defined on junk inputs where `lift ⟦g⟧` is not.
+  - Example: `B = U → Bool` and `g = λX. true`. Then `|g| = λ_. now
+    true`, but `lift⟦g⟧ X̂` is undefined when `std X̂` is undefined.
+- So `std ∘ s_F` must *respect* the pair `(|g|, lift⟦g⟧)`, which is
+  a path in `U`.
+- **A bad shadow.** Fix a junk code `X̂ᵇ` and let
+  `s(ĝ) := code(El(def(ĝ X̂ᵇ) → Bool))`.
+  - It is valid for E19's partial pointwise `Co`, since `Co` is
+    undefined at `X̂ᵇ`.
+  - It gives `(⊤ → Bool)` at `|g|` and `(⊥ → Bool)` at `lift⟦g⟧`.
+  - These are provably distinct in MLTT + funext.
+  - Any reading of `♭((U → Bool) → U)` that admits this `s` breaks ♭-β.
+
+  So the respect data must come with the pack. By (F1) it cannot sit
+  in `P`; it must sit in `⟦♭○A⟧`.
+- The problem already arises at `B = Bool → Bool`: there `|λx. true|`
+  and `lift(λx. true)` differ at the undefined input.
+- At `B = U` it does not: `Co_U` is total on codes with defined
+  standard components.
+
+**(F3) Respect cannot be part of the carrier.** Shape transparency rules
+it out.
+- Respect is indexed by pairs with equal `unlift_B`, and `unlift_B`
+  depends on `⟦B⟧`. That is not shape.
+- The only shape-defined relation available is `Co`. E19 shows it must
+  be partial pointwise, and then (F2)'s bad shadow is `Co`-respecting.
+- So E20's `ρ`, removed in E24, does not come back in a usable form.
+
+**Candidate: respect data in `⟦♭○A⟧`, computed per normal form.**
+- **The reading.** Let
+  `⟦♭○A⟧ := Σ(s : |A|). W(s)` and
+  `W(s) := Σ(D : SProp). D → Resp_A(s)`, where:
+  - `Resp_A(s)` is the respect data, indexed by `unlift_A`. It is
+    defined because `A` is a crisp *phase-0* type in H's premise, so
+    `⟦A⟧` exists.
+  - `D` will be `def(unlift_A s)`.
+- **The packs.**
+  - `(box M)♭` is read from the `¶`-normal form of `M`. In the
+    per-normal-form readback this makes Open-Cong automatic, which
+    answers E23 for this data: it never needed a strict model.
+  - `a♭` is read as `(|a|, W(box a), ⟦a⟧, R'')`. So H is `ap` of the
+    pack along a path in `⟦♭○A⟧`, and the embedding (F1) holds.
+- **Junk box bodies.** Example: `M = λy. ⌜Id(Bool, y X̂ᵇ, true)⌝`.
+  - Such an `M` has `D = ⊥` and no respect obligation.
+  - Monotonicity of term shadows in definedness suggests that every
+    `M` with `D` true respects.
+  - The suggested argument: `Rel(x₀, x̂)` implies `lift x₀ ⊑ x̂`, and
+    shadows cannot observe undefinedness, since SepTT has no "catch".
+- **The open point.** Substitution stability. `Resp` is `U`-path data,
+  so `readback(M)[σ]` and `readback(M[σ])` must agree up to paths
+  *between respect data*, i.e. 2-cells in `U`.
+  - This is the (Nat)/E22 coherence again, now on the shadow side.
+  - The hope is that the respect paths are built from presentation
+    equivalences, so the argument of `uniformity.md` §6 applies.
+
+**Status.** Obligation 3 is not routine. The shadow side needs its own
+coherence argument for `U`-valued crisp functions. This is the third
+place where proof-relevant coherence at `U` appears: E22/E25 on the
+standard side, E24's model route, and now here.
