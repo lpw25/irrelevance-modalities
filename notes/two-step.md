@@ -2508,3 +2508,125 @@ mechanised: `chain_step` in `GlueDep.v` (no axioms) proves
 `F` with `apR₂` and `apR∘`. This is the old
 "Resp naturality" of E34–E35, now in a form that is uniform over all
 glue points.
+
+### E43. Review findings, and a simpler route: the glue as a model on `nfC`, with `SProp` validity
+
+**Independent review of `crisp-readback.md`** (11 Dec). Five findings.
+1. **`G_U := L U` forgets shape.** `G_{El u}[G c/u]` is not `G_{El c}`.
+   At `c := ⌜𝟎→ℙ⌝` the two types are not even equivalent. So H's
+   motive at `pack(a)` and the reading of `d` live in different types.
+   *Real.* Fix: **the glue of a code is a glue code**, i.e. a record
+   with:
+   - the shape structure (`G`, raw paths, `r`, `∘`, `†`, transport,
+     `alg`);
+   - the type-directed validity predicates and `unl`/`lift`;
+   - a partial standard code.
+
+   Then `G_U` is a universe of such records, one level up, and
+   `G_{El X} := X.G`. It commutes with substitution judgementally.
+2. **`valid_♭(inl (later D k))` cannot be preserved** by dependent
+   transport, which goes through value parts. *Real.* Fix:
+   - `valid_♭` is "is `inl (now _)`";
+   - transport's identity clause is `eq_rect` along `e` directly, so
+     "`inl` of `apd`" is typed judgementally.
+3. **Term glue cannot supply `apR∘`** when both function and argument
+   vary. That would need naturality of `Π` raw paths, the groupoid
+   model's open point §7(1). A validity-guarded version would break
+   `¶`-agreement. *Real.*
+4. **`Φ ∘ Ψ = id` at `Π`** silently needs 2-dimensional data. *Real.*
+5. **The dimension tower** (`R²` at `Id_U`, …) is not addressed.
+   *Plausible.*
+
+Findings 3–5 all come from (Nat♭)(b), the 2-cell coherence of the
+per-normal-form readback, which mixes standard readings with glue.
+
+**The simpler route.** Do not mix. Read *every* term through the glue,
+and consult the standard world only once, at the end.
+- **The glue of a term is computed on its `¶`-normal form `nfC`**, which
+  is mechanised. `nfC` is a function of the term modulo judgemental
+  equality (`conv_iff_nf_c`, `complete_c`, `CNfDet.v`). So
+  judgementally equal terms have *identical* glue, and no uniformity or
+  coherence argument is needed for SepTT's own conversions.
+  - Shape-only-ness, including `○-Cong`, holds automatically, because
+    `nfC` identifies exactly what `¶` identifies.
+  - Codes keep propositions in term position (`nfcC`), so the glue
+    code of a phase-0 type knows its propositions.
+- **Validity is an `SProp`**, computed from the glue code of the
+  phase-0 type. The **fundamental lemma** is proved by induction on
+  *typing derivations*, which is possible because its statement is an
+  `SProp`:
+  ```
+  Γ ⊢ t : A  ⟹  for every valid environment γ (and every valid
+                 raw-path environment), G(nfC t)[γ] is valid at
+                 G(nfC ⌜A⌝)[γ], and its raw action is valid.
+  ```
+  - **Conversion.** Phase-0 equal types have the same code normal form,
+    hence the same glue code and the same validity predicate,
+    judgementally.
+  - **Rules with a `¶` premise** (box bodies, `○`-formation, type
+    equalities under `¶`): `Γ, ¶` has no valid environments, so they
+    are vacuous.
+  - **Locks** change which raw paths are valid: under `♭`, identities;
+    under `♯`, all.
+  - **Application, `flet`, `J`, H.** These need the **substitution
+    lemma**: `G(nfC(t[σ])) = G(nfC t)[G σ]`. It only needs to hold *up
+    to a path* in the total space `Σ(c : glue code). c.G`, since
+    validity is a predicate on that total space and `SProp`s
+    transport along any path. Each step of hereditary substitution is
+    matched by the glue judgementally (β, `flet`-β, `J`/H-β on `refl`,
+    `case`/projections on constructors) or up to a path (`apR(r) = r`
+    at variable glue, obtained by an η-wrapper that matches identities
+    first). No 2-cells are needed.
+- **The end.** For a closed SepTT term `t : S` with `S` in MLTT:
+  - `d := FL(t) : def(G t)`;
+  - `unl(G t, d) : std(G S)`;
+  - a path `std(G S) = S` in `U`;
+  - `t' := transport` along that path.
+
+  The path `std(G S) = S` is the only place where the standard world
+  meets the glue. It is a statement about the MLTT type `S` and the
+  MLTT terms in it. `nfC` erased the propositions in type positions of
+  their annotations, so this is the uniformity question of WP2,
+  specialised to a unary relation between an MLTT normal form and the
+  standard part of its glue. At erased positions both sides are
+  `SProp`s.
+
+**What this removes.**
+- WP3, phase-0 normal forms: `nfC` and an induction on derivations
+  replace them.
+- The per-normal-form readback with inserted transports, and its
+  coherence (Nat).
+- (Nat♭).
+- E42's 2-dimensional raw action, and `Φ ∘ Ψ`.
+- Respect itself is no longer used. `Ψ` and respect were needed only
+  to compare glue with standard readings in the middle of a term.
+
+Raw paths and their validity stay: they are what makes `J` valid, since
+a family applied along a valid raw path gives a valid raw path of codes.
+
+**What remains.**
+- (i) The glue on `nfC` normal forms: glue codes; raw paths as
+  identity-or-value-part sums, with `valid_♭ := inl (now _)`; former
+  actions.
+- (ii) The substitution lemma, up to total-space paths.
+- (iii) The `SProp` fundamental lemma over derivations, rule by rule.
+- (iv) `std(G S) = S` for MLTT types: WP2, unary. The binary proof in
+  `uniformity.md` §3–§9 adapts. Whether the unary version needs a form
+  of (Nat) at its `J` case is to be checked.
+
+**Why the semantic route was thought closed** (`conservative-model.md`
+§25.2), and why that does not apply here:
+- *"Split interpretations are not faithful on `U`".* That objection
+  is about reading `El X` as `Σ(raw). validity`, which turns paths in
+  `U` into equivalences. Here the standard code is a separate
+  component of the glue code, and raw paths of `U` carry paths of
+  standard codes.
+- *"Raw round trips fail".* No round trip is needed: only `unl` at
+  the end.
+- *"The universe condition for `♯` and `Param` codes"* (E21,
+  `conservative-model.md` §28.4). That concerns interpreting SepTT's
+  `U` *by* the base's `U`. Here `G_U` is a separate universe of glue
+  codes. To be rechecked when (i) is written.
+
+Status: proposed. The next step is to check (i)–(iv) against the
+concrete failures above and the test suite of `crisp-readback.md` §6.
