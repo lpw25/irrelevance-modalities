@@ -772,3 +772,36 @@ So refined Conjecture R is no longer needed for MLTT-typed crisp data.
    paths. This is to be written.
 5. **CONV/uniformity** (WP2).
 6. **Phase-0 normalisation keeping proofs** (WP3).
+
+### E16. A further check on E15: crisp `J` under the phase
+
+Under `¶` every usable variable is crisply usable (paper,
+Lemma `locks-phase`). So a box body may contain `J` with a
+*structural* motive, e.g. `C(y, q) := Id(♭A, y♭, x♭)`.
+- Its shadow reading is a cast along the shadow path.
+- The cast needs a *structural* path between the raw endpoints, but
+  E15's `RawId` is coarse: `inl b` and `later D (λ_. b)` are
+  `RawId`-related and structurally distinct.
+
+**Patch, in the same style.** Let a shadow path carry a *partial*
+structural component next to the coarse one:
+```
+RawId(x̂, ŷ) := Σ(c : Coarse(x̂, ŷ)). L(Id(x̂, ŷ))
+```
+- `refl` is `(refl, now refl)`.
+- A lifted standard path is `(lift p, undefined)` in the phantom case,
+  and `now` of a structural path where one exists.
+- The cast for a motive is defined by recursion on the motive's syntax,
+  per term. It uses the coarse component for families that respect it,
+  and the partial structural component otherwise. In the second case
+  the result may be undefined, which the shadow world allows.
+- Phase-0 meanings (`unlift`) use only the coarse component.
+- `♭`'s identity remains MLTT's `Id` on carriers, which now contain
+  both components.
+
+So obligation 2 of E15 sharpens to the following. *Every `¶`-equality
+used by a normal form's typing must hold up to a path in a shadow world
+whose identity has a coarse component and a partial structural
+component, with casts defined per motive.* This is the next thing to
+write out former by former: Π (dependent), Σ, Id, U, `♭`, `○`, `♯`,
+`∀`/`∃`/`Param`.
