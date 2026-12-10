@@ -4,7 +4,7 @@ From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax Typing NSubst TSyntax TTyping TMeta TFunc TLemmas Translation TransSubst SoundBase SoundCodes
   Sound SoundPi SoundFall SoundMod SoundId SoundLet SoundCong SoundCongPi SoundJ SoundCumul SoundSubst SoundCongFall SoundCongJ SoundCongMisc SoundCongFun SoundUnit SoundSig SoundSum SoundSumCase SoundCoe SoundExists
-  SoundFlat SoundST.
+  SoundFlat SoundST SoundH.
 
 (** ** The theorem *)
 
@@ -50,7 +50,7 @@ Proof.
   - eapply s_idform; eassumption.
   - eapply s_refl; eassumption.
   - eapply s_J; eassumption.
-  - eapply s_H_flat; eassumption.
+  - eapply s_H; eassumption.
   - eapply s_openform; eassumption.
   - eapply s_box; eassumption.
   - eapply s_unbox; eassumption.
@@ -130,9 +130,8 @@ Proof.
   - eapply s_pi_beta; eassumption.
   - eapply s_pi_eta; eassumption.
   - eapply s_J_beta; eassumption.
-  - eapply s_H_beta_flat; eassumption.
   - eapply s_J_beta_refl; eassumption.
-  - eapply s_H_beta_refl_flat; eassumption.
+  - eapply s_H_beta; eassumption.
   - eapply s_open_beta; eassumption.
   - eapply s_open_eta; eassumption.
   - eapply s_closed_beta; eassumption.
@@ -146,7 +145,7 @@ Proof.
   - eapply sr_cong_exfalso; eassumption.
   - eapply sr_cong_refl; eassumption.
   - eapply sr_cong_J; eassumption.
-  - eapply sr_cong_H_flat; eassumption.
+  - eapply sr_cong_H; eassumption.
   - eapply s_cong_open; eassumption.
   - eapply sr_cong_box; eassumption.
   - eapply sr_cong_unbox; eassumption.

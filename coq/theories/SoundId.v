@@ -291,29 +291,3 @@ Proof.
       * apply T_tt, HwV.
       * apply T_unit, HwV.
 Qed.
-
-(** ** The rules [H] *)
-
-Lemma s_H G A a b e k : Ptyp G a A k -> Ptyp G b A k ->
-  Ptyp G e (tid k (topen k A) (tbox a) (tbox b)) (kT (lvl k)) ->
-  Ptyp G (tH k a e) (tid k A a b) (kT (lvl k)).
-Proof. intros _ _ IH q Hq HW. exact (IH q Hq HW). Qed.
-
-Lemma s_H_beta G A a k : Ptyp G a A k -> Ptyp G (tH k a (trefl k (tbox a))) (tid k A a a) (kT (lvl k)) ->
-  Ptmeq G (tH k a (trefl k (tbox a))) (trefl k a) (tid k A a a) (kT (lvl k)).
-Proof.
-  intros _ IH q Hq HW. destruct (IH q Hq HW) as (V0 & E0' & C0' & _).
-  split; [exact V0 | split; [split; [exact E0' | split; [exact E0' | apply E_refl, E0']] |]].
-  intros Hq1. specialize (C0' Hq1). split; [exact C0' | split; [exact C0' | apply E_refl, C0']].
-Qed.
-
-(** [H] on a [refl] whose endpoints need not agree: the
-    interpretations of [refl] ignore the argument. *)
-Lemma s_H_beta_refl G A a b x k : Ptyp G a A k -> Ptyp G (tH k a (trefl k x)) (tid k A a b) (kT (lvl k)) ->
-  Ptyp G (trefl k a) (tid k A a b) (kT (lvl k)) ->
-  Ptmeq G (tH k a (trefl k x)) (trefl k a) (tid k A a b) (kT (lvl k)).
-Proof.
-  intros _ IH _ q Hq HW. destruct (IH q Hq HW) as (V0 & E0' & C0' & _).
-  split; [exact V0 | split; [split; [exact E0' | split; [exact E0' | apply E_refl, E0']] |]].
-  intros Hq1. specialize (C0' Hq1). split; [exact C0' | split; [exact C0' | apply E_refl, C0']].
-Qed.

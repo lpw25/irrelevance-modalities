@@ -134,6 +134,23 @@ Definition JEgen (kA kB : kind) : ttm :=
         (tV 0).
 Definition JE kA kB f g a b e := tsubst (sl [e; b; a; g; f]) (JEgen kA kB).
 
+(** ** [H]
+
+    Structural path induction is [J] with the motive and the base case at
+    the fixed endpoint [a] only: the target [J] is based. Each layer is an
+    instance of a generic term like those of [J], with a two-argument motive
+    [f] over [y] and a path from [a] to [y] (the motive of [J] at [x := a]),
+    and the base case a single value [u] at [a] (in the later layers, with
+    its contracted part [hu] and its validity [ku]). *)
+
+(** The erased layer, over [e, b, u, f, a, X]. *)
+Definition HEgen (kA kB : kind) : ttm :=
+  tCase (Ele kB (tApp2 (tV 4) (tV 2) (tV 0)))
+        (if isT kA then tJ (Ele kB (tApp2 (tV 6) (tV 1) (tInl (tV 0)))) (tV 3) (tV 0) else tV 3)
+        (erre kB (tApp2 (tV 4) (tV 2) (tInr (tV 0))))
+        (tV 0).
+Definition HE kA kB f u a b e := tsubst (sl [e; b; u; f; a]) (HEgen kA kB).
+
 (** ** Dependent pairs and sums in the erased layer
 
     A [Σ] keeps only its relevant components in the erased layer; its
@@ -180,7 +197,7 @@ Fixpoint E (t : tm) : ttm :=
   | tid kA A a b => mkT (EIdTy kA (E A) (E a) (E b)) (tInr tTt) (tLam tUnit) (tLam tTt)
   | trefl kA a => tInl (if isT kA then tRefl else tTt)
   | Syntax.tJ kA kB A B d a b e => JE kA kB (tLam (tLam (tLam (E B)))) (tLam (E d)) (E a) (E b) (E e)
-  | tH _ _ e => E e
+  | tH kA kC A C' d a b e => HE kA kC (tLam (tLam (E C'))) (E d) (E a) (E b) (E e)
   | topen kA A => E A
   | tbox a => E a
   | tunbox a => E a
@@ -291,6 +308,17 @@ Definition JCgen (kA kB : kind) : ttm :=
         (tV 2).
 Definition JC kA kB f g a b e ca h := tsubst (sl [h; ca; e; b; a; g; f]) (JCgen kA kB).
 
+(** The contracted layer of [H], over [hu, e, b, u, f, a, X]. *)
+Definition HCgen (kA kB : kind) : ttm :=
+  tCase (Elc kB (tApp2 (tV 5) (tV 3) (tV 0)) (HE kA kB (tV 5) (tV 4) (tV 6) (tV 3) (tV 0)))
+        (if isT kA then
+           tJ (Elc kB (tApp2 (tV 7) (tV 1) (tInl (tV 0))) (HE kA kB (tV 7) (tV 6) (tV 8) (tV 1) (tInl (tV 0))))
+              (tV 1) (tV 0)
+         else tV 1)
+        (errc kB (tApp2 (tV 5) (tV 3) (tInr (tV 0))) (HE kA kB (tV 5) (tV 4) (tV 6) (tV 3) (tInr (tV 0))))
+        (tV 1).
+Definition HC kA kB f u a b e hu := tsubst (sl [hu; e; b; u; f; a]) (HCgen kA kB).
+
 (** The validity predicates of [Σ] and sums. [CB] lives in the context
     extended by the first component's contracted and erased parts. A
     conjunction of strict propositions is a [Σ] in [SProp]. *)
@@ -357,7 +385,8 @@ Fixpoint C (t : tm) : ttm :=
   | trefl kA a => tTt
   | Syntax.tJ kA kB A B d a b e =>
       JC kA kB (tren ece (tLam (tLam (tLam (E B))))) (tren ece (tLam (E d))) (Ec a) (Ec b) (Ec e) (C a) (tLam (tLam (C d)))
-  | tH _ _ e => C e
+  | tH kA kC A C' d a b e =>
+      HC kA kC (tren ece (tLam (tLam (E C')))) (Ec d) (Ec a) (Ec b) (Ec e) (C d)
   | topen kA A => truePred kA
   | tbox a => C a
   | tunbox a => C a
@@ -451,6 +480,56 @@ Definition JVgen (kA kB : kind) : ttm :=
 Definition JV kA kB X PA f g a b e ca cb ce h va vb ve F k :=
   tsubst (sl [k; F; ve; vb; va; h; ce; cb; ca; e; b; a; g; f; PA; X]) (JVgen kA kB).
 
+Definition tApp6 F a1 a2 a3 a4 a5 a6 :=
+  tApp (tApp (tApp (tApp (tApp (tApp F a1) a2) a3) a4) a5) a6.
+
+(** The validity layer of [H], over
+    [ku, F, ve, vb, va, hu, ce, cb, ca, e, b, u, f, a, PA, X]. As for [J],
+    by cases on the erased path, then [J] on it and on the truncated path
+    of contracted parts; the base case is [ku] at every validity of [a]
+    (a strict proposition). *)
+Definition HVgen (kA kB : kind) : ttm :=
+  tApp
+    (tCase
+       (tPi (Elv (kT (lvl kA)) (idC kA (tV 16) (tV 14) (tV 11) (tV 9) (tV 8)) (tV 0) (tV 7))
+          (Elv kB (tApp6 (tV 3) (tV 12) (tV 9) (tV 5) (tV 1) (tV 8) (tV 0))
+                  (HE kA kB (tV 14) (tV 13) (tV 15) (tV 12) (tV 1))
+                  (HC kA kB (tV 14) (tV 13) (tV 15) (tV 12) (tV 1) (tV 7))))
+       (match kA with
+        | kT _ =>
+          tLam (tSqE
+            (Elv kB (tApp6 (tV 3) (tV 12) (tV 9) (tV 5) (tInl (tV 1)) (tV 8) (tV 0))
+                    (HE kA kB (tV 14) (tV 13) (tV 15) (tV 12) (tInl (tV 1)))
+                    (HC kA kB (tV 14) (tV 13) (tV 15) (tV 12) (tInl (tV 1)) (tV 7)))
+            (tApp3
+               (tJ (tPi (Elc kA (tV 20) (tV 1))
+                     (tPi (tId (Elc kA (tV 21) (tV 2)) (transp (Elc kA (tV 22) (tV 0)) (tV 1) (tV 14)) (tV 0))
+                       (tPi (Elv kA (tV 21) (tV 3) (tV 1))
+                         (Elv kB (tApp6 (tV 9) (tV 4) (tV 2) (tV 0) (tInl (tV 3)) (tV 14) (tSqI (tV 1)))
+                                 (HE kA kB (tV 20) (tV 19) (tV 21) (tV 4) (tInl (tV 3)))
+                                 (HC kA kB (tV 20) (tV 19) (tV 21) (tV 4) (tInl (tV 3)) (tV 13))))))
+                   (tLam (tLam (tJ
+                      (tPi (Elv kA (tV 21) (tV 20) (tV 1))
+                         (Elv kB (tApp6 (tV 9) (tV 21) (tV 2) (tV 0) (tInl tRefl) (tV 14) (tSqI (tV 1)))
+                                 (HE kA kB (tV 20) (tV 19) (tV 21) (tV 21) (tInl tRefl))
+                                 (HC kA kB (tV 20) (tV 19) (tV 21) (tV 21) (tInl tRefl) (tV 13))))
+                      (tLam (tV 6))
+                      (tV 0))))
+                   (tV 2))
+               (tV 10) (tV 0) (tV 6))
+            (tV 0))
+        | kP => tLam (tV 2)
+        end)
+       (tLam (tBotE
+          (Elv kB (tApp6 (tV 3) (tV 12) (tV 9) (tV 5) (tInr (tV 1)) (tV 8) (tV 0))
+                  (HE kA kB (tV 14) (tV 13) (tV 15) (tV 12) (tInr (tV 1)))
+                  (HC kA kB (tV 14) (tV 13) (tV 15) (tV 12) (tInr (tV 1)) (tV 7)))
+          (tV 0)))
+       (tV 9))
+    (tV 2).
+Definition HV kA kB X PA f u a b e ca cb ce hu va vb ve F ku :=
+  tsubst (sl [ku; F; ve; vb; va; hu; ce; cb; ca; e; b; u; f; a; PA; X]) (HVgen kA kB).
+
 (** The validity layer of [case]: by cases on the scrutinee's erased
     part, taking its contracted and validity parts. [TyT0] is the validity
     type of the result for a variable scrutinee [z]. *)
@@ -521,7 +600,9 @@ Fixpoint V (t : tm) : ttm :=
          (Ev a) (Ev b) (Ev e) (Cv a) (Cv b) (Cv e) (tren evc (tLam (tLam (C d)))) (V a) (V b) (V e)
          (tLam (tLam (tLam (tLam (tLam (tLam (tLam (tLam (tLam (Cv B))))))))))
          (tLam (tLam (tLam (V d))))
-  | tH _ _ e => V e
+  | tH kA kC A C' d a b e =>
+      HV kA kC (Ev A) (Cv A) (tren eve (tLam (tLam (E C')))) (Ev d) (Ev a) (Ev b) (Ev e) (Cv a) (Cv b) (Cv e) (Cv d)
+         (V a) (V b) (V e) (tLam (tLam (tLam (tLam (tLam (tLam (Cv C'))))))) (V d)
   | tcbox a => tSqI (tPair (Ev a) (tPair (Cv a) (V a)))
   | tletbox kA kC A B a b =>
       tSqE (Elv kC (Cv (inst1 B a)) (Ev (tletbox kA kC A B a b)) (Cv (tletbox kA kC A B a b)))

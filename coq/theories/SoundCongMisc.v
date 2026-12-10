@@ -196,12 +196,6 @@ Proof.
   - intros q Hq HW Hq1. destruct (low_EC _ _ _ _ q Hq HW HL) as [_ H1]. apply E_refl, H1, Hq1.
 Qed.
 
-Lemma sr_cong_H G A a a' b e e' k : Ptyp G a A k -> Ptyp G b A k -> Ptmeq G a a' A k ->
-  Ptmeq G e e' (tid k (topen k A) (tbox a) (tbox b)) (kT (lvl k)) ->
-  Ptmeq G (tH k a e) (tH k a' e') (tid k A a b) (kT (lvl k)).
-Proof. intros _ _ _ IH q Hq HW. exact (IH q Hq HW). Qed.
-
-
 Lemma sr_cong_box G a a' A k : Ptmeq (erestr :: G) a a' A k -> Ptmeq G (tbox a) (tbox a') (topen k A) k.
 Proof.
   intros IH. destruct (lowT [erestr] G a a' A k IH) as [La La'].
