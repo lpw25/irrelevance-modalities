@@ -123,4 +123,5 @@ theories/ClosedElim.v
 theories/PartialShadows.v
 theories/PresentationPi.v
 theories/MonotoneShadows.v
+theories/ChainRule.v
 theories/CheckAssumptions.v

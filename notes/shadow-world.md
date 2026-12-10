@@ -251,7 +251,16 @@ once, through its naturality. ∎ (sketch)
 **What remains to check in a full write-up.**
 - The chain rule at Σ-codes and `Id`-codes. There `std` uses `unlift`
   of a *pair* or of the endpoints, and their `RR`-paths decompose
-  componentwise.
+  componentwise. The code-path part is mechanised in
+  `coq/theories/ChainRule.v`:
+  - `apF_comp` covers `Id`, whose endpoints are compared over the path
+    of their type;
+  - `PiPath_comp` covers Π, whose family is compared pointwise over the
+    path of the domain, via `fe_trans`;
+  - Σ is analogous.
+
+  What remains is to match those argument paths with the `RR`
+  decomposition.
 - That (Nat)'s `ς` and (Nat♭)'s squares can be chosen together. Both
   are defined by the same induction on normal forms, so this should
   amount to running the two inductions in parallel.
