@@ -68,7 +68,8 @@ A *pack* for each type in the normal form consists of:
   `lift : ⟦A⟧ → |A|` satisfy `Conv (unlift (lift x)) x`.
   - `lift` takes partial arguments, so it is total. This includes the
     double-negation-shift type over `U` (`PartialShadows.v`).
-  - Codes carry standard components, and `lift_U` uses a generic
+  - Codes carry standard components, computed from *raw* values
+    (E29), never from standard readings. `lift_U` uses a generic
     structure (`GenP`), so no typecase is needed.
 - **Reflexivity data.** Shadows of opaque outputs carry `ρ : Co(s, s)`,
   i.e. functoriality.
@@ -104,7 +105,10 @@ Uniform `inj` holds at every MLTT type, because:
      readings, so shadows store no functoriality data.
    - **`♯` codes:** use two-mode validity (E24): `⊤` for ordinary
      values, `V_A` for crisp ones.
-3. **Fundamental lemma for crisp phase-0 terms.** `unlift |a|`
+3. **Fundamental lemma for crisp phase-0 terms.** *Gap (E29): packs
+   must carry the logical relation, which is not a singleton at `A → U`,
+   and H's transport compares such witnesses. Candidate fix (c): store
+   only the `lift`-instance at positive-`U` positions.* `unlift |a|`
    converges to `⟦a⟧`, and `ρ_a` exists. For `J` this is "a cast along
    a lifted path is a standard transport", by `J` on the path.
 4. **CONV and uniformity** (WP2, `uniformity.md`). SepTT-equal MLTT

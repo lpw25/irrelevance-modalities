@@ -1280,3 +1280,66 @@ trick. In the per-term readback it does not:
 
 §28.4's `Param` failure was a failure of faithful copies, i.e. of the
 universe condition for a model. It does not affect the readback.
+
+### E29. Two more checks of the shadow world: a correction and a gap
+
+**Correction: the standard component of a shadow code.** E10(d) said
+shadow codes "carry a standard code", and that this is sound "because
+code equality never collapses under `¶`". The second part is wrong.
+- Codes containing SepTT-equal but MLTT-distinct subterms are `¶`-equal,
+  and even phase-0 equal (Eq-Contracted). An example is
+  `⌜Id(Bool→Bool, f, h)⌝` against `⌜Id(Bool→Bool, g, h)⌝`, with `f`, `g`
+  the paper's annotation variants.
+- So the standard component cannot be the standard *reading* of the
+  code.
+- **Fix.** Compute it from *raw* values:
+  `std(⌜Id(A,a,b)⌝) := ⌜Id(std A, unlift |a|, unlift |b|)⌝`, and
+  `std(⌜Π A B⌝) := ⌜Π(x : std A). std(B(lift x))⌝`. It is partial, an
+  element of `L U`.
+  - It is `¶`-invariant, because raw values are.
+  - The prop codes in code positions are raw data: the contracted layer
+    of `ℙ` holds the SProp.
+  - It needs no W-types, since it is computed alongside the raw
+    interpretation.
+- For a term code `c`, the standard reading `⟦c⟧` and `unlift_U |c|`
+  are related by a path from the fundamental lemma. `Σ x. R''(x, |c|)`
+  stays a singleton.
+
+**Gap: logical relations stored in packs, against H's transport.**
+- **Why packs need more than `R''`.** The fundamental lemma for crisp
+  terms applies a crisp variable's shadow `s_z` to *raw*
+  interpretations `|a|`, not to `lift ⟦a⟧`. So the pack of a crisp
+  variable must carry the *logical* relation `Rel_A(x_z, s_z)`, and not
+  only `R''` (`unlift s ↓ x`).
+- **Why that breaks H's transport.**
+  - Packs built by `♭`-introduction then contain fundamental-lemma data
+    `FL(a) : Rel_A(⟦a⟧, |a|)`.
+  - H's transport moves `(⟦a⟧, |a|, FL a)` to `(⟦b⟧, |b|, FL b)` along a
+    shadow path, so it needs a path `tr FL(a) = FL(b)`.
+  - `Σ x. Rel_A(x, s)` is a singleton at types without `U` in positive
+    positions, where `Rel` is propositional.
+  - At `A → U` it is not: `Rel_{A→U}(F, F̂)` contains a path
+    `F x = unlift(F̂ x̂)` for *every* raw `x̂` related to `x`, and there
+    are many such `x̂`.
+- **What would close it.**
+  - (a) The readback consumes packs only through `R''`, and the
+    fundamental lemma never stores `Rel` in terms. This seems to need
+    shadows that respect the coarse identity (E20's `ρ`), which E23/E24
+    removed.
+  - (b) A coherence lemma like (Nat): the `Rel`-witnesses compared by
+    H are *canonical*, built by the fundamental lemma, and canonical
+    witnesses at `U` agree by the identity-extension argument. This is
+    unclear for opaque packs, whose witnesses come from the opaque
+    function.
+  - (c) Restrict which `Rel`-components are stored. Positive-`U`
+    positions keep only the "`lift`-instance" component, which is a
+    singleton, and the fundamental lemma recovers the others by
+    transport where needed.
+
+  (c) looks most promising. It needs the fundamental lemma to apply
+  shadows of crisp variables at `U`-valued positions only to arguments
+  that are coarsely equal to lifted ones, and to transport the result
+  along the path from the arguments' standard values.
+
+This again puts the difficulty at proof-relevance at `U`, now on the
+shadow side.
