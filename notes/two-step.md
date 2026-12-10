@@ -1538,3 +1538,10 @@ path `(⊥ → Bool) = (⊤ → Bool)`. So it is not in the carrier.
 
 Obligation 3 (the fundamental lemma) is then routine at the level of
 `R''`.
+
+*Mechanised (shallow, `coq/theories/MonotoneShadows.v`).* It covers
+the non-dependent fragment, with booleans, the universe as `L Type`,
+and arrows. The results are `defl`, `app_conv`, `pack_prop` and
+`bad_not_mono`; only funext is assumed. The heterogeneous order at
+codes, i.e. the `Het` relations for `El` of varying codes, is not
+covered.

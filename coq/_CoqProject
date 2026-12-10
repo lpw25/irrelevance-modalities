@@ -122,4 +122,5 @@ theories/Functionality.v
 theories/ClosedElim.v
 theories/PartialShadows.v
 theories/PresentationPi.v
+theories/MonotoneShadows.v
 theories/CheckAssumptions.v

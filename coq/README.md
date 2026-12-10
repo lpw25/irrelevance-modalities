@@ -180,6 +180,7 @@ well-formed terms and types are decidable in every context.
 | `Extension.v` | SepTT extends MLTT + SProp |
 | `PartialShadows.v` | Conservativity groundwork (standalone, shallow): shadows with SProp-guarded partiality make the standard embedding total; `unlift (lift f)` converges to `f` at the double-negation-shift type over a universe (`lift_ok_X`, `z_conv`). Only funext is assumed |
 | `PresentationPi.v` | Conservativity groundwork (standalone): the presentation equivalences of the uniformity proof at Π, Σ and Id (`E`, `ES`, `EI`), between the structural relation and transport along the Π-code path, for *arbitrary* component paths (generalise and `J`; funext as an equivalence) |
+| `MonotoneShadows.v` | Conservativity groundwork (standalone, shallow; `notes/two-step.md` E30–E31). Function shadows carry monotonicity for the definedness order, which is proof-relevant at the universe. Results: `lift` is the least shadow over its value (`defl`); the application case of the fundamental lemma needs only convergence (`app_conv`); packs over a shadow form a proposition (`pack_prop`), so the reading of ♭A embeds into shadows; E30's bad shadow is not monotone (`bad_not_mono`). Non-dependent arrows only. Only funext is assumed |
 
 ## Tools
 
