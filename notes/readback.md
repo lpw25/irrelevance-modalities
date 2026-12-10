@@ -1463,3 +1463,93 @@ sheaf-like codomains. Separated codomains (§21.2, approach A) qualify.
 - No proof yet.
 - **Next:** formulate the forcing relation precisely on a minimal
   fragment: MLTT + ♭ + ○ + H, without ∀/∃/Param.
+
+## 22. The obstruction, stated exactly: uniform shape-injectivity (10 Dec 2026)
+
+### 22.1 What any readback must provide
+
+Every candidate readback reads a crisp type `♭A` as some carrier
+`⟦♭A⟧`. That carrier needs:
+- the counit `ε : ⟦♭A⟧ → ⟦A⟧`, with `ε((a)♭) ≡ ⟦a⟧` *judgementally*
+  (♭-β is used in conversion);
+- a shape `sh : ⟦♭A⟧ → ⟦♭○A⟧` that validates Open-Cong;
+- for H, an MLTT function
+  `inj : Π(x y : ⟦♭A⟧). Id(sh x, sh y) → Id(ε x, ε y)`,
+  **uniform** in `x` and `y`.
+
+Uniformity is forced in at least two ways.
+1. **H under binders.** For example the motive
+   `C(y,q) := let y'♭ := y in Π(e : Id(♭○A,(box a)♭,(box y')♭)). D(H(a,e))`
+   in `J` over a path in `♭A`. Its readback is a type family over the
+   whole carrier.
+2. **Ordinary polymorphic functions at exotic types.** Take
+   `n : Π(X:U).(X→X)→X→X` from the MLTT context, and set
+   `T := Σ(z:♭A). let z'♭ := z in Id(♭○A,(box a)♭,(box z')♭)`.
+   Then `n ⌜T⌝ G' ((a)♭, refl)` can return *any* element of `⟦T⟧`.
+   H on its second component needs `inj` on arbitrary carrier
+   elements.
+
+Exploiting §21.3's "crisp data is closed" is not possible here: `y` and
+the output of `n` are not concrete.
+
+### 22.2 Two ways round it, both blocked
+
+- **Enriched readings of `Id(♭○A, (box a)♭, (box b)♭)`.** Store the
+  decoded path alongside the shape path. This conflicts with substitution:
+  - based `J` over `♭○A`-paths has motives `Id(♭○A, w, y)` with a
+    *variable* endpoint, read plainly;
+  - instantiating `y := (box b)♭` must give the enriched reading
+    judgementally.
+- **Decoding carriers.** Take `⟦♭A⟧ := Σ(s : shape). Dom(s)` with
+  `ε := Dec`. Then `ε((a)♭) ≡ ⟦a⟧` fails judgementally. It also needs
+  totality, e.g. `Dec(s)(f) := s(shape f)`.
+
+### 22.3 When uniform `inj` holds constructively
+
+Take carrier `Σ(x : ⟦A⟧)(s : S_A). R(x, s)`. Then uniform `inj`
+holds:
+- at `ℙ` and props, where shapes are faithful;
+- at Bool, sums, Σ, and Π with funext;
+- at `X → B` when `B` has `¬¬`-stable equality and `X` has finitely
+  many negative propositions. The argument: `¬¬(P∨¬P)` gives a shape of
+  the argument, and stability removes the `¬¬`.
+
+It **fails**:
+- at argument types needing a double-negation shift, such as
+  `Π(Y:U₀). El(Q Y) → Bool`;
+- at codomains `𝕋`. Shapes of codes do not determine standard codes in
+  MLTT: the validity predicate of `⌜P → Bool⌝` is `P → ⊤`.
+
+### 22.4 Duality
+
+- With a structural carrier, `inj` is trivial but `ε` needs totality.
+  A crisp `f :: (El P → Bool) → Bool` must be applied to an ordinary,
+  shapeless `x`.
+- With a standard carrier, `ε` is trivial but `inj` needs uniqueness of
+  preimages at shapeless inputs.
+
+Classically both hold (excluded middle gives shapes). Constructively,
+in a model where `P` is undecided, neither does. So a readback that
+reads MLTT types standardly cannot handle unrestricted H by the means
+tried so far.
+
+### 22.5 Options
+
+- (a) **Counterexample search.** Make H's uniform use MLTT-visible
+  through ordinary polymorphic functions at exotic codes, against a
+  constructive MLTT model with undecided `P`, e.g. presheaves.
+  - So far every attempt needs parametricity to relate `n` at `⌜T⌝`
+    to `n` at MLTT types, which SepTT does not have.
+- (b) **A non-readback proof.** Glue over MLTT syntax:
+  - shapes of ordinary elements are *syntactic erasures*, which are
+    total;
+  - `♭` comes from the local-topos structure of presheaves on a
+    category with a terminal object;
+  - the hard parts are sums/`J` into `♭`-types (neutral case trees) and
+    H at neutral paths.
+- (c) **Restrict H** to types whose shape map is constructively an
+  embedding, e.g. `ℙ` and other "shape-faithful" types. The paper's uses
+  of H are both at `ℙ`: Theorem `funext` and (D1).
+  - This weakens the story that H internalises Eq-Contracted♯ at every
+    `♭`-type.
+  - It is a design decision.
