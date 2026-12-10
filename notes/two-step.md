@@ -2465,31 +2465,42 @@ paths involve FL paths. Coerced codes then sit inside types, and a
 later substitution compares two coercions. This is E22's situation on
 the crisp side, so (b) is needed in the same places as (Nat).
 
-**The fix: Φ-level functoriality data in function glue.** At
-codomains that are not sets (`U`, and types built from it), function
-glue carries:
-- **`apΦ`**: for raw paths `σ, σ'` with `Φ`-guards defined and a 2-path
-  `Φ σ = Φ σ'`, a 2-path `Φ(apR σ) = Φ(apR σ')`;
-- **`apΦ∘`**: `Φ(apR(σ ∘ τ)) = Φ(apR σ) · Φ(apR τ)`, and
-  `Φ(apR r) = refl`.
+**The fix: raw 2-paths and a 2-dimensional raw action.** A first
+attempt put `Φ`-level 2-cells in the glue: `Φ σ = Φ σ'` gives
+`Φ(apR σ) = Φ(apR σ')`. That is not shape-level. `Φ` is type-directed:
+at `Π` it goes through `lift` at the standard domain. So the data has to
+live one dimension up in the *raw* structure, which is the groupoid
+model's `≈` made proof-relevant.
+- **Raw 2-paths** `R²_A(σ, σ')` between raw paths with the same
+  endpoints: a partial identity `L(σ = σ')`, or a value part.
+  - At `L`-shapes a value part is a partial 2-path between the paths
+    of shape-level standard values. These are shape-level, since data
+    and `U` have shape-level standard values.
+  - At `Π` it is pointwise.
+- **Function glue carries**
+  - `apR₂ : R²(σ, σ') → R²(apR σ, apR σ')`;
+  - `apR∘ : R²(apR(σ ∘ τ), apR σ ∘ apR τ)`;
+  - `apR(r) = r`, as before.
 
-These are stated at shape level. `Φ` is guarded by definedness of value
-parts, evaluated at lifts, and by `inl`-definedness for identities,
-never by type-directed validity. So they belong to the shape-only glue
-and are present for every glue point, junk included. The embedding
-`⟦♭A⟧ ↪ ⟦♭○A⟧` is unaffected, since the new fields are glue data, not
-fibre data.
-- **Term glue** has them by induction on the normal form:
-  - code formers: `Φ` of the action is `ap former` of `Φ` of the
-    inputs;
-  - opaque heads: by their own fields;
-  - `λ`: pointwise;
-  - variables: trivially.
-- **The chain rule** at an opaque `F` uses `apΦ_F` (between
-  `Ψ(p · q)` and `σ ∘ Ψ q`, whose `Φ`s agree by facts 2–3) and then
-  `apΦ∘_F`. All of these are 2-cells; no 3-cells are needed, as in
-  (Nat).
-- **At set codomains** both fields are trivial.
+  All of these are shape-level and present for every glue point, junk
+  included. The embedding `⟦♭A⟧ ↪ ⟦♭○A⟧` is unaffected.
+- **Type-directed links one level up.**
+  - `Φ₂ : valid σ'' → Φ σ = Φ σ'`, for a raw 2-path `σ''`;
+  - `Ψ₂ : Φ σ = Φ σ' → R²(σ, σ')`, valid.
+
+  Validity of raw 2-paths is again an `SProp`, and valid functions
+  preserve it.
+- **Term glue** has `apR₂` and `apR∘` by induction on the normal form,
+  as it has `apR`.
+- **The chain rule** at an opaque `F`:
+  - `Ψ₂` gives a valid raw 2-path between `Ψ(p · q)` and `σ ∘ Ψ q`,
+    since their `Φ`s agree by facts 2 and 3;
+  - `apR₂_F` carries it to a valid raw 2-path between the images, and
+    `Φ₂` gives the 2-cell;
+  - then `apR∘_F` and fact 2 split the composite.
+
+  All of these are 2-cells; no 3-cells are needed, as in (Nat).
+- **At set codomains** the 2-dimensional data is trivial.
 
 Status: recorded in `crisp-readback.md` §2 and §9. This is the old
 "Resp naturality" of E34–E35, now in a form that is uniform over all

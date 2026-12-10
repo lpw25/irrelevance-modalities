@@ -191,18 +191,20 @@ There is no standard component and no `Coh`.
 - **An opaque glue point**, such as the value of an ordinary variable
   of function type, has arbitrary `apR`, and the last field is data. It
   is needed by (Nat♭) (§9 (a)).
-- **Φ-level functoriality (E42).** At codomains that are not sets,
-  function glue also carries two 2-cell fields:
-  - `apΦ`: `Φ σ = Φ σ'` gives `Φ(apR σ) = Φ(apR σ')`;
-  - `apΦ∘`: `Φ(apR(σ ∘ τ)) = Φ(apR σ) · Φ(apR τ)`, and
-    `Φ(apR r) = refl`.
+- **A 2-dimensional raw action (E42).** Function glue also carries:
+  - `apR₂ : R²(σ, σ') → R²(apR σ, apR σ')`;
+  - `apR∘ : R²(apR(σ ∘ τ), apR σ ∘ apR τ)`.
 
-  They are stated at shape level, since `Φ`'s guards are definedness of
-  value parts, never type-directed validity. Term glue has them by
-  induction on the normal form. Opaque points carry them as data. They
-  are what the chain rule of §9 (b) needs at an opaque crisp function,
-  and they replace the groupoid model's strict functoriality and
-  preservation of `≈`.
+  Here `R²` are *raw 2-paths*: a partial identity, or a value part.
+  At `L`-shapes a value part is a partial 2-path between paths of
+  shape-level standard values; at `Π` it is pointwise. They are
+  shape-level, so they belong to the glue for every glue point. Term
+  glue has them by induction; opaque points carry them as data.
+  Type-directed links `Φ₂` (valid raw 2-path ⇒ 2-cell) and `Ψ₂` (2-cell
+  ⇒ valid raw 2-path) go with them. This is the groupoid model's `≈`
+  and strict functoriality, made proof-relevant, and it is what the
+  chain rule of §9 (b) needs at an opaque crisp function. At set
+  codomains it is trivial.
 - **Raw actions of terms.** On an identity input `inl ℓ`, every term
   acts by `inl` of `ap` (along `ℓ`) of its glue as a function of `x`.
   On a value part it acts compositionally. **Applications act by
@@ -565,9 +567,10 @@ The code-former steps then use functoriality of `ap`, and at `Π` and
 `ChainRule.v`, as in `shadow-world.md` §4. At `N = F M`, with `F` an
 opaque crisp function (E42), the step needs
 `Φ(apR_F(Ψ(p · q))) = Φ(apR_F σ) · Φ(apR_F(Ψ q))` with `p = Φ σ`.
-- `apΦ_F` relates `Ψ(p · q)` and `σ ∘ Ψ q`, whose `Φ`s agree by
-  facts 2 and 3.
-- `apΦ∘_F` splits the composite.
+- `Ψ₂` gives a valid raw 2-path between `Ψ(p · q)` and `σ ∘ Ψ q`,
+  whose `Φ`s agree by facts 2 and 3.
+- `apR₂_F` carries it across, and `Φ₂` gives the 2-cell.
+- `apR∘_F` and fact 2 split the composite.
 
 Crisp variables `v ≠ u` contribute their `apR_v`, which is unchanged by
 `[b/u]`. The
@@ -602,8 +605,10 @@ in `U`, of the same form as (Nat) in `uniformity.md` §6.
 4. **`Φ ∘ Ψ = id`** is fact 3 of §9 (b): `refl` at `L`-shapes
    (`PhiU_PsiU`), and pointwise with funext's computation rule at
    `Π`.
-5. **Universes and cumulativity of glue codes**: `G_U` at each level,
+5. **Raw 2-paths (E42)**: write out `R²`, `Φ₂`, `Ψ₂` and the term
+   glue's `apR₂`, `apR∘` former by former; mechanise at `U`.
+6. **Universes and cumulativity of glue codes**: `G_U` at each level,
    and the inclusion.
-6. **`∀`, `∃`, `coe`, `Param`.** By the groupoid model's rows: the
+7. **`∀`, `∃`, `coe`, `Param`.** By the groupoid model's rows: the
    glue is the shared raw structure of the fibre at the error index,
    and the raw transport along index paths is the identity.
