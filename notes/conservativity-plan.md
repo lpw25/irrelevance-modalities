@@ -161,7 +161,7 @@ contractible pack along it, and H-η is the embedding (E30, E33).
    normal types are path-equal in `U`. With WP3's choice this extends
    to `ε`-equal phase-0 normal forms, which also differ in modal
    bookkeeping such as `flet` placement and `♭`-η
-   (`phase0-normalisation.md` §4).
+   (`phase0-normalisation.md` §5).
 5. **Coherence lemma.** On canonical derivations of normal forms, the
    readback with inserted transports is well typed, given:
    - substitution into types up to code paths, built by `ap` of type

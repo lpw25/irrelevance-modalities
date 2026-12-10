@@ -102,7 +102,7 @@ locked or restricted worlds:
 **Readback of normal forms.** Reducible terms have normal forms, by
 the reify/reflect pair as in layer C.
 
-## 5. The relation in more detail
+## 4. The relation in more detail
 
 **Worlds.** Contexts that do not prove `¶`, possibly with `♭`-locks
 (`lockf Γ`, the crisp part) and `♯`-locks.
@@ -173,7 +173,7 @@ at every weakening.
 declarative equality half removes most of `CLRConv.v`/`CLRAnti.v`'s
 work on common normal forms.
 
-## 4. Consequences for the plan
+## 5. Consequences for the plan
 
 - WP3 reduces to the existence theorem of §1. Lemma E connects it to
   the mechanised layer C.
