@@ -168,12 +168,98 @@ the path, using the compatibility witness.
 `⟦♭○A⟧`. Its motive is read at `pack(b)`, against the readback of
 `C[b/u]`, using (Nat♭).
 
-## 4. Open items
+## 4. (Nat♭): naturality of the crisp data under substitution
 
-1. **(Nat♭)** (E35). Naturality of `Resp` and of `R''_U` under
-   hereditary substitution. The plan is an induction of the same form
-   as (Nat) (`uniformity.md` §6), with `RR`-paths in place of
-   presentation equivalences.
+This parallels `uniformity.md` §6. It is needed at H, whose motive is
+read at `pack(b)` and must match the readback of `C[b/u]` (E34).
+
+**Setting.**
+- A crisp variable `u : A` has the pack `(s_u, w_u, x_u, r_u)`, where
+  `w_u = (D_u, Resp_u)`.
+- `σ := [u := b]` for a crisp phase-0 term `b`, whose pack is
+  `pack(b) := (|b|, W(¶nf b), ⟦b⟧, FL_b)`.
+- Shadows commute with `σ` judgementally, since the shadow model is
+  strict: `|M[σ]| ≡ |M|[|b|/u]`.
+
+So all data compared below are paths between the *same* endpoints,
+except for the standard endpoints in (ii), and (Nat♭) asks for 2-cells.
+
+**The data that depend on `u`.**
+- **(i) Respect data `Resp(M)`** of `¶`-normal box bodies `M`
+  (§2, E35).
+- **(ii) Fundamental-lemma paths `FL(t) : R''(⟦t⟧, |t|)`** at
+  `U`-positions of crisp phase-0 normal forms `t`. At data types and
+  propositions they live in sets, so they need no naturality.
+
+**Statement.** Write `ς_t : ⟦nf(t[σ])⟧ = ⟦t⟧[⟦b⟧/u]` for the
+standard-side substitution path of the coherence lemma (plan item 5),
+whose own naturality is (Nat). Then:
+- **(i)** `Resp(¶nf(M[σ])) = Resp(M)[pack(b)/u]`, pointwise;
+- **(ii)** `FL(nf(t[σ])) = ap_{unlift}(…) · FL(t)[pack(b)/u] · ς_t`,
+  i.e. the square commutes.
+
+**Building blocks.** Every path in (i) and (ii) is a composite of:
+- (a) `ap` of a `std`-former (Π, Σ, Id, `El`, …) along paths of its
+  arguments;
+- (b) `RR`-paths, which are paths between `unlift`s, and concatenate
+  as paths;
+- (c) the base data: `c` (the input convergence), the free crisp
+  variables' `Resp_v` and `r_v`, and `R''` at lifts (`lift_ok`).
+
+**Proof.** By induction along hereditary substitution, i.e. on the
+normal form, with the type of the substituted variable as the outer
+measure. This is the measure that makes hereditary substitution
+terminate.
+- **`u` does not occur.** Both sides are judgementally equal.
+- **Former cases (codes, λ, pairs, casts).** Both sides are `ap` of
+  the same former along the arguments' paths. Those agree by the
+  induction hypothesis, and `ap` of a 2-cell gives a 2-cell.
+  - Π- and Σ-code families use funext's computation rule, as in (Nat).
+  - For casts, the compatibility witness (§1.2) reduces them to `J` on
+    the structural path, uniformly.
+- **The neutral `u t̄`.**
+  - *Right side:* `Resp_b`, i.e. `Resp(¶nf b)`, at the arguments'
+    shadows, composed with the `RR`-paths of `t̄` given by the
+    induction hypothesis.
+  - *Left side:* hereditary substitution β-reduces `¶nf b = λz̄. T`
+    at `¶nf(t̄[σ])`, and `Resp` is recomputed on `T[t̄/z̄]`.
+  - The two agree by the chain rule below.
+- **Chain rule.** For a normal form `λz̄. T` and arguments `ā`:
+  ```
+  Resp(T[ā/z̄])(x̂) = Resp_{λz̄.T}(ā[x̂]) · (Resp_{λz̄.T}(ā[lift y₀]))⁻¹
+  ```
+  where both `Resp_{λz̄.T}` terms are taken relative to
+  `lift(⟦ā⟧ y₀)`. Each `RR(ā[x̂], ā[lift y₀])` is split through
+  `lift(⟦ā⟧ y₀)`.
+  - By induction on `T`. At codes this is functoriality of `ap`,
+    `ap_f(p·q) = ap_f p · ap_f q`.
+  - At an occurrence `zᵢ s̄` it is the same statement for `aᵢ`, at a
+    smaller type, which is the outer measure.
+  - At a crisp variable `v` it is naturality of the homotopy `Resp_v`
+    along the `RR`-path of its argument, i.e. `apd` of `Resp_v`.
+- **(ii) at `u`.**
+  - At an occurrence of `u` the right side uses `r_u[σ] = FL_b`, by the
+    definition of `pack(b)`.
+  - The standard endpoint moves along `ς`, and its naturality is (Nat).
+  - The remaining steps are the former and neutral cases above, with
+    `R''_U` in place of `Resp`.
+
+As in (Nat), no case needs a coherence *between* homotopies. Each case
+composes `ap`s and uses each homotopy (`Resp_v`, `r_v`, `lift_ok`)
+once, through its naturality. ∎ (sketch)
+
+**What remains to check in a full write-up.**
+- The chain rule at Σ-codes and `Id`-codes. There `std` uses `unlift`
+  of a *pair* or of the endpoints, and their `RR`-paths decompose
+  componentwise.
+- That (Nat)'s `ς` and (Nat♭)'s squares can be chosen together. Both
+  are defined by the same induction on normal forms, so this should
+  amount to running the two inductions in parallel.
+
+## 5. Open items
+
+1. **(Nat♭)**: sketched in §4. It remains to write out the Σ/Id cases
+   of the chain rule, and the joint induction with (Nat).
 2. **Former-by-former checks** of the strict shadow model:
    - casts inside `Co` types;
    - the `Param` code;
