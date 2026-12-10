@@ -269,10 +269,25 @@ once, through its naturality. ∎ (sketch)
 
 1. **(Nat♭)**: sketched in §4. It remains to write out the Σ/Id cases
    of the chain rule, and the joint induction with (Nat).
-2. **Former-by-former checks** of the strict shadow model:
-   - casts inside `Co` types;
-   - the `Param` code;
-   - `coe`.
+2. **Former-by-former checks** of the strict shadow model. Status
+   against the respect design:
+   - **`♯A` as a domain.** `unlift_{♯A}` lands in `Box ‖⟦A⟧‖`, so all
+     valid shadows are `unlift`-equivalent. `Resp` for `F : ♯A → U`
+     therefore asks `std ∘ s_F` to be constant on valid shadows.
+     - Terms meet this: a non-crisp `w : ♯A` cannot be eliminated
+       (`sel` needs a crisp argument). So a term depends on `w` only by
+       passing it to other functions, whose `Resp` composes (E35).
+     - Packed `F` carry it in `W`.
+   - **`Param(I)`.** The shadow of a `Param` value stores its standard
+     family as a function of *standard* arguments (E28). So
+     `std(|F·a|) = family(unlift |a|)` factors through `unlift`, and
+     respect is automatic. No `W` data is needed at `Param`-valued
+     positions.
+   - **`∀`/`∃`/`coe`.** Pushed into propositions or validity-only, so
+     they carry no `U`-data.
+   - **Still to write:** casts whose motive type occurs inside `Co`
+     types (dependent Π), checked against shape transparency (E17's
+     risk).
 3. **Phase-0 normal forms with proofs** (WP3). `nfC` is computed under
    `¶` and strips `♭`/`♯`/`○`, so it cannot serve. The readback needs
    phase-0 normal forms that keep modal structure. Proofs may be any
