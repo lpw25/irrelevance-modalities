@@ -72,6 +72,8 @@ Every raw path has a value part: for `inr v` it is `v`, and for
 | `Σ(x:B).C` | `Σ(w : G_B). G_C(w)` | `Σ(ρ : R_B(w₁, w₁')). R_C(tr_ρ w₂, w₂')` |
 | `Id_A(a, b)` | `R_A(a, b)` | as for data, with `unlift` of raw paths (`Φ`) |
 | `♭A'`, `♯A'`, `○A'` | `G_{A'}` | `V_{A'}` |
+| `∀(i:I).T`, `∃(i:I).T` | `G_T`: the shape of `T` does not depend on `i` (the constancy premise) | `V_T` |
+| `Param(I)` families | as `Π` out of `G_I` into `G_U`, with the trivial raw action along index paths | pointwise |
 
 Notes on the table.
 - **Why a value part.** Two valid glue points can differ only in how
@@ -239,6 +241,22 @@ is asked, so type equality under `¶` places no constraint on it.
 - `Σ`: componentwise;
 - `Id_A(a, b)`: `valid_A`;
 - `♭A'`, `♯A'`: as `A'`. `○A'`: `⊤`.
+- `∀(i:I).T`: `Π(i valid in I). def_{T(i)}`. `∃(i:I).T`: the
+  `SProp`-truncated `Σ`. Both are `SProp`s over the shared glue.
+  `coe` is the identity on glue, as the groupoid model's constancy
+  premise makes transport along index paths the raw identity.
+
+**Validity of codes is computed from glue.** The validity of glue
+points of `El X` is determined by the shape of `X` and by `unl` at its
+leaves. For example, a proof of a proposition code `P` is valid when
+`unl P` holds, and `El X` for a neutral `X` uses definedness. So the
+glue of a code determines the validity predicate of its elements, even
+inside box bodies, where the code may be junk: an undefined `unl` makes
+validity `⊥`. In particular:
+- the glue of `⌜♭A⌝` is `later (def A) (λd. Σ(g : G_A). Box(def_A g))`;
+- the glue of `⌜○A⌝` is always defined, and its validity is `⊤`. So
+  `⌜♭○A⌝ ≡ ⌜♭○B⌝` (`○-Cong`) gives equal glue, as both depend only on
+  the shape.
 
 **Paths** (`valid_A : R_A(w, w') → SProp`, used between valid points).
 At ordinary types, `valid_A(inl ℓ) := def ℓ`, and on `inr v`:
@@ -283,6 +301,16 @@ Reflexivity is valid everywhere.
   is read as `𝟏`.
 - **Ordinary MLTT types** keep their standard readings. The glue is
   only consulted under `♭`.
+
+**Ordinary variables under a lock.** Under `🔒♯`, and in box bodies
+whose context proves `¶`, ordinary variables are crisp and may occur at
+crisp positions. There an ordinary `x` is read with glue `lift ⟦x⟧`,
+which is valid.
+- In a `♯`-introduction, the result lands in `Box ‖⟦A⟧‖`. Any
+  well-typed reading suffices, and no coherence is needed.
+- In a box body under `¶` at phase 0, the box is read as `tt`.
+- At phase 0, a `♭`-introduction never sees ordinary variables (§0 of
+  `two-step.md` E40).
 
 ## 5. Standard links
 
