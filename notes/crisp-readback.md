@@ -254,6 +254,17 @@ These are defined hereditarily by the directing type.
   `Ψ` is what turns standard equality of junk-different glue points
   into a raw path along which a valid function must act.
 
+*Mechanised* (`coq/theories/GlueTypes.v`, funext only), for data
+types, propositions and non-dependent function types:
+- the generic record `GTy`, with `lft`, `unl`, `alg`, `Phi`, `Psi` and
+  their laws;
+- the instance `Arr`, which defines these hereditarily;
+- `app_FL`, the application case of §7, which uses no axioms;
+- `cst_path`, E39's junk example.
+
+The dependent cases (`Π`, `Σ` with transport along raw actions) and
+`U` are still on paper.
+
 ## 6. The test suite (examples from E29–E39)
 
 | example | where | outcome |

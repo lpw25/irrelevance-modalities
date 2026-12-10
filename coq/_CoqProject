@@ -126,4 +126,5 @@ theories/MonotoneShadows.v
 theories/ChainRule.v
 theories/HReadback.v
 theories/RawPathGlue.v
+theories/GlueTypes.v
 theories/CheckAssumptions.v
