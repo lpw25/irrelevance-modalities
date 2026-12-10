@@ -132,9 +132,7 @@ Notes on the table.
     at `L`-shapes, and pointwise at `Π`;
   - a mixed pair uses the derived value part of the identity.
 
-  So `r` is a judgemental unit on both sides, and `∘` preserves
-  validity, since identities are valid everywhere. No inverses are
-  needed.
+  `∘` preserves validity, since identities are valid everywhere.
 - **Involution `†`.** Raw paths have a raw inverse
   `† : R_A(w, w') → R_A(w', w)`, as in the groupoid model (§2 there).
   - `(inl ℓ)† := inl (sym ℓ)`.
@@ -206,10 +204,11 @@ There is no standard component and no `Coh`.
   Variable-freeness is decidable on normal forms, and a term that does
   not mention `x` has action `r`.
 
-**Glue of terms.** It is computed per `¶`-normal form, compositionally,
-with *directing types* from the use site (E35). A local binder is read
-at the glue point of its directing type, so the binder's own `¶`-type
-is never consulted.
+**Glue of terms.** It is computed per `¶`-normal form, compositionally.
+A binder ranges over *all* glue points of its shape, so the binder's
+`¶`-type is never consulted, and E35's directing types are not needed
+for the glue. Validity is type-directed and is only asked of phase-0
+terms, whose phase-0 types supply it (§7).
 - `λx. M` ↦ `(λw. G(M)[w/x], λρ. G^R(M)[ρ/x], …)`, where `G^R(M)`
   is the raw path action of `M` in `x`, defined by the same recursion.
 - An application is `ap` (respectively `apR`) of the head. The glue of
@@ -235,9 +234,10 @@ argument positions are of three kinds. In every case the action on
 `inl ℓ` is `inl` of `ap former` along `ℓ`. The cases below describe the
 action on `inr v`.
 - **Ordinary positions** (`Id(B, x, f)`, `Π`, `Σ`, `El`, …). The
-  former acts by
-  `later (valid_B ρ ∧ def w ∧ def w') (λd. ap former (Φ ρ d))`. This is
-  possible because path validity is an `SProp`.
+  former acts by the value part
+  `inr (later (valid_B ρ ∧ def w ∧ def w') (λd. (…, ap former (Φ ρ d))))`,
+  whose transfers come from the guards. This is possible because path
+  validity is an `SProp`.
 - **`♭`-positions** (`Id(♭B, x, f♭)`, …). On `inr v` the action is the
   error path. `inr` paths are never valid in `♭B` (§3), so nothing is
   lost.
@@ -335,7 +335,7 @@ which is valid.
 
 ## 5. Standard links
 
-These are defined hereditarily by the directing type.
+These are defined hereditarily on the phase-0 type.
 - `unlift : (w : G_A) → def w → ⟦A⟧`:
   - `val` at `L`-shapes;
   - the identity on `⟦P⟧` at propositions;
@@ -406,6 +406,10 @@ For `¶`-normal box bodies there is no validity obligation (`○`).
   (2): `unlift(ap_F(G a)) = unlift(ap_F(lift ⟦a⟧))` by `Φ(apR_F(Ψ
   …))`, where `Ψ` uses (2) for `a`; then `= ⟦F⟧ ⟦a⟧` by (2) for `F`.
   This is where respect is used, and it is part of `F`'s glue.
+  Mechanised for non-dependent functions (`app_FL`) and for
+  `Π(X:U). El X` (`dapp_FL`). In the dependent case the first step
+  also transports along `Φ` of the codomain's action, by the transport
+  law of §1.
 - **Codes.** By the action rules; (2) is `ap` of the standard former.
 - **`J`, H.** Transport along `G(e)`, and `Φ(G(e))` relates it to the
   standard `J`; H through §8.
@@ -571,11 +575,14 @@ in `U`, of the same form as (Nat) in `uniformity.md` §6.
      filler is `r` up to `J`.
 2. **The Σ raw paths**: transport in the family along the first
    component, and the derived value part of an `inl`.
-3. **(Nat♭)**: (a) is judgemental by the design rules of §9. (b)
-   reduces to the raw-path chain rule and three facts about `Φ`; it
-   remains to write the induction out (task #72).
-4. **Coherence of `Φ` and `Ψ`**: `Φ ∘ Ψ = id` up to a path, if the
-   assembly needs it. (It is used only at `U`-positions.)
+3. **(Nat♭)**: (a) holds judgementally by the design rules of §9, up to
+   the `apR(r) = r` fields of opaque points. (b) reduces to the raw-path
+   chain rule and three facts about `Φ`, of which 2 and 3 are
+   mechanised at `U`. The induction remains to be written out (task
+   #72).
+4. **`Φ ∘ Ψ = id`** is fact 3 of §9 (b): `refl` at `L`-shapes
+   (`PhiU_PsiU`), and pointwise with funext's computation rule at
+   `Π`.
 5. **Universes and cumulativity of glue codes**: `G_U` at each level,
    and the inclusion.
 6. **`∀`, `∃`, `coe`, `Param`.** By the groupoid model's rows: the
