@@ -1553,3 +1553,47 @@ tried so far.
   - This weakens the story that H internalises Eq-Contracted♯ at every
     `♭`-type.
   - It is a design decision.
+
+### 22.6 Would an extra rule for H help? (user question, 10 Dec 2026)
+
+**One direction is derivable.** `H(ap_box ρ) = ρ` for
+`ρ : Id(♭A, a♭, b♭)`, where `box' w := let w'♭ := w in (box w')♭`:
+- Use `J` on `ρ` with motive
+  `C(y,ρ) := El((let y'♭ := y in λr. ⌜Id(H(ap_box' r), r)⌝) ρ)`. The
+  `flet` motive is `w ↦ Id(♭A,a♭,w) → U`.
+- At `refl` the motive is `refl`, by H-β and `J`-β.
+
+**The other direction is not derivable, but sound.** H-η:
+`ap_box(H e) = e` for `e : Id(♭○A,(box a)♭,(box b)♭)`.
+- It holds in the structural model, where `H e := e`.
+- With it, `ap_box` is an equivalence
+  `Id(♭A,a♭,b♭) ≃ Id(♭○A,(box a)♭,(box b)♭)`, i.e. `box` is an
+  embedding on crisp terms.
+
+**Effect on the readback.**
+- It removes §21.3's problem case. `J` over a neutral path `e` in
+  `♭○A` can be rewritten as `J` over `H e` in `♭A`, where crisp
+  variables carry their ordinary values.
+- It does **not** remove §22. Any extra rule is one more equation the
+  readback must validate. H-η asks the readback of `box` to be an
+  embedding of carriers, which *implies* the uniform `inj` of §22.1.
+- The sources of uniformity are untouched:
+  - abstract path variables under binders;
+  - ordinary polymorphic functions at exotic codes.
+- The duality of §22.4 is a statement about readbacks whose carriers
+  are MLTT types, whatever the equations. So no added *equation* can
+  resolve it.
+
+**What could help.** Changes that remove a source of uniformity, rather
+than rules that add equations:
+- **No codes for `♭`-types in the universe.** This removes
+  `n ⌜Σ(z:♭A)…⌝`. Is it needed anywhere? To be checked.
+- **Normal forms where H never meets an abstract path.** H-η points
+  this way: a path between boxes could then be *represented* by its
+  `♭A`-path. That would need Id between boxes to be read as Id in `♭A`
+  compatibly with substitution, which is the enriched-reading conflict
+  of §22.2.
+
+So H-η is a natural, sound addition, and worth adding for its own sake
+because it completes H to an equivalence. It is not the missing piece
+for conservativity.
