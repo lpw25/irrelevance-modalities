@@ -279,8 +279,15 @@ types, propositions and non-dependent function types:
 - `app_FL`, the application case of §7, which uses no axioms;
 - `cst_path`, E39's junk example.
 
-The dependent cases (`Π`, `Σ` with transport along raw actions) and
-`U` are still on paper.
+`coq/theories/GlueDep.v` (no axioms) covers the dependent case at
+`U`:
+- value parts with definedness transfer (`VT`);
+- `El` transport, the identity on `r` judgementally (`trE_r`), with the
+  law `unl(tr ρ z) = transport (Φ ρ) (unl z)` (`trE_law`);
+- the dependent application case for `Π(X:U). El X` (`dapp_FL`).
+
+`Σ` and general dependent `Π` over arbitrary glue families are still
+on paper.
 
 ## 6. The test suite (examples from E29–E39)
 
