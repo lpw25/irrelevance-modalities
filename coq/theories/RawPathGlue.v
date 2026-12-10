@@ -6,8 +6,8 @@
     The glue of a type carries raw paths, which are partial paths, and
     validity is an [SProp]. A raw path in [B] is a pointwise family
     together with an optional identity component. It is valid in [B]
-    when it is defined at valid points, and valid in [♭B] when its
-    identity component is defined.
+    when it is defined at valid points, and valid in [♭B] when, in
+    addition, its identity component is defined.
 
     The check shows that the three facts which E39 found incompatible
     hold together:
@@ -62,7 +62,10 @@ Definition defB (h : GB) : SProp := forall u, def0 u -> def (h u).
     (a defined identity component). *)
 Definition validB {h h'} (r : RB h h') : SProp :=
   forall u, def0 u -> def (fst r u).
-Definition validFB {h h'} (r : RB h h') : SProp := def (snd r).
+Record validFB {h h'} (r : RB h h') : SProp := {
+  vid : def (snd r);
+  vpw : validB r
+}.
 
 Definition f : GB := fun _ => now true.
 Definition g : GB := fun _ => now false.
@@ -90,7 +93,11 @@ Lemma rfg_valid : validB rfg.
 Proof. intros u d. exact d. Qed.
 
 Lemma rfg_not_validF : validFB rfg -> False.
-Proof. intros d. destruct d. Qed.
+Proof. intros d. destruct (vid _ d). Qed.
+
+(** Reflexivity is valid in [♭B]. *)
+Lemma rB_validF h : validFB (rB h).
+Proof. constructor. - exact stt. - intros u d. exact stt. Qed.
 
 (** ** The universe and [T := B → U]
 
@@ -146,8 +153,8 @@ Lemma G_valid_flat : validFT Gglue.
 Proof.
   constructor.
   - intros h d. exact d.
-  - intros h h' r. unfold validFB. simpl. unfold apRG.
-    destruct (snd r); intros d; exact d.
+  - intros h h' r [d _]. simpl. unfold apRG.
+    revert d. destruct (snd r); intros d; exact d.
 Qed.
 
 (** [G]'s action on [rfg] is undefined; out of [♭B] nothing is owed. *)

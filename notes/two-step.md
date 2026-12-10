@@ -2285,9 +2285,27 @@ shape, and validity is a predicate that depends on the full type.
    - paths of `A` not under `♭`: `def ρ` at `L`, `⊤` at propositions,
      and `Π w. def w → valid_C(ρ w)` at `Π`, i.e. valid at valid
      points only;
-   - paths of `♭A'`: `valid_{♭A'}(ρ) := def(ρ.2)`, i.e. `ρ` carries a
-     defined identity component (item 4). These are the identities, as
+   - paths of `♯A'`: `⊤` between valid points. `♯in(a)` acts on paths
+     as `a` does, which is arbitrary on paths of `Γ` (groupoid model
+     §1.5);
+   - paths of `♭A'`: `valid_{♭A'}(ρ) := def(ρ.2) ∧ valid_{A'⁻}(ρ)`,
+     where `A'⁻` strips an outer `♯` (and `valid_{○A}⁻ := ⊤`). So `ρ`
+     carries a defined identity component (item 4), and its pointwise
+     part is valid in the underlying type. These are the identities, as
      in the groupoid model, and validity is still an `SProp`.
+     - *Why the second conjunct.* `λz:♭♯A. flet u = z in sel u` has the
+       identity raw action, because it is the identity under `¶`. So a
+       path valid in `♭♯A` must be valid in `A`. With `def(ρ.2)`
+       alone, `ρ = (junk, now refl)` would be a counterexample.
+     - Every use of a variable of `♭`-type is covered by the two
+       conjuncts:
+       - formers over `♭`-codes use `ρ.2`;
+       - formers over ordinary codes use the pointwise part;
+       - formers over `♯`-codes use only the endpoints, since
+         `⟦♯A'⟧` is a proposition;
+       - `○` needs nothing.
+     - `idtoR e` is valid in every `♭X`, since `r` is defined
+       pointwise.
    - So a function out of `♭A'` owes only `valid(apR ρ)` for such `ρ`.
      That reduces to `apR(idtoR e)`, which equals `idtoR(ap e)` and
      is valid. **A crisp `G : ♭B → U`
@@ -2319,7 +2337,7 @@ shape, and validity is a predicate that depends on the full type.
      `R_Π(g, g') := (Π w. R_C(ap_g w, ap_g' w)) × L(Id(G_Π, g, g'))`,
      and likewise at every shape whose `R` is not already `L(Id)`.
      - `idtoR e := (pointwise, now e)`.
-     - `valid_{♭A'}(ρ) := def(ρ.2)`, an `SProp`. Testing
+     - `valid_{♭A'}(ρ)` is as in item 3, an `SProp`. Testing
        `Σ e. idtoR e = ρ` instead would not be a proposition, since
        `L(x = y)` is not a set without propext for `SProp`.
      - Formers over a `♭`-code act by `later (def ρ.2) (λd. ap … (val
@@ -2334,8 +2352,7 @@ shape, and validity is a predicate that depends on the full type.
    the variable.
 
 **Readings.** `⟦♭○A⟧ := G_A` and `⟦♭A⟧ := Σ(g : G_A). Box(def g)`.
-At `Id_{♭A'}(a, b)`, `def` of a point `ρ` is `valid_{♭A'}(ρ) =
-def(ρ.2)`.
+At `Id_{♭A'}(a, b)`, `def` of a point `ρ` is `valid_{♭A'}(ρ)`.
 - `β` is the first projection, with `SProp` fibres. So it is an
   embedding, and `HReadback.v` applies unchanged.
 - The counit `♭A → A` is `unlift`.
