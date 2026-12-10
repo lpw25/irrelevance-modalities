@@ -1057,3 +1057,64 @@ Options:
 Option (c) is the first to try. Coarse casts are only reached off
 `refl`, through phantom or funext paths. Under `¶` such paths come from
 crisp data, and their structural component is then usually defined.
+
+### E24. Resolving E23, a fix for `♯`, and where both routes now meet
+
+**E23 resolved (per-term route): no `ρ`.** Coarse casts can go through
+standard readings instead of stored functoriality:
+```
+coarse_cast_C(e, x̂) := lift_{C ŷ} (transport_{Std_C} (unlift e) (unlift x̂))
+```
+- `Std_C` is `C`'s standard reading as a function of standard inputs.
+  In the per-term route standard readings are compositional, and a
+  crisp variable `F` carries its standard value `x_F`. So
+  `std(El(F ŷ)) := El(x_F (unlift ŷ))` factors through `unlift` *by
+  construction*. The pack's `lift`/`unlift` are transported along the
+  `R''` path between `std(s_F ŷ)` and `x_F (unlift ŷ)`.
+- On invalid data, which only occurs under `¶`, the cast is undefined,
+  and the shadow world allows that.
+- Phase-0 crisp terms have valid data, so their shadows stay defined,
+  and `R''` still holds.
+
+Shadows then carry no functoriality data, and Open-Cong is safe.
+
+**The universe condition at `♯` (for any route): two-mode validity.**
+- Ordinary `♯A` values can only be eliminated crisply: `sel` needs a
+  crisp argument. So give `♯A` validity `⊤` in ordinary positions and
+  `V_A` in crisp ones:
+  - crisp variables of `♯A` come from `♭♯A`, whose validity is `V_A`;
+  - `♭`-introduction only sees crisp terms, which satisfy `V_A` by the
+    fundamental lemma;
+  - weakening from crisp to ordinary is monotone.
+- An opaque output at `⌜♯A⌝` may then be lifted to an *undefined*
+  shadow. At `⌜♭♯A⌝` the standard reading is the valid raw data, with
+  structural identity, so `lift` is trivial.
+
+This removes the `♯` half of E21's obstruction. `Param` still needs
+its identity checked: if `Id(Param I, F, G)` is structural on (shape,
+validity family), the same trick (standard := valid raw data) works.
+
+**The common core of both routes.**
+- **Model** (standard := `unlift ∘ raw`, forced by Eq-Structural):
+  coarse casts need a raw family to *respect* coarse paths. At `U` that
+  respect is proof-relevant data, which Eq-Structural forbids storing.
+  Squashing it into SProp loses the path.
+- **Per-term readback** (compositional standard readings): CONV needs
+  coercions, and their coherence needs 2-cells in `U` (E22).
+
+Both are the same problem: proof-relevant coherence at `U`.
+
+**A candidate argument for E22's 2-cells.** The paths to be compared
+relate annotation-variants of the same normal form. They differ only
+in the annotations of eliminators applied to the *same* neutrals.
+- Each canonical path is built uniformly in those neutrals, by `J` or
+  `case` on them, and is `refl` at canonical values.
+- So two such paths are equal: abstract the neutrals together with
+  their free endpoints (based path spaces), eliminate, and reduce both
+  to `refl`.
+- This needs every construction to be *uniform* in the neutrals: no
+  inspection of their normal forms. The uniformity translation and a
+  readback defined by structural recursion are uniform in this sense.
+- To be written precisely as: *any two canonical paths between
+  readbacks of SepTT-equal normal forms are equal, by the same
+  induction as identity extension (`uniformity.md` §3.6)*.

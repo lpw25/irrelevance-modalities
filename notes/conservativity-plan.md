@@ -100,8 +100,10 @@ Uniform `inj` holds at every MLTT type, because:
    `RawId`.
    - **Risk:** a hidden dependence on validity in a cast term that
      occurs inside a `Co` type.
-   - **Risk (E23):** functoriality data `ρ` stored with term shadows
-     must be judgementally invariant under Open-Cong.
+   - **Risk (E23), resolved in E24:** coarse casts go through standard
+     readings, so shadows store no functoriality data.
+   - **`♯` codes:** use two-mode validity (E24): `⊤` for ordinary
+     values, `V_A` for crisp ones.
 3. **Fundamental lemma for crisp phase-0 terms.** `unlift |a|`
    converges to `⟦a⟧`, and `ρ_a` exists. For `J` this is "a cast along
    a lifted path is a standard transport", by `J` on the path.
@@ -135,6 +137,8 @@ Uniform `inj` holds at every MLTT type, because:
    the common skeleton (`uniformity.md` §3). Substitution is then
    judgemental for the relational part, and identity extension is used
    once, at the end.
+   A candidate proof that the needed 2-cells exist is in `two-step.md`
+   E24: abstract the shared neutrals over based path spaces.
 6. **Assembly.** Read back the normal form, then apply one final
    transport to `S`.
 
