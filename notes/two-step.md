@@ -890,3 +890,41 @@ setoid model, where these formers "act only on the PER".
 - The remaining check is Prop-Collapse inside *codes*. Codes keep their
   propositions, and the standard components of packs do too, but
   carriers and `Co` never read them.
+
+### E19. Correction to E15/E18: function paths must be partial pointwise
+
+E15's `Co_{El P → B}(m, m') := Π d d'. Co_B(val m d, val m' d')`
+compares partial values where both are *defined*. That fails when
+both shadows are defined:
+- Take `λq.true` and `λq.false` at `El ⊥ → Bool`. Their shadows are
+  `now true` and `now false`. They are standard-equal, by funext,
+  vacuously.
+- So `Co` is empty and the phantom case is back. See `kleene_empty` in
+  `PartialShadows.v`.
+- The same happens for Σ-subset domains. `λ(x,_). x` and `λ_. true` on
+  `Σ(x:Bool). El(x = true)` are standard-equal, but differ at the
+  invalid, defined raw argument `(false, tt)`.
+
+**Correct definition.** A raw path at a function type is *partial*
+pointwise, with its definedness as data:
+```
+Co_{Π(x:A).B}(f̂, ĝ) := Π x̂ ŷ (e : Co_A(x̂, ŷ)). L(Co_{B ŷ}(cast e (f̂ x̂), ĝ ŷ))
+```
+- The type mentions no validity, so it is `¶`-invariant.
+- The *element* may mention validity: `lift p := λ x̂ ŷ e. later (V_A x̂)
+  (λv. lift(happly p (unlift x̂ v)))`.
+- A path is valid at phase 0 when it is defined on every valid argument.
+- On valid functions, `Co` is then equivalent to standard `Id`, by
+  funext, by induction on types.
+- Proposition domains are the special case `x̂ = tt`, where the path is
+  defined where the proposition holds.
+
+Mechanised in section `Phantom2`:
+- `lift_q`: the standard path lifts.
+- `z2_sh_ne_b2_sh`: the shadows of `λp.J(p;true)` and
+  `λp.J(p;false)` differ.
+- `z2_unlift`: the first shadow unlifts correctly.
+
+E17's table changes accordingly: `Co` at `El P → B` and at `Π` is
+`L` of the pointwise relation. E18's remark still holds: `Co` is
+defined by shape, and formers choose validity.

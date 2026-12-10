@@ -244,3 +244,45 @@ Section Phantom.
     apply functional_extensionality. intros e. discriminate e.
   Qed.
 End Phantom.
+
+(** ** Second phantom example: [λq.true] against [λq.false] at [El ⊥ → Bool]
+
+    Both shadows are *defined* ([now true], [now false]), so comparing
+    them where defined (section [Phantom]) does not help: the raw path
+    type would be empty again. Paths at function types must themselves be
+    partial, with their definedness as data: a raw path is defined
+    where the argument is valid, and validity is not part of the
+    carrier's type. *)
+Section Phantom2.
+  Definition f_sh : L bool := now true.
+  Definition g_sh : L bool := now false.
+
+  Definition Kleene (m m' : L bool) : Type :=
+    forall (d : def m) (d' : def m'), val m d = val m' d'.
+
+  Lemma kleene_empty : Kleene f_sh g_sh -> False.
+  Proof. intros k. discriminate (k stt stt). Qed.
+
+  (** Partial pointwise paths, with the definedness as data. *)
+  Definition PCo (m m' : L bool) : Type := L (Kleene m m').
+
+  Definition f_std : Box sEmpty -> bool := fun _ => true.
+  Definition g_std : Box sEmpty -> bool := fun _ => false.
+  Definition q0 : f_std = g_std :=
+    functional_extensionality f_std g_std (fun q => match q with box e => match e with end end).
+
+  (** The standard path lifts, to the path defined where [⊥] holds. *)
+  Definition lift_q (q : f_std = g_std) : PCo f_sh g_sh :=
+    later sEmpty (fun e => match e with end).
+
+  Definition z2_std : (f_std = g_std) -> bool := fun p => eq_rect _ (fun _ => bool) true _ p.
+  Definition b2_std : (f_std = g_std) -> bool := fun p => eq_rect _ (fun _ => bool) false _ p.
+  Definition z2_sh : PCo f_sh g_sh -> L bool := fun _ => now true.
+  Definition b2_sh : PCo f_sh g_sh -> L bool := fun _ => now false.
+
+  Lemma z2_sh_ne_b2_sh : z2_sh <> b2_sh.
+  Proof. intros e. discriminate (f_equal (fun k => k (lift_q q0)) e). Qed.
+
+  Lemma z2_unlift (p : f_std = g_std) : Conv (z2_sh (lift_q p)) (z2_std p).
+  Proof. exists stt. simpl. unfold z2_std. now rewrite rew_const. Qed.
+End Phantom2.
