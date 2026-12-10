@@ -142,3 +142,144 @@ This is the user's suggestion. It is a type-directed η-law that makes
 2. Option 1: check whether boundary packings need recursion.
 3. Option 2: answer the three first questions, starting with question 3,
    since it is the same example.
+
+## Exploration log (10 Dec 2026, continued)
+
+Ground rules (user): SepTT and the claim are fixed; propext may be added
+to the base if needed.
+
+### E1. Where H naturally lives in 2LTT: outer strict equality
+
+H internalises Eq-Contracted at `♭`-types (paper). In 2LTT this has a
+direct reading:
+- `Id(♭A, a♭, b♭)` and `Id(♭○A, s, t)` are the **outer strict
+  equality** `≐`;
+- H is Eq-Contracted for `≐`: `(box a)♭ ≐ (box b)♭` means `a ≐ b` under
+  `¶`, which gives `a ≐ b` for phase-0 `a, b`.
+
+This also explains a feature of SepTT that the readbacks never used:
+SepTT has **no crisp J**. A crisp inner path `p :: Id(A, a, b)` does not
+give `Id(♭A, a♭, b♭)`. In 2LTT inner paths do not reflect into `≐`,
+which is the same phenomenon.
+
+**Sanity check.** Funext is consistent with SepTT, although
+`Id(♭(𝟎→ℙ), f♭, g♭) → 𝟎` (Theorem `funext`). Closed funext gives only
+a crisp *inner* path between `f` and `g`. Without crisp J it does not
+reach `Id(♭(𝟎→ℙ), …)`. In 2LTT, inner funext does not give `f ≐ g`.
+
+### E2. The boundary, with H an eliminator
+
+`H(C, d, z, z', e)` returns an element of `C[z', e]`, not an
+equality. So when the path `e` crosses the boundary (it comes from an
+opaque function), H can be read *inner*, as `J`, provided the packing
+of the path's type is a based path space:
+`Pack(Id(♭○A, β z, β y)) := Id(Pack_{♭A}, z, y)` (lifts). §24.2's test
+case is of this kind and passes (above).
+
+### E3. The irreducible configuration
+
+H on a path that is a **composite through a point with no lift**. Such
+a point is a box whose body is only well typed under `¶`.
+```
+q  : Id(♭(El R → X), f, (λ_. z)♭)        q' : Id(♭(El R → X), f, (λ_. b)♭)
+G  := λg. flet g'♭ := g in (box (g' ⋆))♭
+H( sym(ap_G q) · ap_G q' )   with endpoints (box z)♭, (box b)♭
+```
+- `G f` has no lift, since its body applies `f` to a fake proof. So the
+  composite is a *shadow* path, whichever packing is used.
+- H then needs `⟦z⟧ = ⟦b⟧` from equal shadows. This is pointwise
+  injectivity between an opaque crisp value `z` and a term `b`, i.e. the
+  uniqueness lemma (U): *a value is the only one with its shadow*. In 2LTT
+  terms, it is reflecting a shadow path into `≐`.
+- (U) holds at Bool, other `¬¬`-separated types, and props
+  (`readback.md` §22.3). It is open at
+  `X := (Π Y. El(Q Y) → Bool) → Bool` (double-negation shift) and at
+  codomain `U`.
+
+Every option explored reduces to this configuration:
+- **Option 1:** certificates at the boundary;
+- **Option 2:** unaffected (E5);
+- **Option 3:** (E4).
+
+### E4. Option 3, a phase as an SProp hypothesis: refuted
+
+Idea: T3 := base + an SProp `ψ`, with strict collapse `P ≡ ⊤` for every
+SProp `P` under `k : ψ`. Read `¶` as `k : ψ`, `○A := ψ → A`,
+`box a := λk. a`.
+- **Good:**
+  - Open-Cong, ○-Cong, open-η and Prop-Collapse all hold on the nose.
+  - Shadows are terms under `ψ`, so totality disappears.
+  - `ψ := ⊥` reduces T3 to "collapse under a `⊥`-variable", which is
+    plausibly conservative.
+- **Fatal:** under `k : ψ`, `⊥ ≡ ⊤`, so `exfalso` of `tt` proves
+  `Id(Bool, true, false)`. Then `ψ → A` identifies all elements, `○` is
+  trivial, and H gives `true = false`.
+  - SepTT avoids this because `exfalso ⋆` under `¶` is *junk data*, not a
+    proof of a data equation.
+  - No SProp hypothesis can model `¶`: every SProp hypothesis that
+    proves `⊥` collapses data.
+
+### E5. Option 2, dependent glue: answers to the first questions
+
+1. **Extra laws.** `⌜Σ(_:⊤). P⌝ ≡ ⌜P⌝`, nesting and `φ ∧ ⊤ ≡ φ` are
+   fragments of *definitional* propext, which is stronger than the
+   propositional propext the user allows. Their conservativity is plausible,
+   by a translation that normalises SProp telescopes, but unproved.
+2. **Code variables.** The glue does not give `○X` for a variable code
+   `X`. Note that per-term this matters only when `λX. ○X` crosses the
+   boundary, where the packing is free.
+3. **The E3 configuration.** Not affected. Glue makes encodings with
+   trivial validity strict, but the E3 composite is a shadow path between
+   points whose *values* must be compared.
+
+So Option 2 is at most a convenience for step A. It does not touch the
+crux.
+
+### E6. Replacement: the readback need not call opaque functions
+
+The target statement is an MLTT type, and it cannot mention values
+produced at exotic codes (`readback.md` §23.3). The readback only has to
+inhabit it, so it may **replace** an opaque call at an exotic code by
+any inhabitant of the packed result type that it can build itself. All
+of the term's downstream uses are then read with the replacement.
+- `n ⌜T⌝ G' x` with `n : Π X. (X→X) → X → X`: replace by `x`. Every
+  crisp value downstream is then static, and E3 is trivial.
+- A transport-like `m … p` (with a path argument `p`): replace by `J`
+  on `p`. The path's origin is then followed instead.
+- **What cannot be replaced:** calls whose result type is not
+  inhabited from the arguments alone, i.e. opaque *principles* in `Γ`
+  such as `lem : Π X. X + ¬X`.
+  - At an exotic code, such a principle can deliver opaque paths,
+    including the E3 inputs.
+  - But the readback can use the same principle in MLTT. For `lem`, or
+    DNE for propositions, this gives classical logic on propositions,
+    and with it (U) at every type: shadows exist when every
+    `Q Y ∨ ¬Q Y` is decided.
+
+**Conjecture R.** For every MLTT context `Γ`, the E3 configuration
+arises from `Γ` only through principles that also prove, inside `Γ`,
+the instances of (U) that the term needs.
+
+If Conjecture R holds, the per-term algorithm is:
+1. Normalise.
+2. Choose packings at the boundary: lifts where possible, shadows plus
+   lifts at no-lift points.
+3. Replace replaceable opaque calls.
+4. Discharge each remaining H by `J` on a lift path, or by (U)
+   obtained from the principle that produced the path.
+
+### E7. Status and next steps
+
+1. **Test Conjecture R** on intuitionistic principles that produce paths
+   at arbitrary codes without giving classical logic. Candidates:
+   - Markov's principle as a hypothesis;
+   - a choice principle `Π X (R : X → X → U). (Π x. ‖Σ y. R x y‖) → …`;
+   - `Π X. isProp X → X + ¬X` (LEM for props only).
+
+   Find one that yields the E3 inputs at `X` (the double-negation-shift
+   type) while (U) at `X` stays unprovable. That would be a genuine
+   counterexample candidate. If none exists, formulate why.
+2. **Write the replacement step precisely.** Define *replaceable call*
+   on normal forms: the result type is inhabited by a term built from
+   the call's arguments in the packed world. Check that replacement
+   commutes with the downstream typing, which is a per-term substitution.
