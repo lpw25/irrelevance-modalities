@@ -191,6 +191,18 @@ There is no standard component and no `Coh`.
 - **An opaque glue point**, such as the value of an ordinary variable
   of function type, has arbitrary `apR`, and the last field is data. It
   is needed by (Nat♭) (§9 (a)).
+- **Φ-level functoriality (E42).** At codomains that are not sets,
+  function glue also carries two 2-cell fields:
+  - `apΦ`: `Φ σ = Φ σ'` gives `Φ(apR σ) = Φ(apR σ')`;
+  - `apΦ∘`: `Φ(apR(σ ∘ τ)) = Φ(apR σ) · Φ(apR τ)`, and
+    `Φ(apR r) = refl`.
+
+  They are stated at shape level, since `Φ`'s guards are definedness of
+  value parts, never type-directed validity. Term glue has them by
+  induction on the normal form. Opaque points carry them as data. They
+  are what the chain rule of §9 (b) needs at an opaque crisp function,
+  and they replace the groupoid model's strict functoriality and
+  preservation of `≈`.
 - **Raw actions of terms.** On an identity input `inl ℓ`, every term
   acts by `inl` of `ap` (along `ℓ`) of its glue as a function of `x`.
   On a value part it acts compositionally. **Applications act by
@@ -550,8 +562,15 @@ proved by induction on `N`, using three facts about `Φ`:
 
 The code-former steps then use functoriality of `ap`, and at `Π` and
 `Id` codes the chain rules `PiPath_comp` and `apF_comp` of
-`ChainRule.v`, as in `shadow-world.md` §4. Crisp variables `v ≠ u`
-contribute their `apR_v`, which is unchanged by `[b/u]`. The
+`ChainRule.v`, as in `shadow-world.md` §4. At `N = F M`, with `F` an
+opaque crisp function (E42), the step needs
+`Φ(apR_F(Ψ(p · q))) = Φ(apR_F σ) · Φ(apR_F(Ψ q))` with `p = Φ σ`.
+- `apΦ_F` relates `Ψ(p · q)` and `σ ∘ Ψ q`, whose `Φ`s agree by
+  facts 2 and 3.
+- `apΦ∘_F` splits the composite.
+
+Crisp variables `v ≠ u` contribute their `apR_v`, which is unchanged by
+`[b/u]`. The
 occurrence of `u` contributes `G(b)` and `FL_b` by the definition of
 `pack(b)`.
 

@@ -2437,3 +2437,60 @@ checks `GlueTypes.v` and `RawPathGlue.v`.
 `GlueTypes.v` mechanises the generic links (`lft`, `unl`, `alg`, `Φ`,
 `Ψ`) for data, propositions and non-dependent functions, and the
 application case of the fundamental lemma (`app_FL`, no axioms).
+
+### E42. A gap in (Nat♭)(b): opaque crisp functions need Φ-level functoriality
+
+**The gap.** The raw-path chain rule of `crisp-readback.md` §9 (b) is
+proved by induction on `N`. At `N = F M`, with `F` an *opaque* crisp
+function into `U` (a variable, or an opaque `φ ⌜♭T⌝`), it needs
+```
+Φ(apR_F(Ψ(p · q))) = Φ(apR_F σ) · Φ(apR_F(Ψ q)),   where p = Φ σ.
+```
+- The left side acts on `Ψ(p · q)`, the right side on `σ` and
+  `Ψ q` separately. These are different raw paths with the same `Φ`.
+- For arbitrary valid glue data, `Φ ∘ apR_F` need not depend only on
+  `Φ`, nor be functorial for `∘`.
+- The groupoid model has both for free. Raw functors preserve
+  composition strictly, and valid functors preserve `≈`, which is
+  what equal `Φ` means there. In MLTT both are 2-cells in `U`, so they
+  must be data.
+
+**Is (b) needed at all?** FL(2) paths never enter glue: code glue uses
+`unl` at leaves, and former actions use `Φ` of raw paths. They are
+comparison paths, used where the readback compares `readback(C)[pack
+b/u]` with `readback(C[b/u])`. But the readback inserts coercions at
+mode switches of neutrals, along type substitution paths. After `flet`
+over an ordinary `y : ♭A` is reduced by substituting `y := t♭`, these
+paths involve FL paths. Coerced codes then sit inside types, and a
+later substitution compares two coercions. This is E22's situation on
+the crisp side, so (b) is needed in the same places as (Nat).
+
+**The fix: Φ-level functoriality data in function glue.** At
+codomains that are not sets (`U`, and types built from it), function
+glue carries:
+- **`apΦ`**: for raw paths `σ, σ'` with `Φ`-guards defined and a 2-path
+  `Φ σ = Φ σ'`, a 2-path `Φ(apR σ) = Φ(apR σ')`;
+- **`apΦ∘`**: `Φ(apR(σ ∘ τ)) = Φ(apR σ) · Φ(apR τ)`, and
+  `Φ(apR r) = refl`.
+
+These are stated at shape level. `Φ` is guarded by definedness of value
+parts, evaluated at lifts, and by `inl`-definedness for identities,
+never by type-directed validity. So they belong to the shape-only glue
+and are present for every glue point, junk included. The embedding
+`⟦♭A⟧ ↪ ⟦♭○A⟧` is unaffected, since the new fields are glue data, not
+fibre data.
+- **Term glue** has them by induction on the normal form:
+  - code formers: `Φ` of the action is `ap former` of `Φ` of the
+    inputs;
+  - opaque heads: by their own fields;
+  - `λ`: pointwise;
+  - variables: trivially.
+- **The chain rule** at an opaque `F` uses `apΦ_F` (between
+  `Ψ(p · q)` and `σ ∘ Ψ q`, whose `Φ`s agree by facts 2–3) and then
+  `apΦ∘_F`. All of these are 2-cells; no 3-cells are needed, as in
+  (Nat).
+- **At set codomains** both fields are trivial.
+
+Status: recorded in `crisp-readback.md` §2 and §9. This is the old
+"Resp naturality" of E34–E35, now in a form that is uniform over all
+glue points.
