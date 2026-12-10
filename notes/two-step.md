@@ -1261,3 +1261,22 @@ component paths `Ar : A₁ = A₂` and `Br`.
 - writing out the induction on terms, including `J^r`;
 - the telescope caveat of E26 (abstracting endpoints that later
   variables depend on).
+
+### E28. `Param` in the per-term readback
+
+E24 left open whether `Param` needs the "standard = valid raw data"
+trick. In the per-term readback it does not:
+- **Ordinary values.** `Param(I)` reads as `I → U`, with
+  `plam i. T ↦ λi. ⌜⟦T⟧⌝` and `F·a ↦ ⟦F⟧ ⟦a⟧`. `Param`-β then holds
+  judgementally (Π-β).
+- **Identity.** `Id(Param I, F, G)` reads as `Id(I → U, F, G)`. That has
+  at least the paths SepTT has, which is all the readback needs. An
+  opaque output may be a non-uniform path. The term can only transport
+  along it, and MLTT's `J` reads that.
+- **Crisp values** come through `⌜♭Param I⌝`. They are packed with a
+  shadow: a shape pack independent of `i`, a validity family, and a
+  standard family `I → U`, related by `R''`. `Param`-Irr only constrains
+  the carrier of `F·a`, which is the shape pack and independent of `a`.
+
+§28.4's `Param` failure was a failure of faithful copies, i.e. of the
+universe condition for a model. It does not affect the readback.
