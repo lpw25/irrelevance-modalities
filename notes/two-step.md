@@ -1160,3 +1160,63 @@ Look at the paths in E22's square separately.
 provable by `J` on the neutral code's path once that path is
 generalised with its endpoint. This is the "abstract the shared
 neutrals" argument of E24, now located at a single lemma.
+
+### E26. Proof sketch for (Nat)
+
+**Setting** (`uniformity.md` §3). A code pair `X₁ ≍ X₂` in term
+position has a path `X^r : Id(U, X₁, X₂)`. For a canonical code,
+`X^r` is `ap` of the code former along the component paths. The
+presentation equivalence
+`E_X : ⟦X⟧(x₁,x₂) ≃ Id(tr_{X^r} x₁, x₂)` is defined by recursion on
+`X`. At a neutral code it is the identity, since the relation *is*
+the transport presentation there.
+
+**Statement.** Let `n` be a neutral code with path `n^r`, and `σ` a
+substitution taking `n` to a canonical code `c`. Write `E_n[σ]` for the
+identity at `Id(tr_{c^r} x₁, x₂)`. Then each type built from `n`, read in
+the two orders, gives two maps that are equal:
+- first substitute and then use `E_c`;
+- or first use `E` at the enclosing former and then substitute.
+
+The two composites
+`⟦T[n:=c]⟧ → Id(tr_{T^r[σ]} ·, ·)` are equal, pointwise in the two
+arguments.
+
+**Sketch.**
+1. Every construction involved is *uniform* in the component paths of
+   `c`: the relations, `E`, transports along `ap` of formers. None
+   inspects those paths. So the statement can be generalised. Replace
+   each component path `A^r : Id(U, A₁, A₂)` by a variable, together
+   with its right endpoint `A₂`: a based path space.
+2. By `J`, it suffices to take every component path to be `refl`. Then
+   `c^r` is `ap` of a former along `refl`, which is `refl`, and every
+   transport is the identity.
+3. With all paths `refl`, `E_c` is identity extension at `c`
+   (`uniformity.md` §3.6). Both composites become identity extension
+   followed by identities. They agree by the induction that defines
+   identity extension, which is itself by recursion on `c`.
+4. At Π and Σ components, funext enters. Funext is taken as an
+   equivalence (`uniformity.md` §1), and `happly ∘ fe = id` gives the
+   needed 2-cells. At proposition components both sides are
+   propositions. At `U` components, the relation is `Id_U` by
+   definition, so `E` is the identity.
+
+**What needs care.**
+- Step 1 requires that the *endpoints* `A₂` can be abstracted. They may
+  occur in the types of later variables of the pair context, so the
+  generalisation must abstract the whole telescope that depends on
+  them. This is standard, but has to be done uniformly.
+- Step 3 uses identity extension being definitionally `refl`-preserving
+  on diagonal *variables*. On diagonal pairs reached by substitution it
+  only holds up to a path (§3.6, "up to a path"). The 2-cells are then
+  one level up, and step 2 is repeated there.
+  - With no conditional relations (the ghost-free case), these
+    higher-level paths again live in based path spaces, so the
+    recursion terminates at the depth of the type.
+  - I have not checked that this terminates for codes nested in `U`
+    inside `U`.
+
+**Status.** (Nat) looks provable by this generalise-then-`J` pattern.
+It is the single place where the absence of UIP has to be paid for.
+Writing it out in full is the next concrete task for WP2 and for
+obligation 5 together.
