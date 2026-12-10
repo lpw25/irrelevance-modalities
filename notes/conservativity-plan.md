@@ -1,7 +1,8 @@
 # Conservativity: current proof plan (10 Dec 2026)
 
-This document consolidates `two-step.md` E8–E21, which records the
-exploration and its corrections. Where the two disagree, this
+This document consolidates `two-step.md` E8–E35, which records the
+exploration and its corrections. The shadow world is consolidated in
+`shadow-world.md`, and phase-0 normalisation in `phase0-normalisation.md`. Where the two disagree, this
 document is current.
 
 **Statement.** If `Γ ⊢_SepTT t : S` with `Γ` and `S` in MLTT + SProp +
@@ -17,6 +18,21 @@ condition for `♯` and `Param` codes (E21, `conservative-model.md`
 every SepTT conversion it uses becomes a transport along a path that
 merely *exists*. Neither UIP nor regularity of transports is needed on
 the standard side.
+
+**Status of the obligations (§4), 10 Dec 2026.**
+
+| # | obligation | state | where |
+|---|---|---|---|
+| 1 | phase-0 normal forms (WP3) | plan on paper: existence only, via a reducibility relation with declarative equality; uniqueness modulo `ε` from layer C | `phase0-normalisation.md` |
+| 2 | shadow world | consolidated; former checks done except a full write-up | `shadow-world.md` §1–2 |
+| 3 | fundamental lemma | at the level of `R''`, plus guarded respect `W`; the application case is mechanised without `♭` | `shadow-world.md` §3; `MonotoneShadows.v` |
+| 3′ | (Nat♭) | proof sketch (chain rule); code-path chain rule mechanised | `shadow-world.md` §4; `ChainRule.v` |
+| 4 | WP2 uniformity | design (§3 of `uniformity.md`); extended to modal normal forms | `uniformity.md` §0, §7 |
+| 5 | coherence | reduced to (Nat); (Nat) proved on paper; presentation equivalences mechanised | `uniformity.md` §6; `PresentationPi.v` |
+| 6 | assembly | routine given 1–5 | §4 item 6 |
+
+The proof is not yet complete. Each row needs a full write-up, and rows
+1, 3′ and 4 also need the details of their inductions.
 
 ## 1. Standard readings
 
