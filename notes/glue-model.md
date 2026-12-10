@@ -46,6 +46,7 @@ A **glue code** at level `i` is a record in `U_{i+1}`:
 | `unl : (w : G) → dp w → El(val S _)` | standard value; needs `def S`, implied by `dp` |
 | `lift : El(val S _) → G` | with `dp(lift x)` and `unl(lift x) ≡ x` |
 | `Φ : vr ρ → unl w = unl w'` | |
+| `Ψ : unl w = unl w' → R w w'` | with `vr(Ψ e)`; needed for the validity of `lift` at `Π` |
 
 The first four fields form the **shape part**, and the rest the
 **validity part**.
@@ -84,9 +85,10 @@ corrections below.
 | `Σ` | componentwise | componentwise | `Σ` | componentwise | componentwise |
 | `Id_A(a,b)` | `R_A(a, b)` | partial 2-path of values | `Id(std A, unl a, unl b)` | `vr_A` | `def v` |
 | `♭A` | `A.G` | `A.V` | `Σ(g : A.G). Box(dp_A g)` | `dp_A` | `⊥` |
-| `♯A` | `A.G` | `A.V` | `Box ‖std A‖` | `dp_A` | `⊤` |
-| `○A` | `A.G` | `A.V` | `𝟏` | `⊤` | `⊤` |
-| `∀`, `∃` | `T.G` | `T.V` | `SProp`s over the shared carrier | `Π`/`∃` over valid indices | as `T` |
+| `♯A` | `A.G` | `A.V` | `std A`, relevant: no faithfulness is needed | `dp_A` | `⊤` |
+| `○A` | `A.G` | `A.V` | `𝟏`; `lift` gives a junk point, which is valid | `⊤` | `⊤` |
+| `∀`, `∃` | `T.G` | `T.V` | pushed into propositions (`conservative-model.md` §28.4) | `Π`/`∃` over valid indices | as `T` |
+| `Param(I)` | families of glue codes with one shape | pointwise | a shape code and a family over `std I` of validity structures | shape-constant, with valid fibres | pointwise |
 
 On identities, `vr(inl ℓ) := ` "`ℓ` is `now`" in `♭A` (review finding
 2), and `def ℓ` elsewhere.
@@ -221,7 +223,45 @@ types. By induction on `s`.
    counterparts.
 3. §5 rule by rule, over the paper's rules.
 4. §6: unary WP2, adapting `uniformity.md` §3–§10.
-5. Recheck the "universe condition" of `conservative-model.md` §28.4
-   for `♯` and `Param` codes against §2.
+5. ~~Recheck the universe condition~~: see §9.
 6. Mechanise: glue codes at `U`, and the fundamental lemma for a small
    fragment.
+
+## 9. The "universe condition" does not apply (11 Dec 2026)
+
+`conservative-model.md` §28.3–§28.4 found that a *model* must give
+every SepTT code a faithful MLTT copy: its terms are exactly the valid
+elements, and its identity type is the relation. The copy failed at `♭`
+(H forces a structural relation on `♭○A`) and at `Param` (Param-β).
+§29 concluded that no compositional strategy works.
+
+The glue model asks for much less. Opaque MLTT data meets SepTT codes
+only through functions of the statement, e.g. `g : Π(X:U). El X → B`.
+These are read as `lift(y_g)`, and `lift` at `Π` uses only:
+- `unl` at the domain: `unl` of a glue code is its standard code, any
+  base type;
+- `lift` at the codomain, into *valid* points;
+- `Ψ`, so that the lifted function preserves valid raw paths.
+
+So each glue code needs a standard part with `unl` and a `lift` into
+valid points. It need not be faithful. In particular:
+- **`♭○A`**: the standard part of `♭X` is `Σ(g : X.G). Box(dp g)`. It
+  is built from `X`'s *shape* carrier, not from `std X`, and `○A`'s
+  validity is `⊤`, so `std(♭○A) ≃ A.G`. Its identity type is the
+  intensional identity of the carrier: `Id(now true, now false)` is
+  empty in `L Bool`. This is how the glue escapes §29's argument. That
+  argument assumed `♭` acts on standard meanings, where `○Bool` is
+  contractible.
+- **`♯A`**: `std A`, with `unl`/`lift` from `A`. It is not a
+  proposition, and nothing requires it to be.
+- **`Param(I)`**: a shape code, with a family over `std I` of validity
+  structures. `lift` is shape-constant by construction. Param-β is
+  judgemental in the glue, which is computed on `nfC`, so §28.4's
+  failure (the decoded type is not `T[a]` on the nose) does not arise.
+- **`U`** itself: `lift_U(Y)` is the *generic* glue code of a base type
+  `Y`, as `GenP` in `PartialShadows.v`: carrier `L Y`, partial paths of
+  values. For a SepTT code `c`, `lift_U(unl c)` is a different glue code
+  from `c`, but they are standard-equal, so `Ψ_U` relates them.
+
+The only faithfulness the proof uses is at the end, for the closed MLTT
+type `S` (§6).
