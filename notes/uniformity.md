@@ -504,11 +504,10 @@ terms (CONV) and for phase-0 SepTT normal forms (§7). Lemma E is then
 the single bridge between the mechanised decision procedure and the
 uniformity proof.
 
-**Still to write in full:**
-- Lemma E;
-- bidirectional typing of N-normal forms with `fe` neutral (§5.3).
+**Still to write in full:** Lemma E (sketched in
+`phase0-normalisation.md` §1).
 
-The J case is written out in §9.
+The J case is written out in §9, and bidirectional typing in §10.
 
 ## 9. The J case of the fundamental lemma, in full (11 Dec 2026)
 
@@ -598,3 +597,68 @@ once (§6).
 in type position (Σ's second component), so the relation there is `⊤`,
 and Step 1 relates the two `J`s with no hypothesis. §24's example is no
 longer an equation of SepTT (§0).
+
+## 10. Bidirectional typing of normal forms (11 Dec 2026)
+
+This settles §5 item 3. It is what the fundamental lemma (§3.7) uses to
+know that skeleton-equal normal forms have skeleton-equal types.
+
+**Judgements.** For `N`-normal forms in a context `Γ`:
+- `Γ ⊢ n ⇒ A` (neutrals infer);
+- `Γ ⊢ v ⇐ A` (normal forms check).
+
+`fe` is a constant of `N`, typed in the empty context, so `fe a b h` is
+a neutral whose head is a constant.
+
+**Rules.**
+- `x ⇒ Γ(x)`;
+- `fe ⇒ T_fe`, its declared type;
+- `n v ⇒ nf(B[v/x])` if `n ⇒ Π(x:A).B` and `v ⇐ A`;
+- `fst n ⇒ A` and `snd n ⇒ nf(B[fst n/x])` if `n ⇒ Σ(x:A).B`;
+- `case_C(l, r, n) ⇒ nf(C[n/z])`;
+- `J_B(d, a, b, n) ⇒ nf(B[b/y, n/q])`;
+- `absurd_C(p) ⇒ C` for a proof `p` of `⊥`. Its argument is a proof,
+  which is any well-typed term;
+- for every type, `n ⇐ A` if `n ⇒ A'` and `nf(A') = nf(A)`;
+- introductions check against their types' weak-head normal forms, as
+  usual.
+
+Inferred types are normal, because `nf` is applied by hereditary
+substitution.
+
+**Lemma (ε-compatibility).** Let `Γ₁ ≍ Γ₂` be skeleton-equal contexts.
+If `n₁ ≍ n₂` with `Γᵢ ⊢ nᵢ ⇒ Aᵢ`, then `A₁ ≍ A₂`.
+
+*Proof.* By induction on `n₁ ≍ n₂`. Skeleton-equal neutrals have the
+same head and the same eliminators, so the cases match.
+- **Variable.** `Γ₁(x) ≍ Γ₂(x)` by assumption.
+- **`fe`.** It is the same constant.
+- **Application.** By the induction hypothesis the functions infer
+  `Π(x:A₁).B₁ ≍ Π(x:A₂).B₂`. Then `nf(B₁[v₁/x]) ≍ nf(B₂[v₂/x])`, by
+  the lemma below, since `v₁ ≍ v₂`.
+- **Projections, `case`, `J`.** Likewise, with the motive, which is
+  part of the skeleton, and the substituted arguments.
+- **`absurd_C(p)`.** `C₁ ≍ C₂` is part of the skeleton, and `p` is
+  erased.
+
+**Lemma (substitution).** `ε` commutes with hereditary substitution.
+If `T₁ ≍ T₂` and `v₁ ≍ v₂`, then `nf(T₁[v₁/x]) ≍ nf(T₂[v₂/x])`.
+
+*Proof.* Hereditary substitution only contracts β-redexes whose head is
+an introduction: `λ`, pairs, injections and `refl`. `ε` keeps every
+introduction and erases only proofs, binder annotations and the
+proposition types in type positions. So:
+- a redex in `T₁[v₁/x]` is a redex in `T₂[v₂/x]`, and the
+  contractions correspond;
+- proofs are never the head of a redex, since `N` eliminates proofs
+  only through `absurd`, which is neutral;
+- an erased annotation never decides a contraction.
+
+The induction is the one that defines hereditary substitution, on the
+type of `x`.
+
+**Consequence.** In the fundamental lemma (§3.7), every mode switch
+`n ⇐ A` compares an inferred type with the expected one. For
+skeleton-equal pairs, both sides of each switch are skeleton-equal, so
+the relation is defined at a skeleton-equal pair of types. That is all
+§3.7 needs.
