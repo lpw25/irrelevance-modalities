@@ -1809,3 +1809,76 @@ Codes are never collapsed. Prop-Collapse and ST are type-level only.
      through its value at lifts.
    - Failing that, (Nat♭) falls back to an inductive 2-cell argument
      over hereditary substitution, as for (Nat) in `uniformity.md` §6.
+
+### E35. `Resp` on `¶`-normal forms with directing types; a proof plan for (Nat♭)
+
+**Definitions.** `A` is a phase-0 type in a crisp context.
+- **The relation.**
+  - At function types `B → C`: `RR_A(ŝ₁, ŝ₂) := Π y₀. RR_C(ŝ₁(lift
+    y₀), ŝ₂(lift y₀))`, i.e. agreement at lifts.
+  - At `U`: `std ŝ₁ = std ŝ₂`.
+  - At data types: a path between `unlift`s.
+  - At `♭A'`: a path of shadows, since lifts are exact.
+
+  Composition of `RR` is path concatenation, because `RR` is literally
+  a path between `unlift`s, pointwise at lifts.
+- **Hereditary respect:**
+  `Resp_{B→C}(ŝ) := Π(x̂ valid)(y₀)(c : unlift x̂ ↓ y₀).
+  RR_C(ŝ x̂, ŝ(lift y₀)) × Resp_C(ŝ x̂)`.
+  It is trivial at types with no `U`-valued positions, where everything
+  is a proposition. Partial application then needs nothing more.
+  - **FL application, by `Resp`.** For `F g g'`:
+    ```
+    std(s_F |g| |g'|) = std(s_F |g| (lift ⟦g'⟧))           Resp(s_F |g|)
+                      = std(s_F (lift ⟦g⟧) (lift ⟦g'⟧))    RR from Resp(s_F)
+                      = x_F ⟦g⟧ ⟦g'⟧
+    ```
+
+**Computing `Resp(M)` for a `¶`-normal box body `M`.**
+- It is computed by recursion on `M`, with *directing types* passed
+  down from the use site.
+- A subterm needs `RR`-respect in the box body's variable `y` only in
+  three places:
+  - as an argument of a code former, where it is directed by the code
+    (element data);
+  - as an argument of a crisp variable `F'`, where it is directed by
+    `F'`'s phase-0 domain;
+  - recursively under those.
+- Local binders met on the way are instantiated at `lift z₀` of the
+  directing type, by `std` at Π-codes and by `RR` at function types.
+  So the binder's own `¶`-type is never consulted. This settles E34's
+  caveat 4: normal forms have no redexes, so no relation at a
+  collapsed type is ever needed.
+- **Neutral cases.**
+  - A crisp-variable head `F' t` uses `Resp_{F'}` from the pack's `W`.
+  - A local-variable head `z t` with `z := lift z₀` evaluates through
+    `unlift |t|`, so it uses `RR` of `t`.
+- **Junk.** Junk enters only under a false guard `D`.
+
+**(Nat♭): proof plan.** The claim, at H's substituted motive:
+`Resp(¶nf(M[b/u])) = Resp(¶nf M)[pack(b)/u]`, as paths between
+`U`-paths.
+- It goes by induction along hereditary substitution, as for (Nat)
+  (`uniformity.md` §6).
+- **Occurrence `u t`.** The right side uses
+  `Resp_{¶nf b}(|t|[x̂], ⟦t⟧y₀, …)`. The left side has
+  β-reduced `¶nf b`'s body at `t`, and recurses through it.
+- **Key lemma: the λ-case.** For the body `T` of `λz.T`,
+  ```
+  Resp(T[t/z]) = Resp_{λz.T}(|t|[x̂]) · Resp_{λz.T}(|t|[lift y₀])⁻¹
+  ```
+  - The right side detours through `lift(⟦t⟧ y₀)`.
+  - Every `Resp` path is `ap` of `std`-formers along `RR`-paths, and
+    `RR`-paths compose by concatenation.
+  - So the lemma follows from functoriality of `ap` (`ap_f(p·q) =
+    ap_f p · ap_f q`) and naturality of homotopies. The induction is
+    on `T`.
+- **Base data.** The other base data are the fundamental lemma's own
+  paths at `U` (`R''_U`). By the same argument they need naturality
+  under hereditary substitution, which is part of (Nat♭).
+- **What is not needed.** No naturality is needed for paths in *sets*:
+  data types and propositions.
+
+So (Nat♭) has the same form as (Nat), with the presentation
+equivalences replaced by `RR`-paths. Writing it out is the next
+paper-level task for obligation 3.

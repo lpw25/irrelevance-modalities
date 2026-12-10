@@ -80,21 +80,29 @@ uses the structural component (E16).
 
 ## 3. Why H is readable everywhere
 
-| source of the path given to H | reading |
-|---|---|
-| `refl` | judgemental |
-| box-trees over ordinary paths | mirroring (E10(c)), or uniformly as below |
-| opaque outputs | `inj` from `R''` |
-
-Uniform `inj` holds at every MLTT type, because:
-- `lift` is total (partiality);
-- phantom standard paths lift to partial pointwise paths
-  (E15, E19; `PartialShadows.v` sections `Phantom` and `Phantom2`).
+`⟦♭A⟧ = Σ(s : |A|)(w : W(s))(x : ⟦A⟧). R''(x, s)` embeds into
+`⟦♭○A⟧ = Σ s. W(s)`, since `Σ x. R''(x, s)` is a proposition. So H, a
+path in `⟦♭○A⟧` between `(box a)♭` and `(box b)♭`, is `ap` of the
+contractible pack along it, and H-η is the embedding (E30, E33).
+- **Ingredients of the paths given to H:**
+  - shadows, which come from the strict shadow model;
+  - `W`, the guarded respect data, computed per `¶`-normal form (E35).
+- **Where coherence is needed.** At H's substituted motive, (Nat♭)
+  is needed (E34, E35).
+- **Phantom paths.** Standard paths between `lift`s lift to partial
+  pointwise raw paths (E15, E19; `PartialShadows.v`).
 
 ## 4. Obligations
 
-1. **Phase-0 normalisation keeping proofs** (WP3). Extend layer C
-   (`CLR.v`, `CFund*.v`) to worlds that do not prove `¶`.
+1. **Phase-0 normal forms keeping proofs** (WP3).
+   - The mechanisation decides phase-0 equality *through* `¶`
+     (`Decide.v`), so no phase-0 normal form exists yet.
+   - **Cheaper target.** Proofs are read into SProp, where every
+     coherence is free. So it suffices to have `nfC`-shaped normal
+     forms whose erased proof positions carry *some* phase-0
+     well-typed proof term, not necessarily normal.
+   - The readback reads such proofs by recursion on any derivation,
+     with transports along CONV paths between propositions.
 2. **The shadow world, written in full, former by former.** The cases
    are Π (dependent, partial casts), Σ, Id, `U` (packs with standard
    components), `♭`, `○`, `♯`, `∀`/`∃`/`Param`/`coe`, H. It must be a
@@ -116,9 +124,12 @@ Uniform `inj` holds at every MLTT type, because:
    - So `Resp` is computed per `¶`-normal form of box bodies, as E30
      proposed.
    - What remains is shadow-side coherence (Nat♭): `Resp` commutes with
-     substitution. E34 argues that it holds *judgementally* if `Resp`
-     is a compositional interpretation, read through `¶`-normal forms.
-     The check left is that `Resp` validates the `¶`-reductions.
+     substitution, up to 2-cells, at H's motive.
+     - E35 defines `Resp` on `¶`-normal forms with directing types, so
+       collapsed `¶`-types are never consulted.
+     - E35 also reduces (Nat♭) to an induction of the same form as
+       (Nat), using `RR`-paths, functoriality of `ap` and naturality
+       of homotopies.
    - The lemma itself is at the level of `R''`: `unlift |a|` converges
      to `⟦a⟧`.
 4. **CONV and uniformity** (WP2, `uniformity.md`). SepTT-equal MLTT
