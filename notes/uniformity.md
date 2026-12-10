@@ -435,3 +435,60 @@ contractible pack along the path in `⟦♭○A⟧`, by (F1) of
 relation at the motive along the related input paths. The motive is
 read with `W`-components, and (Nat♭) gives the comparison
 (`shadow-world.md` §4).
+
+## 8. The ghost-free proof, without `uip` and without conditions (10 Dec 2026)
+
+This collects the §0 update, and §3 minus §3.4's conditions, into the
+version the conservativity proof uses. The base is MLTT + SProp + `fe`,
+with **no `uip` axiom**.
+
+**CONV.** On N-terms, SepTT equality is equality of N-normal forms after
+two erasures:
+- proofs are erased;
+- every proposition *type* in a type position of an annotation becomes
+  a placeholder.
+
+Propositions in term position, and codes in term position, are kept.
+This is to be derived from `CDecide.v`: on N-types, `¶`-type equality
+is Prop-Collapse plus the congruences. Write `≍` for this
+skeleton-equality.
+
+**Relations.** By recursion on the common skeleton:
+- **proposition types in type position:** `⊤`;
+- **Π, Σ, 𝟏, sums:** structural (§3.3);
+- **`Id_A(a, b)`:** `Id_{⟦A⟧(b₁,b₂)}(tr_{e₁,e₂} a^r, b^r)`;
+- **`U_i`:** `Id_{U_i}`;
+- **neutral codes:** transport along the code's path. There is no
+  condition, since codes in term position are compared exactly up to
+  their own nested annotations.
+
+**Presentation lemma** (§3.5). It is mechanised for arbitrary component
+paths at Π, Σ and Id (`PresentationPi.v`). At propositions both sides
+are contractible. For a proposition type `P`, `Id_P(x, y)` is a
+proposition by Hedberg's theorem, since `P` has decidable equality
+(all its elements are definitionally equal). So **no `uip` is needed**.
+
+**Identity extension** (§3.6). It needs three facts:
+- diagonal code paths are `refl` up to a path, by induction, using
+  funext's computation rule;
+- `ρ_A` is the presentation equivalence applied to `refl`;
+- `π_A` is its inverse.
+
+The only former use of `uip` was the leaf conditions, and those are
+gone.
+
+**Fundamental lemma** (§3.7). On normal forms, by induction on the
+common skeleton. The J case is reconciled with the instance types by
+the presentation lemma and its naturality (Nat) (§6).
+
+**Theorem.** If `nf(a) ≍ nf(b)`, then `Id_T(a, b)` is inhabited in
+MLTT + SProp + funext. The proof is §3.8 with term mode only.
+
+**Extensions used by the readback:**
+- type pairs (§0);
+- `ε`-equal phase-0 SepTT normal forms (§7).
+
+**Still to write in full:**
+- the derivation of CONV from the decision procedure;
+- bidirectional typing of N-normal forms with `fe` neutral (§5.3);
+- the J case.

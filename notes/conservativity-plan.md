@@ -27,7 +27,7 @@ the standard side.
 | 2 | shadow world | consolidated; former checks done except a full write-up | `shadow-world.md` §1–2 |
 | 3 | fundamental lemma | at the level of `R''`, plus guarded respect `W`; the application case is mechanised without `♭` | `shadow-world.md` §3; `MonotoneShadows.v` |
 | 3′ | (Nat♭) | proof sketch (chain rule); code-path chain rule mechanised | `shadow-world.md` §4; `ChainRule.v` |
-| 4 | WP2 uniformity | design (§3 of `uniformity.md`); extended to modal normal forms | `uniformity.md` §0, §7 |
+| 4 | WP2 uniformity | clean ghost-free statement without `uip` (Hedberg at propositions); extended to modal normal forms; still to write: CONV from `CDecide.v`, the J case | `uniformity.md` §7, §8 |
 | 5 | coherence | reduced to (Nat); (Nat) proved on paper; presentation equivalences mechanised | `uniformity.md` §6; `PresentationPi.v` |
 | 6 | assembly | routine given 1–5 | §4 item 6 |
 
