@@ -242,13 +242,17 @@ Proof.
                   (IHB ltac:(unfold Jctx; repeat apply hp_var; exact Hp)) Hs Hc2 ET En HB2
                   (IHd (hp_var _ _ _ Hp)) Hd2 (IHa Hp) Ha2 (IHb Hp) Hb2) as [E1 E2] end.
     ne_done E1 E2.
-  - (* H *) intros G k A a b e ve T kn X x y va He IHe Hkn RT Hc Te HA Tb Ha IHa Hp n' T' kn' Hn'.
+  - (* H *) intros G k kC A C d a b e ve T kn vC vd va vb He IHe Hkn Hc Te HC IHC Hd IHd Ha IHa Hb IHb Hp n' T' kn' Hn'.
     inv2C Hn'. getIHC He IHe Hp.
-    match goal with RT2 : redTy G _ (tid _ _ _ _) _, Ha2 : nfC (elock Mflat :: G) _ _ _ va |- _ =>
-      tryif first [constr_eq RT2 RT | constr_eq Ha2 Ha] then fail else
-      pose proof (L_H_c _ Hp _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn RT Hc Te HA Tb Ha Hs RT2 Ha2 ET En
-                    (IHa (hp_lock _ _ Hp))) as E2 end.
-    split; [exact Hs | split; [exact ET | exact E2]].
+    match goal with Hc2 : tyeqk G _ (Hid _ _ _ _) _, HC2 : nfT (Hctx G _ _ _) _ _ _,
+                    Hd2 : nfC G _ (inst2 _ _ _) _ vd, Ha2 : nfC (elock Mflat :: G) _ _ _ va,
+                    Hb2 : nfC (elock Mflat :: G) _ _ _ vb |- _ =>
+      tryif first [constr_eq Hc2 Hc | constr_eq HC2 HC | constr_eq Hd2 Hd | constr_eq Ha2 Ha | constr_eq Hb2 Hb]
+      then fail else
+      destruct (L_H_c _ Hp _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hkn Hc Te
+                  (IHC (hp_var _ _ _ (hp_crisp _ _ _ Hp))) Hs Hc2 ET En HC2
+                  (IHd Hp) Hd2 Ha (IHa (hp_lock _ _ Hp)) Ha2 (IHb (hp_lock _ _ Hp)) Hb2) as [E1 E2] end.
+    ne_done E1 E2.
   - (* papp *) intros G kI k F a vF va T kn I0 HF IHF Hkn R TF Ha IHa Hp n' T' kn' Hn'.
     inv2C Hn'. getIHC HF IHF Hp.
     pose proof (typ_wf _ _ _ _ TF) as Hw.

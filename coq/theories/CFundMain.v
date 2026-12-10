@@ -150,9 +150,8 @@ Proof.
   - (* pi_beta *) split; [vctx | eapply f_pi_betaC; eassumption].
   - (* pi_eta *) split; [vctx | eapply f_pi_etaC; eassumption].
   - (* J_beta *) split; [vctx | eapply f_J_betaC; eassumption].
-  - (* H_beta *) split; [vctx | eapply f_H_betaC; eassumption].
   - (* J_beta_refl *) split; [vctx | eapply f_J_beta_reflC; eassumption].
-  - (* H_beta_refl *) split; [vctx | eapply f_H_beta_reflC; eassumption].
+  - (* H_beta *) split; [vctx | eapply f_H_betaC; eassumption].
   - (* open_beta *) split; [vctx | eapply f_open_betaC; eassumption].
   - (* open_eta *) split; [vctx | eapply f_open_etaC; eassumption].
   - (* closed_beta *) split; [vctx | cbn [VCtxC] in *; dsplit; eapply f_closed_betaC; [eapply closed_beta; eassumption | eassumption ..]].

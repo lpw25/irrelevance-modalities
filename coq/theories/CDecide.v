@@ -44,10 +44,10 @@ Fixpoint step (ph : phase) (t : tm) : option tm :=
       | trefl _ _ => Some (inst1 d a)
       | _ => let? e' := step (sub ph) e in Some (tJ kA kB A B d a b e')
       end
-  | tH k a e =>
+  | tH k kC A C d a b e =>
       match e with
-      | trefl _ _ => Some (trefl k (tfint a))
-      | _ => let? e' := step (sub ph) e in Some (tH k a e')
+      | trefl _ _ => Some d
+      | _ => let? e' := step (sub ph) e in Some (tH k kC A C d a b e')
       end
   | tunbox a =>
       if holds ph then Some a else
@@ -282,13 +282,13 @@ with cnfne (n : nat) (G : ctx) (m : tm) {struct n} : option (tm * tm * kind) :=
       let? va := cnf n G a A kA in
       let? vb := cnf n G b A kA in
       Some (tJ kA kB tstar vB vd va vb ve, inst3 B a b e, kB)
-  | tH k a e =>
-      let? (ve, T, kn) := cnfne n G e in
-      let? W := whp phs n T in
-      match W with
-      | tid _ X _ _ => let? va := cnf n (elock Mflat :: G) a X k in Some (tH k va ve, T, kn)
-      | _ => None
-      end
+  | tH k kC A C d a b e =>
+      let? (ve, _, _) := cnfne n G e in
+      let? vC := cnT n (Hctx G A k a) C kC in
+      let? vd := cnf n G d (inst2 C a (trefl k (tfint (tbox a)))) kC in
+      let? va := cnf n (elock Mflat :: G) a A k in
+      let? vb := cnf n (elock Mflat :: G) b A k in
+      Some (tH k kC tstar vC vd va vb ve, inst2 C b e, kC)
   | tpapp kI k F a =>
       let? (vF, T, _) := cnfne n G F in
       let? W := whp phs n T in

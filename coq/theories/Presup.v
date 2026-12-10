@@ -991,3 +991,65 @@ Proof. intros H. exact (proj2 (proj2 (proj2 (proj2 (proj2 presupposition))) _ _ 
 
 Lemma tmeq_isty G a b A k : tmeq G a b A k -> isty G A k.
 Proof. intros H. exact (typ_isty _ _ _ _ (tmeq_typ_l _ _ _ _ _ H)). Qed.
+
+(** *** Congruence of instances of an [H] motive *)
+
+Lemma Hid_ok G A k : isty (elock Mflat :: G) A k ->
+  (forall y z, typ (elock Mflat :: G) y A k -> typ (elock Mflat :: G) z A k -> isty G (Hid k A y z) (kT (lvl k))) /\
+  (forall y y' z z', tmeq (elock Mflat :: G) y y' A k -> tmeq (elock Mflat :: G) z z' A k ->
+     tyeq G (Hid k A y z) (Hid k A y' z') (kT (lvl k))).
+Proof.
+  intros HA.
+  assert (HO : isty (elock Mflat :: G) (topen k A) k) by (apply decode, ty_openform, ty_wkr, isty_code, HA).
+  assert (HFO : isty G (tflat k (topen k A)) k) by (apply decode, ty_flatform, isty_code, HO).
+  pose proof (fun y (Hy : typ (elock Mflat :: G) y A k) => ty_fint _ _ _ _ HO (ty_box _ _ _ _ (ty_wkr _ _ _ _ Hy))) as Tb.
+  assert (HI : forall y z, typ (elock Mflat :: G) y A k -> typ (elock Mflat :: G) z A k -> isty G (Hid k A y z) (kT (lvl k)))
+    by (intros y z Hy Hz; apply decode, ty_idform; [apply isty_code, HFO | apply Tb, Hy | apply Tb, Hz]).
+  split; [exact HI|]. intros y y' z z' Ey Ez.
+  apply tyeq_id; [apply tyeq_refl, HFO | | | apply HI; [exact (tmeq_typ_l _ _ _ _ _ Ey) | exact (tmeq_typ_l _ _ _ _ _ Ez)]
+                  | apply HI; [exact (tmeq_typ_r _ _ _ _ _ Ey) | exact (tmeq_typ_r _ _ _ _ _ Ez)]];
+    apply cong_fint; [exact HO | apply cong_box, eq_wkr; assumption | exact HO | apply cong_box, eq_wkr; assumption].
+Qed.
+
+Lemma instH_full_cong G A k a C C' kC b b' e e' :
+  isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k -> isty (Hctx G A k a) C' kC ->
+  tyeq (Hctx G A k a) C C' kC -> tmeq (elock Mflat :: G) b b' A k -> tmeq G e e' (Hid k A a b) (kT (lvl k)) ->
+  tyeq G (inst2 C b e) (inst2 C' b' e') kC.
+Proof.
+  intros HA Ha HC' EC Ebb Eee.
+  pose proof (tmeq_typ_l _ _ _ _ _ Ebb) as Hb. pose proof (tmeq_typ_r _ _ _ _ _ Ebb) as Hb'.
+  pose proof (tmeq_typ_l _ _ _ _ _ Eee) as He. pose proof (tmeq_typ_r _ _ _ _ _ Eee) as He'.
+  destruct (Hid_ok _ _ _ HA) as [_ EH].
+  pose proof (EH _ _ _ _ (eq_refl' _ _ _ _ Ha) Ebb) as Ebb'.
+  exact (tyeq_trans _ _ _ _ _ (tyeq_instH _ _ _ _ _ _ _ _ _ EC Hb He)
+           (instH_cong _ _ _ _ _ _ _ _ _ _ HA Ha HC' Hb Hb' Ebb He (ty_conv _ _ _ _ _ He' Ebb') Eee)).
+Qed.
+
+Lemma instH_base_cong G A k a a' C C' kC :
+  isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k -> tmeq (elock Mflat :: G) a a' A k ->
+  isty (Hctx G A k a) C' kC -> tyeq (Hctx G A k a) C C' kC ->
+  tyeq G (inst2 C a (trefl k (tfint (tbox a)))) (inst2 C' a' (trefl k (tfint (tbox a')))) kC.
+Proof.
+  intros HA Ha Eaa HC' EC. apply (instH_full_cong _ _ _ _ _ _ _ _ _ _ _ HA Ha HC' EC Eaa).
+  assert (HO : isty (elock Mflat :: G) (topen k A) k) by (apply decode, ty_openform, ty_wkr, isty_code, HA).
+  assert (HFO : isty G (tflat k (topen k A)) k) by (apply decode, ty_flatform, isty_code, HO).
+  exact (cong_refl _ _ _ _ _ HFO (cong_fint _ _ _ _ _ HO (cong_box _ _ _ _ _ (eq_wkr _ _ _ _ _ Eaa)))).
+Qed.
+
+Lemma Hid_tyeq G A A' a a' b b' k : isty (elock Mflat :: G) A k -> isty (elock Mflat :: G) A' k ->
+  tyeq (elock Mflat :: G) A A' k -> tmeq (elock Mflat :: G) a a' A k -> tmeq (elock Mflat :: G) b b' A k ->
+  tyeq G (Hid k A a b) (Hid k A' a' b') (kT (lvl k)).
+Proof.
+  intros HA HA' EA Ea Eb.
+  destruct (Hid_ok _ _ _ HA) as [HI EH]. destruct (Hid_ok _ _ _ HA') as [HI' _].
+  eapply tyeq_trans; [exact (EH _ _ _ _ Ea Eb)|].
+  assert (HO : isty (elock Mflat :: G) (topen k A) k) by (apply decode, ty_openform, ty_wkr, isty_code, HA).
+  assert (HO' : isty (elock Mflat :: G) (topen k A') k) by (apply decode, ty_openform, ty_wkr, isty_code, HA').
+  pose proof (tmeq_typ_r _ _ _ _ _ Ea) as Ta'. pose proof (tmeq_typ_r _ _ _ _ _ Eb) as Tb'.
+  unfold Hid. apply tyeq_id; [| | | apply HI; assumption | apply HI'; exact (ty_conv _ _ _ _ _ Ta' EA) || idtac].
+  - apply tyeq_flat; [| apply decode, ty_flatform, isty_code, HO | apply decode, ty_flatform, isty_code, HO'].
+    apply tyeq_decode, cong_open; [apply ty_wkr, isty_code, HA | apply ty_wkr, isty_code, HA' | apply tyeq_wkr, EA].
+  - apply eq_refl', ty_fint; [exact HO | apply ty_box, ty_wkr, Ta'].
+  - apply eq_refl', ty_fint; [exact HO | apply ty_box, ty_wkr, Tb'].
+  - exact (ty_conv _ _ _ _ _ Tb' EA).
+Qed.

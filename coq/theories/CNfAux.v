@@ -50,63 +50,6 @@ Proof.
   - eapply eq_conv; eassumption.
 Qed.
 
-(** ** The type of [H] under [¶] *)
-
-Lemma H_type_eq G A a b k : haspred G -> isty (elock Mflat :: G) A k ->
-  typ (elock Mflat :: G) a A k -> typ (elock Mflat :: G) b A k ->
-  tyeq G (tid k (tflat k A) (tfint a) (tfint b)) (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b)))
-    (kT (lvl k)).
-Proof.
-  intros Hp HA Ha Hb. pose proof (hp_lock Mflat _ Hp) as Hpf.
-  pose proof (isty_flat_out _ _ _ HA) as HA0.
-  assert (HO : isty (elock Mflat :: G) (topen k A) k) by (apply decode, ty_openform, ty_wkr, isty_code; exact HA).
-  assert (EA : tyeq G (tflat k A) (tflat k (topen k A)) k).
-  { eapply tyeq_trans; [exact (st_flat_ty _ _ _ Hp HA0)|].
-    eapply tyeq_trans; [exact (tyeq_sym _ _ _ _ (st_open_ty _ _ _ Hp HA0))|].
-    apply tyeq_sym. exact (st_flat_ty _ _ _ Hp (isty_flat_out _ _ _ HO)). }
-  assert (Ebox : forall c, typ (elock Mflat :: G) c A k -> tmeq G (tfint c) (tfint (tbox c)) (tflat k A) k).
-  { intros c Hc. apply cong_fint; [exact HA|]. apply eq_sym.
-    eapply eq_conv; [exact (box_st _ _ _ _ Hpf HA Hc) | exact (st_open_ty _ _ _ Hpf HA)]. }
-  pose proof (isty_flat_c _ _ _ HA) as HF. pose proof (isty_flat_c _ _ _ HO) as HFO.
-  apply tyeq_id; [exact EA | exact (Ebox _ Ha) | exact (Ebox _ Hb) | |].
-  - apply isty_id_c; [exact HF | apply ty_fint; assumption ..].
-  - apply isty_id_c; [exact HFO | apply (ty_fint _ (topen k A)) | apply (ty_fint _ (topen k A))];
-      first [ exact HO | apply ty_box, ty_wkr; assumption ].
-Qed.
-
-(** The shape of the type of the identification in [H a e] is that of the
-    type of [a]. *)
-Lemma H_shape G k A a b T kn X x y : haspred G -> notP kn -> redTy G T (tid k X x y) kn ->
-  tyeqk G T (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b))) kn ->
-  isty (elock Mflat :: G) A k -> tyeq G X A k.
-Proof.
-  intros Hp Hkn R [j E] HA. assert (Hj : notP (kcls kn j)) by (destruct kn; cbn in *; tauto).
-  pose proof (redTy_sort _ _ _ _ _ Hp Hj R Logic.I (proj1 (c_tyeq_isty _ _ _ _ Hp E))) as R'.
-  destruct (e_inv_id _ _ _ _ _ _ _ _ Hp Hj E R') as (A0' & a' & b' & R0 & EX & _).
-  pose proof (redTy_whnf_eq _ _ _ _ R0 Logic.I) as E0. injection E0 as <- _ _.
-  pose proof (isty_flat_out _ _ _ HA) as HA0.
-  assert (HO : isty G (topen k A) k) by (apply decode, ty_openform, ty_wkr, isty_code; exact HA0).
-  eapply tyeq_trans; [exact EX|].
-  eapply tyeq_trans; [exact (st_flat_ty _ _ _ Hp HO)|]. exact (st_open_ty _ _ _ Hp HA0).
-Qed.
-
-Lemma H_typ G k A a b e T kn X x y : haspred G -> notP kn -> redTy G T (tid k X x y) kn ->
-  tyeqk G T (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b))) kn ->
-  typ G e (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b))) (kT (lvl k)) ->
-  isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) b A k -> typ (elock Mflat :: G) a X k ->
-  typ G (tH k a e) T kn.
-Proof.
-  intros Hp Hkn R Hc Te HA Tb Ta.
-  pose proof (tyeq_flat_in _ _ _ _ Hp (H_shape _ _ _ _ _ _ _ _ _ _ Hp Hkn R Hc HA)) as EX.
-  pose proof (ty_conv _ _ _ _ _ Ta EX) as TaA.
-  pose proof (ty_H _ _ _ _ _ _ HA TaA Tb Te) as TH.
-  assert (Hs : samecls (kT (lvl k)) kn) by (destruct kn; cbn in *; tauto).
-  apply (typ_tyeqk _ _ _ _ _ _ Hs TH); [| exact (proj1 (proj2 R))].
-  apply (tyeqk_trans _ _ (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b)))).
-  - apply tyeqk_of with (k := kT (lvl k)); [exact Logic.I | exact (H_type_eq _ _ _ _ _ Hp HA TaA Tb)].
-  - apply tyeqk_samecls with (k := kn); [destruct kn; cbn in *; tauto | apply tyeqk_sym; exact Hc].
-Qed.
-
 (** ** Normal forms record their typing *)
 
 Lemma nfC_typ G t A k v : nfC G t A k v -> typ G t A k.
@@ -143,7 +86,10 @@ Proof.
       destruct (inv_id _ _ (kT (lvl _)) _ _ _ _ Hp Logic.I (redTy_refl _ _ _ (c_typ_isty _ _ _ _ Hp Te)))
         as (_ & HA & _);
       eapply ty_J; try eassumption; [eapply nfT_isty; eassumption | eapply nfC_typ; eassumption ..] end.
-  - (* H *) eapply H_typ; try eassumption. eapply nfC_typ; eassumption.
+  - (* H *) match goal with Hp : haspred ?G, Ha : nfC (elock Mflat :: ?G) _ _ _ _ |- _ =>
+      pose proof (nfC_typ _ _ _ _ _ Ha) as Ta;
+      pose proof (c_typ_isty _ _ _ _ (hp_lock Mflat _ Hp) Ta) as HA end.
+    eapply ty_H; try eassumption; [eapply nfC_typ; eassumption | eapply nfT_isty; eassumption | eapply nfC_typ; eassumption].
   - (* papp *) match goal with Hp : haspred ?G, Hk : notP ?k, R : redTy ?G _ (tparam _ _ _) ?k |- _ =>
       eapply ty_papp; [exact (proj2 (inv_param _ _ _ _ _ _ Hp Hk R)) | eassumption | eapply nfC_typ; eassumption] end.
   - (* exfalso *) apply ty_exfalso; [assumption | eapply nfT_isty; eassumption].

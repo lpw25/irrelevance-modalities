@@ -133,12 +133,11 @@ with nfneC : ctx -> tm -> tm -> tm -> kind -> Prop :=
     nfT (Jctx G A kA) B kB vB -> nfC (evar A kA :: G) d (reflinst kA B) kB vd ->
     nfC G a A kA va -> nfC G b A kA vb ->
     nfneC G (tJ kA kB A B d a b e) (tJ kA kB tstar vB vd va vb ve) (inst3 B a b e) kB
-| nfneC_H G k A a b e ve T kn X x y va : nfneC G e ve T kn -> notP kn -> redTy G T (tid k X x y) kn ->
-    tyeqk G T (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b))) kn ->
-    typ G e (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b))) (kT (lvl k)) ->
-    isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) b A k ->
-    nfC (elock Mflat :: G) a X k va ->
-    nfneC G (tH k a e) (tH k va ve) T kn
+| nfneC_H G k kC A C d a b e ve T kn vC vd va vb : nfneC G e ve T kn -> notP kn -> tyeqk G T (Hid k A a b) kn ->
+    typ G e (Hid k A a b) (kT (lvl k)) ->
+    nfT (Hctx G A k a) C kC vC -> nfC G d (inst2 C a (trefl k (tfint (tbox a)))) kC vd ->
+    nfC (elock Mflat :: G) a A k va -> nfC (elock Mflat :: G) b A k vb ->
+    nfneC G (tH k kC A C d a b e) (tH k kC tstar vC vd va vb ve) (inst2 C b e) kC
 | nfneC_papp G kI k F a vF va T kn I0 : nfneC G F vF T kn -> notP kn -> redTy G T (tparam kI k I0) kn ->
     typ G F (tparam kI k I0) (kpi kI (usort k)) -> nfC G a I0 kI va ->
     nfneC G (tpapp kI k F a) (tpapp kI k vF va) (tsort k) (usort k)
