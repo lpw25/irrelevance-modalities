@@ -1586,38 +1586,13 @@ a primitive rule, with a computation rule \textsc{H-$\beta$}. Its
 congruence rule compares the motives in the context of the motive, and
 the endpoints in $\lockf{\Gamma}$.
 
-\paragraph{H-$\eta$.} Let $\beta \types \flatty{A} \to
-\flatty{\openm{\contract}{A}}$ be $\beta\,w \defn
-\flet{u}{w}{\flatin{(\boxo{\contract}{u})}}$, so that
-$\beta\,\flatin{a} \termeq \flatin{(\boxo{\contract}{a})}$ by
-$\flat$-$\beta$, and let $\mathrm{ap}_\beta$ be its action on paths, by
-$\JJname$. Then $\HHbarname$ and $\mathrm{ap}_\beta$ are inverse up to
-paths:
-\begin{itemize}
-\item $\HHbar{\mathrm{ap}_\beta\,\rho} = \rho$, by $\JJname$ on
-  $\rho \types \tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}$, with a
-  $\flat$-elimination in the motive;
-\item $\mathrm{ap}_\beta\,(\HHbar{e}) = e$, by \textsc{H} with the
-  motive
-  $\mathrm{ap}_\beta\,(\HH{C_0}{\refl{\flatin{a}}}{a}{u}{p}) = p$
-  and the base case $\refl{\refl{}}$. At $a$ and $\refl{}$ both sides
-  are $\refl{}$, by \textsc{H-$\beta$} and \textsc{$\tyidname$-$\beta$}.
-\end{itemize}
-So $\mathrm{ap}_\beta$ is an equivalence between
-$\tyid{\flatty{A}}{\flatin{a}}{\flatin{b}}$ and
-$\tyid{\flatty{\openm{\contract}{A}}}{\flatin{(\boxo{\contract}{a})}}{\flatin{(\boxo{\contract}{b})}}$.
-The second item is \emph{propositional} H-$\eta$. Its judgemental form,
-$\mathrm{ap}_\beta\,(\HHbar{e}) \termeq e$, is not a rule of SepTT, and
-must not be added. It fails in the setoid model
-(Section~\ref{sec:obs-model}), where judgemental equality is raw
-equality at every raw point: at a raw point where $e$ is the error
-element, $\mathrm{ap}_\beta\,(\HHbar{e})$ is $\refl{}$. It also fails
-in the model of Section~\ref{sec:model}, for the reason that
-$\JJname$ has no judgemental $\eta$ rule there: transporting
-$\refl{}$ along a path $q$ of the target is not judgementally $q$.
-With $\HHbarname$ alone as a primitive, as in earlier versions of
-SepTT, the first item is derivable, but we know no derivation of the
-second.
+\paragraph{H-$\eta$.} With $\beta\,w \defn
+\flet{u}{w}{\flatin{(\boxo{\contract}{u})}}$, the map
+$\mathrm{ap}_\beta$ on paths is inverse to $\HHbarname$ up to paths:
+one round trip by $\JJname$, the other by \textsc{H}. So the two
+identity types of \textsc{H} are equivalent. The judgemental form of
+H-$\eta$ is not a rule of SepTT; it fails in the setoid model
+(Section~\ref{sec:obs-model}).
 
 \begin{remark}\label{rem:h-derivable}
 In an earlier version of SepTT with \emph{crisp} extension types, whose
@@ -2569,8 +2544,7 @@ types of $\HHbarname$,
 are both equal to $\tyid{A}{a}{b}$ there. Nothing escapes, because in
 $\Gamma$ the two types differ. A rule
 $\lockc{\Gamma} \turn \HHbar{e} \termeq e$ would make $\HHbarname$ a
-structural identity like coercion. It must not be added, for the same
-reason as judgemental H-$\eta$ (Section~\ref{sec:structural-id}):
+structural identity like coercion. It must not be added:
 $\lockc{\Gamma}$ has the raw points of $\Gamma$, and at one where $e$
 is the error element of the setoid model, $\HHbar{e}$ is
 $\refl{}$.
