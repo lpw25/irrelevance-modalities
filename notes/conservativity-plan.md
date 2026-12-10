@@ -20,6 +20,13 @@ every SepTT conversion it uses becomes a transport along a path that
 merely *exists*. Neither UIP nor regularity of transports is needed on
 the standard side.
 
+**Paper draft (11 Dec 2026).** `conservativity-draft.tex` is the
+section that will replace the conjecture in `paper.tex`. It is not yet
+`\input`; it compiles when swapped in. It states the theorem, the
+three supporting results (phase-0 normal forms, the glue with its
+fundamental lemma, uniformity and coherence) and the assembly, with
+proof sketches at paper level.
+
 **Status of the obligations (§4), 10 Dec 2026.** The crisp side is
 now the glue design of `two-step.md` E37–E38, as amended by E40:
 - glue types and raw paths are determined by shape;
