@@ -206,3 +206,110 @@ work on common normal forms.
   bookkeeping, i.e. `flet` placement and `η`-expansion at `♭`, is new.
   Its readback differences are ♭-β/η and commuting conversions, which
   hold up to paths in `Σ`-types of packs.
+
+## 6. The reducibility proof, lemma by lemma (11 Dec 2026)
+
+**Reduction.** Phase-0 weak-head reduction is `red ph0` of `NRed.v`.
+At `ph0` the shape-transparency clauses are off (`holds ph0 = false`),
+so the modal β-rules are the only modal steps:
+- `flet` on `a♭`;
+- `sel` on `a♯`;
+- `unpack` on `pack`;
+- `Λ`/`inst`;
+- `J` and H on `refl`.
+
+`whnf ph0` and `neutral ph0` are as defined there. Reduction is
+deterministic (`red_det`-style lemmas in `NRed.v`) and stable under
+renaming (`ren_whnf`).
+
+**Worlds.** A world is a context `Γ` with `¬ hasp Γ`, possibly
+containing `♭`- and `♯`-locks. Morphisms are renamings that preserve
+locks (`wren`). The `¶`-extension `Γ, ¶` leaves the phase-0 worlds; it
+is handled by the mechanised layer C.
+
+**Normal forms `Nf₀` and neutrals `Ne₀`**, by mutual induction:
+```
+Nf₀ ∋ v ::= λx. v | (v, v) | ⋆ | inl v | inr v | refl v | v♭ | v♯
+          | box m (m ∈ nfC at Γ, ¶) | Λi. v | pack v v
+          | codes, structurally, keeping ♭ ♯ ○ ∀ ∃ formers
+          | p  (any well-typed proof, at a proposition type)
+          | n  (at a neutral type, or a type without η)
+          | flet u = n in v (n ∈ Ne₀ at a ♭-type)
+Ne₀ ∋ n ::= x | n v | fst n | snd n | case n … | J … n | H … n
+          | sel n (n crisp) | inst n v | unpack n … | F · v
+```
+η-long at `Π`, `Σ` and `𝟏`; neutrals of `♭`-type are η-expanded as
+`flet u = n in (η u)♭`.
+
+**The relation.** Packs `(pEq, pTm, pTmEq)` over each world are defined
+by induction on universe levels and recursion on the weak-head normal
+form of the type, as in `CLR.v`, with these clauses:
+- **`Π`, `Σ`, `𝟏`, sums, `Id`, `U_i`, neutral types**: as in `CLR.v`,
+  with `ph0` reduction. At `U_i`, codes reduce to code normal forms that
+  keep the modal formers.
+- **Propositions**: `pTm t := Γ ⊢ t : P`, with normal form `t` itself.
+- **`♭A`** at `Γ`: `t ⇒* a♭` with `a` in `pTm_A` at the world
+  `lockf Γ`, or `t ⇒*` a neutral `n` whose η-expansion is reducible.
+- **`♯A`**: `t ⇒* a♯` with `a` in `pTm_A` at `locks Γ`, or neutral.
+- **`○A`**: `t ⇒* box m`, with `m` layer-C reducible at `Γ, ¶`, or
+  neutral.
+- **`∀(i:I).T`**: `t ⇒* Λi. b` with `b` reducible at every reducible
+  `i`, at every renaming, or neutral. **`∃`**: `pack`, or neutral.
+- **`pTmEq a b`** is declarative: `pTm a ∧ pTm b ∧ Γ ⊢ a ≡ b : A`.
+
+**Lemmas**, in order:
+1. **Monotonicity** under lock-preserving renamings. The world changes
+   commute with renaming: `lockf`, `locks` and `, ¶` are functorial in
+   `wren`.
+2. **Escape.** `pTm t` implies `Γ ⊢ t : A`, and `pEq A B` implies
+   `Γ ⊢ A ≡ B`.
+3. **Irrelevance and conversion.** If `Γ ⊢ A ≡ B` and both are
+   reducible, then `pTm_A = pTm_B`. By induction on the reducibility of
+   `A`, using injectivity and no-confusion of phase-0 type formers (§4):
+   - at `♭`, the components are equal at `lockf Γ`;
+   - at `○`, they are equal as types at `Γ, ¶`, which is all the
+     clause uses (layer C's relation is invariant under `¶`-type
+     equality: `CLR.v`'s conversion lemma).
+4. **Weak-head expansion.** If `t ⇒ t'` and `pTm t'` then `pTm t`. This
+   is immediate for the declarative equality half. For `pTm` it holds
+   because each clause is stated up to `⇒*`.
+5. **Reflection and reification.** Well-typed neutrals with `Nf₀`
+   arguments are reducible, and reducible terms have `Nf₀` normal forms,
+   at every world. At `♭A`, reflection builds the η-expansion: the
+   crisp variable `u :: A` is reflected at `lockf(Γ, u :: A)`, where it
+   is visible (`cl_here`). At `○A`, layer C's reflection is used at
+   `Γ, ¶`.
+6. **Fundamental lemma.** For every derivable `Γ ⊢ t : A`, and every
+   reducible substitution `σ` into a world `Δ`, `t[σ]` is reducible.
+   For equations, both sides are reducible, which is all the
+   declarative half asks.
+   - **`♭`-intro** `a♭`: `a` is typed at `lockf Γ`. Its substitution is
+     the restriction of `σ` to crisp variables, which is reducible at
+     `lockf Δ` by the `♭`-clause of the context. Here the relation on
+     *substitutions* has crisp components reducible at `lockf Δ`.
+   - **`♭`-elim** `flet u = M in N`: `M[σ]` is reducible at `♭A`.
+     Either it reduces to `a♭`, and `N[σ, a]` is reducible with `a` a
+     crisp component, then use lemma 4; or it is neutral, and the
+     `flet` is neutral.
+   - **`♯`-intro** `a♯`: `a` is typed at `locks Γ`, where every variable
+     is crisp; `σ` restricts to `locks Δ`.
+   - **`sel M`**: `M` is crisp, so reducible at `lockf Δ`. It reduces to
+     `a♯`, giving `a`; or it is neutral.
+   - **`box m`**: `m` is typed at `Γ, ¶`. Layer C's `fundamentalC`
+     applies at `Δ, ¶`, with `σ` read as a layer-C substitution through
+     the packs of layer S, as layer C already does.
+   - **H**: like `J`. The path is reducible at `Id(♭○A, …)`, so it
+     reduces to `refl` (H-β, then lemma 4) or is neutral.
+   - **Equality rules**: Eq-Structural, Eq-Contracted♯, shape
+     transparency, Prop-Irr, Prop-Collapse, ○-Cong and the
+     congruences. Each asks only for reducibility of both sides, by the
+     declarative half, given by the induction hypotheses on the typing
+     premises. Type-level equality rules use lemma 3.
+7. **Normalisation.** Apply 6 with the identity substitution, which is
+   reducible by 5, and then reify by 5.
+
+**What is reused.** `NRed.v` (reduction), the layer-C relation and its
+fundamental lemma (box bodies), `CDecide.v` and `tyeq_code_nopc`
+(injectivity), and `LocksPhase.v` (world changes). The new parts are
+the `♭`/`♯`/`∀`/`∃` clauses and the crisp half of reducible
+substitutions.
