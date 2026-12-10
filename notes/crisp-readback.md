@@ -112,6 +112,18 @@ Notes on the table.
 - **The error path** is `inr` of `later ⊥ (λ_. ·)` at `L`-shapes, and
   pointwise at `Π`.
 - **`idtoR e := inl (now e)`.**
+- **Composition** `∘ : R_A(w₁, w₂) → R_A(w₂, w₃) → R_A(w₁, w₃)`, needed
+  by applications whose function and argument both vary (§7). It
+  matches identities first, on either side: `inl (now e) ∘ ρ` and
+  `ρ ∘ inl (now e)` are `ρ` transported along `e`. Otherwise:
+  - two identities give an identity;
+  - value parts compose by composing transfers and concatenating paths
+    at `L`-shapes, and pointwise at `Π`;
+  - a mixed pair uses the derived value part of the identity.
+
+  So `r` is a judgemental unit on both sides, and `∘` preserves
+  validity, since identities are valid everywhere. No inverses are
+  needed.
 - **Types act on raw paths through their codes.** A family `C` over
   `B` is `El` of a code family, whose glue is a function glue (§2).
   Transport `tr^C_ρ : G_C(w) → G_C(w')` is transport in `El` along the
@@ -317,10 +329,7 @@ For `¶`-normal box bodies there is no validity obligation (`○`).
   directly.
 - **`λ`.** (1) asks that the body's glue preserve valid points and
   valid paths in the variable. This is the induction hypothesis
-  together with the *raw-path* fundamental lemma: for valid `ρ`, the
-  term's action `G^R(M)[ρ/x]` is valid. That lemma is proved by the
-  same induction, case by case on the former, using the action rules
-  of §2.
+  together with the raw-path fundamental lemma below.
 - **Application `F a`.** (1) is immediate from `F`'s validity. For
   (2): `unlift(ap_F(G a)) = unlift(ap_F(lift ⟦a⟧))` by `Φ(apR_F(Ψ
   …))`, where `Ψ` uses (2) for `a`; then `= ⟦F⟧ ⟦a⟧` by (2) for `F`.
@@ -331,9 +340,48 @@ For `¶`-normal box bodies there is no validity obligation (`○`).
 - **`♭`, `♯`, `○`.** Identity on glue; validity by §3's clauses.
 - **funext.** `Φ` at `Π` is funext of the pointwise `Φ`s.
 
-The induction is on the phase-0 normal form (WP3,
-`phase0-normalisation.md`), with Lemma E relating it to the `¶`-normal
-form.
+The induction is on the phase-0 normal form `v` (WP3,
+`phase0-normalisation.md`). The glue is computed on its erasure
+`ε(v)`, which is the `¶`-normal form by Lemma E. Validity is
+type-directed, so the phase-0 types in `v` are what (1) is checked
+against.
+
+**The raw-path fundamental lemma.** Let `M` be a phase-0 normal form
+with an ordinary variable `x : B`, and let `ρ : R_B(w, w')` be valid in
+`B` between valid points. Write `M(ρ)` for its raw action
+`G^R(M)[ρ/x] : R_C(tr(G(M)[w]), G(M)[w'])`. Then `M(ρ)` is valid in
+`C`. By induction on `M`, simultaneously with (1):
+- **`x`**: `ρ`. **Another variable**: `r`.
+- **`λy. N`**:
+  - on `ρ = inl ℓ`, `inl` of `ap` along `ℓ`, which is valid;
+  - otherwise `inr (λw₀. N(ρ)[w₀/y])`, which is valid at valid `w₀` by
+    the induction hypothesis.
+- **Application `F N`**: `F(ρ)` at `N[w']` composed with
+  `apR_{F[w]}(N(ρ))`.
+  - `apR_{F[w]}` preserves valid paths, since `F[w]` is valid by (1).
+  - `N(ρ)` is valid by the induction hypothesis.
+  - `F(ρ)` is valid at the valid point `N[w']`.
+  - `∘` preserves validity.
+- **Code formers**: by §2's action rules.
+  - At ordinary positions the guard is the validity just established.
+  - At `♭`-positions the argument's raw path is valid in `♭A'`, hence
+    an identity, and the action is an identity.
+  - At `♯`-positions only the endpoints are used.
+- **`J`, H, transport**: transport along composites of valid raw paths.
+- **`♭`/`♯`/`○` introductions and eliminations, `flet`**: the identity
+  action.
+  - `M♭` can depend on `x` only through crisp variables bound by
+    `flet` over terms that vary with `x`. Their raw paths are valid in
+    `♭A`, so they are identities, and actions along identities are
+    identities, which are valid in `♭`.
+  - `sel` applies only to crisp terms, which likewise vary only by
+    identities.
+- **Proofs**: `R = 𝟏`. **funext**: closed, so `r`.
+
+Identities are valid everywhere, and every action sends identities to
+identities. So the only non-trivial cases are value parts at ordinary
+positions. There validity is checked at valid points, which (1)
+supplies.
 
 ## 8. H
 
@@ -367,8 +415,9 @@ under hereditary substitution. Relative to `shadow-world.md` §4:
 
 ## 10. Open items
 
-1. **Write out the raw-path fundamental lemma** (§7, λ-case), former by
-   former, including `Σ`-codes with dependent transport and `El`.
+1. **The raw-path fundamental lemma** (§7) is sketched case by case.
+   Still to write in full: `Σ`-codes with dependent transport, and
+   dependent application, where `F(ρ)` lives over `tr`.
 2. **The Σ raw paths**: transport in the family along the first
    component, and the derived value part of an `inl`.
 3. **(Nat♭) in full**, with the `apR` data (task #72).
