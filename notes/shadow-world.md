@@ -184,6 +184,12 @@ The readback of `H(C, d, a, b, e)`:
    - `readback(C)[pack(b)/u]` is compared with `readback(C[b/u])` by
      (Nat♭) and (Nat), and the base case at `pack(a)` likewise.
 
+*Mechanised* (`coq/theories/HReadback.v`, no axioms), in a slightly
+simpler form. `Hread` eliminates the path of images by `J` with the
+fibre element free, then crosses the fibre along a canonical path.
+`Hread_refl` is H-β up to a path. `lift_path`, `ap_lift` and `lift_ap`
+show that `ap_β` is an equivalence.
+
 **H-β.** On `e = refl`, `ê` is `refl` up to the path between `W_a`
 computed twice. `ap_β⁻¹(refl) = refl`, so `J` computes, and H-β holds
 up to these paths. **H-η** is the equivalence `ap_β`.
