@@ -401,17 +401,71 @@ H-η is `ap_β`.
 ## 9. (Nat♭)
 
 H's motive is read at `pack(b)` and must match the readback of
-`C[b/u]`. So the glue and the fundamental-lemma paths must be natural
-under hereditary substitution. Relative to `shadow-world.md` §4:
-- **`Resp`** is replaced by the `apR` components. These are
-  compositional and send `r` to `r` judgementally, and the glue of a redex is that of
-  its contractum, so the λ-case chain rule becomes functoriality of
-  the raw action. `apR` of a composite is computed as a composite.
-- **The FL paths at `U`** remain. They are composites of `ap` of
-  standard formers along `Φ`-paths, and the chain rule of
-  `ChainRule.v` (`apF_comp`, `PiPath_comp`) applies as before.
-- **No naturality is needed in sets**, i.e. at data types and
-  propositions.
+`C[b/u]`. Both the glue and the fundamental-lemma paths must therefore
+be natural under hereditary substitution `[b/u]` of a crisp variable.
+
+**(a) The glue half is judgemental.**
+```
+G(nf(M[b/u])) ≡ G(M)[G(b)/u]
+```
+This holds for every `¶`-normal `M` and crisp phase-0 `b`, provided
+the glue is defined as follows:
+- **Compositionally**, on the erasure of the normal form.
+- **With code glue built from glue**, never from standard readings.
+  The glue of `⌜Id(B, x, f)⌝` is
+  `later (def x ∧ def f ∧ def B) (λd. Id(unl B, unl x, unl f))`, and
+  likewise for every code former. Standard readings enter only
+  through `unl` at leaves.
+- **With eliminators that match on `now`/`inl (now ·)`.** Hereditary
+  substitution only contracts redexes, and each has a judgemental
+  counterpart in the glue:
+  - β for `λ`: `ap` of a λ-glue is the body's glue;
+  - `flet`-β: `flet` is substitution in the glue;
+  - `J`/H-β on `refl`: transport along `r` is the identity;
+  - `○`/`♯`/`♭` β: identities on glue;
+  - projections, and `case`/recursors on constructors: matching on
+    `now`;
+  - raw actions of redexes: `r` is a judgemental unit for `∘`.
+- **η needs no work.** η-long forms agree: the glue of `λy. f y` is
+  `(ap_f, r ∘ apR_f) ≡ (ap_f, apR_f)`.
+- **Prop-Irr and Prop-Collapse** are invisible to glue: proofs have
+  glue `tt`, and glue types are shape-only.
+
+**(b) The FL paths.** FL(1) is an `SProp`, so it needs no naturality.
+FL(2), `unl(G t) = ⟦t⟧`, needs naturality only at `U`-positions; data
+types and propositions are sets. At `U`, FL(2) is built from:
+- `ap` of standard code formers along the arguments' FL paths;
+- at applications of crisp functions, `Φ(apR_F(Ψ(FL_a)))`, followed by
+  `F`'s FL at `⟦a⟧`.
+
+After `[b/u]`, hereditary substitution contracts `(λy. N) a` to
+`N[a/y]`, and FL is recomputed on the contractum. So (b) reduces to a
+**raw-path chain rule**:
+```
+FL(N[a/y]) = Φ(N(Ψ(FL_a))) · FL(N)[lift ⟦a⟧ / y]
+```
+That is, the FL path of `N` at a junk-presented argument is `Φ` of
+`N`'s raw action along the `Ψ`-path, followed by FL at the lift. It is
+proved by induction on `N`, using three facts about `Φ`:
+1. `Φ(former action on ρ̄) = ap former (Φ ρ̄)` at ordinary positions,
+   by the definition of the action (§2). At `♭`- and `♯`-positions the
+   arguments are identities or irrelevant.
+2. `Φ(ρ ∘ σ) = Φ ρ · Φ σ`. On value parts at `L`-shapes this is the
+   definition of `∘`; with an identity on either side it follows by
+   `J`.
+3. `Φ(Ψ e) = e` (`PhiU_PsiU` in `GlueDep.v`, by `refl`).
+
+The code-former steps then use functoriality of `ap`, and at `Π` and
+`Id` codes the chain rules `PiPath_comp` and `apF_comp` of
+`ChainRule.v`, as in `shadow-world.md` §4. Crisp variables `v ≠ u`
+contribute their `apR_v`, which is unchanged by `[b/u]`. The
+occurrence of `u` contributes `G(b)` and `FL_b` by the definition of
+`pack(b)`.
+
+**Compared with `shadow-world.md` §4.** The old `Resp` data and its
+`apd`-naturality are gone. Respect is now `apR`, which is substituted
+judgementally by (a). What is left is (b), a statement about `Φ`-paths
+in `U`, of the same form as (Nat) in `uniformity.md` §6.
 
 ## 10. Open items
 
@@ -420,7 +474,9 @@ under hereditary substitution. Relative to `shadow-world.md` §4:
    dependent application, where `F(ρ)` lives over `tr`.
 2. **The Σ raw paths**: transport in the family along the first
    component, and the derived value part of an `inl`.
-3. **(Nat♭) in full**, with the `apR` data (task #72).
+3. **(Nat♭)**: (a) is judgemental by the design rules of §9. (b)
+   reduces to the raw-path chain rule and three facts about `Φ`; it
+   remains to write the induction out (task #72).
 4. **Coherence of `Φ` and `Ψ`**: `Φ ∘ Ψ = id` up to a path, if the
    assembly needs it. (It is used only at `U`-positions.)
 5. **Universes and cumulativity of glue codes**: `G_U` at each level,
