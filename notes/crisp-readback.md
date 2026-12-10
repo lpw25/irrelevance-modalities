@@ -73,11 +73,23 @@ Notes on the table.
 - **The error path** is `later ⊥ (λ_. ·)` at `L`-shapes, pointwise
   at `Π`.
 - **`idtoR : (w = w') → R_A(w, w')`** is defined by `J` from `r`.
-- **Types act on raw paths.** For a family `C` over `B`,
-  `tr^C_ρ : G_C(w) → G_C(w')` is transport along the defined part of
-  `ρ`, extended by `alg`. At `L`-shapes it is `match ρ with now e ⇒
-  tr_e | later D k ⇒ alg D (λd. tr_{k d})`. At `Π`-shapes it uses
-  the identity component. So `tr_r = id` judgementally.
+- **Types act on raw paths through their codes.** A family `C` over
+  `B` is `El` of a code family, whose glue is a function glue (§2).
+  Transport `tr^C_ρ : G_C(w) → G_C(w')` is transport in `El` along the
+  partial path `apR_C(ρ)` in `U`:
+  `match apR_C ρ with now e ⇒ tr_e | later D k ⇒ alg D (λd. tr_{k d})`.
+  So `tr_r = id` judgementally, by `apR(r) = r`.
+  - It is *not* transport along `ρ`'s identity component. A crisp `J`
+    along `funext h` has a raw path with no identity component, yet
+    its glue must be defined. At phase 0, a variable `y` of a type `B`
+    without an outer `♭` occurs only at positions of type `B`. A
+    `♭`-position would need `y♭`, which needs `y` crisp. So the motive's
+    raw action in `y` uses only `valid_B`, which a funext path
+    satisfies. A variable of type `♭A` occurs at `♭`-positions. Its paths
+    in a crisp `J` are crisp elements of `Id_{♭A}`, which are valid
+    there and so have identity components.
+  - Type formers that are not codes (`Π`, `Σ` of large types) act in
+    the same way, former by former.
 
 ## 2. Function glue and the actions of formers
 
