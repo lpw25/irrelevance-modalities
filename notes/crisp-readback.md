@@ -173,17 +173,27 @@ Notes on the table.
 
 ## 2. Function glue and the actions of formers
 
-`G_{Π(x:B).C} := Σ(ap : Π w. G_C(w)).
-  Π w w' (ρ : R_B(w, w')). R_C(tr^C_ρ(ap w), ap w')`.
+`G_{Π(x:B).C} := Σ(ap : Π w. G_C(w))
+  (apR : Π w w' (ρ : R_B(w, w')). R_C(tr^C_ρ(ap w), ap w')).
+  Π w. apR(r_w) = r_{ap w}`.
 
 There is no standard component and no `Coh`.
-- For the glue of a term, `apR` sends `inl ℓ` to `inl` of `ap` along
-  `ℓ`, so it sends `r` to `r` judgementally.
-- For an opaque crisp variable, `apR` is arbitrary data. Its only
-  constraint is validity (§3). A variable is only ever replaced by the
-  glue of a term, so no law about `apR(r)` is needed for it.
-- (`RawPathGlue.v` keeps an `apR_refl` field. It holds for the glue
-  of `G`, and nothing uses it.)
+- **The glue of a term** sends `inl ℓ` to `inl` of `ap` along `ℓ`. So
+  its `apR(r) = r` holds judgementally, and the last field is `refl`.
+  The same holds for `lift`, `alg` and `Ψ`, provided they too match
+  identities first.
+- **An opaque glue point**, such as the value of an ordinary variable
+  of function type, has arbitrary `apR`, and the last field is data. It
+  is needed by (Nat♭) (§9 (a)).
+- **Applications act by syntactic cases.** Concatenation cannot be
+  judgementally unital on both sides in MLTT. So the raw action of
+  `F N` in `x` is chosen by cases on the normal form:
+  - if `F` does not mention `x`, it is `apR_F(N(ρ))`;
+  - if `N` does not mention `x`, it is `F(ρ)` at `N`;
+  - otherwise it is the composite.
+
+  Variable-freeness is decidable on normal forms, and a term that does
+  not mention `x` has action `r`.
 
 **Glue of terms.** It is computed per `¶`-normal form, compositionally,
 with *directing types* from the use site (E35). A local binder is read
@@ -309,8 +319,8 @@ which is valid.
 - In a `♯`-introduction, the result lands in `Box ‖⟦A⟧‖`. Any
   well-typed reading suffices, and no coherence is needed.
 - In a box body under `¶` at phase 0, the box is read as `tt`.
-- At phase 0, a `♭`-introduction never sees ordinary variables (§0 of
-  `two-step.md` E40).
+- At phase 0, a `♭`-introduction never sees ordinary variables
+  (`two-step.md` E40, item 1).
 
 ## 5. Standard links
 
@@ -455,12 +465,14 @@ H's motive is read at `pack(b)` and must match the readback of
 `C[b/u]`. Both the glue and the fundamental-lemma paths must therefore
 be natural under hereditary substitution `[b/u]` of a crisp variable.
 
-**(a) The glue half is judgemental.**
+**(a) The glue half is judgemental, up to `apR(r) = r` at opaque
+points.**
 ```
-G(nf(M[b/u])) ≡ G(M)[G(b)/u]
+G(nf(M[b/u])) = G(M)[G(b)/u]
 ```
-This holds for every `¶`-normal `M` and crisp phase-0 `b`, provided
-the glue is defined as follows:
+This holds for every `¶`-normal `M` and crisp phase-0 `b`. It holds
+judgementally except at one kind of step, described after the list,
+provided the glue is defined as follows:
 - **Compositionally**, on the erasure of the normal form.
 - **With code glue built from glue**, never from standard readings.
   The glue of `⌜Id(B, x, f)⌝` is
@@ -481,6 +493,21 @@ the glue is defined as follows:
   `(ap_f, r ∘ apR_f) ≡ (ap_f, apR_f)`.
 - **Prop-Irr and Prop-Collapse** are invisible to glue: proofs have
   glue `tt`, and glue types are shape-only.
+
+**The exception.** Hereditary substitution can remove a subterm's
+dependence on an ordinary variable `x`. For example, in `x (u x)` with
+`u := λy. c`, the argument becomes `c`, which does not mention `x`.
+- The left side then uses the case "argument constant": `F(ρ)` at `c`.
+- The right side uses the composite, whose second factor is
+  `apR_w(r_c)`, where `w` is the opaque glue point of `x`.
+
+These agree by the field `apR_w(r) = r`. So (a) holds up to paths built
+from these fields. The paths are used once, to compare the readback of
+H's motive at `pack(b)` with that of `C[b/u]`, and nothing depends on
+them further, as in (Nat). In the other direction, when a *function*
+becomes constant in `x`, both sides give `r` judgementally, because
+`G(b)`'s raw action is computed syntactically. That case needs no
+field.
 
 **(b) The FL paths.** FL(1) is an `SProp`, so it needs no naturality.
 FL(2), `unl(G t) = ⟦t⟧`, needs naturality only at `U`-positions; data
