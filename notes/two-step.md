@@ -1004,3 +1004,30 @@ needed only for:
 - Eq-Contracted on standard readings (uniformity, WP2);
 - H-β on the standard side (E10(d));
 - partial casts, which never meet `refl`.
+
+### E22. The coherence lemma is not free
+
+`conservativity-plan.md` item 5 claimed that the readback, with
+transports inserted on canonical derivations, needs only the existence
+of paths. That is too quick.
+- **Where it fails.** Hereditary substitution into a neutral
+  application `e v` produces a type, and coercing the argument to it can
+  go two ways. The two transports are along `σ_{A_v}·γ'` and
+  `γ[u]·σ_dom`: two paths in `U` with the same endpoints.
+- **When it is fine.** Both paths are `ap` of type formers along term
+  paths from uniformity. If the terms that differ live in sets (`Bool`,
+  `ℕ`, propositions), the paths agree.
+- **When it is not.** If the differing terms are codes, e.g. two
+  annotation-variants of a code that both appear inside a type, the
+  agreement is a 2-cell in `U`, and there is no UIP to supply it.
+
+Uniformity alone (`uniformity.md`) avoids this. It is a compositional
+binary-parametricity translation, so it commutes with substitution
+*judgementally*, and identity extension is applied once, at the end.
+The readback should be built the same way: one translation over the
+common skeleton of the pair of normal forms that SepTT identifies,
+producing the readback term and its relation together.
+
+So obligation 5 is not a routine check. It should be merged with WP2
+into a single relational readback. This is now the most delicate item
+in the plan, ahead of the shadow-world formers.

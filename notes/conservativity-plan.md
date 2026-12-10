@@ -113,6 +113,26 @@ Uniform `inj` holds at every MLTT type, because:
    - the paths of items 3–4 and of H-β.
 
    No equation between transports is required.
+
+   **Risk (found 10 Dec, see `two-step.md` E22).** This is the weakest
+   point of the plan. The substitution lemma for a neutral application
+   `e v`, after substituting `u`, compares two coercions of the
+   argument. They go along two different paths in `U` between the same
+   pair of types:
+   - `σ_{A_v} · γ'`, where `γ'` is the conversion used after
+     substitution;
+   - `γ[u] · σ_dom`, where `γ` is the conversion used before.
+
+   Both are `ap` of type formers along *term* paths produced by
+   uniformity. They agree when those term paths live in sets. They need
+   not agree when the varying terms are codes in `U`, which is not a
+   set without UIP.
+
+   **Candidate fix.** Do not insert transports one at a time. Make the
+   readback and the uniformity relation one *binary* translation over
+   the common skeleton (`uniformity.md` §3). Substitution is then
+   judgemental for the relational part, and identity extension is used
+   once, at the end.
 6. **Assembly.** Read back the normal form, then apply one final
    transport to `S`.
 
