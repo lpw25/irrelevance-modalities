@@ -1031,3 +1031,29 @@ producing the readback term and its relation together.
 So obligation 5 is not a routine check. It should be merged with WP2
 into a single relational readback. This is now the most delicate item
 in the plan, ahead of the shadow-world formers.
+
+### E23. A second risk: functoriality data against Open-Cong
+
+E20 gives shadows reflexivity data `ρ : Co(s, s)`, i.e. functoriality
+at function types. For opaque outputs it is supplied by the opaque
+function. For shadows of *terms* it is built from the term. But
+Open-Cong identifies `(box M)♭` and `(box N)♭` whenever `M ≡_¶ N`.
+So every reading that stores `ρ_M` next to `PE(M)` must make `ρ_M` and
+`ρ_N` judgementally equal. They are built from different terms, and
+`Co` is proof-relevant.
+
+Options:
+- **(a)** Store no `ρ` for term shadows. Rebuild functoriality only
+  where a cast needs it, from the normal form at that site. The cost is
+  stability under substitution, the §24.3 problem in a new place.
+- **(b)** Make `ρ` part of the relational (binary) translation of E22.
+  It is then compared up to the relation rather than judgementally.
+- **(c)** Show that casts under `¶` along paths through opaque functions
+  only need `ρ` in its *structural* component, which is regular
+  (E21). Then `ρ := (?, now refl)`-style data is determined by the
+  value, and Open-Cong is safe. This needs an analysis of where
+  coarse casts are reached under `¶`.
+
+Option (c) is the first to try. Coarse casts are only reached off
+`refl`, through phantom or funext paths. Under `¶` such paths come from
+crisp data, and their structural component is then usually defined.

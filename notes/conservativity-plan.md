@@ -100,6 +100,8 @@ Uniform `inj` holds at every MLTT type, because:
    `RawId`.
    - **Risk:** a hidden dependence on validity in a cast term that
      occurs inside a `Co` type.
+   - **Risk (E23):** functoriality data `ρ` stored with term shadows
+     must be judgementally invariant under Open-Cong.
 3. **Fundamental lemma for crisp phase-0 terms.** `unlift |a|`
    converges to `⟦a⟧`, and `ρ_a` exists. For `J` this is "a cast along
    a lifted path is a standard transport", by `J` on the path.
