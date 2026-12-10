@@ -27,7 +27,7 @@ three supporting results (phase-0 normal forms, the glue with its
 fundamental lemma, uniformity and coherence) and the assembly, with
 proof sketches at paper level.
 
-**Status of the obligations (§4), 10 Dec 2026.** The crisp side is
+**Status of the obligations (§4), 11 Dec 2026.** The crisp side is
 now the glue design of `two-step.md` E37–E38, as amended by E40:
 - glue types and raw paths are determined by shape;
 - function glue carries a raw path action, where a raw path is a
@@ -41,11 +41,11 @@ the groupoid model of `groupoid-model.md` is Hofmann–Streicher on MLTT.
 
 | # | obligation | state | where |
 |---|---|---|---|
-| 1 | phase-0 normal forms (WP3) | plan on paper: existence only, via a reducibility relation with declarative equality; uniqueness modulo `ε` from layer C, by Lemma E (sketched) | `phase0-normalisation.md` |
-| 2 | crisp readback (glue) | consolidated: shape-only glue, raw path actions, type-directed `SProp` validity; E39's example mechanised | `crisp-readback.md`; `RawPathGlue.v` |
-| 3 | fundamental lemma | statement and case sketch for the glue; the raw-path fundamental lemma is to be written former by former; the H readback (embedding, `J` on images, H-β up to a path) is mechanised | `crisp-readback.md` §7–§8; `HReadback.v` |
-| 3′ | (Nat♭) | proof sketch (chain rule), restated for `apR`; code-path chain rule mechanised | `crisp-readback.md` §9, `shadow-world.md` §4; `ChainRule.v` |
-| 4 | WP2 uniformity | clean ghost-free statement without `uip` (Hedberg at propositions); extended to modal normal forms; still to write: CONV from `CDecide.v`, the J case | `uniformity.md` §7, §8 |
+| 1 | phase-0 normal forms (WP3) | on paper: normal forms, reducibility clauses per world, and the lemma sequence with the modal cases (§6); existence only, via a relation with declarative equality; uniqueness modulo `ε` from layer C, by Lemma E | `phase0-normalisation.md` |
+| 2 | crisp readback (glue) | consolidated: shape-only glue; raw paths as identity-or-value-part sums with an involution; function glue with raw actions in dimensions 1 and 2 (E42); type-directed `SProp` validity. Mechanised: data, propositions, functions (`GlueTypes.v`), `U`/`El`/dependent `Π` with transport, composition and raw 2-paths (`GlueDep.v`), E39's example (`RawPathGlue.v`) | `crisp-readback.md` |
+| 3 | fundamental lemma | statement and case sketch, including the raw-path fundamental lemma; application case mechanised, non-dependent and dependent (`app_FL`, `dapp_FL`); the H readback mechanised (`HReadback.v`) | `crisp-readback.md` §7–§8 |
+| 3′ | (Nat♭) | (a) glue half judgemental up to `apR(r) = r` fields; (b) reduces to a raw-path chain rule, whose facts are mechanised at `U` (`PhiU_comp`, `PhiU_PsiU`, `chain_step`); the induction to be written out | `crisp-readback.md` §9; `GlueDep.v`, `ChainRule.v` |
+| 4 | WP2 uniformity | ghost-free statement without `uip` (Hedberg at propositions); extended to modal normal forms; the J case written in full (§9); CONV from the mechanisation via Lemma E; still to write: bidirectional typing of normal forms | `uniformity.md` §7–§9 |
 | 5 | coherence | reduced to (Nat); (Nat) proved on paper; presentation equivalences mechanised | `uniformity.md` §6; `PresentationPi.v` |
 | 6 | assembly | routine given 1–5 | §4 item 6 |
 
