@@ -1793,3 +1793,19 @@ Codes are never collapsed. Prop-Collapse and ST are type-level only.
 3. **Variables.** `Resp` at a crisp variable's type is the pack's `W`,
    a variable. Phase-0 binders give `unlift`-equivalence at their
    declared phase-0 types.
+
+4. **Local binders: a risk.** On normal forms, `Resp` meets local
+   binders only through `unlift` at codes and at crisp variables'
+   domains. Both instantiate the bound variable at *lifts*, so no
+   relation is needed at the binder's own type, which may be a
+   collapsed `¶`-type.
+   - A *compositional* `Resp` must also interpret redexes
+     `(λz. t) a` with `z` at a `¶`-type. It would then need a relation
+     at that type, and ST and Prop-Collapse forbid a type-directed one
+     there.
+   - So "judgementally" in E34 is only safe if `Resp`'s semantic domain
+     for local variables is chosen *uniformly*, not by type. One
+     option is to carry no relation and interpret a local variable only
+     through its value at lifts.
+   - Failing that, (Nat♭) falls back to an inductive 2-cell argument
+     over hereditary substitution, as for (Nat) in `uniformity.md` §6.
