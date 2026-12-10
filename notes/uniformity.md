@@ -395,3 +395,43 @@ and nothing depends on it further.
 ghost-free system has none, per this note's status update. In the
 ghost system the condition proofs would enter `Ẽ`, and the diagonal
 argument of §3.6 needed UIP for `Ω` exactly there.
+
+## 7. Extension to phase-0 SepTT normal forms (10 Dec 2026)
+
+WP3 (`phase0-normalisation.md`) gives phase-0 normal forms that are
+unique only modulo the erasure `ε` of layer C. So the readback needs
+this statement for `ε`-equal SepTT normal forms `v₁, v₂ : A`, and not
+only for MLTT terms:
+```
+readback(v₁) = readback(v₂)        (a path in ⟦A⟧)
+```
+The binary translation of §3 extends over the common skeleton. At the
+modal formers the relation is easy, because `ε`-equal terms are
+`¶`-equal, and the shadow model is strict.
+
+| former | relation on readbacks | why |
+|---|---|---|
+| `♭A` | packs `(s, w, x, r)` and `(s', w', x', r')` | `s ≡ s'` judgementally (strict shadow model); `w ≡ w'` (computed from the common `¶`-normal form); `Σ x. R''(x, s)` contractible, so the packs are *equal*, with no relation needed on `x` |
+| `○A` | `𝟏` | trivial |
+| `♯A` | `Box ‖⟦A⟧‖` | SProp, total |
+| `∀`, `∃` | pushed into propositions (§28.4) | SProp |
+| `Param(I)` | `⟦I⟧ → U`, structurally | as Π into `U` |
+| `flet u = n in M` | the relation of `M` under the pack of `n` | the pack is a variable or the readback of a neutral |
+
+**Modal bookkeeping.** `ε` also erases these:
+- the placement of `flet`, which commutes with the readback up to
+  paths, since a `flet` over a neutral reads as a `Σ`-elimination;
+- η at `♭`, which holds up to the contractibility of packs;
+- `sel` and `♯`-introductions, which read into SProp.
+
+So the extension adds base cases to §3.7 and no new
+identity-extension argument: every modal relation is either a
+proposition or determined by the shadow.
+
+**The one non-trivial interaction is H.** Two `ε`-equal normal forms
+may apply H to `ε`-equal paths. The pack-level path is `ap` of the
+contractible pack along the path in `⟦♭○A⟧`, by (F1) of
+`two-step.md` E30. So the relation at H's result is `ap` of the
+relation at the motive along the related input paths. The motive is
+read with `W`-components, and (Nat♭) gives the comparison
+(`shadow-world.md` §4).
