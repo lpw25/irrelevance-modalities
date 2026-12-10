@@ -54,30 +54,50 @@ propositions `P`, `Q` gives `⌜♭○P⌝ ≡ ⌜♭○Q⌝`. Prop-Collapse and
 type congruences propagate this through every former. E38's
 `G_P := L(Box ⟦P⟧)` violated it.
 
-| shape of `A` | `G_A` | `R_A(w, w')` | `r_w` |
+Every raw path has two parts: a **value part** `V_A(w, w')` and an
+optional **identity component** `L(w = w')`:
+```
+R_A(w, w') := V_A(w, w') × L(w = w')        r_w := (v_w, now refl)
+```
+
+| shape of `A` | `G_A` | value part `V_A(w, w')` | `v_w` |
 |---|---|---|---|
 | proposition | `𝟏` | `𝟏` | `tt` |
-| data (`Bool`, `ℕ`, `+`, …) | `L ⟦A⟧ₛ` (shape reading) | `L(w = w')` | `now refl` |
-| `U` | `L U` (partial standard codes) | `L(w = w')` | `now refl` |
-| `El X` | partial elements of `X`'s partial code | `L(w = w')` over the code | `now refl` |
-| `Π(x:B).C` | `Σ(ap : Π w. G_C(w)). apR : …` (§2) | `(Π w. R_C(g w, g' w)) × L(g = g')` | `(λw. r, now refl)` |
-| `Σ(x:B).C` | `Σ(w : G_B). G_C(w)` | `Σ(ρ : R_B). R_C(tr_ρ ·, ·) × L(= )` | componentwise |
-| `Id_A(a, b)` | `R_A(a, b)` | `L(ρ = ρ')` | `now refl` |
-| `♭A'`, `♯A'`, `○A'` | `G_{A'}` | `R_{A'}` | `r` |
+| data (`Bool`, `ℕ`, `+`, …) | `L ⟦A⟧ₛ` (shape reading) | `L(Σ d d'. val w d = val w' d')` | `later (def w) (λd. (d, d, refl))` |
+| `U` | `L U` (partial standard codes) | as for data, with paths of codes | as for data |
+| `El X` | partial elements of `X`'s partial code | as for data, over the code | as for data |
+| `Π(x:B).C` | `Σ(ap : Π w. G_C(w)). apR : …` (§2) | `Π w. R_C(g w, g' w)` | `λw. r` |
+| `Σ(x:B).C` | `Σ(w : G_B). G_C(w)` | `Σ(ρ : R_B(w₁, w₁')). R_C(tr_ρ w₂, w₂')` | componentwise |
+| `Id_A(a, b)` | `R_A(a, b)` | as for data, with `unlift` of raw paths (`Φ`) | as for data |
+| `♭A'`, `♯A'`, `○A'` | `G_{A'}` | `V_{A'}` | `v` |
 
 Notes on the table.
+- **Why a value part at data shapes.** Two valid glue points can differ
+  only in how their definedness is presented, e.g. `later D k` and
+  `now x` with `val (later D k) d = x`. They are standard-equal, and
+  `Ψ` (§5) must give a raw path between them. A partial path of *glue
+  points*, `L(w = w')`, cannot: identifying them would need propext
+  for `SProp`. The value part is a partial path of *standard values*.
+  - `v_w` is defined uniformly as `later (def w) (…)`. Its definedness
+    is then literally `def w`. Former actions on value parts have the
+    form `later (def ρ.1) (λ(d, d', e). (…, …, ap K e))`. So they
+    send `v` to `v` judgementally, since `def` of a partial code
+    `later (def w) (…)` is `def w`, and `ap K refl ≡ refl`.
+- **Why an identity component.** A value part does not determine a path
+  of glues. At `Π` the `apR` components are missing, and at `L`-shapes
+  the definedness presentation is. Formers over `♭`-codes need such a
+  path (§2), and so does exact transport. Raw actions match the
+  identity component first, which makes `r ↦ r` judgemental (see
+  "Match on `now` first" in the ambient theory).
 - **Proofs** are erased in `¶`-normal forms, so the glue of a proof is
   `tt`. Which proposition it proves is recorded only by validity (§3).
-- **Raw paths at `Π`** are pointwise families over *all* glue points,
-  with no naturality (groupoid model §1.4: funext needs fillers at
-  invalid points). They also carry an **optional identity component**
-  `L(g = g')`. A pointwise family does not determine a path of glues,
-  since the `apR` components are missing, and formers over `♭`-codes
-  need one (§2).
+- **Value parts at `Π`** are pointwise families of full raw paths over
+  *all* glue points, with no naturality (groupoid model §1.4: funext
+  needs fillers at invalid points).
 - **Points of `Id` are raw paths** (groupoid model §3). This is what
   makes `J` and H act on junk.
-- **The error path** is `later ⊥ (λ_. ·)` at `L`-shapes, pointwise
-  at `Π`.
+- **The error path** has value part `later ⊥ (λ_. ·)` at `L`-shapes,
+  pointwise at `Π`, and identity component `later ⊥ (λ_. ·)`.
 - **`idtoR : (w = w') → R_A(w, w')`** is defined by `J` from `r`.
 - **Types act on raw paths through their codes.** A family `C` over
   `B` is `El` of a code family, whose glue is a function glue (§2).
@@ -170,9 +190,10 @@ is asked, so type equality under `¶` places no constraint on it.
 - `♭A'`, `♯A'`: as `A'`. `○A'`: `⊤`.
 
 **Paths** (`valid_A : R_A(w, w') → SProp`, used between valid points):
-- `L`-shapes: `def ρ`. Propositions: `⊤`;
+Validity at ordinary types looks only at the value part `ρ.1`:
+- `L`-shapes: `def(ρ.1)`. Propositions: `⊤`;
 - `Π(x:B).C`: `Π w. def_B w → valid_C(ρ.1 w)`, i.e. valid at valid
-  points only. The identity component is ignored;
+  points only.
 - `♯A'`: `⊤`. `♯in(a)` acts on paths as `a` does, and that action is
   arbitrary on paths of `Γ`, because `a` is typed in `Γ, 🔒♯`
   (groupoid model §1.5);
