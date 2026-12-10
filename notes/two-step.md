@@ -951,3 +951,56 @@ coherence**:
 
 The per-term readback needs nothing beyond these: no regularity, and no
 higher coherence.
+
+### E21. Regularity from the structural component; how far a model gets
+
+**Regularity.** Define casts using the structural component when it
+is defined, and the coarse one otherwise:
+```
+cast_C(e, x̂) := match e.struct with
+                 | now s       ⇒ transport_{|C|} s x̂
+                 | later D f   ⇒ coarse_cast_C(e.co, x̂)
+refl          := (co_refl, now refl)
+```
+- Then `cast_C(refl, x̂) ≡ x̂` *judgementally*, so `J`-β and H-β hold
+  strictly in the shadow world.
+- The coarse cast, which is partial and goes through `unlift`/`lift` at
+  code families, is only reached off `refl`, where no judgemental
+  equation is required.
+- This answers E14's main objection: regularity no longer needs
+  shape-only identity carriers.
+
+**So does a model exist after all?** Take Translation.v and change three
+things:
+1. error points become partiality;
+2. identity types get the dual component (coarse, partial pointwise,
+   proof-relevant; plus partial structural);
+3. codes carry standard components.
+
+Most rules then hold:
+- Eq-Structural and Eq-Contracted♯ are trivial, since everything is
+  raw.
+- Funext holds (coarse pointwise).
+- Proof relevance holds, through standard code paths in `Co_U`.
+- H is `J` on the structural component.
+
+Conservativity would follow by lifting `Γ` and unlifting the result,
+with one final transport. **It fails at the universe condition**,
+exactly as in §28.4. An MLTT variable `φ : Π X:U. B X`, lifted into the
+model, must turn its outputs at an exotic code into valid shadows. At
+`⌜♯A⌝` the standard reading must have total identity (`Box ‖⟦A⟧‖`),
+and an element cannot be recovered from the squash. `Param` has the
+same problem (§28.4).
+
+**The per-term readback does not have this problem.** There an opaque
+output at `⌜♯A⌝` is only an element of the type chosen to read the
+code. `♯`-elimination needs a crisp value, and crisp values come
+through `⌜♭♯A⌝`, which the readback packs with a shadow and `R''`.
+
+**Updated plan.** Keep the per-term readback. Obligation 2 of E15
+becomes easier: the shadow world can be made a *strict* model of the
+`¶`-theory, with casts regular on `refl`. Propositional paths are then
+needed only for:
+- Eq-Contracted on standard readings (uniformity, WP2);
+- H-β on the standard side (E10(d));
+- partial casts, which never meet `refl`.
