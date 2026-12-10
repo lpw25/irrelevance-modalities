@@ -1708,3 +1708,96 @@ coincide judgementally.
 of §22 to a syntactic compatibility question about one kind of
 substitution, using two new facts: H-η is derivable, and SepTT has no
 parametricity at exotic codes.
+
+## 24. Checking §23.4: the localisation is too narrow (10 Dec 2026)
+
+Phase-0 normal forms are not mechanised (CNf.v is the `¶`-layer), so
+this check is by hand against the phase-0 reduction rules in NRed.v
+(`ph0`: β for Π/Σ/sums, J/H on `refl`, `unbox (box a)`, `flet` on
+`a♭`; no stripping).
+
+### 24.1 The `J`-motive case is fine
+
+`T := Σ(z z' : ♭A). Id(♭○A, β z, β z')` and its eliminations only ever
+put `β`-images in endpoints:
+- `β z` with `z : ♭A` a variable is the stuck `flet z₀♭ := z in (box z₀)♭`;
+- under `flet z₀♭ := fst w` it becomes `(box z₀)♭`, still a `β`-image.
+
+So `T*` reads `n ⌜T⌝ G' x` with the `♭A`-path stored, and H on its
+component is a projection. §23's mechanism works here.
+
+### 24.2 Code families break it
+
+An opaque function may take a *code family* over `♭○A`. Take, from the
+MLTT context,
+```
+m : Π(Y : U)(F : Y → U)(y y' : Y). El(F y) → El(F y')
+```
+(a consistent MLTT type: transport-like). In SepTT, with `z, z'` crisp
+(e.g. from `flet` on components of `n ⌜T⌝ G' x`, or closed), set
+```
+F  := λ(v : ♭○A). ⌜Id(♭○A, (box z)♭, v)⌝
+e  := m ⌜♭○A⌝ F (box z)♭ (box z')♭ refl   :  Id(♭○A, (box z)♭, (box z')♭)
+H(C, d, z, z', e)
+```
+- `F`'s variable `v` ranges over all of `♭○A`, so `⟦F⟧` must be a
+  function of `⟦v⟧`. `v` is not a `β`-image, so `⟦F⟧ v` is the plain
+  reading.
+- `El(F (box z')♭) ≡ Id(♭○A, (box z)♭, (box z')♭)` judgementally. So the
+  plain and the enriched readings must agree at `β`-images, or `⟦♭○A⟧`
+  must record whether a point is a `β`-image.
+
+So §23.4's "only `J` motives" is wrong: any code family passed to an
+opaque function has the same effect.
+
+### 24.3 Recording lifts in `♭○A` hits Open-Cong
+
+To let `⟦F⟧ v` be enriched exactly at `β`-images, read
+`♭○A ↦ Σ(s : ⟦A⟧_C). Lift(s)`, with `Lift((box a)♭) := ⟦a♭⟧`.
+- Open-Cong: `(box M)♭ ≡ (box N)♭` whenever `M ≡_¶ N`, and `M` may be a
+  `¶`-only body, e.g. `unbox z`, `f ⋆`, a stripped `Λ` applied to `errt`.
+  So `Lift` must be partial, `Σ(D : Prop). D → ⟦A⟧`.
+- Definedness computed from the body (`D(f ⋆) := P`, `D(f p) := ⊤`)
+  gives different propositions for `¶`-equal bodies. This is §11.2's
+  propext mismatch.
+- Definedness computed from the shadow (the V-layer's validity of
+  `s`) is invariant, but then the value needs a decoder from valid
+  shadows. At function types that is §22's totality.
+
+### 24.4 So the per-term route needs uniform injectivity after all
+
+In §24.2 the endpoints `z, z'` can both be crisp variables bound to
+components of an opaque output, and the path `e` comes from a second
+opaque function through a code family. A compositional reading must
+then turn a plain shadow path between two arbitrary carrier elements
+into `Id(⟦A⟧, ε z, ε z')`. That is §22.1's uniform `inj`.
+
+### 24.5 What this does and does not show
+
+- It does **not** give a counterexample. The conclusion
+  `Id(A, ε z, ε z')` is about values extracted from `n ⌜T⌝ …`, and no
+  MLTT type can mention `⌜T⌝`. Without parametricity SepTT cannot tie
+  these values to `n` at MLTT codes (§23.3).
+- It **does** show that every *compositional* readback (one that
+  translates the SepTT proof term by term, judgementally respecting
+  substitution) needs uniform `inj`.
+- Conservativity only asks for *some* MLTT inhabitant. So a proof that
+  holds should be proof-irrelevant at H: a model or gluing argument
+  in which MLTT types keep their meaning and H is justified by a
+  property of the *model* rather than by a term-level decoding.
+
+### 24.6 Next
+
+- **Proof-irrelevant route.** Build, for an MLTT model `M`, a SepTT model
+  whose MLTT fragment is `M` up to equivalence, with H valid by a
+  property of the model, e.g. carriers of `♭A` restricted to elements
+  that are unique over their shadow. Then:
+  - H is trivial on those carriers;
+  - the cost is that every closed crisp term must denote such an
+    element. That is a fundamental lemma *for crisp terms only*, which
+    is the forcing argument of §21.3 and approach A of §21.2.
+- **Where that lemma is open:** the two cases of §22.3, i.e. argument
+  types needing a double-negation shift, and codomain `U`. So the
+  question becomes: are values of crisp terms unique over their shadows
+  at those types? Classically yes. Constructively unknown, and this is
+  now the precise thing to settle.
