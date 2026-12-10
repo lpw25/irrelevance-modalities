@@ -547,3 +547,65 @@ but raw-distinct. This is exactly what Theorem `funext` exploits
 
 In all rows, CONV/uniformity (E10(f)) is still needed for
 Eq-Contracted on MLTT terms.
+
+### E12. Repairs tried for the negative-phantom case, and why each fails
+
+Recall the E11 case: `X := Π(p : Id(A, u, v)). B`, where `u` and `v`
+are standard-equal but raw-distinct. They differ only at fake proofs,
+e.g. `λq.true` and `λq.absurd q` at `El ⊥ → Bool`.
+
+1. **Shape-only raw identity, with `J` read as a cast (the setoid
+   model's choice).**
+   - *Gain.* The phantom problem disappears. `raw(z) = λ_. cast(true)`
+     differs from `raw(b) = λ_. cast(false)`, and every standard path
+     lifts to the single raw point.
+   - *Cost.* The phase-0 reading must be a function of the raw reading
+     (Eq-Structural with Eq-Contracted♯, E10(e)). The raw carrier of
+     `Id` is then endpoint-free, so a standard path is a function of
+     the raw point `⋆`. That is UIP. This is exactly why the paper's
+     setoid model validates UIP.
+2. **Proof-relevant raw identity carrying the standard path**,
+   `raw(Id(A, â, b̂)) := Π d d'. Id(std A, unlift â, unlift b̂)`, with
+   raw `J` := MLTT transport.
+   - *Gain.* Regularity is MLTT's `J`-β, and there are no phantom
+     paths.
+   - *Cost.* It is not `¶`-invariant: `Id(El P → Bool, f, g)` and
+     `Id(El Q → Bool, f, g)` are `¶`-equal types but get different raw
+     carriers.
+   - So within these readings, proof relevance, `¶`-invariance and
+     funext cannot all hold at prop-sensitive types.
+3. **Per-term extra component on `♭○X`** (a partial standard reading
+   stored next to the shadow).
+   - Definedness computed syntactically fails stability under crisp
+     substitution: `(λq.c) ⋆` against `c`, as in §11.2 and §24.3.
+   - Computed call-by-name, it fails when a strict opaque `u` is
+     replaced by a lazy `λq.c`.
+   - Computed with partial inputs, it is PE again, with phantom
+     standard paths replaced by coarse ones. Its *type* then mentions
+     standard `X`, which breaks ○-Cong as soon as two `¶`-equal
+     phantom types occur.
+
+**Squash-carrying code families.**
+`m : Π(Y:U)(F:Y→U)(y y':Y). ‖Id(Y,y,y')‖ → El(F y) → El(F y')` is
+MLTT-consistent: it holds when identity is strict, as in the setoid
+model. It is also not replaceable. So it is a consistent version of
+§24.2's `m`, and it reinstates §24.2's configuration.
+- E10(d)'s uniform `inj` handles it at every type without negative
+  phantom `Id`.
+- At phantom pairs, SepTT *refutes* the shadow path (H gives `z = b`,
+  and `z ≠ b`). So it cannot derive the squash premise without
+  inconsistency.
+- A counterexample would need hypotheses that SepTT refutes at
+  `♭`-codes but MLTT does not refute. That is conservativity itself
+  restated, so this reduction is circular.
+
+**Precise open core of the per-term route.** H applied to opaque
+shadow paths at a type `X` that has a negative identity type whose
+endpoints are standard-equal but raw-distinct. Every reading tried
+loses one of:
+- proof relevance (repair 1);
+- ○-Cong (repairs 2 and 3);
+- injectivity (E11).
+
+The "proof-relevant setoid model" named in the paper's conservativity
+section is the same problem seen from the model side.
