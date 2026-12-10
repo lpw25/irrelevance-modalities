@@ -259,8 +259,22 @@ once, through its naturality. ∎ (sketch)
     path of the domain, via `fe_trans`;
   - Σ is analogous.
 
-  What remains is to match those argument paths with the `RR`
-  decomposition.
+  **Matching with `RR`.** For a code former applied to shadow
+  arguments, `std` is the former applied to the `std` of the code
+  arguments and the `unlift` of the term arguments, at lifts for
+  binders (§1.3). So `RR` of the code is `ap` of the former along:
+  - for code arguments: their `RR` (a `std`-path);
+  - for term arguments `â` at a code `Â`: `tr_{RR(Â)}(unlift_{Â₁} â₁) =
+    unlift_{Â₂} â₂`. This is a path over the type path, which is
+    exactly the `DPath` of `ChainRule.v`;
+  - for families: pointwise at `lift_{Â} z₀`, i.e. the `FamPath` of
+    `PresentationPi.v`.
+
+  Splitting `RR(x̂, lift y₀)·RR(lift y₀, x̂')` therefore splits each
+  argument path, and `apF_comp`/`PiPath_comp` identify the two code
+  paths. In `dcomp`, the concatenation of paths over is taken after
+  generalising the type path, which matches how `RR` composes at
+  `El`: transport along the composite is the composite of transports.
 - That (Nat)'s `ς` and (Nat♭)'s squares can be chosen together. Both
   are defined by the same induction on normal forms, so this should
   amount to running the two inductions in parallel.
