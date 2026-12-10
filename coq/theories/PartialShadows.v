@@ -175,3 +175,72 @@ Section DNS.
   Lemma lift_ok_X (f : S XP) : Conv (unlift XP (lift XP f)) f.
   Proof. apply lift_ok. Qed.
 End DNS.
+
+(** ** The phantom case ([notes/two-step.md] E11, E15)
+
+    [X := Π(p : Id(El ⊥ → Bool, λq.true, λq.absurd q)). Bool], with
+    [z := λp. J(p; true)] and [b := λp. J(p; false)]. With a
+    *structural* erasure of the identity type, the raw path type is empty
+    and the shadows of [z] and [b] coincide although [z ≠ b]. With an
+    *observational* erasure, whose paths carry definedness as data, the
+    standard path has a raw counterpart, the shadows differ, and the
+    shadow of [z] unlifts to [z]. *)
+Section Phantom.
+  Inductive sEmpty : SProp := .
+
+  (** The erasure of [El ⊥ → Bool] is one partial boolean: the argument
+      is irrelevant, and the function is defined where [⊥] holds. *)
+  Definition PA := L bool.
+  Definition u_sh : PA := now true.                       (* λq. true     *)
+  Definition v_sh : PA := later sEmpty (fun e => match e with end). (* λq. absurd q *)
+
+  (** Observational raw identity: equal wherever both are defined. *)
+  Definition RawId (m m' : PA) : Type :=
+    forall (d : def m) (d' : def m'), val m d = val m' d'.
+
+  (** Standard side. *)
+  Definition SA := Box sEmpty -> bool.
+  Definition u_std : SA := fun _ => true.
+  Definition v_std : SA := fun q => match q with box e => match e with end end.
+  Definition p0 : u_std = v_std :=
+    functional_extensionality u_std v_std (fun q => match q with box e => match e with end end).
+
+  (** Every standard path between the endpoints lifts. *)
+  Definition lift_path (p : u_std = v_std) : RawId u_sh v_sh.
+  Proof. intros d d'. destruct d'. Defined.
+
+  Definition X_std := u_std = v_std -> bool.
+  Definition zp_std : X_std := fun p => eq_rect _ (fun _ => bool) true _ p.
+  Definition bp_std : X_std := fun p => eq_rect _ (fun _ => bool) false _ p.
+
+  (** Shadows: [J] under [¶] is a cast along the (constant) motive, so it
+      returns the base whatever the raw path. *)
+  Definition PX := RawId u_sh v_sh -> L bool.
+  Definition zp_sh : PX := fun _ => now true.
+  Definition bp_sh : PX := fun _ => now false.
+
+  Lemma zp_ne_bp : zp_std <> bp_std.
+  Proof.
+    intros e. pose proof (f_equal (fun f => f p0) e) as h. unfold zp_std, bp_std in h.
+    rewrite !rew_const in h. discriminate.
+  Qed.
+
+  (** The shadows are distinct, so no shadow path can identify them. *)
+  Lemma zp_sh_ne_bp_sh : zp_sh <> bp_sh.
+  Proof.
+    intros e. pose proof (f_equal (fun f => f (lift_path p0)) e) as h.
+    discriminate.
+  Qed.
+
+  (** Unlifting the shadow at a lifted standard path recovers [z]. *)
+  Lemma zp_unlift (p : u_std = v_std) :
+    Conv (zp_sh (lift_path p)) (zp_std p).
+  Proof. exists stt. simpl. unfold zp_std. now rewrite rew_const. Qed.
+
+  (** With a structural raw identity, by contrast, the raw path type is
+      empty and the shadows of [z] and [b] are equal. *)
+  Lemma structural_collapse (zs bs : u_sh = v_sh -> L bool) : zs = bs.
+  Proof.
+    apply functional_extensionality. intros e. discriminate e.
+  Qed.
+End Phantom.

@@ -699,3 +699,76 @@ conservativity needs a HOTT-strength construction. The per-term
 readback route (E10(f)), which needs no regularity for opaque
 families, remains the more promising one. Its open core is
 Conjecture R at negative phantom types (E11–E12).
+
+### E15. The phantom case is an artefact of a *structural* shadow identity
+
+E11's counterexample used a partial erasure in which the identity type
+is structural: raw paths are MLTT paths between erased values. E14's
+data-carrying observational identity removes it, and that identity is
+`¶`-invariant:
+```
+raw(El P → B)        := L(raw B)
+RawId_{El P → B}(m, m') := Π(d : def m)(d' : def m'). RawId_B(val m d, val m' d')
+```
+`J` under `¶` is read as a cast along its motive.
+- The phantom path `λq.true = λq.absurd q` now lifts, to the vacuous
+  raw path into the undefined side.
+- `z = λp. J(p; true)` and `b = λp. J(p; false)` get distinct shadows,
+  `λ_. true` and `λ_. false`.
+- The shadow of `z` unlifts to `z`.
+
+**Mechanised** (`PartialShadows.v`, section `Phantom`; funext only):
+- `zp_ne_bp`: `z ≠ b`.
+- `zp_sh_ne_bp_sh`: the shadows differ.
+- `zp_unlift`: the shadow of `z` at a lifted path converges to `z p`.
+- `structural_collapse`: with the structural identity, the shadows
+  coincide.
+
+**Why this is enough for the per-term readback, although E14 shows it
+is not enough for a model.** A model needs `J` to compute
+*judgementally* on raw carriers (regularity), and that is HOTT-strength.
+The readback works on normal forms with a canonical derivation per
+normal form, so it needs every SepTT conversion it uses only *up to a
+path*, inserted as a transport.
+- Casts along `refl`, and partial casts at `U` through
+  `unlift`/`lift`, satisfy their equations propositionally.
+- Since each normal form has one derivation, no uniqueness-of-transports
+  argument is needed, and hence no UIP. Only the existence of the paths
+  is needed.
+- H uses E10(d)'s contractible based space.
+
+**Revised status of the per-term route.**
+
+| source of the path given to H | reading |
+|---|---|
+| `refl` | judgemental (Eq-Contracted) |
+| box-trees over ordinary paths | mirroring (E10(c)) |
+| opaque output, any MLTT type | uniform `inj` from partial *observational* erasure (E10(d) + E15) |
+
+So refined Conjecture R is no longer needed for MLTT-typed crisp data.
+
+**Obligations that replace it.** These must be checked, in order:
+1. **Packs with an observational identity.** Each pack has:
+   - a carrier;
+   - `RawId` and its `refl`, `¶`-invariant *strictly* at the type
+     level, so that ○-Cong and Prop-Collapse hold judgementally on
+     carriers;
+   - an equivalence between `RawId` on valid elements and standard `Id`
+     after `unlift`;
+   - partial casts.
+
+   The dependent Π case needs a heterogeneous `RawId` over `RawId_A`
+   paths, using `B`'s casts. At `U`, `RawId` is the identity of standard
+   components, and casts go through `unlift`/`lift`.
+2. **The shadow world is a propositional model of the `¶`-theory.**
+   Every `¶`-judgemental equality used in a normal form's typing must
+   hold up to a path. At the type level it must hold judgementally,
+   since there is no univalence to turn type equivalences into paths.
+3. **Standard readings of exotic crisp types.** This covers
+   `○` (unit), `♭` (valid packs), and `∀`/`∃`/`Param` (§28.4's pushing,
+   `Param-β`).
+4. **The coherence argument.** A readback with inserted transports on
+   canonical derivations of normal forms needs only the existence of
+   paths. This is to be written.
+5. **CONV/uniformity** (WP2).
+6. **Phase-0 normalisation keeping proofs** (WP3).
