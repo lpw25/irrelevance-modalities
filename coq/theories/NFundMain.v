@@ -6,7 +6,7 @@ From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NRed NDecl NLift NLRe NLReProps NLReWk
   NLReRefl NLReConv NLReReflect NLReAnti NLReLevel NLReCumul NValid NFund0 NFund1 NFund2 NFund3 NFund4 NFund5
-  NFund6 NFund7 NFund8 NFund9 NFundSig NFundSum NFund10 NFundCoe NFundST NFundId NFundEx NFundLb NFundParam.
+  NFund6 NFund7 NFund8 NFund9 NFundSig NFundSum NFund10 NFundCoe NFundST NFundId NFundH NFundEx NFundLb NFundParam.
 
 (** Premises under [Γ/♯, ¶P]: under a phase the [♯]-lock is invisible. *)
 Ltac cvN := first [ eassumption
@@ -134,9 +134,8 @@ Proof.
   - (* pi_beta *) eapply f_pi_beta; cvN.
   - (* pi_eta *) eapply f_pi_eta; cvN.
   - (* J_beta *) eapply f_J_beta; cvN.
-  - (* H_beta *) eapply f_H_beta; cvN.
   - (* J_beta_refl *) eapply f_J_beta_refl; eassumption.
-  - (* H_beta_refl *) eapply f_H_beta_refl; eassumption.
+  - (* H_beta *) eapply f_H_beta; eassumption.
   - (* open_beta *) eapply f_open_beta; cvN.
   - (* open_eta *) eapply f_open_eta; cvN.
   - (* closed_beta *) eapply f_closed_beta; cvN.

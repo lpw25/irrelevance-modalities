@@ -27,7 +27,7 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NDecl NRenC NSubstTyp ShapeTransparency
-  NLRe NValid NEInv NFundId.
+  NLRe NLReProps NValid NEInv NFund1 NFund2 NFund6 NFund10 NFundId NFundMain NFundH.
 
 (** ** The inversion of [refl] at [¶], from layer S *)
 
@@ -217,11 +217,7 @@ Lemma rhs_J_beta G A B d a kA kB : typ (evar A kA :: G) d (reflinst kA B) kB -> 
   typ G (inst1 d a) (inst3 B a a (trefl kA a)) kB.
 Proof. intros Hd Ha. rewrite <- inst1_reflinst. exact (ty_subst _ _ _ _ _ _ _ Hd Ha). Qed.
 
-Lemma rhs_H_beta G A a k : isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k ->
-  typ G (trefl k (tfint a)) (tid k (tflat k A) (tfint a) (tfint a)) (kT (lvl k)).
-Proof.
-  intros HA Ha. apply ty_refl; [apply decode, ty_flatform, isty_code, HA | exact (ty_fint _ _ _ _ HA Ha)].
-Qed.
+
 
 (** [J] on [refl x : Id(A, a, b)] with [a ≡ b]: [refl a ≡ refl x] by the
     inversion of [refl x] at [Γ, ¶] and [Eq-Contracted]. *)
@@ -243,6 +239,123 @@ Proof.
     exact (cong_refl _ _ _ _ _ HA0 Eax). }
   apply (ty_conv _ _ _ _ _ (rhs_J_beta _ _ _ _ _ _ _ Hd Ha)).
   exact (inst3_cong _ _ _ _ _ _ _ _ _ _ _ HB Ha Ha (eq_refl' _ _ _ _ Ha) Ha Hb Eab Hra Hrx Erx).
+Qed.
+
+(** *** Functionality of an [H] motive
+
+    In its crisp variable there is no [λ] to abstract over: the equality
+    comes from the normalisation model at [Γ, ¶], where the motive's code
+    is related to itself at related arguments, and [Eq-Contracted]. *)
+
+Lemma instH_cong G A k a C kC b b' e e' :
+  isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k -> isty (Hctx G A k a) C kC ->
+  typ (elock Mflat :: G) b A k -> typ (elock Mflat :: G) b' A k -> tmeq (elock Mflat :: G) b b' A k ->
+  typ G e (Hid k A a b) (kT (lvl k)) -> typ G e' (Hid k A a b') (kT (lvl k)) ->
+  tmeq G e e' (Hid k A a b) (kT (lvl k)) ->
+  tyeq G (inst2 C b e) (inst2 C b' e') kC.
+Proof.
+  intros HA Ha HC Hb Hb' Ebb He He' Eee.
+  apply tyeq_decode, eq_contracted_adm;
+    [apply isty_code; exact (isty_instH _ _ _ _ _ _ _ _ HC Hb He)
+    | apply isty_code; exact (isty_instH _ _ _ _ _ _ _ _ HC Hb' He') |].
+  pose proof (typ_wf _ _ _ _ He) as Hw0.
+  assert (Hw : wf (erestr :: G)) by (apply wf_restr; exact Hw0).
+  pose proof (hp_here G) as Hp.
+  pose proof (VSubEq_id _ Hw Hp) as V0. cbn [VSubEq] in V0. destruct V0 as [V0 _].
+  pose proof (proj1 (proj2 fundamental) _ _ _ HA) as VA1.
+  pose proof (VTyEq_VTy _ _ _ _ (VTyEq_unlock _ _ _ _ _ (f_tyeq_refl _ _ _ VA1))) as VA.
+  pose proof (VTmEq_unlock _ _ _ _ _ _ (proj1 (proj2 (proj2 fundamental)) _ _ _ _ Ha)) as Va.
+  pose proof (VTmEq_unlock _ _ _ _ _ _ (proj1 (proj2 (proj2 fundamental)) _ _ _ _ Hb)) as Vb.
+  pose proof (VTmEq_unlock _ _ _ _ _ _ (proj2 (proj2 (proj2 (proj2 fundamental))) _ _ _ _ _ Ebb)) as Vbb.
+  pose proof (f_eq_conv _ _ _ _ _ _ (proj2 (proj2 (proj2 (proj2 fundamental))) _ _ _ _ _ Eee)
+                (VHid _ _ _ _ _ VA Va Vb)) as Vee.
+  pose proof (idh_sub2 G A k a _ tvar tvar _ _ _ _ VA Va Hw Hp V0
+                (fun P X => VTm_in _ _ _ _ _ _ _ _ _ _ Vbb Hw Hp V0 (le_n _) X)
+                (fun Q Y => VTm_in _ _ _ _ _ _ _ _ _ _ Vee Hw Hp V0 (le_n _) Y)) as Vsig.
+  destruct (proj1 (proj2 (proj2 fundamental)) _ _ _ _ (isty_code _ _ _ HC) _ _ _ Hw Hp Vsig) as [P (X & _ & HP)].
+  pose proof (LRl_escTmEq _ _ _ _ _ _ _ X HP) as E. cbn [subst] in E. rewrite !subst_id in E. exact E.
+Qed.
+
+(** *** Conversion of the context of an [H] motive *)
+
+Lemma HidE_conv G X X' x x' k :
+  isty (elock Mflat :: G) X k -> isty (elock Mflat :: G) X' k -> tyeq (elock Mflat :: G) X' X k ->
+  typ (elock Mflat :: G) x X k -> typ (elock Mflat :: G) x' X k -> tmeq (elock Mflat :: G) x' x X k ->
+  isty (ecrisp X' k :: G) (HidE k X' x') (kT (lvl k)) /\
+  tyeq (ecrisp X' k :: G) (HidE k X' x') (HidE k X x) (kT (lvl k)).
+Proof.
+  intros HX HX' E Tx Tx' Ex.
+  assert (Hw1 : wf (ecrisp X' k :: G)) by (apply wf_crisp; [exact (wf_inv_lock _ _ (isty_wf _ _ _ HX)) | exact HX']).
+  pose proof (wren_lock Mflat _ _ _ (wren_wkc _ _ _ Hw1)) as wl.
+  assert (HXw : isty (elock Mflat :: ecrisp X' k :: G) (wk X) k) by exact (ren_isty _ _ _ _ _ HX wl).
+  assert (HX'w : isty (elock Mflat :: ecrisp X' k :: G) (wk X') k) by exact (ren_isty _ _ _ _ _ HX' wl).
+  assert (Ew : tyeq (elock Mflat :: ecrisp X' k :: G) (wk X') (wk X) k) by exact (ren_tyeq _ _ _ _ _ _ E wl).
+  assert (Txw : typ (elock Mflat :: ecrisp X' k :: G) (wk x) (wk X) k) by exact (ren_typ _ _ _ _ _ _ Tx wl).
+  assert (Tx'w : typ (elock Mflat :: ecrisp X' k :: G) (wk x') (wk X) k) by exact (ren_typ _ _ _ _ _ _ Tx' wl).
+  assert (Exw : tmeq (elock Mflat :: ecrisp X' k :: G) (wk x') (wk x) (wk X) k) by exact (ren_tmeq _ _ _ _ _ _ _ Ex wl).
+  assert (T0 : typ (elock Mflat :: ecrisp X' k :: G) (tvar 0) (wk X') k)
+    by (apply ty_var; [exact (wf_lock _ _ Hw1) | apply look_flat, cl_here]).
+  pose proof (tyeq_sym _ _ _ _ Ew) as Ew'.
+  assert (HO : isty (elock Mflat :: ecrisp X' k :: G) (topen k (wk X)) k) by (apply decode, ty_openform, ty_wkr, isty_code, HXw).
+  assert (HO' : isty (elock Mflat :: ecrisp X' k :: G) (topen k (wk X')) k) by (apply decode, ty_openform, ty_wkr, isty_code, HX'w).
+  assert (HFO : isty (ecrisp X' k :: G) (tflat k (topen k (wk X))) k) by (apply decode, ty_flatform, isty_code, HO).
+  assert (HFO' : isty (ecrisp X' k :: G) (tflat k (topen k (wk X'))) k) by (apply decode, ty_flatform, isty_code, HO').
+  assert (HI : isty (ecrisp X' k :: G) (HidE k X x) (kT (lvl k))).
+  { unfold HidE. apply decode, ty_idform; [apply isty_code, HFO | |];
+      apply ty_fint; [exact HO | apply ty_box, ty_wkr, Txw | exact HO | apply ty_box, ty_wkr; exact (ty_conv _ _ _ _ _ T0 Ew)]. }
+  assert (HI' : isty (ecrisp X' k :: G) (HidE k X' x') (kT (lvl k))).
+  { unfold HidE. apply decode, ty_idform; [apply isty_code, HFO' | |];
+      apply ty_fint; [exact HO' | apply ty_box, ty_wkr; exact (ty_conv _ _ _ _ _ Tx'w Ew') | exact HO' | apply ty_box, ty_wkr, T0]. }
+  split; [exact HI'|]. unfold HidE in *.
+  apply tyeq_id; [| | | exact HI' | exact HI].
+  - apply tyeq_flat; [| exact HFO' | exact HFO]. apply tyeq_decode, cong_open;
+      [apply ty_wkr, isty_code, HX'w | apply ty_wkr, isty_code, HXw | apply tyeq_wkr, Ew].
+  - apply cong_fint; [exact HO' | apply cong_box, eq_wkr; exact (eq_conv _ _ _ _ _ _ Exw Ew')].
+  - apply eq_refl', ty_fint; [exact HO' | apply ty_box, ty_wkr, T0].
+Qed.
+
+Lemma Hctx_conv_wrenc G A A' a a' k :
+  isty (elock Mflat :: G) A k -> isty (elock Mflat :: G) A' k -> tyeq (elock Mflat :: G) A' A k ->
+  typ (elock Mflat :: G) a A k -> typ (elock Mflat :: G) a' A k -> tmeq (elock Mflat :: G) a' a A k ->
+  wrenc (Hctx G A' k a') (upr (upr (fun n => n))) (Hctx G A k a).
+Proof.
+  intros HA HA' E Ha Ha' Ea. destruct (HidE_conv _ _ _ _ _ _ HA HA' E Ha Ha' Ea) as [HI' EI].
+  pose proof (wf_inv_lock _ _ (isty_wf _ _ _ HA)) as Hw.
+  assert (W1 : wrenc (ecrisp A' k :: G) (upr (fun n => n)) (ecrisp A k :: G))
+    by (apply (wrenc_cext _ _ _ _ _ _ (wrenc_id _ Hw) HA'); rewrite ren_id; exact E).
+  rewrite !Hctx_HidE. apply (wrenc_ext _ _ _ _ _ _ W1 HI'). rewrite ren_upr_id'. exact EI.
+Qed.
+
+Lemma ren_upr2_id t : ren (upr (upr (fun n => n))) t = t.
+Proof. apply ren_var_id. intros [|[|n]]; reflexivity. Qed.
+
+(** [H] on [refl x : Id(♭○A, (box a)♭, (box b)♭)] with [a ≡ b]: as for [J],
+    [refl (box a)♭ ≡ refl x] by the inversion of [refl x] at [Γ, ¶]. *)
+Lemma rhs_H_beta G A C d a b x k kC :
+  isty (elock Mflat :: G) A k -> typ (elock Mflat :: G) a A k -> typ (elock Mflat :: G) b A k ->
+  isty (Hctx G A k a) C kC -> typ G d (inst2 C a (trefl k (tfint (tbox a)))) kC ->
+  typ G (trefl k x) (Hid k A a b) (kT (lvl k)) -> tmeq (elock Mflat :: G) a b A k ->
+  typ G d (inst2 C b (trefl k x)) kC.
+Proof.
+  intros HA Ha Hb HC Hd Hx Eab.
+  assert (HO : isty (elock Mflat :: G) (topen k A) k) by (apply decode, ty_openform, ty_wkr, isty_code, HA).
+  assert (HFO : isty G (tflat k (topen k A)) k) by (apply decode, ty_flatform, isty_code, HO).
+  pose proof (fun y (Hy : typ (elock Mflat :: G) y A k) => ty_fint _ _ _ _ HO (ty_box _ _ _ _ (ty_wkr _ _ _ _ Hy))) as Tb.
+  assert (Eab' : tmeq G (tfint (tbox a)) (tfint (tbox b)) (tflat k (topen k A)) k)
+    by exact (cong_fint _ _ _ _ _ HO (cong_box _ _ _ _ _ (eq_wkr _ _ _ _ _ Eab))).
+  assert (HIaa : isty G (Hid k A a a) (kT (lvl k))) by (apply decode, ty_idform; [apply isty_code, HFO | apply Tb, Ha | apply Tb, Ha]).
+  assert (HIab : isty G (Hid k A a b) (kT (lvl k))) by (apply decode, ty_idform; [apply isty_code, HFO | apply Tb, Ha | apply Tb, Hb]).
+  assert (EI : tyeq G (Hid k A a b) (Hid k A a a) (kT (lvl k)))
+    by (apply tyeq_id; [apply tyeq_refl, HFO | apply eq_refl', Tb, Ha | apply eq_sym, Eab' | exact HIab | exact HIaa]).
+  pose proof (ty_refl _ _ _ _ HFO (Tb _ Ha)) as Hra. pose proof (ty_conv _ _ _ _ _ Hx EI) as Hrx.
+  assert (Erx : tmeq G (trefl k (tfint (tbox a))) (trefl k x) (Hid k A a a) (kT (lvl k))).
+  { apply eq_contracted_adm; [exact Hra | exact Hrx |].
+    pose proof (isty_wkr _ _ _ HFO) as HFO0.
+    pose proof (refl_inv _ _ _ _ _ _ (hp_here _) HFO0 (ty_wkr _ _ _ _ (Tb _ Ha)) (ty_wkr _ _ _ _ (Tb _ Hb))
+                  (ty_wkr _ _ _ _ Hx)) as Eax.
+    exact (cong_refl _ _ _ _ _ HFO0 Eax). }
+  apply (ty_conv _ _ _ _ _ Hd).
+  exact (instH_cong _ _ _ _ _ _ _ _ _ _ HA Ha HC Ha Hb Eab Hra Hx Erx).
 Qed.
 
 Lemma rhs_closed_beta G A B a b k kC : typ (evar A k :: G) b (boxinst B) kC -> typ G a A k ->
@@ -440,25 +553,55 @@ Proof.
   exact (ty_conv _ _ _ _ _ Ht (inst_cong _ _ _ _ _ _ _ HA HB Ha Ha' E)).
 Qed.
 
-Lemma rhs_cong_H G A a a' b e' k : isty (elock Mflat :: G) A k ->
-  typ (elock Mflat :: G) a A k -> typ (elock Mflat :: G) a' A k -> typ (elock Mflat :: G) b A k ->
-  tmeq (elock Mflat :: G) a a' A k ->
-  typ G e' (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b))) (kT (lvl k)) ->
-  typ G (tH k a' e') (tid k (tflat k A) (tfint a) (tfint b)) (kT (lvl k)).
+Lemma rhs_cong_H G A A' C C' d' a a' b b' e e' k kC :
+  tyeq (elock Mflat :: G) A A' k -> isty (elock Mflat :: G) A k -> isty (elock Mflat :: G) A' k ->
+  tyeq (Hctx G A k a) C C' kC -> isty (Hctx G A k a) C kC -> isty (Hctx G A k a) C' kC ->
+  typ G d' (inst2 C a (trefl k (tfint (tbox a)))) kC ->
+  typ (elock Mflat :: G) a A k -> typ (elock Mflat :: G) a' A k -> tmeq (elock Mflat :: G) a a' A k ->
+  typ (elock Mflat :: G) b A k -> typ (elock Mflat :: G) b' A k -> tmeq (elock Mflat :: G) b b' A k ->
+  typ G e (Hid k A a b) (kT (lvl k)) -> typ G e' (Hid k A a b) (kT (lvl k)) ->
+  tmeq G e e' (Hid k A a b) (kT (lvl k)) ->
+  typ G (tH k kC A' C' d' a' b' e') (inst2 C b e) kC.
 Proof.
-  intros HA Ha Ha' Hb E He.
+  intros EA HA HA' EC HC HC' Hd Ha Ha' Eaa Hb Hb' Ebb He He' Eee.
+  pose proof (tyeq_sym _ _ _ _ EA) as EA'.
+  pose proof (renc_isty _ _ _ _ _ HC' (Hctx_conv_wrenc _ _ _ _ _ _ HA HA' EA' Ha Ha' (eq_sym _ _ _ _ _ Eaa))) as HC''.
+  rewrite ren_upr2_id in HC''.
   assert (HO : isty (elock Mflat :: G) (topen k A) k) by (apply decode, ty_openform, ty_wkr, isty_code, HA).
+  assert (HO' : isty (elock Mflat :: G) (topen k A') k) by (apply decode, ty_openform, ty_wkr, isty_code, HA').
   assert (HFO : isty G (tflat k (topen k A)) k) by (apply decode, ty_flatform, isty_code, HO).
-  assert (HF : isty G (tflat k A) k) by (apply decode, ty_flatform, isty_code, HA).
-  pose proof (fun x (Hx : typ (elock Mflat :: G) x A k) => ty_fint _ _ _ _ HO (ty_box _ _ _ _ (ty_wkr _ _ _ _ Hx))) as Tb.
-  assert (E1 : tyeq G (tid k (tflat k (topen k A)) (tfint (tbox a)) (tfint (tbox b)))
-                 (tid k (tflat k (topen k A)) (tfint (tbox a')) (tfint (tbox b))) (kT (lvl k))).
-  { apply tyeq_id; [apply tyeq_refl, HFO | exact (cong_fint _ _ _ _ _ HO (cong_box _ _ _ _ _ (eq_wkr _ _ _ _ _ E))) | apply eq_refl', Tb, Hb | |];
-      apply decode, ty_idform; first [apply isty_code, HFO | apply Tb; assumption]. }
-  apply (ty_conv _ _ _ _ _ (ty_H _ _ _ _ _ _ HA Ha' Hb (ty_conv _ _ _ _ _ He E1))).
-  apply tyeq_id; [apply tyeq_refl, HF | exact (cong_fint _ _ _ _ _ HA (eq_sym _ _ _ _ _ E)) | apply eq_refl', ty_fint; assumption | |];
-    apply decode, ty_idform; first [apply isty_code, HF | apply ty_fint; assumption].
+  assert (HFO' : isty G (tflat k (topen k A')) k) by (apply decode, ty_flatform, isty_code, HO').
+  pose proof (fun y (Hy : typ (elock Mflat :: G) y A k) => ty_fint _ _ _ _ HO (ty_box _ _ _ _ (ty_wkr _ _ _ _ Hy))) as Tb.
+  pose proof (fun y (Hy : typ (elock Mflat :: G) y A' k) => ty_fint _ _ _ _ HO' (ty_box _ _ _ _ (ty_wkr _ _ _ _ Hy))) as Tb'.
+  pose proof (fun y y' (E : tmeq (elock Mflat :: G) y y' A k) =>
+                cong_fint _ _ _ _ _ HO (cong_box _ _ _ _ _ (eq_wkr _ _ _ _ _ E))) as Eb.
+  pose proof (ty_conv _ _ _ _ _ Ha' EA) as Ha2. pose proof (ty_conv _ _ _ _ _ Hb' EA) as Hb2.
+  assert (HIi : forall y z, typ (elock Mflat :: G) y A k -> typ (elock Mflat :: G) z A k -> isty G (Hid k A y z) (kT (lvl k)))
+    by (intros y z Hy Hz; apply decode, ty_idform; [apply isty_code, HFO | apply Tb, Hy | apply Tb, Hz]).
+  (* the base case, at the primed motive and endpoint *)
+  pose proof (ty_refl _ _ _ _ HFO (Tb _ Ha)) as Hra.
+  assert (Hra' : typ G (trefl k (tfint (tbox a'))) (Hid k A a a') (kT (lvl k))).
+  { apply (ty_conv _ _ _ _ _ (ty_refl _ _ _ _ HFO (Tb _ Ha'))).
+    apply tyeq_id; [apply tyeq_refl, HFO | apply eq_sym, Eb, Eaa | apply eq_refl', Tb, Ha' | apply HIi; assumption | apply HIi; assumption]. }
+  assert (Err : tmeq G (trefl k (tfint (tbox a))) (trefl k (tfint (tbox a'))) (Hid k A a a) (kT (lvl k)))
+    by exact (cong_refl _ _ _ _ _ HFO (Eb _ _ Eaa)).
+  pose proof (tyeq_instH _ _ _ _ _ _ _ _ _ EC Ha Hra) as Ed1.
+  pose proof (instH_cong _ _ _ _ _ _ _ _ _ _ HA Ha HC' Ha Ha' Eaa Hra Hra' Err) as Ed2.
+  pose proof (ty_conv _ _ _ _ _ Hd (tyeq_trans _ _ _ _ _ Ed1 Ed2)) as Hd'.
+  (* the path, at the primed type *)
+  assert (EIH : tyeq G (Hid k A a b) (Hid k A' a' b') (kT (lvl k))).
+  { apply tyeq_id; [| apply Eb, Eaa | apply Eb, Ebb | apply HIi; assumption |].
+    - apply tyeq_flat; [| exact HFO | exact HFO']. apply tyeq_decode, cong_open;
+        [apply ty_wkr, isty_code, HA | apply ty_wkr, isty_code, HA' | apply tyeq_wkr, EA].
+    - apply decode, ty_idform; [apply isty_code, HFO' | apply Tb', Ha2 | apply Tb', Hb2]. }
+  pose proof (ty_H _ _ _ _ _ _ _ _ _ HA' Ha2 Hb2 HC'' Hd' (ty_conv _ _ _ _ _ He' EIH)) as TH.
+  apply (ty_conv _ _ _ _ _ TH). apply tyeq_sym.
+  assert (Ebb' : tyeq G (Hid k A a b) (Hid k A a b') (kT (lvl k)))
+    by (apply tyeq_id; [apply tyeq_refl, HFO | apply eq_refl', Tb, Ha | apply Eb, Ebb | apply HIi; assumption | apply HIi; assumption]).
+  exact (tyeq_trans _ _ _ _ _ (tyeq_instH _ _ _ _ _ _ _ _ _ EC Hb He)
+           (instH_cong _ _ _ _ _ _ _ _ _ _ HA Ha HC' Hb Hb' Ebb He (ty_conv _ _ _ _ _ He' Ebb') Eee)).
 Qed.
+
 
 Lemma rhs_cong_J G A A' B B' d' a a' b b' e e' kA kB : tyeq G A A' kA -> tyeq (Jctx G A kA) B B' kB ->
   isty G A kA -> isty G A' kA -> isty (Jctx G A kA) B kB -> isty (Jctx G A kA) B' kB ->
@@ -610,7 +753,7 @@ Qed.
 (** ** The theorem *)
 
 Create HintDb presup discriminated.
-#[local] Hint Resolve decode isty_code ty_sort_sort isty_univ isty_cumul_kpi isty_subst isty_csubst isty_inst3
+#[local] Hint Resolve decode isty_code ty_sort_sort isty_univ isty_cumul_kpi isty_subst isty_csubst isty_inst3 isty_instH
   isty_wk isty_wkr isty_flat_out typ_wf isty_wf wf_inv_lock wf_inv_restr lookup_isty hp_here
   ty_conv tyeq_sym tyeq_decode ty_wk ty_wkr ty_subst ty_csubst typ_flat_out ty_cumulT ty_liftT
   ty_piform ty_sigform ty_sumform ty_idform ty_fallform ty_existsform ty_paramform ty_flatform ty_sharpform
@@ -671,7 +814,7 @@ Proof.
   - (* ty_idform *) presup_auto.
   - (* ty_refl *) presup_auto.
   - (* ty_J *) presup_auto.
-  - (* ty_H *) presup_auto.
+  - (* ty_H *) presup_with isty_instH.
   - (* ty_openform *) presup_auto.
   - (* ty_box *) presup_auto.
   - (* ty_unbox *) presup_auto.
@@ -749,9 +892,8 @@ Proof.
   - (* pi_beta *) presup_auto.
   - (* pi_eta *) presup_auto.
   - (* J_beta *) presup_with rhs_J_beta.
-  - (* H_beta *) presup_with rhs_H_beta.
   - (* J_beta_refl *) presup_with rhs_J_beta_refl.
-  - (* H_beta_refl *) presup_auto.
+  - (* H_beta *) presup_with rhs_H_beta.
   - (* open_beta *) presup_auto.
   - (* open_eta *) presup_auto.
   - (* closed_beta *) presup_with rhs_closed_beta.

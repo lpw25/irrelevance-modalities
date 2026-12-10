@@ -73,6 +73,7 @@ theories/NFund10.v
 theories/NFundCoe.v
 theories/NFundST.v
 theories/NFundId.v
+theories/NFundH.v
 theories/NFundEx.v
 theories/NFundLb.v
 theories/NFundParam.v
