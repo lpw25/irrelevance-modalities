@@ -65,7 +65,7 @@ Every raw path has a value part: for `inr v` it is `v`, and for
 | shape of `A` | `G_A` | value part `V_A(w, w')` |
 |---|---|---|
 | proposition | `𝟏` | `𝟏` |
-| data (`Bool`, `ℕ`, `+`, …) | `L ⟦A⟧ₛ` (shape reading) | `L(Σ(f : def w → def w'). Π d. val w d = val w' (f d))` |
+| data (`Bool`, `ℕ`, `+`, …) | `L ⟦A⟧ₛ` (shape reading) | `L(Σ(f : def w → def w')(f' : def w' → def w). Π d. val w d = val w' (f d))` |
 | `U` | `L U` (partial standard codes) | as for data, with paths of codes |
 | `El X` | partial elements of `X`'s partial code | as for data, over the code |
 | `Π(x:B).C` | `Σ(ap : Π w. G_C(w)). apR : …` (§2) | `Π w. R_C(g w, g' w)` |
@@ -85,7 +85,8 @@ Notes on the table.
   transport along `r` would change it, which `tr_r = id` forbids. With
   `f` it is
   `tr (D, k) := (D, λz. (f (k z).1, transport (p (k z).1) (k z).2))`,
-  which is the identity on `r` by η. `Ψ` gives `f := λ_. d'`.
+  which is the identity on `r` by η. `Ψ` gives `f := λ_. d'` and
+  `f' := λ_. d`. The reverse transfer `f'` is used by `†`.
 - **Why an identity alternative.** A value part does not determine a
   path of glues: at `Π` the `apR` components are missing, and at
   `L`-shapes the definedness presentation is. Formers over `♭`-codes
@@ -124,27 +125,49 @@ Notes on the table.
   So `r` is a judgemental unit on both sides, and `∘` preserves
   validity, since identities are valid everywhere. No inverses are
   needed.
-- **Types act on raw paths through their codes.** A family `C` over
-  `B` is `El` of a code family, whose glue is a function glue (§2).
-  Transport `tr^C_ρ : G_C(w) → G_C(w')` is transport in `El` along the
-  raw path `apR_C(ρ)` in `U`:
-  - `inl (now e)` gives `tr_e`;
-  - otherwise it is transport along the value part, as in the note on
-    definedness transfer.
+- **Involution `†`.** Raw paths have a raw inverse
+  `† : R_A(w, w') → R_A(w', w)`, as in the groupoid model (§2 there).
+  - `(inl ℓ)† := inl (sym ℓ)`.
+  - Value parts carry their transfers *in both directions*. At
+    `L`-shapes a value part is `L(Σ(f : def w → def w')(f' : def w' →
+    def w). Π d. val w d = val w' (f d))`, and `†` swaps `f`, `f'` and
+    reverses the path. At `Π` it is pointwise.
+  - `r† ≡ r` judgementally.
+  - `†` preserves validity.
+  - It is needed by transport in `Π`-shaped families, which goes
+    backwards in the domain.
+- **Types act on raw paths, by recursion on the family's shape.** A
+  family `C` over `B` has a transport `tr^C_ρ : G_C(w) → G_C(w')` for
+  `ρ : R_B(w, w')`, defined from the normal form of `C` as in the
+  groupoid model (§1.2, §3 there):
+  - **neutral `El X`**: transport in `El` along `X`'s raw path in `U`,
+    `X(ρ)`. On `inl (now e)` it is `tr_e`; otherwise it is transport
+    along the value part, as in the note on definedness transfer;
+  - **`Π(z:D).E`**: conjugation,
+    `(tr f).ap z := tr^E(f.ap(tr^D_{ρ†} z))`, with the same pattern on
+    `apR`;
+  - **`Σ`**: componentwise, the second along the first;
+  - **`Id_A(a, b)`**: `e ↦ b(ρ) ∘ tr^A_ρ(e) ∘ a(ρ)†`, where `tr^A_ρ` acts
+    on raw paths of `A`;
+  - **propositions**: `tt ↦ tt`. **Data**: the identity;
+  - **`♭`, `♯`, `○`**: as for the underlying family.
 
-  So `tr_r = id` judgementally whenever `apR_C(r) ≡ r`. That holds for
-  the glue of every term, by the matching rule.
-  - It is *not* transport along `ρ`'s own identity. A crisp `J`
-    along `funext h` has a raw path with no identity component, yet
-    its glue must be defined. At phase 0, a variable `y` of a type `B`
-    without an outer `♭` occurs only at positions of type `B`. A
-    `♭`-position would need `y♭`, which needs `y` crisp. So the motive's
-    raw action in `y` uses only `valid_B`, which a funext path
-    satisfies. A variable of type `♭A` occurs at `♭`-positions. Its paths
-    in a crisp `J` are crisp elements of `Id_{♭A}`, which are valid
-    there and so are identities (`inl`).
-  - Type formers that are not codes (`Π`, `Σ` of large types) act in
-    the same way, former by former.
+  Every clause matches `inl (now e)` first. So `tr_r = id`
+  judgementally, using `r† ≡ r` and the unit laws of `∘`.
+  - Transport never uses `ρ`'s own identity, except through `X(ρ)`
+    at a neutral code. A crisp `J` along `funext h` has a raw path that
+    is not an identity, yet its glue must be defined. At phase 0, a
+    variable `y` of a type `B` without an outer `♭` occurs only at
+    positions of type `B`. A `♭`-position would need `y♭`, which needs
+    `y` crisp. So the motive's raw action in `y` uses only `valid_B`,
+    which a funext path satisfies. A variable of type `♭A` occurs at
+    `♭`-positions. Its paths in a crisp `J` are crisp elements of
+    `Id_{♭A}`, which are valid there and so are identities (`inl`).
+  - **Laws**, for valid `ρ`:
+    - `tr` preserves validity;
+    - `unl(tr_ρ z) = transport_{Φ ρ}(unl z)`. At neutral `El` this is
+      `trE_law` in `GlueDep.v`; at `Π` it follows by funext from the
+      domain and codomain laws.
 
 ## 2. Function glue and the actions of formers
 
@@ -471,7 +494,15 @@ in `U`, of the same form as (Nat) in `uniformity.md` §6.
 
 1. **The raw-path fundamental lemma** (§7) is sketched case by case.
    Still to write in full: `Σ`-codes with dependent transport, and
-   dependent application, where `F(ρ)` lives over `tr`.
+   dependent application.
+   - In dependent application, `F(ρ)` lives over the conjugation
+     `tr^{Π}_ρ`. Composing it with `apR_{F[w]}(N(ρ))` needs a raw path
+     `z → tr_{ρ†}(tr_ρ z)` in the domain.
+   - The groupoid model gets this from `p† ∘ p ≈ r`. Here it is built
+     as `alg (valid ρ ∧ def z) (λ_. Ψ(…))`, from the transport law.
+     It is a value part, valid at ordinary positions, which is all the
+     lemma asserts. At `♭`-positions `ρ` is an identity, and the
+     filler is `r` up to `J`.
 2. **The Σ raw paths**: transport in the family along the first
    component, and the derived value part of an `inl`.
 3. **(Nat♭)**: (a) is judgemental by the design rules of §9. (b)
