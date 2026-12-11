@@ -4505,3 +4505,22 @@ with validity depending on `i`.
   packs of `♭(T(b))` that hold lifts tagged at another index.
 - Contexts must distinguish index variables, whose types are read by
   carriers, from structural ones.
+
+**Mechanised (`RBUnionDep.v`), on one index:**
+- the carrier with tagged lifts, and validity and bridge per index;
+- `∃`-Irr on shapes: `y : T(a)` packed at any index has `y`'s carrier
+  shape, which is a valid union shape with bridge `pk(a, y)`
+  (`pack_any_index`);
+- the index-free union bridge `ostU`, which agrees with `pk` at every
+  valid index (`ostU_pack`);
+- as a consequence, `pk(b, trP y) = pk(a, y)` (`packs_tr`). So the
+  transport case of the packs lemma follows from the observations'
+  coherence;
+- ordinary `unpack` of a crisp union element, with β (`unpack_beta`);
+- a squashed transport for `P(i) → Bool`, with the identity law
+  judgemental.
+
+The observations' shape-mode readings are assumed to be index-free,
+valid at every index where the argument is, and coherent. These are
+what the shape-mode half of the existence lemma must provide, for
+structure-constant bodies.
