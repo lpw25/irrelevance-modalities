@@ -3870,3 +3870,38 @@ dependent function types over opaque type families.
   `Π(x : A). u x`, to force a 2-cell in `U` to be trivial. The hunt
   should be repeated at dimension 2 before the level-2 construction is
   mechanised.
+
+**E63, update: level 2 discharges `Coh` (mechanised, `RBRaw2.v`).**
+- Hypotheses on the family `F` over `A`:
+  - `F2`: parallel valid raw paths with equal `Phi` get equal type
+    equations;
+  - `Fcomp`, `Fid`: `F` preserves composition and identities.
+
+  These are what `Phi₂` gives on `F`'s action on valid raw 2-paths.
+- Hypotheses on `A`: raw-path composition and identities, with their
+  `Phi`, and `Phi(Psi e) = e`.
+- Results:
+  - `coh`: the 2-cell;
+  - `liftD`: the lift of `Π(x : A). F x`;
+  - `liftD_valid`: its raw action is valid;
+  - `liftD_std`: its standard value is the given function.
+- No axioms; funext is a section hypothesis.
+
+**What the tower looks like.**
+- Composition and identities need no new structure on `A`. They can be
+  defined from `Phi` and `Psi`: `r ⨾ s := Psi(Phi r ⬝ Phi s)` and
+  `id := Psi refl`. Then `Phi_comp` and `Phi_lid` are `Phi(Psi e) = e`.
+- `Phi(Psi e) = e` at `arrL A B` needs:
+  - `happly ∘ funext = id`, which `N` has;
+  - level-2 data on the shape *functions*: `Phi_B(act_f ρ)` depends only
+    on `Phi_A ρ`, which is the non-dependent `F2`.
+  - So level-2 structure on `A → B` needs level-2 validity of its points,
+    as expected.
+- Level-2 validity of a lift needs level 3 of its family, and so on.
+  Every level has the same shape: raw `n`-paths, `SProp` validity, and
+  `Phi_n` and `Psi_n`.
+- A cleaner presentation: raw paths are the shape points of the
+  identity-type code, `Phi` and `Psi` are that code's standard map and
+  lift, and raw actions are the shape reading of `ap`. Then the tower is
+  the identity-type former iterated. The `n`-level truncation is the
+  per-normal-form bound.

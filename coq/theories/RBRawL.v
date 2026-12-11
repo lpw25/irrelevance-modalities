@@ -297,3 +297,11 @@ Qed.
 End Dep.
 
 End RawL.
+
+Arguments lunl {g} p _. Arguments llat {g} D _. Arguments lVlat {g} D k d _.
+Arguments lunl_lat {g} D k d v v'.
+Arguments lR {g} p q. Arguments lRv {g} {p q} _. Arguments lPhi {g} p q r vp vq _.
+Arguments lPsi {g} p q vp vq _. Arguments rgd {g} {p q} D _.
+Arguments rgd_v {g} {p q} D k d _. Arguments rlat {g} D E fl gl _.
+Arguments rlat_v {g} D E fl gl k d e _.
+Arguments llift {g} _. Arguments lVlift {g} _. Arguments lunl_lift {g} _.
