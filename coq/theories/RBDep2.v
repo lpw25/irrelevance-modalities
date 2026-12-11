@@ -1703,6 +1703,115 @@ Lemma fst_beta_sh {G} (A : STy G) (B : STy (ext G A)) a b r :
   sh (fstT A B (pairT A B a b)) r = sh a r.
 Proof. reflexivity. Qed.
 
+(** ** Sums, with a dependent eliminator
+
+    A structured shape of [A + B] is a tagged shape. [case] on a
+    structured shape runs the branch at the component's shape; on a
+    lifted or guarded shape it is the lift of the ordinary [case],
+    guarded by the scrutinee's validity. *)
+Definition SumT {G} (A B : STy G) : STy G :=
+  {| P0 := fun r => (Sh A r + Sh B r)%type;
+     V0 := fun r p => match p with inl s => SV s | inr s => SV s end;
+     To := fun o => (To A o + To B o)%type;
+     ost0 := fun r vr p => match p as p0 return (match p0 with inl s => SV s | inr s => SV s end) -> _ with
+                           | inl s => fun v => inl (ost vr s v)
+                           | inr s => fun v => inr (ost vr s v) end |}.
+
+Section Case.
+Variables (G : SCtx) (A B : STy G) (C : STy (ext G (SumT A B))).
+
+(** The motive at [inl x] and at [inr y]. *)
+Definition Cinl : STy (ext G A) :=
+  {| P0 := fun e : Env (ext G A) =>
+             P0 C (pairE (SumT A B) (projT1 e) (@sStr G (SumT A B) _ (inl (projT2 e))));
+     V0 := fun (e : Env (ext G A)) p => V0 C p;
+     To := fun o : OE (ext G A) => To C (existT _ (projT1 o) (inl (projT2 o)));
+     ost0 := fun (e : Env (ext G A)) (v : EV e) p vp =>
+       ost0 C (r := pairE (SumT A B) (projT1 e) (@sStr G (SumT A B) _ (inl (projT2 e)))) v p vp |}.
+Definition Cinr : STy (ext G B) :=
+  {| P0 := fun e : Env (ext G B) =>
+             P0 C (pairE (SumT A B) (projT1 e) (@sStr G (SumT A B) _ (inr (projT2 e))));
+     V0 := fun (e : Env (ext G B)) p => V0 C p;
+     To := fun o : OE (ext G B) => To C (existT _ (projT1 o) (inr (projT2 o)));
+     ost0 := fun (e : Env (ext G B)) (v : EV e) p vp =>
+       ost0 C (r := pairE (SumT A B) (projT1 e) (@sStr G (SumT A B) _ (inr (projT2 e)))) v p vp |}.
+
+Fixpoint fromInl r (s : Sh A r) (t : Sh Cinl (pairE A r s)) :
+    Sh C (pairE (SumT A B) r (@sStr G (SumT A B) r (inl s))) :=
+  match t with
+  | sLift f => @sLift (ext G (SumT A B)) C (pairE (SumT A B) r (@sStr G (SumT A B) r (inl s))) (fun v => f v)
+  | sStr p => @sStr (ext G (SumT A B)) C _ p
+  | sGd D k => sGd D (fun d => fromInl r s (k d))
+  end.
+Fixpoint fromInr r (s : Sh B r) (t : Sh Cinr (pairE B r s)) :
+    Sh C (pairE (SumT A B) r (@sStr G (SumT A B) r (inr s))) :=
+  match t with
+  | sLift f => @sLift (ext G (SumT A B)) C (pairE (SumT A B) r (@sStr G (SumT A B) r (inr s))) (fun v => f v)
+  | sStr p => @sStr (ext G (SumT A B)) C _ p
+  | sGd D k => sGd D (fun d => fromInr r s (k d))
+  end.
+
+Fixpoint fromInl_V r s t : SV t -> SV (fromInl r s t) :=
+  match t return SV t -> SV (fromInl r s t) with
+  | sLift _ => fun v => v | sStr _ => fun v => v
+  | sGd D k => fun v => sand (sfst v) (fromInl_V r s (k (sfst v)) (ssnd v)) end.
+Fixpoint fromInr_V r s t : SV t -> SV (fromInr r s t) :=
+  match t return SV t -> SV (fromInr r s t) with
+  | sLift _ => fun v => v | sStr _ => fun v => v
+  | sGd D k => fun v => sand (sfst v) (fromInr_V r s (k (sfst v)) (ssnd v)) end.
+
+Lemma fromInl_ost r s (v : EV (pairE A r s)) t (vt : SV t) :
+  ost (r := pairE (SumT A B) r (@sStr G (SumT A B) r (inl s))) v (fromInl r s t) (fromInl_V r s t vt) = ost v t vt.
+Proof. induction t as [f | p | D k IH]; cbn; [reflexivity | reflexivity | apply IH]. Qed.
+Lemma fromInr_ost r s (v : EV (pairE B r s)) t (vt : SV t) :
+  ost (r := pairE (SumT A B) r (@sStr G (SumT A B) r (inr s))) v (fromInr r s t) (fromInr_V r s t vt) = ost v t vt.
+Proof. induction t as [f | p | D k IH]; cbn; [reflexivity | reflexivity | apply IH]. Qed.
+
+Variables (cl : STm Cinl) (cr : STm Cinr).
+
+(** The ordinary [case]. *)
+Definition caseO (o : OE G) (x : To (SumT A B) o) : To C (existT _ o x) :=
+  match x with inl a => ord cl (existT _ o a) | inr b => ord cr (existT _ o b) end.
+
+Definition caseS r (p : Sh (SumT A B) r) : Sh C (pairE (SumT A B) r p) :=
+  match p as p0 return Sh C (pairE (SumT A B) r p0) with
+  | sStr (inl s) => fromInl r s (sh cl (pairE A r s))
+  | sStr (inr s) => fromInr r s (sh cr (pairE B r s))
+  | q => sGd (SV q) (fun vq => @sLift (ext G (SumT A B)) C (pairE (SumT A B) r q)
+                (fun v => caseO (std r (sfst v)) (ost (sfst v) q vq)))
+  end.
+
+Definition caseS_V r (vr : EV r) (p : Sh (SumT A B) r) : SV p -> SV (caseS r p) :=
+  match p as p0 return SV p0 -> SV (caseS r p0) with
+  | sStr (inl s) => fun v => fromInl_V r s _ (shV cl (pairE A r s) (sand vr v))
+  | sStr (inr s) => fun v => fromInr_V r s _ (shV cr (pairE B r s) (sand vr v))
+  | sLift _ => fun v => sand v stt
+  | sGd _ _ => fun v => sand v stt
+  end.
+
+Lemma caseS_ost r (vr : EV r) (p : Sh (SumT A B) r) (vp : SV p) :
+  ost (r := pairE (SumT A B) r p) (sand vr vp) (caseS r p) (caseS_V r vr p vp)
+  = caseO (std r vr) (ost vr p vp).
+Proof.
+  destruct p as [f | [s | s] | D k]; cbn.
+  - reflexivity.
+  - rewrite fromInl_ost. apply (coh cl (pairE A r s) (sand vr vp)).
+  - rewrite fromInr_ost. apply (coh cr (pairE B r s) (sand vr vp)).
+  - reflexivity.
+Qed.
+End Case.
+
+Definition caseT {G} (A B : STy G) (C : STy (ext G (SumT A B)))
+    (cl : STm (Cinl G A B C)) (cr : STm (Cinr G A B C)) (u : STm (SumT A B)) :
+    STm (substTy (SumT A B) C u).
+Proof.
+  refine {| sh := fun r => convSub u r (caseS G A B C cl cr r (sh u r));
+            shV := fun r vr => convSub_V u r _ (caseS_V G A B C cl cr r vr (sh u r) (shV u r vr));
+            ord := fun o => caseO G A B C cl cr o (ord u o) |}.
+  intros r vr. rewrite convSub_ost. rewrite caseS_ost.
+  apply (apD_rew (fun x => To C (existT _ (std r vr) x)) (caseO G A B C cl cr (std r vr))).
+Defined.
+
 (** ** E63's case, with closed constants *)
 
 Section E63.
