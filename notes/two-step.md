@@ -4172,3 +4172,45 @@ respect.**
   (`opaque_respect`).
 - No raw paths, no levels, no lift law beyond computation.
 - Next: dependent types and the universe in the same style.
+
+### E67. `El` of partial codes, and a per-type bridge to ordinary types (11 Dec 2026)
+
+**The tension.**
+- E65 needs the universe's shapes to be *partial* codes (`Lq Code`).
+  Then `std(X) = cS(lqval X v)` takes `X`'s definedness, and the
+  partiality law holds judgementally.
+- But a type family's code `p ↦ El(u p)` must be a *total* code for
+  every shape `p`. A shape function is total, and junk and invalid
+  points still need codes.
+- For `X = lq D k`, the only uniform total code is the partial code
+  `codeLat D k`, with standard type `∀ d : D, cS(k d)`. That is not
+  judgementally `cS(k d₀)`. This is E65 again, at the level of
+  elements.
+
+**The fix: a bridge per type, not `cunl`.**
+- Let the validity of an element shape of `codeLat D k` *include*
+  definedness: `V(e) := sAnd D (λ d. V(e d))`.
+- Read a valid element ordinarily by projecting at that `d`:
+  `ost(e, v) := cunl (e (sfst v)) (ssnd v) : cS (k (sfst v))`.
+  - Since `D` is a strict proposition, `cS(k (sfst v))` is
+    judgementally `cS(k d₀)` for any `d₀`.
+  - It is also judgementally the ordinary reading `std X v₀` of the
+    code.
+- The lift back is `ol x := λ d. inl x`, and `ost(ol x) = x`
+  judgementally.
+- The code's own `cS`, the guarded Π, is used only inside shape-level
+  structure. It is never compared with an ordinary type.
+
+**Consequence for the relation.** The bridge from a crisp term to its
+ordinary reading is per type:
+- `cunl` at most types, as `RMTm_crisp` does now;
+- the projection at `El` of a partial code;
+- `RMTm_crisp_id` at identity types (E64) is already of this kind.
+
+So a semantic type carries:
+- its code family;
+- its ordinary type;
+- a bridge `ost` from valid shapes to the ordinary type;
+- a lift `ol` back, with `ost ∘ ol = id` judgementally.
+
+The fundamental lemma states coherence through `ost`.
