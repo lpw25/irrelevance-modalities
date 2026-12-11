@@ -1584,6 +1584,125 @@ Proof.
   destruct (ord b (std r vr)); [apply (coh t r vr) | apply (coh f r vr)].
 Defined.
 
+(** ** Dependent pairs
+
+    A structured shape of [Σ(x : A). B] is a pair of shapes. [fst] and
+    [snd] compute on structured pairs and on lifts. On a guarded pair,
+    [snd] cannot pass under the guard, because the guard changes the
+    environment of the second component; it returns the lift of the
+    ordinary second projection, whose validity carries the guard's
+    witness (as [J] does on a guarded path). *)
+Definition SigT {G} (A : STy G) (B : STy (ext G A)) : STy G :=
+  {| P0 := fun r => {s : Sh A r & Sh B (pairE A r s)};
+     V0 := fun r p => sAnd (SV (projT1 p)) (fun _ => SV (projT2 p));
+     To := fun o => {x : To A o & To B (existT _ o x)};
+     ost0 := fun r vr p v =>
+       existT _ (ost vr (projT1 p) (sfst v))
+                (ost (r := pairE A r (projT1 p)) (sand vr (sfst v)) (projT2 p) (ssnd v)) |}.
+
+Lemma sig_path {X : Type} {P : X -> Type} {x y : X} (e : x = y) {u : P x} {w : P y} :
+  rew e in u = w -> existT P x u = existT P y w.
+Proof. destruct e. intros H. destruct H. reflexivity. Defined.
+
+Definition pairT {G} (A : STy G) (B : STy (ext G A)) (a : STm A) (b : STm (substTy A B a)) :
+    STm (SigT A B).
+Proof.
+  refine {| sh := fun r => @sStr G (SigT A B) r
+              (existT _ (sh a r) (unconv G A B a r (sh b r)));
+            shV := fun r vr => (sand (B := fun _ => SV (unconv G A B a r (sh b r)))
+                                  (shV a r vr) (unconv_V G A B a r (sh b r) (shV b r vr)))
+                               : V0 (SigT A B) (existT _ (sh a r) (unconv G A B a r (sh b r)));
+            ord := fun o => existT _ (ord a o) (ord b o) |}.
+  intros r vr. cbn. apply (sig_path (coh a r vr)).
+  refine (eq_trans _ (coh b r vr)). exact (unconv_ost G A B a r vr (sh b r) (shV b r vr)).
+Defined.
+
+Fixpoint fstS {G} {A : STy G} {B : STy (ext G A)} r (p : Sh (SigT A B) r) : Sh A r :=
+  match p with
+  | sLift f => @sLift G A r (fun vr => projT1 (f vr))
+  | sStr q => projT1 q
+  | sGd D k => sGd D (fun d => fstS r (k d))
+  end.
+
+Fixpoint fstS_V {G} {A : STy G} {B : STy (ext G A)} r (p : Sh (SigT A B) r) :
+    SV p -> SV (fstS r p) :=
+  match p return SV p -> SV (fstS r p) with
+  | sLift _ => fun _ => stt
+  | sStr q => fun v => sfst v
+  | sGd D k => fun v => sand (sfst v) (fstS_V r (k (sfst v)) (ssnd v))
+  end.
+
+Fixpoint fstS_ost {G} {A : STy G} {B : STy (ext G A)} r (vr : EV r) (p : Sh (SigT A B) r) :
+  forall vp : SV p, ost vr (fstS r p) (fstS_V r p vp) = projT1 (ost vr p vp) :=
+  match p return forall vp : SV p, ost vr (fstS r p) (fstS_V r p vp) = projT1 (ost vr p vp) with
+  | sLift _ => fun _ => eq_refl
+  | sStr _ => fun _ => eq_refl
+  | sGd D k => fun vp => fstS_ost r vr (k (sfst vp)) (ssnd vp)
+  end.
+
+Definition fstT {G} (A : STy G) (B : STy (ext G A)) (p : STm (SigT A B)) : STm A :=
+  {| sh := fun r => fstS r (sh p r);
+     shV := fun r vr => fstS_V r (sh p r) (shV p r vr);
+     ord := fun o => projT1 (ord p o);
+     coh := fun r vr => eq_trans (fstS_ost r vr (sh p r) (shV p r vr)) (f_equal (@projT1 _ _) (coh p r vr)) |}.
+
+Definition sndS {G} {A : STy G} {B : STy (ext G A)} r (p : Sh (SigT A B) r) :
+    Sh B (pairE A r (fstS r p)) :=
+  match p as p0 return Sh B (pairE A r (fstS r p0)) with
+  | sLift f => @sLift (ext G A) B (pairE A r (fstS r (sLift f)))
+                 (fun v => projT2 (f (sfst v)))
+  | sStr q => projT2 q
+  | sGd D k => sGd (SV (sGd D k)) (fun vp => @sLift (ext G A) B (pairE A r (fstS r (sGd D k)))
+                 (fun v => rew <- [fun x => To B (existT _ (std r (sfst v)) x)]
+                             fstS_ost r (sfst v) (sGd D k) vp in
+                           projT2 (ost (sfst v) (sGd D k) vp)))
+  end.
+
+Definition sndS_V {G} {A : STy G} {B : STy (ext G A)} r (p : Sh (SigT A B) r) :
+    SV p -> SV (sndS r p) :=
+  match p as p0 return SV p0 -> SV (sndS r p0) with
+  | sLift _ => fun _ => stt
+  | sStr q => fun v => ssnd v
+  | sGd D k => fun vp => sand vp stt
+  end.
+
+Lemma sndS_ost {G} {A : STy G} {B : STy (ext G A)} r (vr : EV r) (p : Sh (SigT A B) r) (vp : SV p) :
+  rew [fun x => To B (existT _ (std r vr) x)] fstS_ost r vr p vp in
+    ost (r := pairE A r (fstS r p)) (sand vr (fstS_V r p vp)) (sndS r p) (sndS_V r p vp)
+  = projT2 (ost vr p vp).
+Proof.
+  destruct p as [f | q | D k]; cbn.
+  - reflexivity.
+  - reflexivity.
+  - apply (rew_opp_r (fun x => To B (existT _ (std r vr) x))).
+Qed.
+
+Lemma rew_projT2 {X : Type} {P : X -> Type} {u w : {x : X & P x}} (e : u = w) :
+  rew [P] f_equal (@projT1 _ _) e in projT2 u = projT2 w.
+Proof. destruct e. reflexivity. Qed.
+
+Definition sndT {G} (A : STy G) (B : STy (ext G A)) (p : STm (SigT A B)) :
+    STm (substTy A B (fstT A B p)).
+Proof.
+  refine {| sh := fun r => convSub (fstT A B p) r (sndS r (sh p r));
+            shV := fun r vr => convSub_V (fstT A B p) r _ (sndS_V r (sh p r) (shV p r vr));
+            ord := fun o => projT2 (ord p o) |}.
+  intros r vr.
+  pose (P := fun x => To B (existT _ (std r vr) x)).
+  refine (eq_trans (convSub_ost (fstT A B p) r vr _ _) _).
+  refine (eq_trans (rew_trans P (fstS_ost r vr (sh p r) (shV p r vr))
+                      (f_equal (@projT1 _ _) (coh p r vr)) _) _).
+  refine (eq_trans (f_equal (fun z => rew [P] f_equal (@projT1 _ _) (coh p r vr) in z)
+                      (sndS_ost r vr (sh p r) (shV p r vr))) _).
+  apply rew_projT2.
+Defined.
+
+(** β: on a structured pair, [fst] and [snd] return the components'
+    shapes, judgementally. *)
+Lemma fst_beta_sh {G} (A : STy G) (B : STy (ext G A)) a b r :
+  sh (fstT A B (pairT A B a b)) r = sh a r.
+Proof. reflexivity. Qed.
+
 (** ** E63's case, with closed constants *)
 
 Section E63.
