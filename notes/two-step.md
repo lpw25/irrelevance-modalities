@@ -4775,3 +4775,43 @@ before.
   `c_lat`) are used. For `Param` fibres that is the identity law of the
   stand-in's transport. For identity fibres over them it is E72's
   finite coherence.
+
+### E75. Crisp substitution is strict up to a structural bijection (11 Dec 2026)
+
+- `RBDep2.toCr` and `fromCr`, between the shapes of `C` at `(ρ, sh a ρ)`
+  and those of `C[a]` at `ρ`, invert each other *judgementally on each
+  constructor*:
+  - on lifts by η, the two guards being equivalent strict propositions;
+  - on structured shapes by identity;
+  - on guarded shapes by recursion.
+
+  On a variable shape the round trip is propositional, by induction.
+  The bridges agree (`toCr_ost`, `fromCr_ost`).
+- So under a binder, `(Π B C)[a]` and `Π B[a] C[a↑]` correspond by
+  `h ↦ toCr ∘ h ∘ fromCr`, with respect data carried by the bridge
+  lemmas. Comparisons of crisp shapes, in `♭` packs and at `♭○A`, move
+  along this bijection. This is the "up to transport" of the draft's
+  substitution lemma, in crisp positions.
+- **Making it judgemental would need a redesign.** Shapes would be
+  indexed by point data: structured shapes, validity, a guard and the
+  ordinary type at the point. The guard would be part of the type, so
+  that `C[a]` at `ρ` has *the same* point as `C` at `(ρ, sh a ρ)`. Today
+  the guards `EV ρ` and `EV ρ ∧ SV (sh a ρ)` are equivalent but not
+  convertible. Not needed for the proof, so not done.
+
+**Overall status of crisp coherence (E68–E75).** Mechanised in
+`RBDep`, `RBDep2` and `RBUnionDep`, with no axioms beyond function
+extensionality as section hypotheses:
+- `Π`, `U`, `El`, closed constants in any context, weakening and
+  variables;
+- identity types, with `J` over the endpoint and the path;
+- `♭`, `○` and `H`;
+- propositions in contexts;
+- the conversion rule;
+- unions, intersections and coercion over index-free carriers.
+
+Argued but not mechanised:
+- index variables in contexts with dependent families (dependent lifts,
+  judgemental at propositions by E73);
+- finite coherence of `Param` transport for identity fibres (E72);
+- the substitution lemma (this entry).
