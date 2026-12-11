@@ -598,6 +598,44 @@ Proof.
   intros r vr. reflexivity.
 Defined.
 
+(** The counit [♭B → B], for crisp terms. A structured shape of [♭B]
+    is [B]'s shape; a lifted one is a pack, whose shape is taken under
+    the environment's validity. β on [fint] holds on shapes
+    judgementally. [♯] in crisp positions has the same structure: its
+    crisp elements are read by packs, and [sel] is this map (notes,
+    E79). *)
+Fixpoint foutS {D} (B : STy (Cr D)) (r : Env (Cr D)) (m : Sh (Flat B) r) : Sh B r :=
+  match m with
+  | sLift f => sGd (EV r) (fun vr => ss (f vr))
+  | sStr s => s
+  | sGd D' k => sGd D' (fun d => foutS B r (k d))
+  end.
+
+Fixpoint foutS_V {D} (B : STy (Cr D)) (r : Env (Cr D)) (vr : EV r) (m : Sh (Flat B) r) :
+    SV m -> SV (foutS B r m) :=
+  match m return SV m -> SV (foutS B r m) with
+  | sLift f => fun _ => sand vr (sv (f vr))
+  | sStr s => fun v => v
+  | sGd D' k => fun v => sand (sfst v) (foutS_V B r vr (k (sfst v)) (ssnd v))
+  end.
+
+Lemma foutS_ost {D} (B : STy (Cr D)) (r : Env (Cr D)) (vr : EV r) (m : Sh (Flat B) r) (vm : SV m) :
+  ost vr (foutS B r m) (foutS_V B r vr m vm)
+  = ost (G := Cr D) (ev (mkE r vr)) (ss (ost vr m vm)) (sv (ost vr m vm)).
+Proof. induction m as [f | s0 | D' k IH]; cbn; [reflexivity | reflexivity | apply IH]. Qed.
+
+Definition fout {D} (B : STy (Cr D)) (m : STm (Flat B)) : STm B.
+Proof.
+  refine {| sh := fun r => foutS B r (sh m r);
+            shV := fun r vr => foutS_V B r vr (sh m r) (shV m r vr);
+            ord := fun o => ost (G := Cr D) (ev o) (ss (ord m o)) (sv (ord m o)) |}.
+  intros r vr. rewrite foutS_ost.
+  exact (f_equal (fun pk : PkS B r => ost (G := Cr D) vr (ss pk) (sv pk)) (coh m r vr)).
+Defined.
+
+Lemma fout_beta {D} (B : STy (Cr D)) (a : STm B) r : sh (fout B (fint B a)) r = sh a r.
+Proof. reflexivity. Qed.
+
 (** Extending a crisp context by a crisp variable. *)
 Definition extC {D} (B : STy (Cr D)) : SCtx := Cr (ext (Cr D) B).
 

@@ -4912,3 +4912,19 @@ everything in `RBDep2` and `RBUnionDep`.
 - So E46's obstruction does not arise in the semantic readback. The
   observation reading of crisp `Param` functions can be dropped there.
 - Mechanised: `RBDep2.ParamT`, `F_at_cont`, `F_respect`.
+
+### E79. `♯` and the counit of `♭` in the semantic readback (11 Dec 2026)
+
+- In `RBMod`, a crisp element of `♯A` is a pack of `sharpG`, whose
+  standard value is `tt`. In the E68 setting this breaks. A crisp
+  variable `u :: ♯A` may have a *lift* as its pack, since lifts are
+  always valid, and a lift of `tt` carries nothing for `u_♮` to return.
+- So in crisp positions `♯A` is read by `A`'s packs, as `♭A` is.
+  Ordinary positions keep `unit`, since an ordinary element of `♯A` is
+  never eliminated (E60).
+- Then `u_♮` is the counit `♭A → A` on crisp terms (`RBDep2.fout`):
+  - a structured shape gives `A`'s shape;
+  - a lifted pack gives its shape, under the environment's validity.
+
+  Its ordinary reading is the pack's bridge. `♯`-β, `(b♯)_♮ ≡ b`, holds
+  on shapes judgementally (`fout_beta`).
