@@ -419,8 +419,14 @@ of redex needs one \emph{semantic $\beta$} fact.
     $\mathsf{ins}_a(w) = \rb{t}(a)$ (\texttt{RBPol.gen\_fact}).
   \end{itemize}
 \end{itemize}
-The conversion rule only needs some path at each point, never a
-particular one, so no coherence between these paths arises.
+\emph{No higher coherence.} Casts along these paths sit where a
+semantic instantiation (of a motive, or of a dependent codomain at an
+argument) meets the canonical reading of a normal type. Since readings
+are a function of normal forms, and judgementally equal terms have one
+normal form, two values compared by an identity type are readings of
+the same normal form, with the same casts. So no coherence between the
+paths arises. This uses that the paths are chosen once per normal form,
+not once per derivation.
 \end{proof}
 
 For a crisp variable instantiated at a crisp term $a$, the lemma asks
