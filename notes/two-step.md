@@ -4928,3 +4928,29 @@ everything in `RBDep2` and `RBUnionDep`.
 
   Its ordinary reading is the pack's bridge. `♯`-β, `(b♯)_♮ ≡ b`, holds
   on shapes judgementally (`fout_beta`).
+
+### E80. `H` with a motive over the path (11 Dec 2026)
+
+- `H`'s motive is over a crisp `u :: A` and an ordinary path
+  `p : Id(♭○A, (box a)♭, (box u)♭)`. In a crisp context the ordinary
+  reading of that path type is an equality of `A`-shapes. In the
+  extended context these are *weakened* shapes: `wk (sh a) = wk s` at
+  the environment `(ρ, s)`.
+- `J` over the path (`RBDep2.Jterm`) worked because its ordinary
+  points are ordinary values, untouched by weakening, so the based path
+  space was literally `Σ x. ord a = x`. For `H` it is
+  `Σ s. wk_s (sh a) = wk_s s`. This is contractible because `wk_s` is
+  an equivalence on valid shapes, given funext:
+  - on lifts it is precomposition with the equivalence
+    `EV ρ ↔ EV ρ ∧ SV s`;
+  - on structured shapes it is the identity.
+
+  That is an embedding argument, not literal contractibility.
+- On shapes, `H` is path induction after un-weakening, as in
+  `Hterm`, and `H`-β holds judgementally.
+- In the paper, weakening of `N`-terms is strict, so the path space is
+  literally based and the argument is `J`'s (E77). In the shallow
+  stand-in it needs either the embedding argument or strict weakening,
+  that is, the point-data redesign of E75. The motive-over-the-crisp-
+  variable case is mechanised (`Hterm`); the path-dependent case is
+  not.
