@@ -108,7 +108,11 @@ The readings are as follows.
   pack of $A$'s shape points and validity, and $\sel{M}$ is $A$'s
   standard value of it. $\sharp$-$\beta$ then holds judgementally
   (\texttt{RBTestEx.sharp\_beta}). Behind $\lockglyph_\sharp$, ordinary
-  variables are read in shape mode by their lifts.
+  variables are read in shape mode by their lifts. In the semantic
+  construction below, a crisp element of $\sharpty{A}$ is read by $A$'s
+  packs, as for $\flatty{A}$, since a lift of $\tyunit$ would carry
+  nothing for $\sel{M}$ to return; $\sel{M}$ is then the counit
+  (\texttt{RBDep2.fout}, \texttt{fout\_beta}; notes, E79).
 \end{itemize}
 
 \begin{lemma}[H]\label{lem:rb-h}
@@ -803,7 +807,9 @@ Still open:
   squash (\texttt{RBDep2.pack}, \texttt{unpack}, \texttt{inst},
   \texttt{coeT}; \texttt{RBUnionDep}), and $\Param{I}$ with an opaque
   crisp function applied to an ordinary continuation through its lift
-  (\texttt{RBDep2.F\_at\_cont}, \texttt{F\_respect}). Still to do:
+  (\texttt{RBDep2.F\_at\_cont}, \texttt{F\_respect}), and the counit of
+  $\flat$, which is $\sharp$'s elimination on crisp terms
+  (\texttt{RBDep2.fout}). Still to do:
   \begin{itemize}
   \item index variables in contexts, with dependent families read by
     per-index structures (dependent lifts, notes E66), and the finite
