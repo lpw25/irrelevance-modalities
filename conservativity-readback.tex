@@ -2,7 +2,7 @@
 % Supersedes the glue-model route of conservativity-draft.tex, which fails at
 % Param codes (notes/two-step.md E44). Not yet \input into paper.tex: the
 % paper still states a conjecture, and the lemmas marked "Open" below are
-% not proved. Notes: notes/two-step.md E47-E55, notes/rocq-readback.md.
+% not proved. Notes: notes/two-step.md E47-E61, notes/rocq-readback.md.
 % Mechanisation: coq/theories/RB*.v (no axioms; function extensionality,
 % where used, is a section hypothesis).
 
@@ -137,8 +137,8 @@ and relation are the shape's own, judgementally.
 \texttt{RBPar.fcrel\_tr}, \texttt{fcrel\_tr\_inv}, \texttt{fevR\_*}.
 
 A crisp $F :: \Param{I} \to \Uni{0}$ applied to an ordinary $Y$ is read
-as $Y$'s observation of $F$'s shape function. No lift is needed. At
-$Y$ the evaluation at a crisp shape, this is $F$'s crisp reading
+as $Y$'s observation of $F$'s shape function. No lift is needed. When
+$Y$ is the evaluation at a crisp shape, this is $F$'s crisp reading,
 judgementally. So a $\JJname$ along a path in $\Param{I}$ with a crisply
 typed base reads back, and several crisp sources do not conflict
 (\texttt{RBTest.JP\_readback}).
@@ -187,16 +187,16 @@ occurrences. For a class $\kappa$ of $\tyex{i}{I}{T}$, take:
 An \emph{observation word} is a base observation followed by a finite
 sequence of maps. The reading of $\kappa$ is, in the non-dependent case,
 \[
-U_\kappa \defn \Pi(w : \mathsf{Word}_\kappa).\ \Pi(\vec{y} : \mathsf{Par}(w)).\ C(w).
+U_\kappa \defn \Pi(w : \mathsf{Word}_\kappa).\ \Pi(\vec{y} : \mathsf{Par}(w)).\ C(w),
 \]
-When a motive depends on the union element through other observations,
-its body is an observation whose result type mentions their values,
-and $U_\kappa$ is the corresponding telescope (notes, E59).
 with $\expack{a}{t} \mapsto \lambda w\,\vec{y}.\,\rb{w}(a, t, \vec{y})$.
 Here $\mathsf{Word}_\kappa$ is lists over a finite alphabet,
 $\mathsf{Par}(w)$ is the product of the words' parameter types, and
 $C(w)$ is the base observation's result type, both defined by
-recursion on $w$.
+recursion on $w$. When a motive depends on the union element through
+other observations, its body is an observation whose result type
+mentions their values, and $U_\kappa$ is the corresponding telescope
+(notes, E59).
 \end{definition}
 
 \begin{lemma}[Well-foundedness; open]\label{lem:rb-obs-wf}
@@ -273,8 +273,10 @@ of $A(i)$ and $A(j)$ in the following way.
 If $t$ and $t'$ are related at $T(a)$ and $T(b)$, their packs are
 equal in the observation reading of $\tyex{i}{I}{T}$.
 \end{lemma}
-Each observation is parametric, so it takes related arguments to equal
-values (\texttt{RBPar.opk\_irr}, and \texttt{opk\_tr} for transport).
+Each observation is a structure-constant body, hence parametric by
+Lemma~\ref{lem:rb-fl}, so it takes related arguments to equal values
+(\texttt{RBPar.opk\_irr}, and \texttt{opk\_tr} for transport). The two
+lemmas are proved together, by induction on the nesting of unpacks.
 
 \begin{lemma}[Fundamental lemma; open]\label{lem:rb-fl}
 Let $c$ be a normal form in $\Gamma, i \types I, \Delta$ with
@@ -349,8 +351,8 @@ $A(j)$:
   induction on both paths (\texttt{RBParId.J\_par}). At a family that
   does not depend on the index, the clause is path equality
   (\texttt{IdP\_const}).
-\item \emph{Modal formers:} crisp subterms cannot mention the ordinary
-  index. Under $\PP{\contract}$ their shape readings are functions of
+\item \emph{Modal formers:} terms under $\openm{\contract}{}$ are read as
+  $\mathsf{tt}$. Crisp subterms cannot mention the ordinary index. Under $\PP{\contract}$ their shape readings are functions of
   erased normal forms, in which the index occurs only at partial index
   points (the error index for unions). So shape readings at $i$ and $j$
   are equal.
@@ -464,8 +466,8 @@ Still open:
 \item Lemma~\ref{lem:rb-fl}: assembling the cases, nested unions, and
   the modal formers (the $\tyidname$ case is mechanised);
 \item Lemma~\ref{lem:rb-coh};
-\item Lemma~\ref{lem:rb-obs-wf}, which is argued above but not
-  mechanised;
+\item Lemma~\ref{lem:rb-obs-wf}: the factorization of observations
+  that mention two elements of one union class;
 \item terms typed only under $\PP{\contract}$ (junk). Junk indices are
   done: $\Param$ shapes are indexed by partial indices, and the
   shape-mode rules for unions follow erasure, with the index of
