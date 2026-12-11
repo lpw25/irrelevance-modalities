@@ -1087,6 +1087,24 @@ Lemma J_beta_ord {G} (A : STy G) (a : STm A) (C : STy (GJ G A a)) (d : STm (CS G
   ord (Jterm G A a C d a (reflT A a)) o = ord d o.
 Proof. reflexivity. Qed.
 
+(** ** The conversion rule
+
+    Two semantic types with equal ordinary readings (up to a path)
+    convert terms by re-lifting the bridge, guarded by the
+    environment's validity. Validity and coherence are preserved;
+    structure is not. This is how a term read at a semantic substitution
+    is converted to the reading of the substituted normal type in
+    ordinary positions. In crisp positions substitution is strict
+    ([substCr]), so no conversion is needed there. *)
+Definition relift {G} (A B : STy G) (E : forall o, To A o = To B o) (t : STm A) : STm B.
+Proof.
+  refine {| sh := fun r => sGd (EV r) (fun vr =>
+              @sLift G B r (fun _ => rew [fun T : Type => T] E _ in ost vr (sh t r) (shV t r vr)));
+            shV := fun r vr => sand vr stt;
+            ord := fun o => rew [fun T : Type => T] E o in ord t o |}.
+  intros r vr. cbn. exact (f_equal (fun x => rew [fun T : Type => T] E _ in x) (coh t r vr)).
+Defined.
+
 (** ** E63's case, with closed constants *)
 
 Section E63.
