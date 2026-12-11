@@ -2,7 +2,7 @@
 % Supersedes the glue-model route of conservativity-draft.tex, which fails at
 % Param codes (notes/two-step.md E44). Not yet \input into paper.tex: the
 % paper still states a conjecture, and the lemmas marked "Open" below are
-% not proved. Notes: notes/two-step.md E47-E61, notes/rocq-readback.md.
+% not proved. Notes: notes/two-step.md E47-E75, notes/rocq-readback.md.
 % Mechanisation: coq/theories/RB*.v (no axioms; function extensionality,
 % where used, is a section hypothesis).
 
@@ -116,6 +116,14 @@ The reading of H is well typed, and H-$\beta$ holds in it
 judgementally.
 \end{lemma}
 \texttt{RBMod.Hsem}, \texttt{Hsem\_beta}.
+
+Glue codes are the shape-mode readings of the relation. The semantic
+construction that makes crisp readings coherent (the paragraph
+\emph{Crisp coherence} below) refines them in two ways. The lifts of
+ordinary values are guarded ordinary values, so the standard value of
+a lift is the value itself, judgementally. Lifts built by structure, as
+in Lemma~\ref{lem:rb-lift}, are used only for the index-free carriers
+of shape-constant families.
 
 \subsubsection{Parameterised types}
 
