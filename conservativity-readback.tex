@@ -397,6 +397,52 @@ $b$'s shape and at the lift of $b$'s standard value.
 Every normal form $\Gamma \turn t \types S$, with $\Gamma$ and $S$ in
 $\Base$, has a derivation at $S$'s standard reading.
 \end{lemma}
+\begin{proof}[Proof plan]
+\emph{Choices.} Before the induction, fix the per-occurrence choices
+from the normal form:
+\begin{itemize}
+\item the observation reading of each union class
+  (Definition~\ref{def:rb-obs});
+\item polarity readings of intersections;
+\item the stand-in for each $\Param$ index;
+\item for each crisp variable, glue codes in which code variables have
+  lifted glue (notes, E50).
+\end{itemize}
+
+\emph{Induction.} Then proceed by induction on $t$, simultaneously for
+normal types, normal terms and neutral spines, in ordinary mode and in
+shape mode.
+\begin{itemize}
+\item \emph{$\Base$ formers:} the standard rules.
+\item \emph{Variables:} the context's readings; a crisp variable in
+  ordinary mode is $\unl$ of its pack.
+\item \emph{$\flat$, $\openm{\contract}{}$, H, $\flet{u}{M}{N}$:} the
+  rules of the crisp subsection. The premises of H and of
+  $\mathsf{let}$ are shape-mode readings of crisp terms, which are
+  available by the shape-mode half of the induction.
+\item \emph{$\sharp$:} $\tyunit$, and $\sel{M}$ through the pack of the
+  crisp $M$.
+\item \emph{$\Param$:} codes and applications through the stand-in. A
+  crisp function out of $\Param{I}$ applied to an ordinary argument is
+  read by observation.
+\item \emph{Coercion:} through the squashed path.
+\item \emph{$\tyfallname$:} instantiation by polarity, and
+  generalisation by Lemma~\ref{lem:rb-fl} (its premise is the
+  structure-constancy premise of $\Lambda$).
+\item \emph{$\tyexname$:} packs by observation, and unpacks by
+  projection. The equalities between packs that types demand come
+  from Lemmas~\ref{lem:rb-fl} and~\ref{lem:rb-packs}.
+\item \emph{Junk under $\PP{\contract}$:} shape mode only, with error
+  points.
+\end{itemize}
+
+\emph{Conversion.} At every point where the typing of $t$ equates two
+types, the relation's conversion rule needs an $\Base$-path between
+their readings. These points are the motives of $\JJname$, H and
+unpacks, and the domains of applications. The path is
+Lemma~\ref{lem:rb-coh}.
+\end{proof}
+
 The theorem follows from Lemma~\ref{lem:rb-exist}, by soundness of the
 relation.
 
