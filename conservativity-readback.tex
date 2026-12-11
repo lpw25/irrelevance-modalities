@@ -178,10 +178,13 @@ occurrences. For a class $\kappa$ of $\tyex{i}{I}{T}$, take:
   the commuting conversions, likewise abstracted.
 \end{itemize}
 An \emph{observation word} is a base observation followed by a finite
-sequence of maps. The reading of $\kappa$ is
+sequence of maps. The reading of $\kappa$ is, in the non-dependent case,
 \[
-U_\kappa \defn \Pi(w : \mathsf{Word}_\kappa).\ \Pi(\vec{y} : \mathsf{Par}(w)).\ C(w),
+U_\kappa \defn \Pi(w : \mathsf{Word}_\kappa).\ \Pi(\vec{y} : \mathsf{Par}(w)).\ C(w).
 \]
+When a motive depends on the union element through other observations,
+its body is an observation whose result type mentions their values,
+and $U_\kappa$ is the corresponding telescope (notes, E59).
 with $\expack{a}{t} \mapsto \lambda w\,\vec{y}.\,\rb{w}(a, t, \vec{y})$.
 Here $\mathsf{Word}_\kappa$ is lists over a finite alphabet,
 $\mathsf{Par}(w)$ is the product of the words' parameter types, and
@@ -222,6 +225,11 @@ $\exopen{z}{i}{x}{\exopen{z'}{j}{y}{G(x,y)}}$.
 \end{itemize}
 A code-valued observation depends on its argument only through
 subterms of small types, and we store those instead.
+
+A motive that demands a path between the union element and another
+element cannot be read on arbitrary tuples. By $\tyexname$-$\eta$, such a
+body is not normal unless the paths come from $\tyexname$-Irr, where the
+reading already identifies the packs (notes, E59).
 
 The factorization is a syntactic transformation of normal forms, a
 defunctionalisation across independent indices. It is still to be

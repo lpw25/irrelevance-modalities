@@ -3579,3 +3579,39 @@ of the same union class, as in
   indices. It still has to be defined on normal forms and proved.
 
 Recorded as Lemma `rb-obs-wf` (open) in `conservativity-readback.tex`.
+
+### E59. Dependent motives: observation tuples are telescopes (11 Dec 2026)
+
+`unpack` may eliminate into a motive `C(z)` that depends on the union
+element. The tuple type `U_κ` (E54) has elements that are not packs, so
+`chat : Π(u : U_κ). C(u)` must be defined on every tuple, not only on
+packs.
+
+**Example.** `T(i) := Σ f a. Id(Bool, f a, true)`. The motive is
+`C(z) := Id(Bool, φ z, true)`, where `φ z := unpack z (j,y). fst y (fst (snd y))`.
+The body is `c := snd (snd x)`.
+- On an arbitrary tuple, `φ_N(u)` need not be `true`, so the body's
+  value cannot be read off a plain tuple.
+- **Repair:** order observations by dependency and make the tuple a
+  telescope: `Σ(v_φ : Bool). Id(Bool, v_φ, true)`. The body is then an
+  observation whose result type mentions an earlier observation's
+  value. `chat` projects it.
+
+**What a telescope cannot express.** A motive that demands a path
+between the union element and some other element, e.g.
+`C(z) := Id(∃T, z, z')`. Its `chat` would need, for an arbitrary tuple,
+a path to `z'`. In `N` this would need a quotient or unique choice from
+`SProp`, and `N` has neither.
+- **Why normal forms avoid it.** ∃-η is judgemental:
+  `unpack s (i,x). d[pack(i,x)/z] ≡ d[s/z]`. So a body that builds such
+  a path generically in `pack(i,x)` is η-reduced away.
+- A body that builds it non-generically needs a structure-constant
+  path from `pack(i,x)` to a fixed `z'` for all fibre elements. ∃-Irr
+  gives such paths only between ¶-equal packs, and fibre paths exist
+  only within one index.
+- So such bodies do not arise in normal forms, except where the paths
+  are refl up to ∃-Irr. In those cases the union reading identifies the
+  packs (E54).
+
+This should be stated and proved with the factorization lemma (E58),
+as part of `rb-obs-wf`.
