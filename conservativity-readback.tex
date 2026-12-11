@@ -583,11 +583,26 @@ respect is the following (notes, E68; \texttt{RBDep}).
   coherence between coherence proofs arises.
 \item \emph{$\flat$, $\openm{\contract}{}$ and H.} A crisp context has
   packs as its ordinary environments, so the ordinary type of
-  $\flatty{B}$ is $B$'s packs, and crisp substitution is strict. The
-  ordinary reading of $\openm{\contract}{A}$ is its shape, so H
-  transports the motive's shapes along structured and lifted paths
-  alike, and H-$\beta$ holds judgementally (\texttt{RBDep2.Hterm},
-  \texttt{HS\_refl}; notes, E70).
+  $\flatty{B}$ is $B$'s packs, and crisp substitution is strict. In a
+  crisp context the ordinary reading of $\openm{\contract}{A}$ is its
+  shape, which is how H's path at $\flatty{\openm{\contract}{A}}$ is
+  read. So H transports the motive's shapes along structured and lifted
+  paths alike, and H-$\beta$ holds judgementally
+  (\texttt{RBDep2.Hterm}, \texttt{HS\_refl}; notes, E70). In ordinary
+  positions $\openm{\contract}{A}$ is read as $\tyunit$, since its
+  identity type is observationally trivial.
+\item \emph{Propositions.} A proof has no ordinary component in a type
+  and no shape. The ordinary environments of $\Gamma, q : P$ pair an
+  environment of $\Gamma$ with a proof, in a record with primitive
+  projections and a strict second field, so families over it cannot
+  tell proofs apart. A box of a strict proposition would have no
+  $\eta$, which breaks dependent lifts. A $\Pi$ over a proposition then
+  has its body's shapes and needs no respect data
+  (\texttt{RBDep2.PiP}, \texttt{appP}; notes, E73).
+\item \emph{Conversion.} Two semantic types with a path between their
+  ordinary readings convert terms by re-lifting the bridge, guarded by
+  the environment's validity. This preserves validity and coherence,
+  not structure (\texttt{RBDep2.relift}).
 \item \emph{Unions need index-free shapes.} Under $\PP{\contract}$,
   $T(a) \tyeq T(b)$ for a shape-constant family. For crisp $a$, $b$ and
   $t$,
@@ -637,6 +652,15 @@ interpretation of the substituted normal form up to transport along
 coherence proofs. Its two-dimensional content consists of equations
 between coherence proofs, which the same induction that builds them
 proves.
+\begin{itemize}
+\item In ordinary positions, a term read at a semantic substitution is
+  converted to the reading of the substituted normal type by
+  re-lifting. This needs only the path between ordinary readings.
+\item In crisp positions shapes are compared by equality, so
+  conversion must keep structure. There substitution is strict on
+  structured shapes (\texttt{substCr}), and lifts and guards are
+  converted pointwise.
+\end{itemize}
 
 \begin{lemma}[Existence; open]\label{lem:rb-exist}
 Every normal form $\Gamma \turn t \types S$, with $\Gamma$ and $S$ in
