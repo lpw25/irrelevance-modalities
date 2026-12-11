@@ -589,17 +589,34 @@ respect is the following (notes, E68; \texttt{RBDep}).
 \item \emph{Unions need index-free shapes.} Under $\PP{\contract}$,
   $T(a) \tyeq T(b)$ for a shape-constant family, and
   $\boxc{\contract}{\expack{a}{y}} \termeq \boxc{\contract}{\expack{b}{y}}$
-  by \textsc{$\tyexname$-Irr}. Their shapes must then be equal. So a
-  family shape-constant in an index has one \emph{carrier} of shapes,
-  whose lifts are tagged with an ordinary index, with validity and
-  bridge per index; across indices the bridge is the family's squashed
-  transport. The shapes of a union are the carrier. Its bridge
-  evaluates the shape-mode readings of the observations on the carrier
-  shape, so it needs no index: validity at some index suffices, since
-  validity is a strict proposition. It agrees with the packs at every
-  index where the shape is valid, which also gives the transport case
-  of Lemma~\ref{lem:rb-packs} (\texttt{RBUnionDep}; notes, E71). A crisp
-  union element can therefore be unpacked in ordinary mode.
+  by \textsc{$\tyexname$-Irr}. Their shapes must then be equal, so the
+  lifts of the shapes above, which are typed by the ordinary reading at
+  one index, do not suffice here.
+  \begin{itemize}
+  \item A family shape-constant in an index is read as one shape type
+    with a fibre structure at each index (validity, bridge, lift), as
+    for $\Param$ shapes. An ordinary value at index $a$ enters by the
+    structure's lift at $a$. Arrows are pointwise, and propositions and
+    index-free types are instances. Nothing moves values between
+    indices.
+  \item The shapes of a union are this shape type, so $y \types T(a)$
+    has one shape whatever index a pack names. The union's bridge
+    evaluates the shape-mode readings of the observations on the shape.
+    It needs no index: validity at some index suffices, since validity
+    is a strict proposition. It agrees with the packs at every index
+    where the shape is valid, which gives the cross-index case of
+    Lemma~\ref{lem:rb-packs} through the shape
+    (\texttt{RBUnionDep.ipack\_rel}; notes, E71, E72). A crisp union
+    element can then be unpacked in ordinary mode.
+  \item Lifted paths of an identity fibre $\tyid{A(i)}{a(i)}{b(i)}$
+    cannot be made index-free, and moving them between indices uses
+    $A$'s transport. For an index-free $A$ the zig-zag through the
+    endpoints' shapes gives every law. For $A$ a $\Param$ fibre, each
+    nesting of identity types needs one more coherence law of the
+    transport. The nesting is bounded by the normal form, and readings
+    are chosen per normal form, so $\Param$ shapes are read with
+    transport coherent up to that depth.
+  \end{itemize}
 \item \emph{Earlier routes.} Raw paths with $\Phi$ and $\Psi$
   (\texttt{RBRaw}, \texttt{RBRawL}, \texttt{RBRawU}), a level tower for
   dependent lifts (\texttt{RBRaw2}, E63) and constructor lifts with
@@ -718,9 +735,9 @@ Still open:
   (\texttt{RBDep}, \texttt{RBDep2}), and unions on one index
   (\texttt{RBUnionDep}). Still to do:
   \begin{itemize}
-  \item index variables in contexts, read by carriers, and the
-    squashed transport of identity fibres, which comes from the
-    identity clause of Lemma~\ref{lem:rb-fl};
+  \item index variables in contexts, with dependent families read by
+    per-index structures (dependent lifts, notes E66), and the finite
+    coherence of $\Param$ transport for identity fibres;
   \item the substitution lemma for the interpretation;
   \item restating \texttt{RBMod} in this style;
   \end{itemize}
