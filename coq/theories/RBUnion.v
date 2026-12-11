@@ -124,8 +124,9 @@ End FCont.
     [P false := ⊥], has no such structure: lifting the unique element of
     the fibre at [false] and taking its standard value at [true] gives
     an element of [⊤ → Empty]. So with propositions, standard maps must
-    be guarded by validity; and a shape type that does not record the
-    index (as ∃-Irr needs under ○) has no lift at [P i → X] at all. *)
+    be guarded by validity. Lifts then need partial shapes:
+    [notes/two-step.md] E40's [L]-algebras, where the lift at [P → X]
+    is [λ⋆. later P (λp. lift (x p))]. *)
 
 Inductive sEmpty : SProp := .
 

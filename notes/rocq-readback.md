@@ -112,6 +112,5 @@ The details are in `two-step.md` E51.
 - **No-go** (`RBUnion.v`): total standard maps together with lifts are
   inconsistent once propositions are present. So the first cut's
   simplification ("total standard map") has to go next.
-- **Open**: the joint ordinary/junk use of a crisp function out of a
-  type with a proposition in negative position. It is the readback form
-  of E39.
+- **Next**: E40's partial glue (`L`-algebras, guarded `unlift`). In it
+  the lift exists by `later`.

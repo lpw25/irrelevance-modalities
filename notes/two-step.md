@@ -3132,7 +3132,7 @@ Files: `RBMod.v` (rules for `∃`, `pack`, `unpack`, `coe`), `RBTestEx.v` and `R
 - Plain continuations (`contSI`) cannot transport or pack: those need
   the action on fibrewise maps.
 
-**4. Where the remaining difficulty is: lifts with propositions.**
+**4. Total standard maps must go; E40's partial glue replaces them.**
 `RBMod.GOn` asks every fibre of a shape-constant family for two things:
 a total standard map from the common shape type, and a lift back.
 `GOn_props_inconsistent` shows this is inconsistent:
@@ -3141,45 +3141,34 @@ a total standard map from the common shape type, and a lift back.
 - Lift the element at `false`, then take its standard value at `true`.
   The result is an element of `⊤ → Empty`.
 
-So, once propositions are present:
-- **Standard maps must be guarded by validity.** This is the open item
-  "validity-guarded std" from E50.
-- **There is no lift at `P → X`.** Shapes cannot record the index:
-  under `○`, `pack(a, x)` and `pack(b, x)` have one shape. So the shape
-  type of `P → X` is that of `X`. A lift `(P → X) → shape(X)` would
-  need a proof of `P`.
-- Lifts were used in two places:
-  - crisp functions applied to ordinary arguments (`RMTm_capp`);
-  - the standard map of crisp `Π` (`RSTy_pi`).
+So the first cut's simplification (total standard maps, no junk) fails
+as soon as propositions are present. That is expected: it is the
+simplification `rocq-readback.md` recorded.
 
-  At `Param(I)` the continuations replace the lift (E50.2). At a type
-  with a proposition in negative position, an ordinary argument has no
-  shape. Continuations do not help there either: an ordinary
-  `x : P → Bool` cannot compute what a shape function does on its
-  shape, which is `x` applied to the error point of `P`.
+The repair is E40's glue, which I first overlooked here:
+- **Shapes are partial.** Glue types are `L`-algebras, with
+  `L X := X ⊎ Σ(D : SProp). D → X`.
+- **The standard map is guarded:** `unlift g : def g → ⟦A⟧`.
+- **A lift exists constructively.** At `Π` it is
+  `ap w := later (def w) (λd. lift(x (unlift w d)))`. At `P → X`, with
+  `G_P := 𝟏`, this is `λ⋆. later ⟦P⟧ (λp. lift(x p))`.
+  - The lift is index-free, so it is compatible with `∃-Irr` under `○`.
+  - It needs no proof of `P`.
 
-The configuration that needs this is a crisp `u :: (P → Bool) → B`,
-with `P` crisp, used in the same normal form both:
-- on an ordinary argument, which needs `u`'s standard function, so its
-  pack must determine that function; and
-- under `○` at junk, which needs `u`'s pack to be a shape with no
-  standard data (E39), since `○`-images of terms typed only under `¶`
-  must have packs too.
+With that, a crisp function applied to an ordinary argument is read
+through `lift`, as `RMTm_capp` does, at every type.
 
-Per-occurrence choice separates the two when they occur apart:
-- trivial glue `trivG ⟦T⟧` where no `○`-junk meets the variable;
-- shapes where no ordinary application does.
-
-For the joint case, the candidate is E40's: raw path actions with
-partial paths, where the standard function is part of the pack only
-up to `SProp` validity. Whether it keeps `⟦♭T⟧ → ⟦♭○T⟧` an embedding
-(as H-η needs) is the question E39 left open. It is now the main open
-point of the readback.
+What remains open at `Param(I)` is E44's original question, now with
+partial shapes: is there a lift from an ordinary `Param` structure to a
+shape point? Two routes:
+- A lift with union data could be built by `later`, as at `Π`. The
+  union would then be read through the shapes' data, as in `FCont`.
+- Otherwise, the continuation stand-in (E50.2, `FCont`) removes the need
+  for one.
 
 **Next.**
-- Test that joint configuration in the relation, with packs that store
-  a standard function guarded by validity: `gP := Σ h. (V h → ⟦A⟧ →
-  ⟦B⟧)`.
-- Write the intersection rules (`∀`, instantiation, generalisation),
+- Replace `GCode`'s total `gstd` by E40's guarded `unlift`, and its
+  shapes by `L`-algebras. Re-run `RBTest`/`RBTestEx`.
+- Then the intersection rules (`∀`, instantiation, generalisation),
   with the polarity reading.
-- State the factorization lemma for structure-constant bodies.
+- Then the factorization lemma for structure-constant bodies.
