@@ -494,86 +494,69 @@ paths arises. This uses that the paths are chosen once per normal form,
 not once per derivation.
 \end{proof}
 
-For a crisp variable instantiated at a crisp term $a$, the lemma asks
-that the standard value of $a$'s shape reading be its ordinary
-reading. At an application $u\,b$ of an opaque crisp $u$, this is
-\emph{respect}: $u$'s shape function must agree, on standard values, at
-$b$'s shape and at the lift of $b$'s standard value.
+\paragraph{Crisp coherence.}
+For a crisp variable instantiated at a crisp term $a$, the coherence
+lemma asks that the ordinary value of $a$'s shape reading be its
+ordinary reading. At an application $u\,b$ of an opaque crisp $u$, this
+is \emph{respect}: $u$'s shapes must give the same ordinary value at
+$b$'s shape and at the lift of $b$'s ordinary value. Reading arguments
+by their lifts does not avoid respect: an instantiation of $u$ that
+inspects structure through $\flat$ would then see lifts where the normal
+form has syntactic shapes (notes, E61). The construction that provides
+respect is the following (notes, E68; \texttt{RBDep}).
+
 \begin{itemize}
-\item Reading arguments by their lifts does not avoid respect. An
-  instantiation of $u$ that inspects structure through $\flat$ would
-  then see lifted packs where the normal form has syntactic ones.
-\item The repair is the raw path action of
-  \texttt{notes/two-step.md} E40. Function glue carries an action on raw
-  paths, and there is a valid raw path between any two shapes with
-  equal standard values. A valid pack's action on that path is the
-  required path.
-\item A crisp function out of $B$, as opposed to $\flatty{B}$, cannot
-  inspect its argument's structure, so it owes respect. Its fundamental
-  lemma provides it (notes, E61; \texttt{RBRaw.respect\_lift},
-  \texttt{RawPathGlue.respect}).
-\item Raw-path glue is closed under function types, with lifts, so
-  respect holds at every order (\texttt{RBRawL.respect\_higher}). For
-  dependent functions, respect holds with the cast along the family's
-  own equation (\texttt{RBRawL.respect\_dep}). This is the cast that the
-  type-level case produces.
-\item \emph{The universe} is raw-path glue too, provided its shape points
-  are \emph{partial} codes, with validity meaning definedness
-  (\texttt{RBRawU.univL}; notes, E65). Then the standard type of a
-  partial code is that of its value, the partiality and lift laws hold
-  judgementally, and $\Phi(\Psi\,e) = e$. With every code valid and
-  partial codes given by a $\Pi$ over the guard, the partiality law
-  would be a type equation $(\forall d.\,X) = X$, which $\Base$ cannot
-  prove. Respect for type families then holds at every order
-  (\texttt{RBRawU.respect\_family}).
-\item \emph{Dependent lifts need level 2 (notes, E63).} The lift of
-  $\typi{x}{A}{u\,x}$ for an opaque crisp $u \types A \to U$ casts back
-  along $u$'s type equation $T_p$ at the raw path from $p$ to the lift
-  of its standard value. A valid raw action for the lift needs a 2-cell
-  in $U$:
-  \[ \mathsf{Coh}_u(r) : T_r \cdot T_q = T_p \cdot \mathsf{ap}(\cdots)(\Phi\,r). \]
-  Validity is a proposition, so it cannot provide this. There are valid
-  families for which it fails.
-\item \emph{Level-2 structure provides it}
-  (\texttt{RBRaw2.coh}, \texttt{liftD\_valid}, \texttt{liftD\_std}).
-  A level-2 shape point of $A \to U$ also acts on raw 2-paths, and
-  compares its action on composites and identities by raw 2-paths. All
-  of this is data, with $\SProp$ validity, and $\Phi_2$ turns the valid
-  data into the 2-cells.
-\item \emph{Avoiding level 2 (notes, E66; \texttt{RBRawC}).} Make the
-  lift a constructor of every shape type, $\mathsf{lS}\,A +
-  \mathsf{lP}_0\,A$, so that $\mathsf{std} \circ \mathsf{lift}$ is the
-  identity judgementally. Give raw paths an identity constructor, on
-  which every family acts as the identity. Define $\mathsf{toLift}$ by
-  cases, as the identity at a lift. Then $T_{\mathsf{lift}\,x} =
-  \mathsf{refl}$ judgementally for every family, opaque ones included.
-  The dependent lift is then valid with no 2-cell
-  (\texttt{RBRawC.liftD\_valid}), and its standard value is the given
-  function judgementally (\texttt{liftD\_std}). Validity asks for
-  respect along $\mathsf{toLift}$ only. In the fundamental lemma,
-  dependent composition builds the family's relation as a composite of
-  the outer family's relations and $\JJname$ along $\Phi$, and the term
-  lies over that composite by construction. In the coherence lemma, two
-  such composites differ only by functoriality of $\mathsf{ap}$ on
-  their syntactic parts, which path induction proves without UIP.
-  Opaque families occur on both sides through their relations at the
-  same points. If this goes through in general, the tower below is not
-  needed.
-\item \emph{The tower (fallback).} Level-2 validity of a lift needs level 3 of its
-  family, and so on. Each level has the same shape: raw $n$-paths, a
-  validity in $\SProp$, and $\Phi_n$ and $\Psi_n$. Raw paths are
-  best seen as the shape points of the identity-type code: $\Phi$ and
-  $\Psi$ are its standard map and lift, and raw actions are the shape
-  reading of $\mathsf{ap}$.
-\item \emph{Truncation.} A normal form needs only finitely many levels,
-  bounded by the nesting of dependent function types over opaque type
-  families in its types. The readback fixes that bound $n$ for the
-  whole normal form. Packs of $\flatty{T}$ are then valid up to
-  level $n$, and validity stays a proposition, so the map
-  $\flatty{T} \to \flatty{\openm{\contract}{T}}$ is still an embedding
-  (notes, E39). Lifts are valid up to level $n-1$, which is all that
-  the coherence lemma consumes.
+\item \emph{Shapes.} A semantic type over a semantic context has:
+  \begin{itemize}
+  \item structured shapes, with validity in $\SProp$;
+  \item an ordinary type over standard environments;
+  \item a bridge from valid structured shapes to the ordinary type.
+  \end{itemize}
+  Its shapes at an environment $\rho$ are
+  $(\forall v_\rho.\ T_o(\mathsf{std}\,\rho\,v_\rho)) + P_0\,\rho$:
+  ordinary values guarded by the environment's validity (the
+  \emph{lifts}), or structured shapes. The bridge computes on lifts.
+  The lift of an ordinary value is $\mathsf{inl}\,(\lambda\_.\,x)$, and
+  its bridge is $x$ judgementally.
+\item \emph{Respect data.} A structured shape of
+  $\typi{x}{A}{B}$ is a shape function together with, at each valid
+  point, an equation between the ordinary values of its results there
+  and at the lift of the point's ordinary value. Validity asks for the
+  data to be present. A lifted function needs no data: it applies to
+  any shape by computation, through the argument's bridge.
+\item \emph{Coherence by construction.} A semantic term has shapes,
+  validity, an ordinary reading, and coherence: the bridge of its shape
+  is its ordinary reading. Each rule preserves this.
+  \begin{itemize}
+  \item The respect data of $\lambda x.\,t$ comes from $t$'s coherence at
+    the point and at its lift.
+  \item Application uses the function's respect data, then $\mathsf{apD}$
+    along the argument's coherence.
+  \end{itemize}
+  This is mechanised for $\Pi$, the universe, $\mathsf{El}$, weakening,
+  variables and opaque constants. It includes the case of an opaque
+  higher-order constant on $\typi{x}{A}{\mathsf{El}(u\,x)}$, for an
+  opaque type family $u$, applied to a syntactic $\lambda$
+  (\texttt{RBDep.example\_E63}).
+\item \emph{No partiality beyond the environment.} Every guard is the
+  validity of the current environment, which the bridge receives. So
+  partial codes, and their standard types $\forall d.\,X \neq X$, never
+  arise (notes, E65, E67). $\JJname$ on a lifted path is the lift of the
+  ordinary $\JJname$. On the shape of $\mathsf{refl}$, a shape equality,
+  it transports, and $\JJname$-$\beta$ holds judgementally (E64).
+\item \emph{Earlier routes.} Raw paths with $\Phi$ and $\Psi$
+  (\texttt{RBRaw}, \texttt{RBRawL}, \texttt{RBRawU}), a level tower for
+  dependent lifts (\texttt{RBRaw2}, E63) and constructor lifts with
+  identity raw paths (\texttt{RBRawC}, \texttt{RBMini}, E66) led to this
+  design and are superseded by it.
 \end{itemize}
+
+What remains is the substitution lemma for this interpretation. The
+operations on semantic types under substitution agree with the
+interpretation of the substituted normal form up to transport along
+coherence proofs. Its two-dimensional content consists of equations
+between coherence proofs, which the same induction that builds them
+proves.
 
 \begin{lemma}[Existence; open]\label{lem:rb-exist}
 Every normal form $\Gamma \turn t \types S$, with $\Gamma$ and $S$ in
@@ -663,23 +646,21 @@ Still open:
 \item Lemma~\ref{lem:rb-obs-wf}: the factorization of observations
   that mention two elements of one union class, for dependent hole
   types;
-\item crisp $\JJname$ along a raw (non-reflexivity) path, which needs
-  the motive's coercion along raw paths. It is a premise of
-  \texttt{RS\_J}, to be supplied by the raw-path action (E64);
+\item crisp $\JJname$ along a non-reflexivity path. In \texttt{RBMod}
+  it is a premise of \texttt{RS\_J}. In the E68 setting it is the lift
+  of the ordinary $\JJname$, so no premise is needed;
 \item terms typed only under $\PP{\contract}$ (junk). Junk indices are
   done: $\Param$ shapes are indexed by partial indices, and the
   shape-mode rules for unions follow erasure, with the index of
   $\exopen{s}{i}{x}{c}$ at the error point
   (\texttt{RBTestEx.junk\_unpack}). Every glue code is a partiality
   algebra, and junk $\exfalso{A}{\unit}$ reads as its error point
-  (\texttt{RBTestEx.junk\_exfalso}). Still missing in the relation are
-  the raw path actions of \texttt{notes/two-step.md} E40, which the
-  crisp case of Lemma~\ref{lem:rb-coh} needs (E61). The generic
-  respect lemma is in \texttt{RBRaw}, and closure under function types
-  in \texttt{RBRawL}. Lifts of dependent function types over opaque
-  type families need level 2 (E63; mechanised in \texttt{RBRaw2} from
-  the level-2 data). Still to be done: the level-$n$ structure in
-  general, and the truncation argument;
+  (\texttt{RBTestEx.junk\_exfalso});
+\item crisp coherence: the E68 construction is mechanised for $\Pi$, the
+  universe, $\mathsf{El}$ and opaque constants (\texttt{RBDep}). Still
+  to do: identity types, $\flat$, H and unions in that setting, and the
+  substitution lemma for the interpretation. \texttt{RBMod} should then
+  be restated in this style;
 \item Lemma~\ref{lem:rb-exist}, which assembles the rest by induction
   on normal forms.
 \end{itemize}
