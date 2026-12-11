@@ -35,6 +35,20 @@ WP2). This removes:
 The obligations below are kept as a record until the new route is
 written out.
 
+**Gap found (11 Dec 2026, `glue-model.md` §10).** Writing out the glue
+formers found three problems:
+- (A) motives in `nfC` are shapes: fixed by raw paths of codes that
+  carry their transport;
+- (B) `♯` needs two-mode validity: fixed;
+- (C) the statement's hypotheses are interpreted by `lift`, so every
+  code needs a standard copy up to raw paths (`η`, `ε`, `Φ`, `Ψ`). That
+  is the universe condition again, and at `Param(I)` it appears
+  impossible in MLTT + SProp: `Φ` forces the standard part to forget
+  shapes, while `lift` with `η` needs them.
+
+So the glue route is not complete, and `conservativity-draft.tex`
+overstates it.
+
 **Paper draft (11 Dec 2026).** `conservativity-draft.tex` is the
 section that will replace the conjecture in `paper.tex`. It is not yet
 `\input`; it compiles when swapped in. It states the theorem, the
