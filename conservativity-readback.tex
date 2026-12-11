@@ -665,6 +665,16 @@ interpretation of the substituted normal form up to transport along
 coherence proofs. Its two-dimensional content consists of equations
 between coherence proofs, which the same induction that builds them
 proves.
+Ordinary readings are $\Base$-terms up to $\Base$'s judgemental
+equality. So laws proved by induction on types, such as
+$\unl_A(\lft_A\,x) \termeq x$, hold judgementally in the
+construction, and dependent constructions over them need no casts. The
+mechanisation reads ordinary values as Rocq values, where such laws are
+only propositional for a variable type, so it needs casts that the
+proof does not (notes, E77). What stays propositional is the
+transport of $\Param$ stand-ins, whose identity law is a path supplied
+with the stand-in. Identity fibres over $\Param$ fibres use it, to the
+finite depth discussed above.
 \begin{itemize}
 \item In ordinary positions, a term read at a semantic substitution is
   converted to the reading of the substituted normal type by

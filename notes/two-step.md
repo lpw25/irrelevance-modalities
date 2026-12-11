@@ -4863,3 +4863,29 @@ mechanisation of index contexts would either fix a universe of codes,
 with lifts by recursion so that the law computes on concrete codes, or
 carry E63-style coherence data to a fixed depth. Not mechanised. The
 one-index case without further binders is `RBDep2`'s `Union` section.
+
+### E77. Which coherence problems are artifacts of the shallow stand-in (11 Dec 2026)
+
+The mechanisation reads ordinary values as Rocq values, so its
+judgemental equality is Rocq conversion. A law proved by induction on
+a type, such as `ost_A (lift_A x) = x`, is then only propositional
+when `A` is a variable, and dependent constructions over a generic
+domain need casts along it (E63, E73, E76).
+
+In the paper the ordinary readings are `N`-terms, compared up to `N`'s
+judgemental equality. There a law like `ost_A (lift_A x) ≡ x` *is*
+proved by induction on `A`, using `N`'s β and η, and it is then
+available as a judgemental equality in every dependent construction.
+So:
+- dependent lifts (E63) and dependent `Π` over carriers (E73, E76) need
+  no casts in the paper's construction;
+- the substitution lemma's "transport along coherence proofs" is, for
+  these laws, judgemental equality in `N`;
+- what remains genuinely propositional is data that `N` cannot compute
+  with. That is `Param` stand-in transport, whose identity law on the
+  diagonal is a path supplied by the stand-in. E72's finite-depth
+  coherence is needed there, and only there.
+
+The mechanisation therefore over-approximates the coherence needed. It
+is still informative where it succeeds without casts, which is
+everything in `RBDep2` and `RBUnionDep`.
