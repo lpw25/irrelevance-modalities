@@ -131,4 +131,6 @@ theories/GlueDep.v
 theories/ParamRealise.v
 theories/RBSyn.v
 theories/RBRel.v
+theories/RBMod.v
+theories/RBTest.v
 theories/CheckAssumptions.v
