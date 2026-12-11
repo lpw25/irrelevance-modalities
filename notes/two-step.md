@@ -4557,3 +4557,58 @@ structure-constant bodies.
   builds `trP` can provide each level, provided `rb-fl` is proved with
   its diagonal reflexive. This is the remaining coherence question of
   E71.
+
+### E72. Carriers in the dependent readback: tagged lifts need a coherent transport (11 Dec 2026)
+
+Mechanising E71's carriers in a dependent semantic CwF over an index
+context shows what tagged lifts cost.
+- A term in an index context has one index-free shape. It is valid at
+  every index where its environment is, and coherent at each. When a
+  tagged lift `(a, x)` is valid at `k` (`Sq(a = k)`), coherence at `k`
+  goes through the squashed transport. For application of a lifted
+  function this needs naturality, `ost_a s = tr(ost_k s)`, and the
+  identity and composition laws.
+- With a dependent `Π` over an index-dependent *relevant* domain, the
+  transport of `Π` needs `tr_A ∘ tr_A⁻¹ = id` as a path. Its identity
+  law then needs a 2-cell, and so on up. So tagged lifts need a
+  transport that is coherent at all levels: a functor from the chaotic
+  groupoid on the index type. A squashed path cannot be eliminated into
+  `Type`, and strict equality with large elimination implies UIP for
+  `eq`, so neither shortcut is available.
+
+**Refinement: constructor lifts into index-free carriers.** An ordinary
+value at index `a` can be lifted into the carrier by structure, as in
+E66 and `RBPartial`, without a tag:
+- at a proposition `P(i)`, the carrier is one point `★`, valid at `k`
+  when `P k` holds;
+- at `Π`, `λ s. later (V_a s) (λ v. lift (x (ost_a s v)))`. The guard
+  is a strict proposition, so the shape type is index-free, and the
+  bridge at `k` reads it through validity, not through transport;
+- at `Param` fibres, the stand-in's carrier with its lift at each index
+  (`GOn.olift`, E57);
+- at index-free types, the E68 lift.
+
+For these, no transport is needed. Cross-index validity is whatever the
+structure gives, for instance `P k → P a`.
+
+**Where transport remains: identity fibres.** A shape of
+`Id(A, a(i), b(i))` is a shape equality or a lifted ordinary path, and
+an ordinary path cannot be lifted to a shape equality. So lifted paths
+stay tagged.
+- *Over an index-free `A`.* The bridge at `k'` of a path lifted at `k`
+  is `ra⁻¹ · p · rb`, where `ra : ⟦a⟧ k = ⟦a⟧ k'` is the zig-zag
+  `coh_k⁻¹ · coh_{k'}` through `a`'s index-free shape. Since `A` is
+  index-free, both coherences end at the same bridge. On the diagonal,
+  `ra` is `coh⁻¹ · coh = refl`, so the identity law holds with no
+  higher cell.
+- *Over an index-dependent `A`* (a `Param` fibre, or `Π` into one),
+  moving `p` to `k'` needs `A`'s transport with naturality, and its
+  identity law needs a 2-cell. Iterating `Id` adds levels.
+
+This is the one case left of the coherence question. It is a family
+`Id(F·i, a(i), b(i))` with `F` a `Param` family and structure-constant,
+index-dependent endpoints, used under `¶` or packed in a union. Stand-ins
+whose transport is the identity on the diagonal judgementally, such as
+`constT`, `propT` and the polarity shapes, make it disappear. Whether
+every stand-in the existence lemma needs can be chosen that way is
+open.
