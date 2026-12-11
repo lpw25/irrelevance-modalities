@@ -4524,3 +4524,36 @@ The observations' shape-mode readings are assumed to be index-free,
 valid at every index where the argument is, and coherent. These are
 what the shape-mode half of the existence lemma must provide, for
 structure-constant bodies.
+
+**E71, continued: where bridges across indices are needed.**
+- *`○` never needs one.* The ordinary reading of `○A` is its shape
+  (E70), and its shapes are all valid. So lifts tagged at the index of
+  an ordinary variable's declared type, which is how ordinary variables
+  enter under `¶`, are inert names there. They are needed only so that
+  shape equality validates `∃`-Irr.
+- *The union bridge needs only the tag's own index.* `ostU` evaluates
+  an observation's shape-mode reading on the carrier shape, at the
+  index where it is valid. Inside an observation, a lifted function
+  tagged `a` is applied to components of the same element, also
+  tagged `a`. Arguments from `Γ` have index-free types. Another element
+  of the same class would have its own tag, and that case is the
+  binary observation that `rb-obs-wf` factors away.
+- *What remains is the identity law at the own index.* A tagged lift
+  `(a, x)` has bridge `trP_{a→a} x` at `a`. Coherence of a pack of a
+  crisp term with a lifted shape needs this to be `x`. That law is
+  judgemental in each of these cases:
+  - index-free fibres, where `trP` is the identity;
+  - propositions, by definitional proof irrelevance (`RBUnionDep.propTr_id`);
+  - `Π` over such fibres;
+  - `Param` stand-ins whose transport is the identity on the diagonal,
+    which holds for `constT` and `propT`.
+
+  For an identity fibre `Id(A, a(i), b(i))` with structure-constant,
+  index-dependent endpoints, `trP` is built from the endpoints'
+  cross-index relation, given by `rb-fl`. Its identity law then says
+  that `rb-fl`'s proof on the diagonal is reflexivity, which is a
+  2-cell. Nesting identity fibres adds one level per nesting. The
+  nesting is bounded by the syntax of `T`, so the induction on `T` that
+  builds `trP` can provide each level, provided `rb-fl` is proved with
+  its diagonal reflexive. This is the remaining coherence question of
+  E71.
