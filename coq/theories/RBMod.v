@@ -103,6 +103,13 @@ Definition GU0 : GCode@{u1} :=
 Definition LftU0 : Lft GU0 :=
   Build_Lft GU0 trivG (fun _ => stt).
 
+(** [♯A]: the shape points and validity of [A]. Its ordinary reading is
+    [unit]: an ordinary element of [♯A] can never be eliminated, since
+    [M_♮] needs a crisp [M] and there is no crisp identity induction.
+    A crisp element is a pack, and [M_♮] is [A]'s standard value. *)
+Definition sharpG (G : GCode@{u1}) : GCode@{u1} :=
+  {| gS := unit; gP := gP G; gV := gV G; gstd := fun _ _ => tt |}.
+
 (** [○A]: the shape points of [A], all valid, with a trivial standard
     value. *)
 Definition opG (G : GCode@{u1}) : GCode@{u1} :=
@@ -377,6 +384,7 @@ Inductive RMTy : forall C : MCtx, tm -> (ME C -> Type@{ut}) -> Type :=
 | RMTy_flat C A G :
     RSTy C A G -> RMTy C (tflat A) (fun e => Pk (G e))
 | RMTy_op C A : RMTy C (top A) (fun _ => unit)
+| RMTy_sharp C A : RMTy C (tsharp A) (fun _ => unit)
 | RMTy_param C : RMTy C (tparam I) (fun _ => pR PS)
 (* strict propositions: the universe, and El of a proposition *)
 | RMTy_sprop C : RMTy C tsprop (fun _ => SProp)
@@ -445,6 +453,12 @@ with RMTm : forall C : MCtx, tm -> forall T : ME C -> Type@{ut}, (forall e, T e)
          (fun e => vN (existT _ e (vM e)))
 (* ○ is trivial at phase 0 *)
 | RMTm_box C a : RMTm C (tbox a) (fun _ => unit) (fun _ => tt)
+(* ♯: ordinary elements are [tt]; [M_♮] of a crisp [M] is the standard
+   value of its pack's shape, read at [A]'s glue *)
+| RMTm_sin C a : RMTm C (tsin a) (fun _ => unit) (fun _ => tt)
+| RMTm_sel C M G g (v : forall e, gV (G e) (g e)) :
+    RS C M (fun e => sharpG (G e)) g ->
+    RMTm C (tsel M) (fun e => gS (G e)) (fun e => gstd (G e) (g e) (v e))
 (* H, as J over packs *)
 | RMTm_H C A Cm d a b p G ga gb (va : forall e, gV (G e) (ga e))
     (vb : forall e, gV (G e) (gb e)) SC vd vp :
@@ -527,6 +541,7 @@ with RSTy : forall C : MCtx, tm -> (ME C -> GCode@{u1}) -> Type :=
 | RSTy_el C A X : RS C A (fun _ => GU0) X -> RSTy C A (fun e => up (X e))
 | RSTy_U0 C : RSTy C (tU L0) (fun _ => GU0)
 | RSTy_op C A G : RSTy C A G -> RSTy C (top A) (fun e => opG (G e))
+| RSTy_sharp C A G : RSTy C A G -> RSTy C (tsharp A) (fun e => sharpG (G e))
 | RSTy_pi C A B G (L : forall e, Lft (G e)) H :
     RSTy C A G -> RSTy (mexts C G) B H ->
     RSTy C (pi A B) (fun e => piG (G e) (L e) (fun p => H (existT _ e p)))
@@ -551,6 +566,9 @@ with RS : forall C : MCtx, tm -> forall G : ME C -> GCode@{u1}, (forall e, gP (G
    the index of [unpack] is the error point of the index's glue, and
    so is the index at which the body's glue is taken: only its shape is
    constant in the index (Param-Irr), not its validity. *)
+(* [a♯] in shape mode: [a]'s shape. Behind the ♯-lock every variable is
+   crisp; ordinary ones are read by lifting ([RS_lift]). *)
+| RS_sin C a G g : RS C a G g -> RS C (tsin a) (fun e => sharpG (G e)) g
 | RS_pack C a t G g :
     RS C t G g -> RS C (tpack a t) G g
 | RS_unpack C s Cm c GX (errX : forall e, gP (GX e)) G

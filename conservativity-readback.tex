@@ -102,6 +102,13 @@ The readings are as follows.
   $\unl$ of the pack.
 \item H is $\JJname$ over packs. A path between shape points is a path
   between packs, because validity is a strict proposition.
+\item $\sharpty{A}$ is read as $\tyunit$. An ordinary element of
+  $\sharpty{A}$ can never be eliminated, since $\sel{M}$ needs a crisp
+  $M$, and there is no crisp identity induction. A crisp element is a
+  pack of $A$'s shape points and validity, and $\sel{M}$ is $A$'s
+  standard value of it. $\sharp$-$\beta$ then holds judgementally
+  (\texttt{RBTestEx.sharp\_beta}). Behind $\lockglyph_\sharp$, ordinary
+  variables are read in shape mode by their lifts.
 \end{itemize}
 
 \begin{lemma}[H]\label{lem:rb-h}
@@ -400,7 +407,6 @@ Still open:
   (\texttt{RBTestEx.junk\_unpack}). Still missing are error points in
   every glue code and the raw path actions of \texttt{notes/two-step.md}
   E40, for $\flat$-$\beta$ at junk-different arguments;
-\item $\sharp$;
 \item Lemma~\ref{lem:rb-exist}, which assembles the rest by induction
   on normal forms.
 \end{itemize}

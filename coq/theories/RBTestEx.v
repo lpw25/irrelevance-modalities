@@ -488,3 +488,43 @@ Proof.
 Defined.
 
 End Junk.
+
+(** ** [♯]
+
+    [(b♯)_♮] for a crisp [b :: Bool] reads, through the glue of [♯Bool]
+    ([sharpG]), as the standard value of [b]'s pack: exactly [b]'s own
+    reading, so ♯-β holds judgementally. An ordinary element of [♯A]
+    reads as [tt]. *)
+
+Section Sharp.
+
+Variable I : tm.
+Variable SI : Type@{u0}.
+Variable PS : ParamSI SI.
+Variable PO : ParamObs PS.
+
+Notation RMTm := (RMTm I SI PS PO).
+Notation RS := (RS I SI PS PO).
+
+Definition GB : GCode@{u1} := up (trivG bool).
+Definition S0 : MCtx := mextc C0 (fun _ => GB).
+Definition bS (e : ME S0) : bool := ppt (projT2 e).
+
+Lemma sharp_beta :
+  { v : forall e : ME S0, bool & RMTm S0 (tsel (tsin (var 0))) (fun _ => bool) v } .
+Proof.
+  eexists.
+  refine (RMTm_sel _ _ _ _ S0 (tsin (var 0)) (fun _ => GB) bS (fun e => ppv (projT2 e)) _).
+  refine (RS_sin _ _ _ _ S0 (var 0) (fun _ => GB) bS _).
+  apply RS_var. reflexivity.
+Defined.
+
+(** The two readings agree judgementally. *)
+Lemma sharp_beta_agrees :
+  projT1 sharp_beta = (fun e => bS e).
+Proof. reflexivity. Qed.
+
+Lemma b_readback : RMTm S0 (var 0) (fun _ => bool) bS.
+Proof. apply RMTm_var. reflexivity. Defined.
+
+End Sharp.

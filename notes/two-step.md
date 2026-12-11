@@ -3615,3 +3615,25 @@ a path to `z'`. In `N` this would need a quotient or unique choice from
 
 This should be stated and proved with the factorization lemma (E58),
 as part of `rb-obs-wf`.
+
+### E60. `♯` in the readback (11 Dec 2026)
+
+- An ordinary `M : ♯A` can never be eliminated:
+  - `M_♮` needs a crisp `M`;
+  - there is no crisp identity induction (paper, `fig:cohesion`).
+
+  So per occurrence, the ordinary reading of `♯A` is `unit`. ♯-η is
+  then trivial.
+- A crisp element of `♯A` is a pack of `sharpG G`: `A`'s shape points
+  and validity, with standard value `tt`. `M_♮` is `A`'s guarded
+  standard value of the pack.
+- `a♯` in shape mode is `a`'s shape (`RS_sin`). Behind `🔒♯` every
+  variable is crisp; ordinary ones are read by their lifts (`RS_lift`).
+- ♯-β, `(b♯)_♮ ≡ b` for crisp `b`, holds judgementally in the reading
+  (`RBTestEx.sharp_beta`).
+- **E44's concern does not arise.** E44 found that lifting the
+  statement's hypotheses brings back the universe condition, and under
+  `🔒♯` hypotheses are lifted. But results built from ordinary
+  variables behind the lock stay in `♯`, and the readback never
+  eliminates them. So only *crisp* `♯`-terms are ever read through
+  shapes, and those mention no hypotheses.
