@@ -4295,3 +4295,43 @@ route.
   lemma (`rb-coh`) in this setting. Its 2-dimensional content is
   equations between coherence proofs, and they are proved by the same
   induction that builds them.
+
+### E69. Moving lifts between contexts: guards in validity (11 Dec 2026)
+
+**The problem (found while extending `RBDep`).**
+- In context `Γ, x : A`, the shape of `x` may be a lift
+  `inl f`, with `f` guarded by `EV(ρ, s)`.
+- To apply a *closed* opaque constant `u : A → U` to `x`, `u`'s shape
+  function needs a shape of `A` in the *closed* context. That is an
+  unguarded lifted value or a structured shape.
+- `f` cannot be evaluated without `EV(ρ, s)`. So converting the
+  argument needs partiality over a proposition that is not the closed
+  context's validity. The same happens for weakening in general:
+  - `wkTy A (Pi B C)` is not a `Pi` over the extended context;
+  - going under a binder needs a map from `Sh A[σ] δ` to `Sh A (σ δ)`,
+    and lifted values cannot be moved back along a weakening.
+
+**The fix: partial structured shapes whose guard is in their validity.**
+- Each type has, among its structured shapes, *guarded* shapes `(D, k)`
+  with `k : D → Sh A`. Their validity is `sAnd D (λ d. SV (k d))`, and
+  their bridge evaluates `k` at the `d` that validity carries:
+  `ost (D, k) v := ost (k (sfst v)) (ssnd v)`. This holds judgementally.
+  - This differs from `RBMod`'s `codeLat`, whose standard type is
+    `∀ d. …`. Here the guard is *never* abstracted in a type, only
+    carried in validity.
+- At the universe, a guarded code `(D, k)` has bridge `cTo (k d)`.
+  `El (D, k)` has element shapes `∀ d, Sh (k d)`, with validity
+  including `d` and bridge at that `d` (E67).
+- Converting a lifted value `inl f` (guarded by `EV ρ'`) to a closed
+  shape gives `(EV ρ', λ v. inl (λ _. f v))`.
+  - In a valid environment of the larger context, its validity holds,
+    and its bridge is `f v`.
+  - So the closed constant's respect data and validity apply, and
+    coherence holds.
+- Weakening and `σ↑` are then defined on shapes by such conversions.
+  Agreement with direct interpretation is up to transport, as in
+  E68's substitution lemma.
+
+**Status.** `RBDep` covers the case where the opaque family is given in
+context (`uX`). Closed constants applied to variables need these
+conversions. That is the next mechanisation step.
