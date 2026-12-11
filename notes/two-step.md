@@ -3905,3 +3905,52 @@ dependent function types over opaque type families.
   lift, and raw actions are the shape reading of `ap`. Then the tower is
   the identity-type former iterated. The `n`-level truncation is the
   per-normal-form bound.
+
+### E64. Identity types and `J` in shape mode (11 Dec 2026)
+
+**The gap.** `RBMod` had no shape-mode reading of identity types. Crisp
+terms of identity type need one, and crisp functions returning paths
+need it under binders.
+
+**The design** (`RBMod.idG`). A shape of `Id(A, a, b)` is either:
+- `ids_refl e`, a *shape* equality `ga = gb`; or
+- `ids_raw l`, a partial proof of the equation of the standard values,
+  i.e. a raw path (E63).
+
+The standard type `IdT` is guarded by the endpoints' validity, so the
+code exists for any endpoints, including a bound shape variable.
+`RMTm_crisp_id` reads a crisp path ordinarily at valid endpoints. There
+its type is the ordinary identity type, judgementally.
+
+**Why a reflexivity constructor.**
+- `J`-β must hold in shape mode on the nose. After substituting `refl`
+  for a path variable, the shape of `J … refl` is compared, as a pack,
+  with `d`'s shape. Packs compare shapes, and `lift(std d)` is not `d`
+  (E61).
+- With `ids_refl`, `RS_J` transports `d`'s shape along the shape
+  equality, and `J(refl) ≡ d` holds judgementally
+  (`RBTestEx.crisp_J_beta`).
+
+**Raw paths need coercion.**
+- On `ids_raw`, `RS_J` uses a coercion of the motive's shapes along raw
+  paths, `coeR`. It is a premise of the rule.
+- Inside a crisp term, `J`'s path and motive variables are ordinary.
+  They are invisible behind a further `🔒♭`, so the motive cannot
+  inspect their structure, and its code family respects raw paths.
+- So `coeR` is the raw-path action of the motive family, followed by
+  `Psi` into the target. This is the integration of `RBRawL` into
+  `RBMod` that E61 calls for.
+- Validity of `J`'s shape at a valid raw path needs that coercion to
+  preserve validity. That holds for the raw action of a valid family.
+- Crisp *closed* paths in a normal form are `refl`, or neutral in crisp
+  variables. Funext is only an ordinary hypothesis, invisible behind
+  `🔒♭`. So raw shapes come only from crisp path variables.
+
+**Also added:**
+- `RSTy_bool`;
+- `RS_if`: a crisp `if` waits for the scrutinee's shape, with a
+  non-dependent motive. Read ordinarily, it agrees with the ordinary
+  `if` up to a commuting conversion (`crisp_if_agrees`), a path rather
+  than a judgemental equality.
+- by erasure: `RSTy_exists`, `RSTy_forall`, `RS_gen`, `RS_inst`,
+  `RS_coe`.

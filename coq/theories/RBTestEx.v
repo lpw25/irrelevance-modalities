@@ -557,8 +557,7 @@ Notation RMTm := (RMTm I SI PS PO).
 Notation RS := (RS I SI PS PO).
 
 Lemma crisp_refl :
-  RS (S0) (rfl (var 0)) (fun e => idG GB (gbS e) (gbS e) (ppv (projT2 e)) (ppv (projT2 e)))
-     (fun e => lpnow eq_refl).
+  RS S0 (rfl (var 0)) (fun e => idG GB (gbS e) (gbS e)) (fun e => ids_refl eq_refl).
 Proof.
   apply RS_refl. apply RS_var. reflexivity.
 Defined.
@@ -566,10 +565,11 @@ Defined.
 Lemma crisp_refl_ordinary :
   RMTm S0 (rfl (var 0)) (fun e => bS e = bS e) (fun e => eq_refl).
 Proof.
-  exact (RMTm_crisp _ _ _ _ S0 (rfl (var 0))
-           (fun e => idG GB (gbS e) (gbS e) (ppv (projT2 e)) (ppv (projT2 e)))
-           (fun e => lpnow eq_refl) (fun _ => stt) crisp_refl).
+  exact (RMTm_crisp_id _ _ _ _ S0 (rfl (var 0)) (fun _ => GB) gbS gbS
+           (fun e => ids_refl eq_refl) (fun _ => stt) (fun e => ppv (projT2 e))
+           (fun e => ppv (projT2 e)) crisp_refl).
 Defined.
+
 (** A crisp [if] on the crisp boolean, in shape mode: it waits for the
     scrutinee's shape. Used ordinarily, its reading is the ordinary
     [if] on the standard value, judgementally. *)
@@ -608,6 +608,20 @@ Proof.
   cbn. unfold kif, bS. cbn.
   destruct (lpval (gbS e) (ppv (projT2 e))); reflexivity.
 Qed.
+(** Crisp [J] on crisp [refl]: [J]-β in shape mode, judgementally. *)
+Lemma crisp_J_beta :
+  RS S0 (tJ tbool (var 0) tbool (var 0) (var 0) (rfl (var 0))) (fun _ => GB) gbS.
+Proof.
+  refine (RS_J _ _ _ _ S0 tbool (var 0) tbool (var 0) (var 0) (rfl (var 0))
+            (fun _ => GB) gbS gbS (fun _ _ _ => GB) gbS (fun e => ids_refl eq_refl)
+            (fun _ _ g => g) _ _ _ _ _).
+  - apply RSTy_bool.
+  - apply RS_var. reflexivity.
+  - apply RS_var. reflexivity.
+  - apply RS_var. reflexivity.
+  - exact crisp_refl.
+Defined.
+
 (** Erasure in shape mode: [coe] and instances keep their argument's
     shape. *)
 Lemma crisp_coe_inst (P q a : tm) :

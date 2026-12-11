@@ -121,13 +121,39 @@ Definition trivG (S : Type@{u0}) : GCode@{u0} :=
 Definition trivLft (S : Type@{u0}) : Lft (trivG S) :=
   Build_Lft (trivG S) lpnow (fun _ => stt).
 
-(** Identity types in shape mode, between valid shape points: partial
-    proofs of the equation of their standard values. Its standard type
-    is judgementally the ordinary reading of the identity type at the
-    standard values. In the raw-path glue of [RBRawL] these are the raw
-    paths, with [Phi] as the standard map ([notes/two-step.md] E63). *)
-Definition idG (G : GCode@{u1}) (ga gb : gP G) (va : gV G ga) (vb : gV G gb) : GCode@{u1} :=
-  up (trivG (gstd G ga va = gstd G gb vb)).
+(** Identity types in shape mode ([notes/two-step.md] E64). A shape
+    of [Id(A, a, b)] is either a shape equality [ga = gb] (the shape of
+    [refl], so that [J]-β holds judgementally in shape mode) or a
+    partial proof of the equation of the standard values (a raw path,
+    E63). The standard type is guarded by the endpoints' validity, so
+    the code is defined for any endpoints, e.g. a bound shape variable.
+    [idstd] is its standard map; [RMTm_crisp_id] uses it at valid
+    endpoints, where it has the ordinary identity type judgementally. *)
+Definition IdT (G : GCode@{u1}) (ga gb : gP G) : Prop :=
+  forall (va : gV G ga) (vb : gV G gb), gstd G ga va = gstd G gb vb.
+
+Inductive IdS (G : GCode@{u1}) (ga gb : gP G) : Type@{u1} :=
+| ids_refl (e : ga = gb)
+| ids_raw (l : Lp (IdT G ga gb)).
+Arguments ids_refl {G ga gb} e. Arguments ids_raw {G ga gb} l.
+
+Definition idsV {G : GCode@{u1}} {ga gb : gP G} (x : IdS G ga gb) : SProp :=
+  match x with ids_refl _ => sUnit | ids_raw l => lpD l end.
+
+Definition eq_std {G : GCode@{u1}} {ga gb : gP G} (e : ga = gb) : IdT G ga gb :=
+  fun va => match e in _ = g return forall vg : gV G g, gstd G ga va = gstd G g vg with
+            | eq_refl => fun vg => eq_refl end.
+
+Definition idstd {G : GCode@{u1}} {ga gb : gP G} (x : IdS G ga gb) : idsV x -> IdT G ga gb :=
+  match x return idsV x -> IdT G ga gb with
+  | ids_refl e => fun _ => eq_std e
+  | ids_raw l => lpval l end.
+
+Definition idG (G : GCode@{u1}) (ga gb : gP G) : GCode@{u1} :=
+  {| gS := IdT G ga gb; gP := IdS G ga gb; gV := idsV; gstd := idstd;
+     glat := fun D k => ids_raw (lp (sAnd D (fun d => idsV (k d)))
+                                    (fun s => idstd (k (sfst s)) (ssnd s)));
+     gVlat := fun D k d v => sand d v |}.
 
 (** A partial glue code at level 0: defined when [D] holds. *)
 Definition codeLat (D : SProp) (k : D -> GCode@{u0}) : GCode@{u0} :=
@@ -501,6 +527,12 @@ with RMTm : forall C : MCtx, tm -> forall T : ME C -> Type@{ut}, (forall e, T e)
 (* a crisp term used ordinarily: the standard value of its shape point *)
 | RMTm_crisp C t G g (v : forall e, gV (G e) (g e)) :
     RS C t G g -> RMTm C t (fun e => gS (G e)) (fun e => gstd (G e) (g e) (v e))
+(* a crisp path used ordinarily, at valid endpoints *)
+| RMTm_crisp_id C p G ga gb gp (vp : forall e, gV (idG (G e) (ga e) (gb e)) (gp e))
+    (va : forall e, gV (G e) (ga e)) (vb : forall e, gV (G e) (gb e)) :
+    RS C p (fun e => idG (G e) (ga e) (gb e)) gp ->
+    RMTm C p (fun e => gstd (G e) (ga e) (va e) = gstd (G e) (gb e) (vb e))
+         (fun e => idstd (gp e) (vp e) (va e) (vb e))
 (* ♭ *)
 | RMTm_fint C a G g (v : forall e, gV (G e) (g e)) :
     RS C a G g -> RMTm C (tfint a) (fun e => Pk (G e)) (fun e => mkPk (g e) (v e))
@@ -605,14 +637,15 @@ with RMTm : forall C : MCtx, tm -> forall T : ME C -> Type@{ut}, (forall e, T e)
 with RSTy : forall C : MCtx, tm -> (ME C -> GCode@{u1}) -> Type :=
 | RSTy_el C A X : RS C A (fun _ => GU0) X -> RSTy C A (fun e => up (X e))
 | RSTy_U0 C : RSTy C (tU L0) (fun _ => GU0)
+| RSTy_bool C : RSTy C tbool (fun _ => up (trivG bool))
 | RSTy_op C A G : RSTy C A G -> RSTy C (top A) (fun e => opG (G e))
 | RSTy_sharp C A G : RSTy C A G -> RSTy C (tsharp A) (fun e => sharpG (G e))
 | RSTy_pi C A B G (L : forall e, Lft (G e)) H :
     RSTy C A G -> RSTy (mexts C G) B H ->
     RSTy C (pi A B) (fun e => piG (G e) (L e) (fun p => H (existT _ e p)))
-| RSTy_id C A a b G ga gb (va : forall e, gV (G e) (ga e)) (vb : forall e, gV (G e) (gb e)) :
+| RSTy_id C A a b G ga gb :
     RSTy C A G -> RS C a G ga -> RS C b G gb ->
-    RSTy C (tid A a b) (fun e => idG (G e) (ga e) (gb e) (va e) (vb e))
+    RSTy C (tid A a b) (fun e => idG (G e) (ga e) (gb e))
 (* Unions and intersections as types, in shape mode, by erasure: the
    fibre's glue at an error index (a per-occurrence choice, as for
    [RS_unpack]). *)
@@ -628,9 +661,25 @@ with RSTy : forall C : MCtx, tm -> (ME C -> GCode@{u1}) -> Type :=
 with RS : forall C : MCtx, tm -> forall G : ME C -> GCode@{u1}, (forall e, gP (G e)) -> Type :=
 | RS_var C n G g : MVc C n = Some (sc G g) -> RS C (var n) G g
 | RS_box C a G g : RS C a G g -> RS C (tbox a) (fun e => opG (G e)) g
-| RS_refl C a G ga (va : forall e, gV (G e) (ga e)) :
-    RS C a G ga ->
-    RS C (rfl a) (fun e => idG (G e) (ga e) (ga e) (va e) (va e)) (fun e => lpnow eq_refl)
+| RS_refl C a G ga :
+    RS C a G ga -> RS C (rfl a) (fun e => idG (G e) (ga e) (ga e)) (fun e => ids_refl eq_refl)
+(* [J] in shape mode. On the shape of [refl] it transports along the shape
+   equality, so [J]-β holds judgementally. On a raw path it uses a
+   coercion of the motive's shapes along raw paths, a premise here: it is
+   the raw-path action of E61/E63, which the fundamental lemma supplies. *)
+| RS_J C A a Cm d b p G ga gb
+    (GC : forall e (y : gP (G e)), IdS (G e) (ga e) y -> GCode@{u1}) gd gp
+    (coeR : forall e (l : Lp (IdT (G e) (ga e) (gb e))),
+        gP (GC e (ga e) (ids_refl eq_refl)) -> gP (GC e (gb e) (ids_raw l))) :
+    RSTy C A G -> RS C a G ga -> RS C b G gb ->
+    RS C d (fun e => GC e (ga e) (ids_refl eq_refl)) gd ->
+    RS C p (fun e => idG (G e) (ga e) (gb e)) gp ->
+    RS C (tJ A a Cm d b p) (fun e => GC e (gb e) (gp e))
+       (fun e => match gp e as q return gP (GC e (gb e) q) with
+                 | ids_refl q => match q as q0 in _ = g
+                                   return gP (GC e g (ids_refl q0)) with
+                                 | eq_refl => gd e end
+                 | ids_raw l => coeR e l (gd e) end)
 | RS_app C f a G (L : forall e, Lft (G e)) H gf ga :
     RS C f (fun e => piG (G e) (L e) (H e)) gf -> RS C a G ga ->
     RS C (app f a) (fun e => H e (ga e)) (fun e => gf e (ga e))
