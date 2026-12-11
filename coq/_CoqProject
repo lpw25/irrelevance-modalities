@@ -149,4 +149,8 @@ theories/RBMini.v
 theories/RBDep.v
 theories/RBDep2.v
 theories/RBUnionDep.v
+theories/RDFrag.v
+theories/RDNf.v
+theories/RDTool.v
+theories/RDCheck.v
 theories/CheckAssumptions.v
