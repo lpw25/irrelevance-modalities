@@ -1537,6 +1537,53 @@ Proof.
 Qed.
 End ParamSem.
 
+(** ** [Bool] and a crisp [if]
+
+    [Bool]'s shapes are lifts and guards only. [if] waits for the
+    scrutinee: on a lift it is guarded by the environment's validity
+    and chooses the branch's shape by the value; under a guard it
+    passes the guard on. Coherence holds by cases on the value. *)
+Definition BoolT (G : SCtx) : STy G :=
+  {| P0 := fun _ => Empty_set; V0 := fun _ e => match e return SProp with end;
+     To := fun _ => bool; ost0 := fun _ _ e => match e with end |}.
+
+Fixpoint ifS {G} (C : STy G) r (b : Sh (BoolT G) r) (st sf : Sh C r) : Sh C r :=
+  match b with
+  | sLift f => sGd (EV r) (fun vr => if f vr then st else sf)
+  | sStr e => match e with end
+  | sGd D k => sGd D (fun d => ifS C r (k d) st sf)
+  end.
+
+Fixpoint ifS_V {G} (C : STy G) r (vr : EV r) (b : Sh (BoolT G) r) (st sf : Sh C r)
+    (vt : SV st) (vf : SV sf) : SV b -> SV (ifS C r b st sf) :=
+  match b return SV b -> SV (ifS C r b st sf) with
+  | sLift f => fun _ => sand vr (match f vr as x return SV (if x then st else sf) with
+                                 | true => vt | false => vf end)
+  | sStr e => match e with end
+  | sGd D k => fun v => sand (sfst v) (ifS_V C r vr (k (sfst v)) st sf vt vf (ssnd v))
+  end.
+
+Lemma ifS_ost {G} (C : STy G) r (vr : EV r) (b : Sh (BoolT G) r) (st sf : Sh C r)
+    (vt : SV st) (vf : SV sf) (vb : SV b) :
+  ost vr (ifS C r b st sf) (ifS_V C r vr b st sf vt vf vb)
+  = if ost vr b vb then ost vr st vt else ost vr sf vf.
+Proof.
+  induction b as [f | e | D k IH]; cbn.
+  - destruct (f vr); reflexivity.
+  - destruct e.
+  - apply IH.
+Qed.
+
+Definition ifT {G} (C : STy G) (b : STm (BoolT G)) (t f : STm C) : STm C.
+Proof.
+  refine {| sh := fun r => ifS C r (sh b r) (sh t r) (sh f r);
+            shV := fun r vr => ifS_V C r vr (sh b r) (sh t r) (sh f r)
+                                 (shV t r vr) (shV f r vr) (shV b r vr);
+            ord := fun o => if ord b o then ord t o else ord f o |}.
+  intros r vr. rewrite ifS_ost. rewrite (coh b r vr).
+  destruct (ord b (std r vr)); [apply (coh t r vr) | apply (coh f r vr)].
+Defined.
+
 (** ** E63's case, with closed constants *)
 
 Section E63.
