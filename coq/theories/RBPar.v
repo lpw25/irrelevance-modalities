@@ -375,3 +375,66 @@ Proof.
 Defined.
 
 End FContR.
+
+(** ** A binary observation, factored (E58)
+
+    Over the same union, the body [fst x (λp. fst y (λq. snd x p))] mentions
+    two elements [z = pack(i, x)] and [z' = pack(j, y)] of one class. It
+    factors as [O_x(O_y)] through the constant interface [Bool → Bool]:
+    - [O_y := λb. fst y (λq. b)];
+    - [O_x(ψ) := fst x (λp. ψ (snd x p))].
+
+    Both are parametric into constant types, so the union is read as the
+    pair of their types. Packs compute both observations, and related
+    packs are equal. The binary body is [fst ẑ (snd ẑ')] on the readings,
+    judgementally. No observation has a parameter of the union's own
+    type. *)
+Section Binary.
+
+Hypothesis fext : forall (X : Type) (Y : X -> Type) (f g : forall x, Y x),
+    (forall x, f x = g x) -> f = g.
+
+Variable SI : Type@{u0}.
+Variable P : SI -> SProp.
+
+Let TRb := TR SI P.
+Let ty i := tA _ _ TRb tt i.
+
+Definition Ox (e : E1) (i : SI) (x : tA _ _ TRb e i) : (bool -> bool) -> bool :=
+  fun psi => fst x (fun p => psi (snd x p)).
+Definition Oy (e : E1) (i : SI) (y : tA _ _ TRb e i) : bool -> bool :=
+  fun b => fst y (fun _ => b).
+
+Lemma Ox_par : Parm E1 (XS SI) (tA _ _ TRb) (RenvT _ _ TRb)
+                 (constR _ _ (fun _ => (bool -> bool) -> bool)) Ox.
+Proof.
+  intros e i j x y [Hf Hs]. apply fext. intros psi. unfold Ox.
+  apply Hf. intros p q _. cbn. f_equal. apply Hs. exact I.
+Qed.
+
+Lemma Oy_par : Parm E1 (XS SI) (tA _ _ TRb) (RenvT _ _ TRb)
+                 (constR _ _ (fun _ => bool -> bool)) Oy.
+Proof.
+  intros e i j x y [Hf _]. apply fext. intros b. unfold Oy.
+  apply Hf. intros p q _. reflexivity.
+Qed.
+
+(** The reading of the class: the two observations. *)
+Definition Ub : Type := ((bool -> bool) -> bool) * (bool -> bool).
+Definition pkb (i : SI) (x : ty i) : Ub := (Ox tt i x, Oy tt i x).
+
+(** ∃-Irr: related packs are equal. *)
+Lemma pkb_irr i j x y : Rel _ _ TRb tt i j x y -> pkb i x = pkb j y.
+Proof.
+  intros R. unfold pkb. f_equal.
+  - exact (opk_irr _ _ TRb _ Ox Ox_par tt i j x y R).
+  - exact (opk_irr _ _ TRb _ Oy Oy_par tt i j x y R).
+Qed.
+
+(** The binary body, on readings, is [O_x(O_y)], by [eq_refl]. *)
+Definition Gb (u u' : Ub) : bool := fst u (snd u').
+
+Lemma binary_fact i j (x : ty i) (y : ty j) :
+  fst x (fun p => fst y (fun _ => snd x p)) = Gb (pkb i x) (pkb j y).
+Proof. reflexivity. Qed.
+End Binary.
