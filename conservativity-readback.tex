@@ -198,17 +198,78 @@ readings of $c$ in environments that differ at $i$ and are related on
 $\Delta$ are related.
 \end{lemma}
 \begin{proof}[Proof plan]
-By induction on $c$. The cases for variables, constants, proofs,
-application, abstraction, pairs and projections are
-\texttt{RBPar.par\_*}. Instances of an intersection are related. Packs
-of related elements are equal, which is Lemma~\ref{lem:rb-packs}.
-Coercion relates a value to its transport. $\JJname$ at a fibre type
-is parametric for the $\tyidname$ clause, by path induction on both
-paths (\texttt{RBParId.J\_par}). At a family that does not depend on
-the index, the clause is path equality (\texttt{IdP\_const}). A
-relevant use of $i$, as the argument of a function whose result is not
-a proposition, would make $c$ and $c[j/i]$ differ after erasure. So the
-premise rules it out, and the induction has no case for it.
+\emph{Where the index can occur.} By the erasure lemma, the premise says
+$\lockc{(\Gamma,i,j,\Delta)} \turn \shapeer{c} \termeq \shapeer{c}[j/i]$.
+Under $\PP{\contract}$ the following do not distinguish $i$ from $j$:
+\begin{itemize}
+\item proofs are all equal, and types are compared by shape, so type
+  annotations do not distinguish $i$ from $j$ (\textsc{Prop-Collapse},
+  \textsc{Param-Irr});
+\item erasure has already removed the index of
+  $\expack{a}{t}$, of $\inst{g}{a}$ and of $\exopen{s}{i}{x}{c}$, and
+  the path of a coercion.
+\end{itemize}
+Codes stay apart, so a code that mentions $i$ outside these positions
+distinguishes it, and so does $i$ in any other term position. So in
+$c$, the index occurs only:
+\begin{itemize}
+\item in proofs;
+\item in type annotations;
+\item as the index of a pack or instance;
+\item in coercions;
+\item as the argument of a $\Param$ family inside a type.
+\end{itemize}
+Call these \emph{irrelevant positions}.
+
+\emph{The relation.} For types $A$ in which $i$ occurs only in
+irrelevant positions, $\Rel^A$ relates the readings of $A(i)$ and
+$A(j)$:
+\begin{itemize}
+\item equality at types not mentioning $i$;
+\item total at propositions;
+\item the stand-in's relation at $\Param$ fibres;
+\item at $\Pi(y : B).\,D$, the dependent clause: related arguments, with
+  a witness $r$, go to results related at $D$ over $r$;
+\item the $\tyidname$ clause;
+\item equality of readings at the universe (a code is a term of a
+  constant type);
+\item at $\mathrm{El}\,X$, over a path $X_i = X_j$ between related
+  codes, transport along it;
+\item equality at unions, since the observation reading is constant in
+  the index;
+\item instances related at every pair of indices, at intersections.
+\end{itemize}
+
+\emph{Induction on the normal form $c$.}
+\begin{itemize}
+\item \emph{Variables:} related by the environment.
+\item \emph{Constants:} variables and terms of $\Gamma$ are equal to
+  themselves.
+\item \emph{Proofs:} the relation is total.
+\item \emph{Abstraction and application:} the dependent clause
+  (\texttt{RBPar.par\_lam}, \texttt{par\_app}). A neutral headed by a
+  variable of $\Gamma$ has a type not mentioning $i$, so its arguments
+  are related at constant types, hence equal.
+\item \emph{Pairs:} \texttt{par\_pair}, \texttt{par\_fst},
+  \texttt{par\_snd}.
+\item \emph{Codes:} congruence of equality, with packs inside codes
+  related by Lemma~\ref{lem:rb-packs}.
+\item \emph{Intersections:} instances are related.
+\item \emph{Unions:} packs of related elements are equal
+  (Lemma~\ref{lem:rb-packs}); an unpack is a projection of related, hence
+  equal, observation tuples.
+\item \emph{Coercion:} relates a value to its transport
+  (\texttt{RBPar.rel\_tr}).
+\item \emph{$\JJname$:} parametric for the $\tyidname$ clause, by path
+  induction on both paths (\texttt{RBParId.J\_par}). At a family that
+  does not depend on the index, the clause is path equality
+  (\texttt{IdP\_const}).
+\item \emph{Modal formers:} crisp subterms cannot mention the ordinary
+  index. Under $\PP{\contract}$ their shape readings are functions of
+  erased normal forms, in which the index occurs only at partial index
+  points (the error index for unions). So shape readings at $i$ and $j$
+  are equal.
+\end{itemize}
 \end{proof}
 
 With Lemma~\ref{lem:rb-fl}, two kinds of pack equality hold in the
