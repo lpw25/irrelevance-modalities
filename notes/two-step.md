@@ -4451,3 +4451,57 @@ variables' *shapes*. So `To(♭B)` needs those shapes.
     shape up to the motive's conversions.
 - Still to do: `H` with a motive over the path as well; it has the same
   structure.
+
+### E71. Unions in the semantic readback: lifts must be index-free (11 Dec 2026)
+
+**The conflict.** In E68, a lift of `A` at `ρ` is an ordinary value of
+`A`'s ordinary type at `std ρ`. For a family `T` over an index `i`, the
+shapes of `T(a)` and `T(b)` are then different types: the lift
+component of `T(a)` holds `T(a)`-values. But SepTT asks more.
+- Under `¶`, `T(a) ≡ T(b)` by the formation premise, so an ordinary
+  `y : T(a)` can be used at `T(b)` inside `box`.
+- `box (pack(a, y)) ≡ box (pack(b, y))` by `∃`-Irr, so
+  `refl : Id(○(∃ i. T), box pack(a, y), box pack(b, y))` is a normal
+  form. Identity shapes of `○A` are shape equalities (E64, E70), so the
+  two packs must have equal shapes.
+- Converting `y`'s lift from `T(a)` to `T(b)` loses it. The best
+  available is a lift guarded by `Sq(a = b)`, which differs from the
+  original.
+
+So `○`, `H` and unions need *index-free* shapes for shape-constant
+families, as in SepTT's intended model: one carrier for all `T(i)`,
+with validity depending on `i`.
+
+**Candidate fix (tagged lifts).**
+- A family shape-constant in an index `i : X` has one *carrier* of
+  shapes over the rest of the environment. A lift in it is *tagged*
+  with an ordinary index value: `(j, x)` with `x : T_o(j)`. Structured
+  shapes are index-free already, once their components are.
+- Validity at index `j'` is per index. A tagged lift `(j, x)` is valid
+  at `j'` when `Sq(j = j')`, and its bridge there is the squashed
+  transport `trP`. Shape-constant families have one: through
+  propositions by `SProp` elimination, through `Param` fibres by the
+  stand-in (E55), and through `Π` and `Σ` functorially.
+- An ordinary `y : T(a)` has the carrier shape `(a, ⟦y⟧)`, whatever
+  index it is later used at. So `⌊pack(a, y)⌋ = ⌊pack(b, y)⌋ = (a, ⟦y⟧)`
+  judgementally, which is `∃`-Irr in shape mode.
+- **The union's bridge needs no index.** The union's ordinary reading
+  is the observation tuple `U_κ` (E54). The bridge of a carrier shape
+  `s` evaluates each observation's *shape-mode* reading on `s` and
+  takes the result's bridge. Observations have index-free result types,
+  and their shape-mode readings do not depend on the index (erasure).
+  Validity holds because `s` is valid at *some* index, and validity is
+  in `SProp`. The result equals `pk(j, ost_j s)` for every `j` at which
+  `s` is valid, by the observation's coherence.
+- So a crisp union element (from `let u♭ := m`) can be unpacked in
+  ordinary mode. This is the case where RBMod's erasure reading at the
+  error index has no bridge to `U_κ`.
+
+**Open in the fix.**
+- `trP` for identity fibres `Id(A, a(i), b(i))` with structure-constant
+  but index-dependent endpoints. Their ordinary readings vary with the
+  index, and a squashed path cannot be eliminated into them. Validity
+  across indices may have to be restricted there. This only matters for
+  packs of `♭(T(b))` that hold lifts tagged at another index.
+- Contexts must distinguish index variables, whose types are read by
+  carriers, from structural ones.
