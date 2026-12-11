@@ -2955,3 +2955,70 @@ to a term built from two ordinary `Param` values, e.g.
 No complete per-occurrence choice is known for it, and no
 counterexample. The mechanisation (`RBRel.v`) is set up as a relation,
 so that such choices can be stated and checked rule by rule.
+
+### E49. Mechanised: three conflict cases now read back (11 Dec 2026)
+
+`RBMod.v` extends the relation readback to the modal fragment.
+- **Crisp variables** hold a pack (a valid shape point) and are read
+  ordinarily through the standard map.
+- **`♭A`** reads as packs, and **`♭○A`** as shape points.
+- **`H`** is `J` over packs (`Hsem`, with H-β judgemental).
+- **`Param(I)`** shape points are shape-constant: one common shape type
+  with a fibre structure at each index (`PShape`).
+
+The ordinary reading of `Param(I)` is a parameter.
+
+`RBTest.v` builds actual derivations (no axioms) for three
+configurations.
+
+1. **E46** (`E46_readback`). H between crisp `u, u′ :: Param I → U₀`
+   with motive `El(y V₀)` for an ordinary `V₀`. Read observationally:
+   `y V₀` is `V₀`'s observation of the pack's shape function, which `J`
+   over packs transports. No lift at `Param(I)` is used.
+2. **E48(c), joint observation** (`joint_readback`). `u (plam i. V·i →
+   W·i)` with `V, W` ordinary and `u` crisp. E48(c) said this needed a
+   joint shape. It does not:
+   - observe both values *outside* the family, nested (`RS_obs` twice);
+   - inside, both are shape variables, and the compound family gets its
+     common shape from theirs (`arrowOn`).
+
+   Observations return glue codes, so they nest.
+3. **E47.4 / E48(a), J against a crisp base** (`JH_readback`). `J` along
+   `p : Id(U₀, X, B)` with motive `El(q ⌜Param I⌝ (F′ Y))`, base typed
+   with the crisp reading of `F′ X`. The motive's `Y` is read as `X`'s
+   glue code transported along the motive's path (`relabel`, via
+   `RS_code`). At `refl` this is `X`'s glue, so the base fits
+   judgementally.
+
+**The observational stand-in is definable in N** (`contSI`).
+- An ordinary `Param(I)` value is a continuation
+  `(PShape → GCode₀) → GCode₀`, and a shape point `s` reads as
+  `λk. k s`.
+- Fibres, observations and their coherences hold judgementally.
+
+**What remains: several sources.** The configuration that still has no
+derivation:
+- a code `B` with two hypothesis paths, from crisp `X` and from crisp
+  `X′`, whose glue codes have different shape types;
+- both `J` results used at one reading of `F′ B`.
+
+Relabelling forces `B`'s glue to be the transport of each source's
+glue, up to a path. Continuation values separate the two.
+
+Two observations narrow this further:
+- **Crisp code variables can always be read with lifted glue**
+  (`trivG (std X)`). They are bound by `let` on neutrals, whose stand-in
+  is our choice. Nothing forces a non-lifted glue on a code variable:
+  - ○-Cong cannot equate `El X` and `El X′` for distinct variables;
+  - Param-Irr applies to fibres `papp V a`, not to variables.
+
+  The transports of `trivG(std X)` and `trivG(std X′)` to `B` are both
+  `trivG B`, up to a path. So code sources do not conflict. Closed
+  codes can likewise be read by lifts, except inside shape-constant
+  contexts, where `RS_code` gives the freedom per occurrence.
+- **The residual case has `Param`-valued sources**: crisp
+  `V, V′ :: Param I` joined to one ordinary value by paths in `Param(I)`.
+  Agreement then needs the standard map `PShape → ⟦Param I⟧` to have
+  contractible fibres (an embedding). That is not known for the
+  continuation stand-in: testing it would need continuations into a
+  larger universe.
