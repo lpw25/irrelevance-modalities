@@ -570,4 +570,47 @@ Proof.
            (fun e => idG GB (gbS e) (gbS e) (ppv (projT2 e)) (ppv (projT2 e)))
            (fun e => lpnow eq_refl) (fun _ => stt) crisp_refl).
 Defined.
+(** A crisp [if] on the crisp boolean, in shape mode: it waits for the
+    scrutinee's shape. Used ordinarily, its reading is the ordinary
+    [if] on the standard value, judgementally. *)
+Definition kif (e : ME S0) (d : lpD (gbS e)) : gP GB :=
+  if lpval (gbS e) d then lpnow false else lpnow true.
+
+Lemma crisp_if :
+  RS S0 (tif tbool (var 0) tfalse ttrue) (fun _ => GB)
+     (fun e => glat GB (lpD (gbS e)) (kif e)).
+Proof.
+  apply RS_if.
+  - apply RS_var. reflexivity.
+  - exact (RS_lift _ _ _ _ S0 tfalse (fun _ => GB) (fun _ => upLft _ (trivLft bool)) _ (RMTm_false _ _ _ _ _)).
+  - exact (RS_lift _ _ _ _ S0 ttrue (fun _ => GB) (fun _ => upLft _ (trivLft bool)) _ (RMTm_true _ _ _ _ _)).
+Defined.
+
+Definition kif_v (e : ME S0) : gV GB (glat GB (lpD (gbS e)) (kif e)) :=
+  gVlat GB _ (kif e) (ppv (projT2 e))
+    (match lpval (gbS e) (ppv (projT2 e)) as b
+           return lpD (if b then lpnow false else lpnow true) with
+     | true => stt | false => stt end).
+
+Lemma crisp_if_ordinary :
+  RMTm S0 (tif tbool (var 0) tfalse ttrue) (fun _ => bool)
+       (fun e => gstd GB _ (kif_v e)).
+Proof.
+  exact (RMTm_crisp _ _ _ _ S0 _ (fun _ => GB) _ kif_v crisp_if).
+Defined.
+
+(** It agrees with the ordinary [if] up to a path, by cases: a commuting
+    conversion of [if] with [lpval]. This is the kind of semantic
+    equation the coherence lemma supplies. *)
+Lemma crisp_if_agrees e :
+  gstd GB _ (kif_v e) = (if bS e then false else true).
+Proof.
+  cbn. unfold kif, bS. cbn.
+  destruct (lpval (gbS e) (ppv (projT2 e))); reflexivity.
+Qed.
+(** Erasure in shape mode: [coe] and instances keep their argument's
+    shape. *)
+Lemma crisp_coe_inst (P q a : tm) :
+  RS S0 (tinst (tcoe P q (var 0)) a) (fun _ => GB) gbS.
+Proof. apply RS_inst, RS_coe, RS_var. reflexivity. Defined.
 End CrispId.

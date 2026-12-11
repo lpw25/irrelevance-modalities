@@ -613,6 +613,15 @@ with RSTy : forall C : MCtx, tm -> (ME C -> GCode@{u1}) -> Type :=
 | RSTy_id C A a b G ga gb (va : forall e, gV (G e) (ga e)) (vb : forall e, gV (G e) (gb e)) :
     RSTy C A G -> RS C a G ga -> RS C b G gb ->
     RSTy C (tid A a b) (fun e => idG (G e) (ga e) (gb e) (va e) (vb e))
+(* Unions and intersections as types, in shape mode, by erasure: the
+   fibre's glue at an error index (a per-occurrence choice, as for
+   [RS_unpack]). *)
+| RSTy_exists C X T GX (errX : forall e, gP (GX e)) GT :
+    RSTy C X GX -> RSTy (mexts C GX) T GT ->
+    RSTy C (texists X T) (fun e => GT (existT _ e (errX e)))
+| RSTy_forall C X T GX (errX : forall e, gP (GX e)) GT :
+    RSTy C X GX -> RSTy (mexts C GX) T GT ->
+    RSTy C (tforall X T) (fun e => GT (existT _ e (errX e)))
 | RSTy_param C : RSTy C (tparam I) (fun _ => pG PS)
 | RSTy_paramU C : RSTy C (pi (tparam I) (tU L0)) (fun _ => funGobs PS PO)
 
@@ -646,6 +655,17 @@ with RS : forall C : MCtx, tm -> forall G : ME C -> GCode@{u1}, (forall e, gP (G
     RSTy C A G -> RS C (texfalso A p) G (fun e => glat (G e) sFalse (fun f => match f with end))
 | RS_pack C a t G g :
     RS C t G g -> RS C (tpack a t) G g
+(* [⌊Λ i. t⌋ = ⌊t⌋[ε/i]], [⌊g@a⌋ = ⌊g⌋], [⌊coe_e v⌋ = ⌊v⌋] (erasure). *)
+| RS_gen C X t GX (errX : forall e, gP (GX e)) GT g :
+    RS (mexts C GX) t GT g ->
+    RS C (tgen X t) (fun e => GT (existT _ e (errX e))) (fun e => g (existT _ e (errX e)))
+| RS_inst C g a G gg : RS C g G gg -> RS C (tinst g a) G gg
+| RS_coe C P q v G g : RS C v G g -> RS C (tcoe P q v) G g
+(* a crisp [if]: wait for the scrutinee's shape to be defined *)
+| RS_if C Cm c t f G gc gt gf :
+    RS C c (fun _ => up (trivG bool)) gc -> RS C t G gt -> RS C f G gf ->
+    RS C (tif Cm c t f) G
+       (fun e => glat (G e) (lpD (gc e)) (fun d => if lpval (gc e) d then gt e else gf e))
 | RS_unpack C s Cm c GX (errX : forall e, gP (GX e)) G
     (GC : forall e, gP (GX e) -> GCode@{u1}) gs gc :
     RS C s G gs ->
