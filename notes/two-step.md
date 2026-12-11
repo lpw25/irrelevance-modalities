@@ -4428,5 +4428,26 @@ variables' *shapes*. So `To(♭B)` needs those shapes.
   The only non-trivial step is that the bridge of a structured
   `○`-shape equality is its injectivity projection (`ostEq_str`), a
   small inversion.
-- Still to do: motives that depend on the path as well, for `J` and
-  `H`. These need the double substitution `C[b, p]`.
+- `J` with a motive over the endpoint and the path is mechanised
+  (`RBDep2.Jterm`). The motive `C` lives over `x : A, p : Id(a, x)`,
+  with `x`, `a` and `p` read through general weakening (`wkTy`, `wkTm`,
+  `var`).
+  - *The substituted motive `C[b, q]`.* Its bridge must move from the
+    ordinary point of the shapes to the point `(ord b, ord q)`. Over a
+    fixed `o`, those points lie in the based path space
+    `Σ x. ord a o = x`, which is contractible without UIP. So every
+    path needed is the canonical one (`spath`), and any two are equal
+    (`Sp_prop`). No coherence between coherence proofs arises.
+  - *Shapes.* On a structured path `e : sh a ρ = y`, `J` is path
+    induction on `e` with `y` free. This typechecks because the
+    motive's path-type shape at `(ρ, y)` is the image of `e` under
+    weakening, `f_equal wkS e`. On `refl` it returns `d`'s shape.
+  - *Lifted and guarded paths.* On a lifted path, `J` is the lift of
+    the ordinary `J` (transport from the centre). A *guarded* path shape
+    `sGd D k` changes the motive's environment, so `J` cannot pass under
+    the guard. It returns the lift of the ordinary `J` instead, whose
+    validity carries the guard's witness.
+  - *β.* `J_beta_ord` holds judgementally. `J_beta_sh` gives `d`'s
+    shape up to the motive's conversions.
+- Still to do: `H` with a motive over the path as well; it has the same
+  structure.

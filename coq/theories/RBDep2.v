@@ -834,6 +834,259 @@ Lemma HS_refl {D} (A : STy (Cr D)) (C : STy (extC A)) (a : STm A) r d :
   HS D A C a a r d (sh (reflT (Open A) (box A a)) r) = d.
 Proof. reflexivity. Qed.
 
+(** ** General weakening, the variable, and [J] with a motive over the path
+
+    [J]'s motive [C] lives over [x : A, p : Id(a, x)]. The ordinary
+    points of that context over a fixed [o] form the based path space
+    [Sp o], which is contractible without UIP. So every path between
+    ordinary points is canonical ([spath]), and the substituted motive
+    [CS b q] uses it. [J] on a structured path is path induction on the
+    shape equality, so it returns [d]'s shape on [refl]. On a lifted
+    path it is the lift of the ordinary [J]. *)
+
+Definition wkTy {G} (A B : STy G) : STy (ext G A) :=
+  {| P0 := fun e : Env (ext G A) => P0 B (projT1 e); V0 := fun e p => V0 B p;
+     To := fun o : OE (ext G A) => To B (projT1 o);
+     ost0 := fun (e : Env (ext G A)) (v : EV e) p vp => ost0 B (sfst v) p vp |}.
+
+Fixpoint wkS {G} {A B : STy G} (e : Env (ext G A)) (s : Sh B (projT1 e)) : Sh (wkTy A B) e :=
+  match s with
+  | sLift f => @sLift (ext G A) (wkTy A B) e (fun v => f (sfst v))
+  | sStr p => @sStr (ext G A) (wkTy A B) e p
+  | sGd D k => sGd D (fun d => wkS e (k d))
+  end.
+
+Fixpoint wkS_V {G} {A B : STy G} (e : Env (ext G A)) (s : Sh B (projT1 e)) :
+    SV s -> SV (wkS (A := A) e s) :=
+  match s return SV s -> SV (wkS e s) with
+  | sLift _ => fun v => v | sStr _ => fun v => v
+  | sGd D k => fun v => sand (sfst v) (wkS_V e (k (sfst v)) (ssnd v)) end.
+
+Fixpoint wkS_ost {G} {A B : STy G} (e : Env (ext G A)) (v : EV e) (s : Sh B (projT1 e)) :
+  forall vs : SV s, ost v (wkS e s) (wkS_V e s vs) = ost (sfst v) s vs :=
+  match s return forall vs, ost v (wkS e s) (wkS_V e s vs) = ost (sfst v) s vs with
+  | sLift _ => fun _ => eq_refl | sStr _ => fun _ => eq_refl
+  | sGd D k => fun vs => wkS_ost e v (k (sfst vs)) (ssnd vs) end.
+
+Definition wkTm {G} (A : STy G) {B : STy G} (b : STm B) : STm (wkTy A B) :=
+  {| sh := fun e : Env (ext G A) => wkS e (sh b (projT1 e));
+     shV := fun (e : Env (ext G A)) v => wkS_V e _ (shV b _ (sfst v));
+     ord := fun o : OE (ext G A) => ord b (projT1 o);
+     coh := fun (e : Env (ext G A)) v => eq_trans (wkS_ost e v _ _) (coh b _ (sfst v)) |}.
+
+Definition var {G} (A : STy G) : STm (wkTy A A) :=
+  {| sh := fun e : Env (ext G A) => wkS e (projT2 e);
+     shV := fun (e : Env (ext G A)) v => wkS_V e _ (ssnd v);
+     ord := fun o : OE (ext G A) => projT2 o;
+     coh := fun (e : Env (ext G A)) v => wkS_ost e v _ _ |}.
+
+Section J.
+Variables (G : SCtx) (A : STy G) (a : STm A).
+
+Definition IdA : STy (ext G A) := IdT (wkTy A A) (wkTm A a) (var A).
+Definition GJ : SCtx := ext (ext G A) IdA.
+Variable C : STy GJ.
+
+(** The based path space, its centre and contraction. *)
+Definition Sp (o : OE G) : Type := {x : To A o & ord a o = x}.
+Definition io (o : OE G) (u : Sp o) : OE GJ :=
+  existT (fun o' : OE (ext G A) => To IdA o') (existT _ o (projT1 u)) (projT2 u).
+Definition cS (o : OE G) : Sp o := existT _ (ord a o) eq_refl.
+Definition kap (o : OE G) (u : Sp o) : cS o = u :=
+  match u as u' return cS o = u' with
+  | existT _ x y => match y as y' in _ = x' return cS o = existT _ x' y' with eq_refl => eq_refl end
+  end.
+Definition spath (o : OE G) (u v : Sp o) : u = v := eq_trans (eq_sym (kap o u)) (kap o v).
+
+Lemma Sp_prop (o : OE G) (u v : Sp o) (p q : u = v) : p = q.
+Proof.
+  assert (H : forall w (p : u = w), p = spath o u w).
+  { intros w p'. destruct p'. symmetry. apply eq_trans_sym_inv_l. }
+  rewrite (H v p), (H v q). reflexivity.
+Qed.
+
+Definition TC (o : OE G) (u : Sp o) : Type := To C (io o u).
+
+Lemma rew_SS (o : OE G) {u v w : Sp o} (p : v = w) (q : u = v) (r : u = w) (d : TC o u) :
+  rew [TC o] p in rew [TC o] q in d = rew [TC o] r in d.
+Proof.
+  rewrite <- (rew_trans (TC o) q p). rewrite (Sp_prop o u w (eq_trans q p) r). reflexivity.
+Qed.
+
+(** The ordinary [J]: transport from the centre. *)
+Definition Jo (o : OE G) (u : Sp o) (d0 : TC o (cS o)) : TC o u := rew [TC o] kap o u in d0.
+
+(** A path shape over [b] becomes a shape of the motive's path type at [b]. *)
+Fixpoint pconv (b : STm A) r (p : Sh (IdT A a b) r) : Sh IdA (pairE A r (sh b r)) :=
+  match p with
+  | sLift f => @sLift (ext G A) IdA (pairE A r (sh b r))
+                 (fun v => eq_trans (f (sfst v)) (eq_sym (coh b r (sfst v))))
+  | sStr e => @sStr (ext G A) IdA (pairE A r (sh b r)) (f_equal (@wkS G A A (pairE A r (sh b r))) e)
+  | sGd D k => sGd D (fun d => pconv b r (k d))
+  end.
+
+Fixpoint pconv_V (b : STm A) r (p : Sh (IdT A a b) r) : SV p -> SV (pconv b r p) :=
+  match p return SV p -> SV (pconv b r p) with
+  | sLift _ => fun v => v | sStr _ => fun v => v
+  | sGd D k => fun v => sand (sfst v) (pconv_V b r (k (sfst v)) (ssnd v)) end.
+
+Fixpoint pconv_Vi (b : STm A) r (p : Sh (IdT A a b) r) : SV (pconv b r p) -> SV p :=
+  match p return SV (pconv b r p) -> SV p with
+  | sLift _ => fun v => v | sStr _ => fun v => v
+  | sGd D k => fun v => sand (sfst v) (pconv_Vi b r (k (sfst v)) (ssnd v)) end.
+
+Definition envJ (b : STm A) r (p : Sh (IdT A a b) r) : Env GJ :=
+  pairE IdA (pairE A r (sh b r)) (pconv b r p).
+Definition vJ (b : STm A) r (vr : EV r) p (vp : SV p) : EV (envJ b r p) :=
+  sand (sand vr (shV b r vr)) (pconv_V b r p vp).
+
+(** The ordinary point of a shape point. *)
+Definition uJ' r (vr : EV r) (y : Sh A r) (vy : SV y) (w : Sh IdA (pairE A r y)) (vw : SV w) :
+    Sp (std r vr) :=
+  existT _ (ost vr y vy) (ost (r := pairE A r y) (sand vr vy) w vw).
+Definition uJ (b : STm A) r (vr : EV r) p (vp : SV p) : Sp (std r vr) :=
+  uJ' r vr (sh b r) (shV b r vr) (pconv b r p) (pconv_V b r p vp).
+Definition uT (b : STm A) (q : STm (IdT A a b)) (o : OE G) : Sp o := existT _ (ord b o) (ord q o).
+
+(** The motive at [b] and [q]. *)
+Definition CS (b : STm A) (q : STm (IdT A a b)) : STy G :=
+  {| P0 := fun r => P0 C (envJ b r (sh q r));
+     V0 := fun r p => V0 C p;
+     To := fun o => TC o (uT b q o);
+     ost0 := fun r vr p vp =>
+       rew [TC (std r vr)] spath _ (uJ b r vr (sh q r) (shV q r vr)) (uT b q (std r vr)) in
+         (ost0 C (r := envJ b r (sh q r)) (vJ b r vr (sh q r) (shV q r vr)) p vp
+          : TC (std r vr) (uJ b r vr (sh q r) (shV q r vr))) |}.
+
+Fixpoint convJ (b : STm A) (q : STm (IdT A a b)) r (s : Sh C (envJ b r (sh q r))) :
+    Sh (CS b q) r :=
+  match s with
+  | sLift f => @sLift G (CS b q) r (fun vr =>
+      rew [TC (std r vr)] spath _ (uJ b r vr (sh q r) (shV q r vr)) (uT b q (std r vr)) in
+        (f (vJ b r vr (sh q r) (shV q r vr)) : TC (std r vr) (uJ b r vr (sh q r) (shV q r vr))))
+  | sStr p => @sStr G (CS b q) r p
+  | sGd D k => sGd D (fun d => convJ b q r (k d))
+  end.
+
+Fixpoint convJ_V b q r (s : Sh C (envJ b r (sh q r))) : SV s -> SV (convJ b q r s) :=
+  match s return SV s -> SV (convJ b q r s) with
+  | sLift _ => fun v => v | sStr _ => fun v => v
+  | sGd D k => fun v => sand (sfst v) (convJ_V b q r (k (sfst v)) (ssnd v)) end.
+
+Lemma convJ_ost b q r (vr : EV r) (s : Sh C (envJ b r (sh q r))) (vs : SV s) :
+  ost vr (convJ b q r s) (convJ_V b q r s vs)
+  = rew [TC (std r vr)] spath _ (uJ b r vr (sh q r) (shV q r vr)) (uT b q (std r vr)) in
+      (ost (vJ b r vr (sh q r) (shV q r vr)) s vs : TC (std r vr) (uJ b r vr (sh q r) (shV q r vr))).
+Proof. induction s as [f | p | D k IH]; cbn; [reflexivity | reflexivity | apply IH]. Qed.
+
+Fixpoint unconvJ (b : STm A) (q : STm (IdT A a b)) r (s : Sh (CS b q) r) :
+    Sh C (envJ b r (sh q r)) :=
+  match s with
+  | sLift f => @sLift GJ C (envJ b r (sh q r)) (fun v =>
+      rew [TC (std r (sfst (sfst v)))]
+        spath _ (uT b q (std r (sfst (sfst v)))) (uJ b r (sfst (sfst v)) (sh q r) (shV q r (sfst (sfst v)))) in
+        f (sfst (sfst v)))
+  | sStr p => @sStr GJ C (envJ b r (sh q r)) p
+  | sGd D k => sGd D (fun d => unconvJ b q r (k d))
+  end.
+
+Fixpoint unconvJ_V b q r (s : Sh (CS b q) r) : SV s -> SV (unconvJ b q r s) :=
+  match s return SV s -> SV (unconvJ b q r s) with
+  | sLift _ => fun v => v | sStr _ => fun v => v
+  | sGd D k => fun v => sand (sfst v) (unconvJ_V b q r (k (sfst v)) (ssnd v)) end.
+
+Lemma unconvJ_ost b q r (vr : EV r) (s : Sh (CS b q) r) (vs : SV s) :
+  rew [TC (std r vr)] spath _ (uJ b r vr (sh q r) (shV q r vr)) (uT b q (std r vr)) in
+    (ost (vJ b r vr (sh q r) (shV q r vr)) (unconvJ b q r s) (unconvJ_V b q r s vs)
+     : TC (std r vr) (uJ b r vr (sh q r) (shV q r vr)))
+  = ost vr s vs.
+Proof.
+  induction s as [f | p | D k IH]; cbn.
+  - refine (eq_trans (rew_SS _ _ _ eq_refl _) eq_refl).
+  - reflexivity.
+  - apply IH.
+Qed.
+
+(** [J] on shapes. *)
+Section JS.
+Variables (r : Env G) (dd : Sh C (envJ a r (@sStr G (IdT A a a) r eq_refl)))
+          (vdd : forall vr : EV r, SV dd) (b : STm A).
+
+Definition D0 (vr : EV r) : TC (std r vr) (cS (std r vr)) :=
+  rew [TC (std r vr)] spath _ (uJ a r vr (@sStr G (IdT A a a) r eq_refl) stt) (cS (std r vr)) in
+    (ost (vJ a r vr (@sStr G (IdT A a a) r eq_refl) stt) dd (vdd vr)
+     : TC (std r vr) (uJ a r vr (@sStr G (IdT A a a) r eq_refl) stt)).
+
+Definition JSstr (y : Sh A r) (e : sh a r = y) :
+    Sh C (pairE IdA (pairE A r y) (@sStr (ext G A) IdA (pairE A r y) (f_equal (@wkS G A A (pairE A r y)) e))) :=
+  match e as e' in _ = y'
+    return Sh C (pairE IdA (pairE A r y') (@sStr (ext G A) IdA (pairE A r y') (f_equal (@wkS G A A (pairE A r y')) e')))
+  with eq_refl => dd end.
+
+Definition JS (p : Sh (IdT A a b) r) : Sh C (envJ b r p) :=
+  match p with
+  | sLift f => @sLift GJ C (envJ b r (sLift f)) (fun v =>
+      Jo (std r (sfst (sfst v))) (uJ b r (sfst (sfst v)) (sLift f) stt) (D0 (sfst (sfst v))))
+  | sStr e => JSstr (sh b r) e
+  | sGd D k => @sLift GJ C (envJ b r (sGd D k)) (fun v =>
+      Jo (std r (sfst (sfst v))) (uJ b r (sfst (sfst v)) (sGd D k) (pconv_Vi b r (sGd D k) (ssnd v))) (D0 (sfst (sfst v))))
+  end.
+
+Lemma JSstr_V (vr : EV r) (y : Sh A r) (e : sh a r = y) : SV (JSstr y e).
+Proof. destruct e. exact (vdd vr). Qed.
+
+Definition JS_V (vr : EV r) (p : Sh (IdT A a b) r) : SV p -> SV (JS p) :=
+  match p return SV p -> SV (JS p) with
+  | sLift _ => fun _ => stt
+  | sStr e => fun _ => JSstr_V vr (sh b r) e
+  | sGd D k => fun _ => stt end.
+
+Lemma JSstr_ost (vr : EV r) (y : Sh A r) (e : sh a r = y) (vy : SV y) (w : Sp (std r vr)) vm :
+  let ws := @sStr (ext G A) IdA (pairE A r y) (f_equal (@wkS G A A (pairE A r y)) e) in
+  rew [TC (std r vr)] spath _ (uJ' r vr y vy ws stt) w in
+    (ost (r := pairE IdA (pairE A r y) ws) (sand (sand vr vy) stt) (JSstr y e) vm
+     : TC (std r vr) (uJ' r vr y vy ws stt))
+  = Jo (std r vr) w (D0 vr).
+Proof. destruct e. cbv zeta. symmetry. apply rew_SS. Qed.
+
+Lemma JS_ost (vr : EV r) (p : Sh (IdT A a b) r) (vp : SV p) (w : Sp (std r vr)) :
+  rew [TC (std r vr)] spath _ (uJ b r vr p vp) w in
+    (ost (vJ b r vr p vp) (JS p) (JS_V vr p vp) : TC (std r vr) (uJ b r vr p vp))
+  = Jo (std r vr) w (D0 vr).
+Proof.
+  destruct p as [f | e | D k]; cbn.
+  - apply rew_SS.
+  - exact (JSstr_ost vr (sh b r) e (shV b r vr) w _).
+  - apply rew_SS.
+Qed.
+End JS.
+
+Definition Jterm (d : STm (CS a (reflT A a))) (b : STm A) (q : STm (IdT A a b)) : STm (CS b q).
+Proof.
+  pose (dd := fun r => unconvJ a (reflT A a) r (sh d r)).
+  pose (vdd := fun r (vr : EV r) => unconvJ_V a (reflT A a) r (sh d r) (shV d r vr)).
+  refine {| sh := fun r => convJ b q r (JS r (dd r) (vdd r) b (sh q r));
+            shV := fun r vr => convJ_V b q r _ (JS_V r (dd r) (vdd r) b vr (sh q r) (shV q r vr));
+            ord := fun o => Jo o (uT b q o) (ord d o) |}.
+  intros r vr. rewrite convJ_ost. rewrite JS_ost. f_equal.
+  unfold D0, dd, vdd.
+  exact (eq_trans (unconvJ_ost a (reflT A a) r vr (sh d r) (shV d r vr)) (coh d r vr)).
+Defined.
+
+End J.
+
+(** [J]-β on [refl]: the shape is [d]'s, up to the conversions of the
+    substituted motive, and the ordinary reading is [d]'s,
+    judgementally. *)
+Lemma J_beta_sh {G} (A : STy G) (a : STm A) (C : STy (GJ G A a)) (d : STm (CS G A a C a (reflT A a))) r :
+  sh (Jterm G A a C d a (reflT A a)) r
+  = convJ G A a C a (reflT A a) r (unconvJ G A a C a (reflT A a) r (sh d r)).
+Proof. reflexivity. Qed.
+
+Lemma J_beta_ord {G} (A : STy G) (a : STm A) (C : STy (GJ G A a)) (d : STm (CS G A a C a (reflT A a))) o :
+  ord (Jterm G A a C d a (reflT A a)) o = ord d o.
+Proof. reflexivity. Qed.
+
 (** ** E63's case, with closed constants *)
 
 Section E63.
