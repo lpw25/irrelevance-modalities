@@ -385,6 +385,44 @@ This is what the conversion rule of the relation consumes at the
 motive of every $\JJname$, H and $\exopen{s}{i}{x}{c}$. The judgemental
 cases are those of Lemmas~\ref{lem:rb-h} and~\ref{lem:rb-param}.
 
+\begin{proof}[Proof plan]
+The readings used in Lemma~\ref{lem:rb-exist} are not arbitrary. Once
+the per-occurrence choices are fixed for the whole normal form, they are
+a function of the normal form: union readings are per class, and a
+type's annotation is linked to the motive it instantiates. The lemma is
+the substitution lemma for that function, by induction on the normal
+form receiving the substitution. Hereditary substitution creates a
+redex exactly where a variable in head position is replaced. Each kind
+of redex needs one \emph{semantic $\beta$} fact.
+\begin{itemize}
+\item \emph{Judgemental in the reading:}
+  \begin{itemize}
+  \item $\beta$ for $\Pi$;
+  \item $\JJname$ and H on reflexivity (\texttt{RBMod.Hsem\_beta});
+  \item $\sharp$-$\beta$ (\texttt{RBTestEx.sharp\_beta});
+  \item $\Param$-$\beta$ at an evaluation continuation (\texttt{fevR\_*});
+  \item $\tyexname$-$\beta$, which projects the observation tuple of a
+    pack;
+  \item instances of polarity intersections at a coercion
+    (\texttt{RBTestEx.inst\_coe\_readback}).
+  \end{itemize}
+\item \emph{Up to a path:}
+  \begin{itemize}
+  \item $\flat$-$\beta$, where a crisp variable becomes a crisp term $a$
+    and its ordinary uses become $a$'s ordinary reading. The path is
+    $\unl(\text{shape of } a) = \rb{a}$, by induction on $a$, with
+    respect at applications of opaque crisp functions
+    (\texttt{RBRaw.respect\_lift}; notes, E61).
+  \item Coercion along reflexivity, where the path is the squashed
+    transport's identity law.
+  \item $\tyfallname$-$\beta$, where the path is the factorization
+    $\mathsf{ins}_a(w) = \rb{t}(a)$ (\texttt{RBPol.gen\_fact}).
+  \end{itemize}
+\end{itemize}
+The conversion rule only needs some path at each point, never a
+particular one, so no coherence between these paths arises.
+\end{proof}
+
 For a crisp variable instantiated at a crisp term $a$, the lemma asks
 that the standard value of $a$'s shape reading be its ordinary
 reading. At an application $u\,b$ of an opaque crisp $u$, this is
