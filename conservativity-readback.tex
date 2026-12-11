@@ -449,11 +449,16 @@ $A(j)$:
   induction on both paths (\texttt{RBParId.J\_par}). At a family that
   does not depend on the index, the clause is path equality
   (\texttt{IdP\_const}).
-\item \emph{Modal formers:} terms under $\openm{\contract}{}$ are read as
-  $\mathsf{tt}$. Crisp subterms cannot mention the ordinary index. Under $\PP{\contract}$ their shape readings are functions of
-  erased normal forms, in which the index occurs only at partial index
-  points (the error index for unions). So shape readings at $i$ and $j$
-  are equal.
+\item \emph{Modal formers:} at $\openm{\contract}{A}$ the relation is
+  equality. Where $\openm{\contract}{A}$ is read as $\tyunit$ this is
+  trivial. Where it is read by its shapes (for the paths of H), the
+  shape of $\boxc{\contract}{t}$ is computed from $t$'s erasure, on
+  index-free carriers, and the index occurs in $t$ only in irrelevant
+  positions (Lemma~\ref{lem:rb-occ}): pack and instance indices and
+  coercion paths are erased, proofs have one shape, and annotations do
+  not enter shapes. So the shapes at $i$ and $j$ are equal. Crisp
+  subterms cannot mention the index, which is an ordinary variable, so
+  their readings are constant.
 \end{itemize}
 \end{proof}
 
