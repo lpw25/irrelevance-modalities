@@ -4355,3 +4355,18 @@ conversions. That is the next mechanisation step.
   It reads back with coherence, and its ordinary reading is
   `cord w (λ x. ord t x)` by `reflexivity`.
 - No 2-cells, raw paths or levels are needed.
+
+**E69, identity types (mechanised, `RBDep2.v`).**
+- `IdT A a b`: its structured shapes are shape equalities
+  `sh a r = sh b r`. Its bridge is
+  `coh_a⁻¹ ⬝ ap ost (e) ⬝ coh_b`. `reflT` has shape `eq_refl`.
+- Transport `tr` along `p : Id(a, b)`, with motive `C` over `x : A`, by
+  cases on `p`'s shape:
+  - on a shape equality, it transports the motive's *shape*. On `refl`
+    it keeps `d`'s shape judgementally (`tr_refl_sh`);
+  - on a lifted path, it is the lift of the ordinary transport;
+  - on a guarded shape, it is guarded.
+- Coherence is proved (`trS_ost`). The only 2-dimensional step is a
+  square of transports (`rew_square`), proved by path induction. No
+  coercion of shapes along non-trivial paths is needed, so `RS_J`'s
+  premise in `RBMod` is not needed here.

@@ -421,6 +421,153 @@ Definition toU {G} {A : STy G0} (a : STm (G := G) (wkC A)) (X : STm (substC A (U
      ord := fun o => ord X o;
      coh := fun r vr => eq_trans (toUsh_ost a r vr _ _) (coh X r vr) |}.
 
+(** ** Identity types and transport
+
+    Structured shapes of [Id(A, a, b)] are shape equalities
+    [sh a r = sh b r]. Lifted ones are ordinary paths. Transport along a
+    structured shape transports the motive's *shape*, so it computes on
+    [refl]. Along a lifted path it is the lift of the ordinary transport.
+    No coercion of shapes along non-trivial paths is needed (E64's
+    premise [coeR] is gone). *)
+
+Lemma ostEq {G} {A : STy G} {r} (vr : EV r) (s1 s2 : Sh A r) (e : s1 = s2) (v1 : SV s1) (v2 : SV s2) :
+  ost vr s1 v1 = ost vr s2 v2.
+Proof. destruct e. reflexivity. Defined.
+
+Definition IdT {G} (A : STy G) (a b : STm A) : STy G :=
+  {| P0 := fun r => sh a r = sh b r;
+     V0 := fun _ _ => sUnit;
+     To := fun o => ord a o = ord b o;
+     ost0 := fun r vr e _ =>
+       eq_trans (eq_sym (coh a r vr))
+                (eq_trans (ostEq vr _ _ e (shV a r vr) (shV b r vr)) (coh b r vr)) |}.
+
+Lemma trans_sym_l {X : Type} {x y : X} (e : x = y) : eq_trans (eq_sym e) e = eq_refl.
+Proof. destruct e. reflexivity. Qed.
+
+Definition reflT {G} (A : STy G) (a : STm A) : STm (IdT A a a).
+Proof.
+  unshelve refine {| sh := fun r => @sStr G (IdT A a a) r eq_refl;
+                     ord := fun o => eq_refl |}.
+  - intros r vr. exact stt.
+  - intros r vr. cbn. rewrite eq_trans_refl_l. apply trans_sym_l.
+Defined.
+
+(** Transport, with a motive [C] over [x : A]. *)
+Section Transport.
+Variables (G : SCtx) (A : STy G) (C : STy (ext G A)) (a b : STm A).
+
+Definition trS (r : Env G) (d : Sh C (pairE A r (sh a r))) :
+    forall (vd : forall vr : EV r, SV d), Sh (IdT A a b) r -> Sh C (pairE A r (sh b r)).
+Proof.
+  intros vd p. induction p as [f | e | D k IH].
+  - (* a lifted path: the lift of the ordinary transport *)
+    refine (@sLift (ext G A) C (pairE A r (sh b r)) (fun v => _)).
+    pose (vr := sfst v).
+    refine (rew [fun x => To C (existT _ (std r vr) x)] eq_sym (coh b r vr) in _).
+    refine (rew [fun x => To C (existT _ (std r vr) x)] f vr in _).
+    refine (rew [fun x => To C (existT _ (std r vr) x)] coh a r vr in _).
+    exact (ost (r := pairE A r (sh a r)) (sand vr (shV a r vr)) d (vd vr)).
+  - (* a shape equality: transport the shape *)
+    exact (rew [fun s => Sh C (pairE A r s)] e in d).
+  - exact (sGd D IH).
+Defined.
+
+Fixpoint unconv (r : Env G) (s : Sh (substTy A C a) r) : Sh C (pairE A r (sh a r)) :=
+  match s with
+  | sLift f => @sLift (ext G A) C (pairE A r (sh a r))
+                 (fun v => rew <- [fun x => To C (existT _ (std r (sfst v)) x)] coh a r (sfst v) in f (sfst v))
+  | sStr p => @sStr (ext G A) C (pairE A r (sh a r)) p
+  | sGd D k => sGd D (fun d => unconv r (k d))
+  end.
+
+Fixpoint unconv_V (r : Env G) (s : Sh (substTy A C a) r) : SV s -> SV (unconv r s) :=
+  match s return SV s -> SV (unconv r s) with
+  | sLift _ => fun v => v | sStr _ => fun v => v
+  | sGd D k => fun v => sand (sfst v) (unconv_V r (k (sfst v)) (ssnd v)) end.
+
+Lemma unconv_ost r (vr : EV r) (s : Sh (substTy A C a) r) (vs : SV s) :
+  rew [fun x => To C (existT _ (std r vr) x)] coh a r vr in
+    ost (r := pairE A r (sh a r)) (sand vr (shV a r vr)) (unconv r s) (unconv_V r s vs)
+  = ost vr s vs.
+Proof.
+  induction s as [f | p | D k IH]; cbn.
+  - apply (rew_opp_r (fun x => To C (existT _ (std r vr) x))).
+  - reflexivity.
+  - apply IH.
+Qed.
+
+Lemma rew_V (r : Env G) (s1 s2 : Sh A r) (e : s1 = s2) (d : Sh C (pairE A r s1)) :
+  SV d -> SV (rew [fun s => Sh C (pairE A r s)] e in d).
+Proof. destruct e. exact (fun v => v). Defined.
+
+Lemma ost_rew (r : Env G) (vr : EV r) (s1 s2 : Sh A r) (e : s1 = s2) (vs1 : SV s1) (vs2 : SV s2)
+    (d : Sh C (pairE A r s1)) (vd : SV d) :
+  ost (r := pairE A r s2) (sand vr vs2) (rew [fun s => Sh C (pairE A r s)] e in d) (rew_V r s1 s2 e d vd)
+  = rew [fun x => To C (existT _ (std r vr) x)] ostEq vr s1 s2 e vs1 vs2 in
+      ost (r := pairE A r s1) (sand vr vs1) d vd.
+Proof. destruct e. reflexivity. Qed.
+
+Lemma trS_V r d (vd : forall vr : EV r, SV d) (vr : EV r) (p : Sh (IdT A a b) r) :
+  SV p -> SV (trS r d vd p).
+Proof.
+  induction p as [f | e | D k IH]; cbn; intros vp.
+  - exact stt.
+  - exact (rew_V r _ _ e d (vd vr)).
+  - exact (sand (sfst vp) (IH (sfst vp) (ssnd vp))).
+Qed.
+
+Lemma rew_trans {X : Type} (P : X -> Type) {x y z : X} (e1 : x = y) (e2 : y = z) (u : P x) :
+  rew [P] eq_trans e1 e2 in u = rew [P] e2 in rew [P] e1 in u.
+Proof. destruct e2. reflexivity. Qed.
+
+Lemma rew_sym_trans {X : Type} (P : X -> Type) {x y z : X} (e1 : y = x) (e2 : y = z) (u : P x) :
+  rew [P] eq_trans (eq_sym e1) e2 in u = rew [P] e2 in rew <- [P] e1 in u.
+Proof. destruct e2, e1. reflexivity. Qed.
+
+Lemma rew_square {T : Type} (P : T -> Type) {x1 x2 y1 y2 : T}
+    (ca : x1 = y1) (cb : x2 = y2) (o : x1 = x2) (X : P x1) :
+  rew [P] cb in rew [P] o in X = rew [P] eq_trans (eq_sym ca) (eq_trans o cb) in rew [P] ca in X.
+Proof. destruct cb, o, ca. reflexivity. Qed.
+
+Lemma trS_ost r d (vd : forall vr : EV r, SV d) (vr : EV r) (p : Sh (IdT A a b) r) (vp : SV p)
+    (q : ord a (std r vr) = ord b (std r vr)) :
+  ost vr p vp = q ->
+  rew [fun x => To C (existT _ (std r vr) x)] coh b r vr in
+    ost (r := pairE A r (sh b r)) (sand vr (shV b r vr)) (trS r d vd p) (trS_V r d vd vr p vp)
+  = rew [fun x => To C (existT _ (std r vr) x)] q in
+      rew [fun x => To C (existT _ (std r vr) x)] coh a r vr in
+        ost (r := pairE A r (sh a r)) (sand vr (shV a r vr)) d (vd vr).
+Proof.
+  induction p as [f | e | D k IH]; cbn; intros Hq.
+  - rewrite <- Hq. apply (rew_opp_r (fun x => To C (existT _ (std r vr) x))).
+  - refine (eq_trans (f_equal (fun z => rew [fun x => To C (existT _ (std r vr) x)] coh b r vr in z)
+                       (ost_rew r vr _ _ e (shV a r vr) (shV b r vr) d (vd vr))) _).
+    rewrite <- Hq. apply (rew_square (fun x => To C (existT _ (std r vr) x))).
+  - exact (IH (sfst vp) (ssnd vp) Hq).
+Qed.
+
+Definition tr (d : STm (substTy A C a)) (p : STm (IdT A a b)) : STm (substTy A C b).
+Proof.
+  pose (dd := fun r => unconv r (sh d r)).
+  pose (vdd := fun r (vr : EV r) => unconv_V r (sh d r) (shV d r vr)).
+  refine {| sh := fun r => convSub b r (trS r (dd r) (vdd r) (sh p r));
+            shV := fun r vr => convSub_V b r _ (trS_V r (dd r) (vdd r) vr (sh p r) (shV p r vr));
+            ord := fun o => rew [fun x => To C (existT _ o x)] ord p o in ord d o |}.
+  intros r vr. rewrite convSub_ost.
+  rewrite (trS_ost r (dd r) (vdd r) vr (sh p r) (shV p r vr) _ (coh p r vr)).
+  f_equal. unfold dd, vdd. rewrite unconv_ost. apply (coh d r vr).
+Defined.
+
+End Transport.
+
+(** Transport on [refl] keeps [d]'s shape, judgementally (up to the
+    conversions of substitution). *)
+Lemma tr_refl_sh {G} (A : STy G) (C : STy (ext G A)) (a : STm A) (d : STm (substTy A C a)) r :
+  sh (tr G A C a a d (reflT A a)) r = convSub a r (unconv G A C a r (sh d r)).
+Proof. reflexivity. Qed.
+
+
 (** ** E63's case, with closed constants *)
 
 Section E63.
