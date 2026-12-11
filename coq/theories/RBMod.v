@@ -121,6 +121,14 @@ Definition trivG (S : Type@{u0}) : GCode@{u0} :=
 Definition trivLft (S : Type@{u0}) : Lft (trivG S) :=
   Build_Lft (trivG S) lpnow (fun _ => stt).
 
+(** Identity types in shape mode, between valid shape points: partial
+    proofs of the equation of their standard values. Its standard type
+    is judgementally the ordinary reading of the identity type at the
+    standard values. In the raw-path glue of [RBRawL] these are the raw
+    paths, with [Phi] as the standard map ([notes/two-step.md] E63). *)
+Definition idG (G : GCode@{u1}) (ga gb : gP G) (va : gV G ga) (vb : gV G gb) : GCode@{u1} :=
+  up (trivG (gstd G ga va = gstd G gb vb)).
+
 (** A partial glue code at level 0: defined when [D] holds. *)
 Definition codeLat (D : SProp) (k : D -> GCode@{u0}) : GCode@{u0} :=
   {| gS := forall d : D, gS (k d);
@@ -602,12 +610,18 @@ with RSTy : forall C : MCtx, tm -> (ME C -> GCode@{u1}) -> Type :=
 | RSTy_pi C A B G (L : forall e, Lft (G e)) H :
     RSTy C A G -> RSTy (mexts C G) B H ->
     RSTy C (pi A B) (fun e => piG (G e) (L e) (fun p => H (existT _ e p)))
+| RSTy_id C A a b G ga gb (va : forall e, gV (G e) (ga e)) (vb : forall e, gV (G e) (gb e)) :
+    RSTy C A G -> RS C a G ga -> RS C b G gb ->
+    RSTy C (tid A a b) (fun e => idG (G e) (ga e) (gb e) (va e) (vb e))
 | RSTy_param C : RSTy C (tparam I) (fun _ => pG PS)
 | RSTy_paramU C : RSTy C (pi (tparam I) (tU L0)) (fun _ => funGobs PS PO)
 
 with RS : forall C : MCtx, tm -> forall G : ME C -> GCode@{u1}, (forall e, gP (G e)) -> Type :=
 | RS_var C n G g : MVc C n = Some (sc G g) -> RS C (var n) G g
 | RS_box C a G g : RS C a G g -> RS C (tbox a) (fun e => opG (G e)) g
+| RS_refl C a G ga (va : forall e, gV (G e) (ga e)) :
+    RS C a G ga ->
+    RS C (rfl a) (fun e => idG (G e) (ga e) (ga e) (va e) (va e)) (fun e => lpnow eq_refl)
 | RS_app C f a G (L : forall e, Lft (G e)) H gf ga :
     RS C f (fun e => piG (G e) (L e) (H e)) gf -> RS C a G ga ->
     RS C (app f a) (fun e => H e (ga e)) (fun e => gf e (ga e))

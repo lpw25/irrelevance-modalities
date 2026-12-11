@@ -540,3 +540,34 @@ Proof. exact (RS_exfalso _ _ _ _ S0 (tU L0) (var 0) (fun _ => GU0) (RSTy_U0 _ _ 
 Definition errCode_elt : gS errCode := fun f => match f with end.
 
 End Sharp.
+
+(** ** Identity types in shape mode
+
+    A crisp path [refl b], for a crisp [b : Bool], read in shape mode at
+    the identity glue code and then used ordinarily: its reading is
+    [eq_refl] at the ordinary identity type, judgementally. *)
+Section CrispId.
+
+Variable I : tm.
+Variable SI : Type@{u0}.
+Variable PS : ParamSI SI.
+Variable PO : ParamObs PS.
+
+Notation RMTm := (RMTm I SI PS PO).
+Notation RS := (RS I SI PS PO).
+
+Lemma crisp_refl :
+  RS (S0) (rfl (var 0)) (fun e => idG GB (gbS e) (gbS e) (ppv (projT2 e)) (ppv (projT2 e)))
+     (fun e => lpnow eq_refl).
+Proof.
+  apply RS_refl. apply RS_var. reflexivity.
+Defined.
+
+Lemma crisp_refl_ordinary :
+  RMTm S0 (rfl (var 0)) (fun e => bS e = bS e) (fun e => eq_refl).
+Proof.
+  exact (RMTm_crisp _ _ _ _ S0 (rfl (var 0))
+           (fun e => idG GB (gbS e) (gbS e) (ppv (projT2 e)) (ppv (projT2 e)))
+           (fun e => lpnow eq_refl) (fun _ => stt) crisp_refl).
+Defined.
+End CrispId.
