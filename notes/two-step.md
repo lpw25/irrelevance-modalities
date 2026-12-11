@@ -4722,3 +4722,21 @@ computed afterwards.
 `RBDep2.pack` already computes the union's bridge from the carrier
 shape. What this adds is that the *ordinary* reading of a pack whose
 observations read `○` must also go through the shape.
+
+**E74, consequence: index-dependent variables are read by packs.** In
+E68 a term's ordinary reading is a function of the ordinary
+environment. A box's shape in an ordinary context must then be
+computed from the ordinary environment, with ordinary variables lifted.
+For a variable `x : T(i)` of an index-dependent type, the lift at `i`
+reintroduces the guard problem above.
+- So such variables are read like crisp ones (E70). Their ordinary
+  reading is a *pack*: a carrier shape valid at the current index.
+  Their ordinary uses go through the bridge.
+- This is a per-occurrence reading. These variables are bound inside
+  `t` (by `unpack`, `Λ`, or `λ` under them), never in `Γ`, so their
+  readings are free.
+- Variables of `Γ`, and other variables of index-free types, are still
+  lifted. Their lifts carry no index.
+- Then the shape of `box t` is a function of the ordinary environment,
+  `¶`-equal terms have equal shapes, and `rb-fl`'s relation at an
+  index-dependent type is equality of packs, with related bridges.

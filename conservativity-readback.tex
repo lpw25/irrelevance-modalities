@@ -464,7 +464,12 @@ $A(j)$:
   related values and \emph{equal} shapes. Packs of
   $\PP{\contract}$-equal terms satisfy it, since their erasures agree on
   index-free carriers (E71), and so do a value and its coercion. Then
-  readings at $\openm{\contract}{A}$ are equal. Crisp subterms cannot
+  readings at $\openm{\contract}{A}$ are equal. To keep readings
+  functions of the ordinary environment, a variable of an
+  index-dependent type (bound inside the normal form, by an unpack, a
+  generalisation, or a $\lambda$ under one) is read like a crisp
+  variable, by a pack of carrier shapes valid at the current index.
+  Its ordinary uses go through the bridge. Crisp subterms cannot
   mention the index, which is an ordinary variable, so their readings
   are constant.
 \end{itemize}
