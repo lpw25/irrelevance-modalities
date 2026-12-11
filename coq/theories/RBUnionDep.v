@@ -3,10 +3,13 @@
     In the semantic readback of [RBDep]/[RBDep2] (E68), a lift is an
     ordinary value at the environment's ordinary point. For a family [T]
     over an index, the shapes of [T(a)] and [T(b)] are then different
-    types. SepTT needs more: under [¶], [T(a) ≡ T(b)], and
-    [box (pack(a, y)) ≡ box (pack(b, y))] by [∃]-Irr. So the two packs
-    must have equal shapes, since identity shapes of [○A] are shape
-    equalities.
+    types. SepTT needs more: under [¶], [T(a) ≡ T(b)], and for crisp
+    [a], [b], [t], [(box (pack(a, t)))♭ ≡ (box (pack(b, t)))♭] by
+    [∃]-Irr. So the two packs must have equal shapes, since paths at
+    [♭○A] are shape equalities. (In ordinary positions [○A] is read as
+    [unit], so ordinary terms under [box] force nothing; the examples
+    below with an ordinary [y] illustrate the carrier, not a
+    requirement.)
 
     This file checks the fix of E71 on one index.
     - A shape-constant family has one *carrier* of shapes [Car]. Its
