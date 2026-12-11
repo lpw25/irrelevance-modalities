@@ -589,11 +589,16 @@ respect is the following (notes, E68; \texttt{RBDep}).
   alike, and H-$\beta$ holds judgementally (\texttt{RBDep2.Hterm},
   \texttt{HS\_refl}; notes, E70).
 \item \emph{Unions need index-free shapes.} Under $\PP{\contract}$,
-  $T(a) \tyeq T(b)$ for a shape-constant family, and
-  $\boxc{\contract}{\expack{a}{y}} \termeq \boxc{\contract}{\expack{b}{y}}$
-  by \textsc{$\tyexname$-Irr}. Their shapes must then be equal, so the
-  lifts of the shapes above, which are typed by the ordinary reading at
-  one index, do not suffice here.
+  $T(a) \tyeq T(b)$ for a shape-constant family. For crisp $a$, $b$ and
+  $t$,
+  $\flatin{(\boxc{\contract}{\expack{a}{t}})} \termeq
+  \flatin{(\boxc{\contract}{\expack{b}{t}})}$ by
+  \textsc{$\tyexname$-Irr}, and paths at $\flatty{\openm{\contract}{A}}$
+  are shape equalities (H uses them), so the two pack shapes must be
+  equal. The lifts of the shapes above are typed by the ordinary reading
+  at one index, so they do not suffice. (In ordinary positions
+  $\openm{\contract}{A}$ is read as $\tyunit$, so ordinary terms under
+  $\boxc{\contract}{}$ force nothing.)
   \begin{itemize}
   \item A family shape-constant in an index is read as one shape type
     with a fibre structure at each index (validity, bridge, lift), as

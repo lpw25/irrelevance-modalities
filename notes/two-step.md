@@ -4755,3 +4755,23 @@ inconsistent.
   in ordinary positions, and constant on crisp subterms.
 - The consequence drawn above, reading index-dependent variables by
   packs, is not needed.
+
+**E71, corrected motivation (after E74's retraction).** E71's example
+used an ordinary `y` under `box`. In ordinary positions `○A` is read as
+`unit`, so it forces nothing. The requirement is at `♭○A`, for crisp
+terms: `(box pack(a, t))♭ ≡ (box pack(b, t))♭` for crisp `a`, `b`, `t`,
+by `∃`-Irr under `¶`. `H` uses paths at `♭○A`, which are shape
+equalities, so the two crisp pack shapes must be equal. Ordinary
+`unpack` of a crisp union element needs the index-free bridge as
+before.
+- So carriers are needed for crisp terms only. Their lifts come from
+  crisp variables' packs and are typed at the variable's declared
+  index, which `toCar` uses. No ordinary variable is ever lifted into a
+  carrier.
+- Bridges are only ever taken at the index where a lift was made: in
+  `ostU`, and in a crisp unpack whose validity comes from that index.
+  The structure at other indices must still be *defined*, since a
+  carrier is total in the index, but only the diagonal laws (`c_unl`,
+  `c_lat`) are used. For `Param` fibres that is the identity law of the
+  stand-in's transport. For identity fibres over them it is E72's
+  finite coherence.
