@@ -50,3 +50,53 @@ fragment (`Extension.v`: `mwf`, `misty`), then
 ## Log
 
 - 11 Dec: plan; `RDNf.v` compiles; `RDFrag.v` delegated.
+
+## D2 status (11 Dec, later)
+
+- `RDCore.v`: the readback relation `RTm Cv Γ Δ t R v` (MLTT formers,
+  `R_sub` for judgemental conversion/cumulativity, `R_conv` for transport
+  along an admissible path `Cv`), sound by construction (`RTm_sound`).
+- `RDExist.v`: `exist0`. Every MLTT phase-0 normal form has a reading at
+  every reading of its type, given:
+  - `O_conv`: readings of phase-0-equal types are *joined* (admissible
+    paths both ways);
+  - `O_inv`: a reading of a type reducing to a canonical type is joined
+    to a canonical reading of the reduct;
+  - renaming/substitution for `RTm` (`RDCoreSubst.v`, delegated).
+- Finding (agent, `RDFrag.v`): `N` has no `Id`, `J`, `‖-‖` or relevant-Σ
+  first component at a proposition; the readings use `idT`/`sigT`/`R`.
+
+## Coherence: design (the remaining core)
+
+`O_conv` is false for arbitrary `Cv` (a reading `coe h x` along a loop
+`h : Bool = Bool` from the context is not path-equal to `x`). So `Cv`
+must be the paths produced by the coherence construction itself, and
+coherence is a *binary* statement about readings.
+
+**One binary relation for three purposes.**
+1. CONV: `¶`-equal terms in one context (variables *linked*:
+   `x₂ := cast x₁`).
+2. Motive propositions: `J_P(d,e)` vs `J_{P'}(d',e)` with `P`, `P'` of
+   one shape. Proof variables bound under the motives are *unlinked*
+   (`x₁ : P₁`, `x₂ : P₂`, relation `⊤`).
+3. Structure-constancy (the paper's `rb-fl`): the premise
+   `c ≡ c[j/i]` under `♯` and `¶` is `¶`-equality of `c(i)`, `c(j)` in a
+   context where the index variables are *unlinked*.
+So `rb-fl` and `rb-coh` are one lemma: readings of `¶`-equal terms in a
+pair context are related.
+
+**Glued universe relation.** At `U`, relate codes by
+`(p : X₁ = X₂, ρ : X₁ → X₂ → U, e : Π x₁ x₂. ρ x₁ x₂ ≃ Id(coe p x₁, x₂))`.
+Then `⟦El X⟧ := ρ` is compositional: substituting a canonical code `c`
+for `X` gives `π₂(c^r)`, which is `c`'s structural relation by Σ-β, so
+no naturality lemma (Nat) is needed. Related codes have a path (first
+projection), so identity extension at `U` holds. The cost is one
+presentation equivalence per code former (Π, Σ, Id, sums, unit, props,
+`U`), each a closed `N`-term checked by `RDCheck`.
+
+**β only up to paths.** A coerced canonical value in head position
+(`(coe p λx.b) a`) arises after substitution, so readings respect β only
+propositionally. The binary relation absorbs paths between values
+(transport of relation proofs), so the fundamental lemma uses
+propositional β, with coercion along `ap`-built paths pushed inside by
+`J`.
