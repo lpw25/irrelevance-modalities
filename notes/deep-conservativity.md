@@ -100,3 +100,47 @@ propositionally. The binary relation absorbs paths between values
 (transport of relation proofs), so the fundamental lemma uses
 propositional β, with coercion along `ap`-built paths pushed inside by
 `J`.
+
+## Two-step architecture (11 Dec, later): coherence by `¶`-equality
+
+The coherence problems above come from reading into `N`, whose judgemental
+equality lacks SepTT's `¶`-equalities. Split the readback in two.
+
+- **Step A (the modal readback).** Read phase-0 normal forms into *MLTT
+  syntax typed in SepTT itself* (`typ` at phase 0, with SepTT's
+  conversion). Two terms of the same type are equal at phase 0 exactly
+  when they are `¶`-equal (Eq-Contracted). So every coherence question of
+  Step A is a *judgemental* `¶`-equality of readings, provable in SepTT,
+  with no paths, no presentations and no 2-cells.
+  - Structure: a phase-0 reading `⟦t⟧` of `nf0` forms, and a `¶`-reading
+    `ρ(w)` of `¶`-normal forms `w = nfC(t)` (proofs are `⋆`, which is fine
+    under `¶`).
+  - Key lemma (**commutation**): `⟦t⟧ ≡ ρ(ε t)` under `¶`. Then `¶`-equal
+    normal forms have `¶`-equal, hence phase-0-equal, readings.
+  - E68's shape reading is `ρ`, its ordinary reading is `⟦-⟧`, and its
+    coherence (`ost ∘ sh = ord`) is the commutation lemma. So the bridge
+    holds judgementally in the SepTT target.
+  - `rb-fl` (structure-constancy): if `c(i) ≡ c(j)` under `♯` and `¶`,
+    then `⟦c(i)⟧ ≡ ⟦c(j)⟧`, by commutation and Eq-Contracted. This makes
+    union observations index-independent judgementally.
+  - Readings must be designed so that the validity-only information
+    (proofs, motive props, ♭/○/♯/∀/∃ bookkeeping, pack indices, `coe`
+    paths) is `¶`-invisible. Two examples:
+    - read `flet` by pack *projections*, so commuting conversions and
+      ♭-η hold;
+    - read `coe` by a structural cast that moves only proofs, so it is
+      `¶`-equal to the identity.
+- **Step B (CONV).** An MLTT-syntax term typed in SepTT, in an `N`-context,
+  reads into `N`. This is `RDExist.exist_mltt` plus the coherence oracles
+  for MLTT only: the uniformity theorem (`uniformity.md`), isolated from
+  every modal feature.
+  - The only `N`-invisible difference between `¶`-equal MLTT normal forms
+    is propositions in type positions of `J`/`case` motives.
+  - A "frozen motive" reading (props instantiated at the endpoint, uses
+    transported by `J`/convoy) makes these differences judgemental when
+    the props sit on the Π/Σ spine of the motive.
+  - It fails for props inside the type argument of an `Id` in the motive,
+    so Step B still needs the binary relation with funext, for MLTT alone.
+
+Final assembly: `Normalisation0` gives `nf0`; Step A gives an MLTT-syntax
+reading typed in SepTT; Step B gives an `N`-term.
