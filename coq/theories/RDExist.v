@@ -22,7 +22,7 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax Typing NRed NLRe CNf TSyntax TTyping TMeta TFunc TLemmas.
-From IGTT Require Import RDFrag RDTool RDCore RDNf.
+From IGTT Require Import RDFrag RDTool RDCore RDCoreSubst RDNf.
 
 (** ** The MLTT fragment of the syntax *)
 
@@ -419,3 +419,30 @@ Proof.
 Qed.
 
 End Exist.
+
+(** ** With the substitution lemmas discharged
+
+    What remains assumed is exactly the coherence of readings: the
+    admissible paths are stable under renaming and substitution, and the
+    two oracles hold. *)
+Theorem exist_mltt Cv : Cv_ren Cv -> Cv_subst Cv ->
+  (forall G D T A k1 k2 RT RA, RCtx Cv G D -> twf D ->
+    (exists k, tyeq G T A k) -> RDCore.RTm Cv G D T (tSort (srt k1)) RT ->
+    RDCore.RTm Cv G D A (tSort (srt k2)) RA -> exists s, Joined Cv D s RT RA) ->
+  (forall G D A W k RA, RCtx Cv G D -> twf D -> redTy0 G A W k -> canonical W ->
+    RDCore.RTm Cv G D A (tSort (srt k)) RA -> exists RW, RTmc Cv G D W RW /\ Joined Cv D (srt k) RW RA) ->
+  forall G v A k, nf0 G v A k -> mlttS v -> forall D, RCtx Cv G D -> twf D ->
+    forall RA, RDCore.RTm Cv G D A (tSort (srt k)) RA -> exists v', RDCore.RTm Cv G D v RA v'.
+Proof.
+  intros Hr Hs Oc Oi G v A k Hv.
+  refine (proj1 (exist0 Cv Oc Oi _ _ _ _ _ _ _) G v A k Hv).
+  - intros; eapply RTm_wk; eauto.
+  - intros; eapply RTm_inst1; eauto.
+  - intros; eapply RTm_inst3; eauto.
+  - intros; eapply RTm_reflinst; eauto.
+  - intros; eapply RTm_sinl; eauto.
+  - intros; eapply RTm_sinr; eauto.
+  - intros; eapply RTm_boxinst; eauto.
+Qed.
+
+Print Assumptions exist_mltt.

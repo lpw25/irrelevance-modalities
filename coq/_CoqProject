@@ -154,5 +154,7 @@ theories/RDNf.v
 theories/RDTool.v
 theories/RDCheck.v
 theories/RDCore.v
+theories/RDCoreSubst.v
 theories/RDExist.v
+theories/RDNamed.v
 theories/CheckAssumptions.v
