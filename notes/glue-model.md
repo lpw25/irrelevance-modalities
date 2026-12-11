@@ -437,3 +437,57 @@ from standard data.
 3. *A different standard part for `Param`*, using propext for SProp
    (allowed). It does not obviously help: the obstruction is
    extracting transport from an `SProp`, not comparing `SProp`s.
+
+### (C′) Independent check of (C) (11 Dec 2026)
+
+An adversarial review confirmed (C), corrected its reason and sharpened
+its scope.
+
+- **The requirements are forced by three consistent hypotheses.**
+  Take `F : U → U`, `k : Π X. Id(U, X, F X)` and `m : Π X. X → Bool`.
+  These are consistent in N (`F := id`). At `X := ⌜Param I⌝`:
+  - backward transport along `k X` needs a map
+    `t′ : std(Param I) → valid Param points`;
+  - the glue of SepTT's proof of `tr_k(tr_k⁻¹ y) = y` forces
+    `unl ∘ t′ = id` on all of `std(Param I)`;
+  - `lift(m)` forces `Φ` at `Param`.
+
+  Fillers and `η` sit downstream of these. Removing them would not
+  help.
+- **The correct reason is naturality, not "large elimination of strict
+  equality".**
+  - If the identity of `std I` is SProp-stable
+    (`Box‖y = y′‖ → y = y′`, as for ℕ and Hedberg types), `lift` exists:
+    - shape `Π y. L(Y y)`;
+    - `lift_a x := λy. later (Box‖y = unl a‖) (λs. tr_{stab s} x)`.
+  - It fails for index types with nontrivial loops. In the
+    Hofmann–Streicher groupoid model of N, every N-term is natural.
+    - Take `I := El A` with `A : U₁` a statement variable, instantiated
+      at `U₀`, and `Y := id`.
+    - Param-Irr makes the shape `G` of `F·a` independent of `a`.
+    - Transport along the loop `ap lift_U (ua not)` is `not` in
+      `std(F a)` and the identity in `G`.
+    - So `lift_{F a}(not x) = lift_{F a}(x)`, and `unl` gives
+      `not x = x`.
+  - Hence no N-definable glue gives `Param(I)` a lift with
+    `unl ∘ lift = id`. More generally, every valid glue `Param` point
+    has a fibre-std family with trivial monodromy.
+- **Other standard parts fail for one of three reasons.** Every
+  candidate the review tried:
+  - stores a shape, and then `Φ` fails;
+  - is a fibre family or a subtype of one, and then it hits the
+    naturality obstruction;
+  - is a standard shape with SProp validity, and then it fails at
+    `P → B` (a PER, not a subset; §28.4).
+- **No counterexample was found.** The groupoid and setoid models with
+  `Param` codes in `U` validate the obvious candidates. The best
+  template separates `F := λᵖ n. 𝟏` from
+  `F′ := λᵖ n. Σ(b:Bool). b = parity n`: they are pointwise equal under
+  univalence, but `∀n. F n` is inhabited and `∀n. F′ n` is empty. It
+  lacks an N-predicate `C` such that `Π X x y. C → x = y` is
+  consistent and `C(F, F′)` is SepTT-provable.
+
+**Verdict.** The glue route, which interprets the statement's
+hypotheses by `lift` inside N, cannot prove full conservativity. That is
+a limitation of any internal model of the hypotheses. Conservativity
+itself remains open.
