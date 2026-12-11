@@ -4686,3 +4686,39 @@ the depth of dependent families over `Param` fibres in `t` is finite,
 and `Param` shapes are read with transport coherent to that depth.
 Stand-ins whose transport is the identity on the diagonal
 judgementally need none.
+
+### E74. `rb-fl` at `○`: related environments must carry equal shapes (11 Dec 2026)
+
+**The case.** `c(i, x) := g ⌜○T⌝ (box x)`, with `g : Π(X : U). X → Bool`
+in `Γ` and `T(i) := P(i) → Bool`. Here `○T(i) ≡ ○T(j)`, and `c` is
+structure-constant, so it is an observation of the union `∃i. T(i)`.
+- `pack(a, λ(p : P a). f p) ≡ pack(b, λ(p : P b). f p)` by
+  Eq-Structural: the two are `¶`-equal and have one type. So
+  `refl` between them is a normal form, and their readings must be
+  equal.
+- If the observation reads `box x` as the lift of `x`'s *ordinary
+  value* at its index, the two packs give `later (P a) …` and
+  `later (P b) …`. `g` can tell these apart.
+- Relatedness of ordinary values cannot help. At `P(i) → Bool`,
+  `λ_. true` at `a` and `λ_. false` at `b` are related whenever `P b`
+  is empty, yet `box` of them are not `¶`-equal.
+
+**Fix.** Read `○` from shapes, never from lifts of ordinary values
+computed afterwards.
+- Environments carry shapes, as in E68. The shape of `box t` is
+  computed from `t`'s erasure and the shapes of `t`'s free variables.
+- A pack's observations are evaluated with the fibre variable bound to
+  the packed term's ordinary value *and* its shape. Shapes of
+  `¶`-equal terms are equal, by erasure on index-free carriers (E71).
+  The pack's reading is still an `N`-term, since the shape of a
+  syntactic term is computed from the lifts of its free variables.
+- `rb-fl`'s relation at an index-dependent type relates pairs of an
+  ordinary value and a shape: the values are related, and the shapes
+  are *equal*. The packs of `¶`-equal terms satisfy this, and so do a
+  value and its coercion, since `⌊coe_e v⌋ = ⌊v⌋`. At `○A` the
+  relation is then equality, because the readings are functions of
+  shapes.
+
+`RBDep2.pack` already computes the union's bridge from the carrier
+shape. What this adds is that the *ordinary* reading of a pack whose
+observations read `○` must also go through the shape.
