@@ -118,24 +118,32 @@ End FCont.
 
 (** ** Total standard maps and lifts are inconsistent with propositions
 
-    [RBMod.GOn] asks every fibre of a shape-constant family for a total
-    standard map from the common shape type and a lift back. The family
-    [i ↦ (P i → Empty)] over [bool], with [P true := ⊤] and
-    [P false := ⊥], has no such structure: lifting the unique element of
-    the fibre at [false] and taking its standard value at [true] gives
-    an element of [⊤ → Empty]. So with propositions, standard maps must
-    be guarded by validity. Lifts then need partial shapes:
-    [notes/two-step.md] E40's [L]-algebras, where the lift at [P → X]
-    is [λ⋆. later P (λp. lift (x p))]. *)
+    The first cut of [RBMod] asked every fibre of a shape-constant
+    family for a total standard map from the common shape type and a
+    lift back ([TotOn] below). The family [i ↦ (P i → Empty)] over
+    [bool], with [P true := ⊤] and [P false := ⊥], has no such
+    structure: lifting the unique element of the fibre at [false] and
+    taking its standard value at [true] gives an element of
+    [⊤ → Empty]. So [RBMod.GOn] now guards the standard map by validity,
+    and its shapes are algebras for partiality: [notes/two-step.md]
+    E40's [L]-algebras, where the lift at [P → X] is
+    [λ⋆. later P (λp. lift (x p))] ([RBPartial.v]). *)
+
+Record TotOn (P : Type@{u0}) := {
+  tS : Type@{u0};
+  tstd : P -> tS;
+  tlift : tS -> P
+}.
+Arguments tS {P}. Arguments tstd {P}. Arguments tlift {P}.
 
 Inductive sEmpty : SProp := .
 
-Lemma GOn_props_inconsistent (S : Type@{u0}) (f : bool -> GOn S)
-  (Ht : oS (f true) = (sUnit -> Empty_set)) (Hf : oS (f false) = (sEmpty -> Empty_set)) :
+Lemma total_glue_props_inconsistent (S : Type@{u0}) (f : bool -> TotOn S)
+  (Ht : tS (f true) = (sUnit -> Empty_set)) (Hf : tS (f false) = (sEmpty -> Empty_set)) :
   False.
 Proof.
   pose (z := match eq_sym Hf in _ = X return X with
              | eq_refl => fun e : sEmpty => match e return Empty_set with end end).
-  pose (y := match Ht in _ = X return X with eq_refl => ostd (f true) (olift (f false) z) end).
+  pose (y := match Ht in _ = X return X with eq_refl => tstd (f true) (tlift (f false) z) end).
   exact (match y stt with end).
 Qed.

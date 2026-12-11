@@ -3143,9 +3143,10 @@ Files: `RBMod.v` (rules for `∃`, `pack`, `unpack`, `coe`), `RBTestEx.v` and `R
   discharges it by `eq_refl`.
 
 **4. Total standard maps must go; E40's partial glue replaces them.**
-`RBMod.GOn` asks every fibre of a shape-constant family for two things:
-a total standard map from the common shape type, and a lift back.
-`GOn_props_inconsistent` shows this is inconsistent:
+The first cut of `RBMod.GOn` asked every fibre of a shape-constant
+family for two things: a total standard map from the common shape type,
+and a lift back. `total_glue_props_inconsistent` shows this is
+inconsistent:
 - Take `i ↦ (P i → Empty)` over `bool`, with `P true := ⊤` and
   `P false := ⊥`.
 - Lift the element at `false`, then take its standard value at `true`.
@@ -3184,9 +3185,21 @@ shape point? Two routes:
 - Otherwise, the continuation stand-in (E50.2, `FCont`) removes the need
   for one.
 
+**Done: `RBMod` now uses the guarded standard map.**
+- `gstd : ∀ p, gV p → gS`.
+- `GOn` shapes are partiality algebras (`olat`). `arrowOn`'s lift
+  waits for the argument's validity.
+- `pstd` is guarded by `pV`.
+- A shape variable has no ordinary reading (`mexts`), except at glue
+  whose points are all valid (`mextsv`, used for `plam`'s index).
+- `RMTm_crisp` and `RMTm_capp` take the validity of the crisp shape as
+  a premise.
+- All earlier tests (`RBTest`, `RBTestEx`) still read back. Where they
+  need validity it comes from a pack: `vgF` in the J/H test, `stt` for
+  `contSI`.
+
 **Next.**
-- Replace `GCode`'s total `gstd` by E40's guarded `unlift`, and its
-  shapes by `L`-algebras. Re-run `RBTest`/`RBTestEx`.
-- Then the intersection rules (`∀`, instantiation, generalisation),
-  with the polarity reading.
-- Then the factorization lemma for structure-constant bodies.
+- The factorization lemma for structure-constant bodies: the premises
+  of `unpack` and `Λ` (item 3a).
+- Junk points and ○-Cong in the relation: shape-mode readings of terms
+  typed only under `¶`.

@@ -65,7 +65,7 @@ Polymorphic Cumulative Record GCode@{i} := {
   gS : Type@{i};               (* the standard type *)
   gP : Type@{i};               (* shape points *)
   gV : gP -> SProp;            (* validity *)
-  gstd : gP -> gS              (* the standard value of a shape point *)
+  gstd : forall p, gV p -> gS  (* the standard value of a valid shape point *)
 }.
 
 (** A level-0 glue code at level 1, with projections that compute. *)
@@ -87,7 +87,7 @@ Arguments glift {G}. Arguments gVlift {G}.
 
 (** The trivial glue code of a standard type: shapes are standard values. *)
 Definition trivG (S : Type@{u0}) : GCode@{u0} :=
-  {| gS := S; gP := S; gV := fun _ => sUnit; gstd := fun x => x |}.
+  {| gS := S; gP := S; gV := fun _ => sUnit; gstd := fun x _ => x |}.
 
 Definition trivLft (S : Type@{u0}) : Lft (trivG S) :=
   Build_Lft (trivG S) (fun x => x) (fun _ => stt).
@@ -95,7 +95,7 @@ Definition trivLft (S : Type@{u0}) : Lft (trivG S) :=
 (** The universe: shape points are glue codes, and their standard value is
     the standard type. *)
 Definition GU0 : GCode@{u1} :=
-  {| gS := Type@{u0}; gP := GCode@{u0}; gV := fun _ => sUnit; gstd := gS |}.
+  {| gS := Type@{u0}; gP := GCode@{u0}; gV := fun _ => sUnit; gstd := fun X _ => gS X |}.
 
 Definition LftU0 : Lft GU0 :=
   Build_Lft GU0 trivG (fun _ => stt).
@@ -103,7 +103,7 @@ Definition LftU0 : Lft GU0 :=
 (** [○A]: the shape points of [A], all valid, with a trivial standard
     value. *)
 Definition opG (G : GCode@{u1}) : GCode@{u1} :=
-  {| gS := unit; gP := gP G; gV := fun _ => sUnit; gstd := fun _ => tt |}.
+  {| gS := unit; gP := gP G; gV := fun _ => sUnit; gstd := fun _ _ => tt |}.
 
 (** Dependent functions. The standard value of a shape function is its
     action on lifts, so the domain needs a lift. *)
@@ -112,7 +112,7 @@ Polymorphic Definition piG@{i} (G : GCode@{i}) (L : Lft@{i} G) (H : gP G -> GCod
   {| gS := forall x : gS G, gS (H (glift L x));
      gP := forall p : gP G, gP (H p);
      gV := fun f => forall p, gV G p -> gV (H p) (f p);
-     gstd := fun f x => gstd (H (glift L x)) (f (glift L x)) |}.
+     gstd := fun f vf x => gstd (H (glift L x)) (f (glift L x)) (vf _ (gVlift L x)) |}.
 
 (** ** H as J over packs *)
 
@@ -161,12 +161,16 @@ Proof. reflexivity. Qed.
 Record GOn (P : Type@{u0}) := {
   oS : Type@{u0};
   oV : P -> SProp;
-  ostd : P -> oS;
+  ostd : forall p, oV p -> oS;
   olift : oS -> P;
-  oVlift : forall x, oV (olift x)
+  oVlift : forall x, oV (olift x);
+  (* shapes are algebras for partiality (notes/two-step.md E40,
+     RBPartial.v): a shape point defined when [D] holds *)
+  olat : forall D : SProp, (D -> P) -> P;
+  oVlat : forall D k (d : D), oV (k d) -> oV (olat D k)
 }.
 Arguments oS {P}. Arguments oV {P}. Arguments ostd {P}. Arguments olift {P}.
-Arguments oVlift {P}.
+Arguments oVlift {P}. Arguments olat {P}. Arguments oVlat {P}.
 
 Definition onG {P : Type@{u0}} (f : GOn P) : GCode@{u0} :=
   {| gS := oS f; gP := P; gV := oV f; gstd := ostd f |}.
@@ -174,13 +178,17 @@ Definition onG {P : Type@{u0}} (f : GOn P) : GCode@{u0} :=
 Definition onLft {P : Type@{u0}} (f : GOn P) : Lft@{u0} (onG f) :=
   Build_Lft (onG f) (olift f) (oVlift f).
 
-(** Function types between fibre structures on fixed shapes. *)
+(** Function types between fibre structures on fixed shapes. The lift
+    of a function waits for the validity of its argument ([olat]), so it
+    needs no standard value of an invalid shape point. *)
 Definition arrowOn {P Q : Type@{u0}} (f : GOn P) (g : GOn Q) : GOn (P -> Q) :=
   {| oS := oS f -> oS g;
      oV := fun h => forall p, oV f p -> oV g (h p);
-     ostd := fun h x => ostd g (h (olift f x));
-     olift := fun k p => olift g (k (ostd f p));
-     oVlift := fun k p _ => oVlift g (k (ostd f p)) |}.
+     ostd := fun h vh x => ostd g (h (olift f x)) (vh _ (oVlift f x));
+     olift := fun k p => olat g (oV f p) (fun v => olift g (k (ostd f p v)));
+     oVlift := fun k p vp => oVlat g _ _ vp (oVlift g _);
+     olat := fun D k p => olat g D (fun d => k d p);
+     oVlat := fun D k d vk p vp => oVlat g D (fun d => k d p) d (vk p vp) |}.
 
 Definition PShape (SI : Type@{u0}) : Type@{u1} := {P : Type@{u0} & SI -> GOn P}.
 
@@ -191,8 +199,8 @@ Record ParamSI (SI : Type@{u0}) := {
   pR : Type@{u1};                                  (* ordinary Param(I) *)
   pRapp : pR -> SI -> Type@{u0};                  (* ordinary F·a *)
   pV : PShape SI -> SProp;                         (* validity of shape points *)
-  pstd : PShape SI -> pR;                          (* their standard value *)
-  pstd_app : forall (s : PShape SI) (i : SI), oS (projT2 s i) = pRapp (pstd s) i
+  pstd : forall s, pV s -> pR;                    (* standard value of a valid one *)
+  pstd_app : forall (s : PShape SI) (v : pV s) (i : SI), oS (projT2 s i) = pRapp (pstd s v) i
 }.
 Arguments pR {SI}. Arguments pRapp {SI}. Arguments pV {SI}. Arguments pstd {SI}.
 
@@ -213,7 +221,7 @@ Definition funGobs {SI} (PS : ParamSI SI) (O : ParamObs PS) : GCode@{u1} :=
   {| gS := pR PS -> Type@{u0};
      gP := PShape SI -> GCode@{u0};
      gV := fun f => forall p, pV PS p -> sUnit;
-     gstd := fun f V => gS (pobs O V f) |}.
+     gstd := fun f _ V => gS (pobs O V f) |}.
 
 (** **The observational stand-in is definable.** Read an ordinary
     [Param(I)] value as a continuation on shape points: what it returns
@@ -230,13 +238,13 @@ Definition contSI : ParamSI SI :=
   {| pR := contR;
      pRapp := fun V i => gS (V (fun s => pGapp s i));
      pV := fun _ => sUnit;
-     pstd := fun s k => k s;
-     pstd_app := fun s i => eq_refl |}.
+     pstd := fun s _ k => k s;
+     pstd_app := fun s v i => eq_refl |}.
 
 Definition contObs : ParamObs contSI := Build_ParamObs SI contSI (fun (V : contR) k => V k).
 
 (** A value with a shape point observes by evaluation. *)
-Lemma contObs_eval (s : PShape SI) k : pobs contObs (pstd contSI s) k = k s.
+Lemma contObs_eval (s : PShape SI) k : pobs contObs (pstd contSI s stt) k = k s.
 Proof. reflexivity. Qed.
 End Cont.
 
@@ -281,19 +289,31 @@ Definition mextc (C : MCtx) (G : ME C -> GCode@{u1}) : MCtx :=
   {| ME := {e : ME C & Pk (G e)};
      MV := fun n => match n with
                     | 0 => Some (sv (fun e => gS (G (projT1 e)))
-                                    (fun e => gstd (G (projT1 e)) (ppt (projT2 e))))
+                                    (fun e => gstd (G (projT1 e)) (ppt (projT2 e)) (ppv (projT2 e))))
                     | S n => shiftV (MV C n) end;
      MVc := fun n => match n with
                      | 0 => Some (sc (fun e => G (projT1 e)) (fun e => ppt (projT2 e)))
                      | S n => shiftC (MVc C n) end |}.
 
 (** A shape variable, bound by a crisp [Π] read in shape mode: a shape
-    point with no validity. *)
+    point with no validity, so it has no ordinary reading. *)
 Definition mexts (C : MCtx) (G : ME C -> GCode@{u1}) : MCtx :=
   {| ME := {e : ME C & gP (G e)};
      MV := fun n => match n with
+                    | 0 => None
+                    | S n => shiftV (MV C n) end;
+     MVc := fun n => match n with
+                     | 0 => Some (sc (fun e => G (projT1 e)) (fun e => projT2 e))
+                     | S n => shiftC (MVc C n) end |}.
+
+(** A shape variable of a glue code all of whose shape points are valid
+    (the index of [plam], at trivial glue): it keeps its ordinary
+    reading. *)
+Definition mextsv (C : MCtx) (G : ME C -> GCode@{u1}) (av : forall e p, gV (G e) p) : MCtx :=
+  {| ME := {e : ME C & gP (G e)};
+     MV := fun n => match n with
                     | 0 => Some (sv (fun e => gS (G (projT1 e)))
-                                    (fun e => gstd (G (projT1 e)) (projT2 e)))
+                                    (fun e => gstd (G (projT1 e)) (projT2 e) (av _ (projT2 e))))
                     | S n => shiftV (MV C n) end;
      MVc := fun n => match n with
                      | 0 => Some (sc (fun e => G (projT1 e)) (fun e => projT2 e))
@@ -387,8 +407,8 @@ with RMTm : forall C : MCtx, tm -> forall T : ME C -> Type@{ut}, (forall e, T e)
 | RMTm_conv C t T T' v (H : forall e, T e = T' e) :
     RMTm C t T v -> RMTm C t T' (fun e => cast (H e) (v e))
 (* a crisp term used ordinarily: the standard value of its shape point *)
-| RMTm_crisp C t G g :
-    RS C t G g -> RMTm C t (fun e => gS (G e)) (fun e => gstd (G e) (g e))
+| RMTm_crisp C t G g (v : forall e, gV (G e) (g e)) :
+    RS C t G g -> RMTm C t (fun e => gS (G e)) (fun e => gstd (G e) (g e) (v e))
 (* ♭ *)
 | RMTm_fint C a G g (v : forall e, gV (G e) (g e)) :
     RS C a G g -> RMTm C (tfint a) (fun e => Pk (G e)) (fun e => mkPk (g e) (v e))
@@ -421,11 +441,13 @@ with RMTm : forall C : MCtx, tm -> forall T : ME C -> Type@{ut}, (forall e, T e)
 (* A crisp function out of Param(I), applied to an ordinary argument.
    Its standard value is its action on the lift of the argument: this is
    where a lift at Param(I) is needed. *)
-| RMTm_capp C f a (L : Lft (pG PS)) H gf va :
+| RMTm_capp C f a (L : Lft (pG PS)) H gf va
+    (vf : forall e, gV (piG (pG PS) L (H e)) (gf e)) :
     RS C f (fun e => piG (pG PS) L (H e)) gf ->
     RMTm C a (fun _ => gS (pG PS)) va ->
     RMTm C (app f a) (fun e => gS (H e (glift L (va e))))
-         (fun e => gstd (H e (glift L (va e))) (gf e (glift L (va e))))
+         (fun e => gstd (H e (glift L (va e))) (gf e (glift L (va e)))
+                        (vf e _ (gVlift L (va e))))
 
 (* The same application, with the observational reading: no lift. *)
 (* pack: a map [pk] from each fibre into the union reading *)
@@ -511,7 +533,7 @@ with RS : forall C : MCtx, tm -> forall G : ME C -> GCode@{u1}, (forall e, gP (G
 (* a family of codes over the index, as a shape point of Param(I) *)
 | RS_plam C T (P : ME C -> Type@{u0})
     (F : forall e : ME C, SI -> GOn (P e)) :
-    RS (mexts C (fun _ => up (trivG SI))) T (fun _ => GU0)
+    RS (mextsv C (fun _ => up (trivG SI)) (fun _ _ => stt)) T (fun _ => GU0)
        (fun e' => onG (F (projT1 e') (projT2 e'))) ->
     RS C (tplam I T) (fun _ => pG PS)
        (fun e => existT (fun P0 : Type@{u0} => SI -> GOn P0) (P e) (F e))

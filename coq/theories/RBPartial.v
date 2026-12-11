@@ -1,6 +1,6 @@
 (** * Partial glue: lifts exist with propositions
 
-    [RBUnion.GOn_props_inconsistent]: glue with a *total* standard map
+    [RBUnion.total_glue_props_inconsistent]: glue with a *total* standard map
     and a lift is inconsistent once a proposition occurs in negative
     position. [notes/two-step.md] E40's glue is partial: the standard
     map [unl] is guarded by validity, and shape types are algebras for
@@ -21,7 +21,7 @@
     - [boolG]: partial booleans, the basic algebra.
     - [lift_PtoBool], [lift_PtoEmpty]: the lifts at [P → Bool] and
       [P → Empty], for any [P : SProp] (the second is the family
-      [GOn_props_inconsistent] rules out for total glue). Their laws
+      [total_glue_props_inconsistent] rules out for total glue). Their laws
       are equations of functions, so they also take function
       extensionality as a hypothesis. *)
 
@@ -151,7 +151,7 @@ Proof.
   exact (arrLift_unl (propG P) boolG (propLift P) boolLift boolLAlg x y).
 Defined.
 
-(** At [P → Empty], which [GOn_props_inconsistent] rules out for total
+(** At [P → Empty], which [total_glue_props_inconsistent] rules out for total
     glue, the partial glue has a lift too: the shape is [unit → L Empty],
     and the lift waits for [P]. *)
 Inductive Le := lnow (e : Empty_set) | llater (D : SProp) (k : D -> Empty_set).

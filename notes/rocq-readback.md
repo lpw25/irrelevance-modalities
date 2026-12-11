@@ -112,5 +112,10 @@ The details are in `two-step.md` E51.
 - **No-go** (`RBUnion.v`): total standard maps together with lifts are
   inconsistent once propositions are present. So the first cut's
   simplification ("total standard map") has to go next.
-- **Next**: E40's partial glue (`L`-algebras, guarded `unlift`). In it
-  the lift exists by `later`.
+- **E40's partial glue** is checked in isolation (`RBPartial.v`): the
+  lift exists by `later`. It is now also in `RBMod`: guarded `gstd`,
+  `GOn` with `olat`, and shape variables without an ordinary reading
+  (`mexts`/`mextsv`). Every test still reads back.
+- **Intersections**: `∀`, `@` and `Λ` (with a factorization premise),
+  read by polarity.
+- **Next**: the factorization lemma; junk points and ○-Cong.

@@ -153,7 +153,7 @@ Proof.
   - apply RS_var. reflexivity.
   - refine (RS_plam _ _ _ _ D3 _ (fun e => projT1 (sV e) -> projT1 (sW e))
               (fun e i => arrowOn (projT2 (sV e) i) (projT2 (sW e) i)) _).
-    pose (D4 := mexts D3 (fun _ => up (trivG SI))).
+    pose (D4 := mextsv D3 (fun _ => up (trivG SI)) (fun _ _ => stt)).
     refine (RS_picode _ _ _ _ D4 _ _ (fun e : ME D4 => pGapp (sV (projT1 e)) (projT2 e))
               (fun e : ME D4 => onLft (projT2 (sV (projT1 e)) (projT2 e)))
               (fun e : ME (mexts D4 (fun e => up (pGapp (sV (projT1 e)) (projT2 e)))) =>
@@ -228,10 +228,13 @@ Definition qv (e : ME E3) : forall X : Type@{u1}, X -> Type@{u0} :=
 Definition gX (e : ME E3) : GCode@{u0} := ppt (projT2 (projT1 (projT1 e))).
 Definition gF (e : ME E3) : GCode@{u0} -> PShape SI := ppt (projT2 (projT1 e)).
 Definition vB (e : ME E3) : Type@{u0} := projT2 e.
+(** [F′]'s pack is valid, so its value at any code is a valid shape. *)
+Definition vgF (e : ME E3) (X : GCode@{u0}) : pV PS (gF e X) :=
+  ppv (projT2 (projT1 e)) X stt.
 
 Definition E4 : MCtx := mext E3 (fun e => gS (gX e) = vB e).
 Definition E5 : MCtx :=
-  mext E4 (fun e => qv (projT1 e) (pR PS) (pstd PS (gF (projT1 e) (gX (projT1 e))))).
+  mext E4 (fun e => qv (projT1 e) (pR PS) (pstd PS (gF (projT1 e) (gX (projT1 e))) (vgF (projT1 e) (gX (projT1 e))))).
 
 Definition e3' (e : ME E5) : ME E3 := projT1 (projT1 e).
 
@@ -244,7 +247,7 @@ Definition ΛM (e : ME MC) : {G' : GCode@{u0} & gS G' = projT2 (projT1 e)} :=
   relabel (gX (eM e)) (projT2 (projT1 e)) (projT2 e).
 
 Definition SCJ (e : ME MC) : Type@{ut} :=
-  El L0 (qv (eM e) (pR PS) (pstd PS (gF (eM e) (projT1 (ΛM e))))).
+  El L0 (qv (eM e) (pR PS) (pstd PS (gF (eM e) (projT1 (ΛM e))) (vgF (eM e) (projT1 (ΛM e))))).
 
 Definition Mterm : tm := app (app (var 7) (tparam I)) (app (var 5) (var 1)).
 
@@ -255,14 +258,14 @@ Proof.
   refine (RMTm_app _ _ _ _ MC (app (var 7) (tparam I)) (app (var 5) (var 1))
             (fun _ => pR PS) (fun e' => Type@{u0})
             (fun e => qv (eM e) (pR PS))
-            (fun e => pstd PS (gF (eM e) (projT1 (ΛM e)))) _ _).
+            (fun e => pstd PS (gF (eM e) (projT1 (ΛM e))) (vgF (eM e) (projT1 (ΛM e)))) _ _).
   - refine (RMTm_app _ _ _ _ MC (var 7) (tparam I)
               (fun _ => Type@{u1}) (fun e' => projT2 e' -> Type@{u0})
               (fun e => qv (eM e)) (fun _ => pR PS) _ _).
     + apply RMTm_var. reflexivity.
     + apply RMTm_paramcode.
   - refine (RMTm_crisp _ _ _ _ MC (app (var 5) (var 1)) (fun _ => pG PS)
-              (fun e => gF (eM e) (projT1 (ΛM e))) _).
+              (fun e => gF (eM e) (projT1 (ΛM e))) (fun e => vgF (eM e) (projT1 (ΛM e))) _).
     refine (RS_app _ _ _ _ MC (var 5) (var 1) (fun _ => GU0) (fun _ => LftU0)
               (fun _ _ => pG PS) (fun e => gF (eM e)) (fun e => projT1 (ΛM e)) _ _).
     + apply RS_var. reflexivity.
@@ -277,7 +280,8 @@ Lemma JH_readback :
   { v : forall e : ME E5,
           El L0 (qv (e3' e) (pR PS)
                    (pstd PS (gF (e3' e) (projT1 (relabel (gX (e3' e)) (vB (e3' e))
-                                                         (projT2 (projT1 e))))))) &
+                                                         (projT2 (projT1 e)))))
+                         (vgF (e3' e) _))) &
     RMTm E5 Jterm _ v }.
 Proof.
   eexists.
@@ -332,13 +336,13 @@ Definition fF (e : ME G2) : PShape SI -> GCode@{u0} := ppt (projT2 (projT1 (proj
 Definition sVm (e : ME G2) : PShape SI := ppt (projT2 (projT1 e)).
 Definition vW (e : ME G2) : pR PS := projT2 e.
 
-Definition G3 : MCtx := mext G2 (fun e => pstd PS (sVm e) = vW e).
+Definition G3 : MCtx := mext G2 (fun e => pstd PS (sVm e) stt = vW e).
 Definition G4 : MCtx := mext G3 (fun e => gS (fF (projT1 e) (sVm (projT1 e)))).
 
 Definition g2 (e : ME G4) : ME G2 := projT1 (projT1 e).
 
 Definition MCP : MCtx :=
-  mext (mext G4 (fun _ => pR PS)) (fun e' => pstd PS (sVm (g2 (projT1 e'))) = projT2 e').
+  mext (mext G4 (fun _ => pR PS)) (fun e' => pstd PS (sVm (g2 (projT1 e'))) stt = projT2 e').
 
 Definition SCP (e : ME MCP) : Type@{ut} :=
   El L0 (gS (pobs PO (projT2 (projT1 e)) (fF (g2 (projT1 (projT1 e)))))).
@@ -358,12 +362,12 @@ Lemma JP_readback :
 Proof.
   eexists.
   refine (RMTm_J _ _ _ _ G4 (tparam I) (var 3) (app (var 6) (var 1)) (var 0) (var 2) (var 1)
-            (fun _ => pR PS) (fun e => pstd PS (sVm (g2 e))) SCP
+            (fun _ => pR PS) (fun e => pstd PS (sVm (g2 e)) stt) SCP
             (fun e => projT2 e) (fun e => vW (g2 e)) (fun e => projT2 (projT1 e))
             _ _ motive_P _ _ _).
   - apply RMTy_param.
   - (* the crisp [V], used ordinarily *)
-    refine (RMTm_crisp _ _ _ _ G4 (var 3) (fun _ => pG PS) (fun e => sVm (g2 e)) _).
+    refine (RMTm_crisp _ _ _ _ G4 (var 3) (fun _ => pG PS) (fun e => sVm (g2 e)) (fun _ => stt) _).
     apply RS_var. reflexivity.
   - (* the base: its crisp reading is the motive at [refl] *)
     apply RMTm_var. reflexivity.
