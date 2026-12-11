@@ -129,4 +129,6 @@ theories/RawPathGlue.v
 theories/GlueTypes.v
 theories/GlueDep.v
 theories/ParamRealise.v
+theories/RBSyn.v
+theories/RBRel.v
 theories/CheckAssumptions.v
