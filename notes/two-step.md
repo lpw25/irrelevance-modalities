@@ -3132,6 +3132,16 @@ Files: `RBMod.v` (rules for `∃`, `pack`, `unpack`, `coe`), `RBTestEx.v` and `R
 - Plain continuations (`contSI`) cannot transport or pack: those need
   the action on fibrewise maps.
 
+**3a. Intersections, dually.**
+- `∀i. (P i → Bool)` reads as `(∃i. P i) → Bool`, with `∃` in `SProp`
+  and `g@a := λp. g ⟨a, p⟩`.
+- SepTT proves `g@b ≡ coe_e (g@a)`, by ∀-Irr and Coe-Irr under `¶`
+  followed by Eq-Contracted. In the reading the two sides are
+  *convertible*, because the index sits inside an `SProp`. So
+  `inst_coe_readback` reads `refl` with no conversion.
+- `Λ` carries a factorization premise, like `unpack`. `gen_readback`
+  discharges it by `eq_refl`.
+
 **4. Total standard maps must go; E40's partial glue replaces them.**
 `RBMod.GOn` asks every fibre of a shape-constant family for two things:
 a total standard map from the common shape type, and a lift back.

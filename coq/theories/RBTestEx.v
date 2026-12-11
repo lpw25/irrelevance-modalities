@@ -311,3 +311,129 @@ Proof.
 Defined.
 
 End CoeUnion.
+
+(** ** Intersections, read by polarity
+
+    [∀i. (P i → Bool)  ↦  (∃i. P i) → Bool], with [∃] in [SProp] and
+    [g@a := λp. g ⟨a, p⟩].
+
+    - [inst_coe_readback]: SepTT proves [g@b ≡ coe_e (g@a)]: under [¶]
+      both are [g@a] (∀-Irr, Coe-Irr), and Eq-Contracted brings the
+      equation out. In the reading the two sides are convertible, so
+      [refl] reads back at the type with no conversion.
+    - [gen_readback]: [Λi. λ(p : P i). true] reads as [λ_. true], with
+      its factorization by [eq_refl]. *)
+
+Section Inter.
+
+Variable I : tm.
+Variable SI : Type@{u0}.
+Variable PS : ParamSI SI.
+Variable PO : ParamObs PS.
+Hypothesis RI : forall C, RMTy I SI PS PO C I (fun _ => SI).
+
+Notation RMTm := (RMTm I SI PS PO).
+Notation RMTy := (RMTy I SI PS PO).
+
+Inductive sEx (P : SI -> SProp) : SProp := sexi (i : SI) (p : P i).
+Arguments sexi {P} i p.
+
+Definition ssym {P : SI -> SProp} {a b : SI} (q : Sq (a = b)) (pb : P b) : P a :=
+  match q with sq e => match e in _ = y return P y -> P a with eq_refl => fun p => p end pb end.
+
+(** The context [P : I → Prop, a b : I, e : Id(I, a, b), g : ∀i. (P i → Bool)]
+    (indices 4, 3, 2, 1, 0). *)
+Definition N0 : MCtx := mext C0 (fun _ => SI -> SProp).
+Definition N1 : MCtx := mext N0 (fun _ => SI).
+Definition N2 : MCtx := mext N1 (fun _ => SI).
+Definition Pn (e : ME N2) : SI -> SProp := projT2 (projT1 (projT1 e)).
+Definition an (e : ME N2) : SI := projT2 (projT1 e).
+Definition bn (e : ME N2) : SI := projT2 e.
+Definition N3 : MCtx := mext N2 (fun e => an e = bn e).
+Definition Wn (e : ME N2) : Type@{ut} := Bx (sEx (Pn e)) -> bool.
+Definition N4 : MCtx := mext N3 (fun e => Wn (projT1 e)).
+
+Definition n2 (e : ME N4) : ME N2 := projT1 (projT1 e).
+Definition gn (e : ME N4) : Wn (n2 e) := projT2 e.
+Definition en (e : ME N4) : an (n2 e) = bn (n2 e) := projT2 (projT1 e).
+
+(** Instantiation. *)
+Definition insn (e : ME N2) (i : SI) (w : Wn e) : Bx (Pn e i) -> bool :=
+  fun p => w (bx (sexi i (unbx p))).
+
+(** The fibre [P i → Bool] under a binder [i]. *)
+Definition N4i : MCtx := mext N4 (fun _ => SI).
+Definition STn (e : ME N4i) : Type@{ut} := Bx (Pn (n2 (projT1 e)) (projT2 e)) -> bool.
+
+Lemma rd_fib : RMTy N4i (pi (app (var 5) (var 0)) tbool) STn.
+Proof.
+  refine (RMTy_pi _ _ _ _ N4i _ _ (fun e => Bx (Pn (n2 (projT1 e)) (projT2 e))) (fun _ => bool)
+            _ (RMTy_bool _ _ _ _ _)).
+  refine (RMTy_elP _ _ _ _ N4i _ _ _).
+  refine (RMTm_app _ _ _ _ N4i (var 5) (var 0) (fun _ => SI) (fun _ => SProp)
+            (fun e => Pn (n2 (projT1 e))) (fun e => projT2 e) _ _);
+    apply RMTm_var; reflexivity.
+Defined.
+
+Definition gat (n : nat) : tm := tinst (var 0) (var n).
+
+Lemma rd_gat (n : nat) (vi : forall e : ME N4, SI) :
+  RMTm N4 (var n) (fun _ => SI) vi ->
+  RMTm N4 (gat n) (fun e => Bx (Pn (n2 e) (vi e)) -> bool) (fun e => insn (n2 e) (vi e) (gn e)).
+Proof.
+  intros Hi.
+  refine (RMTm_inst _ _ _ _ N4 (var 0) (var n) (fun _ => SI) STn (fun e => Wn (n2 e))
+            (fun e i w => insn (n2 e) i w) gn vi _ Hi).
+  apply RMTm_var. reflexivity.
+Defined.
+
+(** [coe^{k. P k → Bool}_e (g@a)], read with the squashed transport. *)
+Definition trn (e : ME N4) (a b : SI) (q : Sq (a = b))
+    (x : Bx (Pn (n2 e) a) -> bool) : Bx (Pn (n2 e) b) -> bool :=
+  fun pb => x (bx (ssym q (unbx pb))).
+
+Definition coe_ga : tm := tcoe (pi (app (var 5) (var 0)) tbool) (var 1) (gat 3).
+
+Lemma rd_coe_ga :
+  RMTm N4 coe_ga (fun e => Bx (Pn (n2 e) (bn (n2 e))) -> bool)
+       (fun e => trn e (an (n2 e)) (bn (n2 e)) (sq (en e)) (insn (n2 e) (an (n2 e)) (gn e))).
+Proof.
+  refine (RMTm_coe _ _ _ _ N4 I _ (var 1) (gat 3) (fun _ => SI) STn
+            (fun e => an (n2 e)) (fun e => bn (n2 e)) en _ trn (RI _) rd_fib _ _).
+  - apply RMTm_var. reflexivity.
+  - apply rd_gat. apply RMTm_var. reflexivity.
+Defined.
+
+Lemma inst_coe_readback :
+  { w : forall e : ME N4,
+          insn (n2 e) (bn (n2 e)) (gn e) =
+          trn e (an (n2 e)) (bn (n2 e)) (sq (en e)) (insn (n2 e) (an (n2 e)) (gn e)) &
+    RMTm N4 (rfl (gat 2)) _ w }.
+Proof.
+  eexists.
+  (* the two sides are convertible: the index sits inside [sEx] in [SProp] *)
+  refine (RMTm_rfl _ _ _ _ N4 (gat 2) (fun e => Bx (Pn (n2 e) (bn (n2 e))) -> bool) _
+            (rd_gat 2 (fun e => bn (n2 e)) _)).
+  apply RMTm_var. reflexivity.
+Defined.
+
+(** [Λi. λ(p : P i). true : ∀i. (P i → Bool)], in the context [P] alone. *)
+Definition N0i : MCtx := mext N0 (fun _ => SI).
+Definition W0 (e : ME N0) : Type@{ut} := Bx (sEx (projT2 e)) -> bool.
+
+Lemma gen_readback :
+  RMTm N0 (tgen I (lam (app (var 1) (var 0)) ttrue)) W0 (fun _ _ => true).
+Proof.
+  refine (RMTm_gen _ _ _ _ N0 I _ (fun _ => SI)
+            (fun e => Bx (projT2 (projT1 e) (projT2 e)) -> bool) W0
+            (fun e i w => fun p => w (bx (sexi i (unbx p))))
+            (fun _ _ => true) (fun _ _ => true) (fun e i => eq_refl) (RI _) _).
+  refine (RMTm_lam _ _ _ _ N0i _ _ (fun e => Bx (projT2 (projT1 e) (projT2 e))) (fun _ => bool)
+            (fun _ => true) _ (RMTm_true _ _ _ _ _)).
+  refine (RMTy_elP _ _ _ _ N0i _ _ _).
+  refine (RMTm_app _ _ _ _ N0i (var 1) (var 0) (fun _ => SI) (fun _ => SProp)
+            (fun e => projT2 (projT1 e)) (fun e => projT2 e) _ _);
+    apply RMTm_var; reflexivity.
+Defined.
+
+End Inter.

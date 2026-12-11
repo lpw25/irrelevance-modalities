@@ -342,6 +342,8 @@ Inductive RMTy : forall C : MCtx, tm -> (ME C -> Type@{ut}) -> Type :=
    by shape points is refuted with funext, so [U] is observational. *)
 | RMTy_exists C X T SX ST (U : ME C -> Type@{ut}) :
     RMTy C X SX -> RMTy (mext C SX) T ST -> RMTy C (texists X T) U
+| RMTy_forall C X T SX ST (W : ME C -> Type@{ut}) :
+    RMTy C X SX -> RMTy (mext C SX) T ST -> RMTy C (tforall X T) W
 
 with RMTm : forall C : MCtx, tm -> forall T : ME C -> Type@{ut}, (forall e, T e) -> Type :=
 | RMTm_var C n T p :
@@ -455,6 +457,21 @@ with RMTm : forall C : MCtx, tm -> forall T : ME C -> Type@{ut}, (forall e, T e)
     RMTm C v (fun env => SP (existT _ env (va env))) vv ->
     RMTm C (tcoe P e v) (fun env => SP (existT _ env (vb env)))
          (fun env => trP env (va env) (vb env) (sq (ve env)) (vv env))
+(* An intersection ∀(i : X). T. Like the union, its reading [W] is a
+   per-occurrence choice, fixed by its instantiation map. *)
+| RMTm_inst C g a SX ST (W : ME C -> Type@{ut})
+    (ins : forall e (i : SX e), W e -> ST (existT _ e i)) vg va :
+    RMTm C g W vg -> RMTm C a SX va ->
+    RMTm C (tinst g a) (fun e => ST (existT _ e (va e))) (fun e => ins e (va e) (vg e))
+(* Λ(i : X). t, with [t] structure-constant in [i]: its reading on
+   fibres is the instantiation of one element [w] of the intersection.
+   As for [unpack], producing [w] in general is the parametricity lemma
+   for structure-constant terms. *)
+| RMTm_gen C X t SX ST (W : ME C -> Type@{ut})
+    (ins : forall e (i : SX e), W e -> ST (existT _ e i)) vt (w : forall e, W e)
+    (fact : forall e i, ins e i (w e) = vt (existT _ e i)) :
+    RMTy C X SX -> RMTm (mext C SX) t ST vt ->
+    RMTm C (tgen X t) W w
 | RMTm_oapp C f a gf va :
     RS C f (fun _ => funGobs PS PO) gf ->
     RMTm C a (fun _ => pR PS) va ->

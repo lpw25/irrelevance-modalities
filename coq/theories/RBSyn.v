@@ -44,7 +44,10 @@ Inductive tm : Type :=
 | tpack (a t : tm)                  (* pack(a, t) *)
 | tunpack (s C c : tm)              (* unpack s as (i, x) in c; C binds 1 (z),
                                        c binds 2 (i, x) *)
-| tcoe (P e v : tm).                (* coe^{k. P}_e v; P binds 1 *)
+| tcoe (P e v : tm)                 (* coe^{k. P}_e v; P binds 1 *)
+| tforall (X T : tm)                (* ∀(i : X). T; T binds 1 *)
+| tgen (X t : tm)                   (* Λ(i : X). t; t binds 1 *)
+| tinst (g a : tm).                 (* g@a *)
 
 (** ** Renaming *)
 
@@ -79,6 +82,9 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
   | tpack a t => tpack (ren r a) (ren r t)
   | tunpack s0 C c => tunpack (ren r s0) (ren (upr r) C) (ren (upr (upr r)) c)
   | tcoe P e v => tcoe (ren (upr r) P) (ren r e) (ren r v)
+  | tforall X T => tforall (ren r X) (ren (upr r) T)
+  | tgen X t => tgen (ren r X) (ren (upr r) t)
+  | tinst g a => tinst (ren r g) (ren r a)
   end.
 
 Definition wk (t : tm) : tm := ren S t.
@@ -116,6 +122,9 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
   | tpack a t => tpack (subst s a) (subst s t)
   | tunpack s0 C c => tunpack (subst s s0) (subst (ups s) C) (subst (ups (ups s)) c)
   | tcoe P e v => tcoe (subst (ups s) P) (subst s e) (subst s v)
+  | tforall X T => tforall (subst s X) (subst (ups s) T)
+  | tgen X t => tgen (subst s X) (subst (ups s) t)
+  | tinst g a => tinst (subst s g) (subst s a)
   end.
 
 Definition scons (a : tm) (s : nat -> tm) : nat -> tm :=
