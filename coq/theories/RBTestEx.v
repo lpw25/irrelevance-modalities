@@ -437,3 +437,54 @@ Proof.
 Defined.
 
 End Inter.
+
+(** ** Junk indices: [unpack] in shape mode
+
+    Under [¶], erasure reads [unpack z as (i, x) in λ(y : El(F·i)). y]
+    with [i] at the error index [ε]. With [Param] shapes indexed by
+    partial indices, the domain's glue is [F]'s fibre at [ε]: defined,
+    with no standard index behind it. *)
+
+Section Junk.
+
+Variable I : tm.
+Variable SI : Type@{u0}.
+Variable PS : ParamSI SI.
+Variable PO : ParamObs PS.
+
+Notation RS := (RS I SI PS PO).
+
+(** Context: [F :: Param(I)] and [z :: ○T], both crisp; [z]'s glue is
+    [F]'s fibre at [ε] (the union read at its fibre's glue). *)
+Definition J0 : MCtx := mextc C0 (fun _ => pG PS).
+Definition sF0 (e : ME J0) : PShape SI := ppt (projT2 e).
+Definition Gz (e : ME J0) : GCode@{u1} := up (pGapp (sF0 e) lperr).
+Definition J1 : MCtx := mextc J0 Gz.
+Definition sF1 (e : ME J1) : PShape SI := sF0 (projT1 e).
+
+Definition Gfib (e : ME J1) (i : gP (up (idxG SI))) : GCode@{u1} := up (pGapp (sF1 e) i).
+Definition GC (e : ME J1) (i : gP (up (idxG SI))) : GCode@{u1} :=
+  piG (Gfib e i) (upLft _ (onLft (projT2 (sF1 e) i))) (fun _ => Gfib e i).
+
+Definition Jb : MCtx :=
+  mexts (mexts J1 (fun _ => up (idxG SI))) (fun e' => Gz (projT1 (projT1 e'))).
+
+Lemma junk_unpack :
+  { g : forall e : ME J1, gP (GC e lperr) &
+    RS J1 (tunpack (var 0) tbool (lam (tpapp (var 3) (var 1)) (var 0)))
+       (fun e => GC e lperr) g }.
+Proof.
+  eexists.
+  refine (RS_unpack _ _ _ _ J1 (var 0) tbool _ (fun _ => up (idxG SI)) (fun _ => lperr)
+            (fun e => Gz (projT1 e)) GC (fun e => ppt (projT2 e)) _ _ _).
+  - apply RS_var. reflexivity.
+  - refine (RS_lam _ _ _ _ Jb _ _
+              (fun e => Gfib (projT1 (projT1 e)) (projT2 (projT1 e)))
+              (fun e => upLft _ (onLft (projT2 (sF1 (projT1 (projT1 e))) (projT2 (projT1 e)))))
+              (fun e _ => Gfib (projT1 (projT1 e)) (projT2 (projT1 e))) _ _ _).
+    + refine (RSTy_el _ _ _ _ _ _ _ _).
+      refine (RS_papp _ _ _ _ _ (var 3) (var 1) _ _ _ _); apply RS_var; reflexivity.
+    + apply RS_var. reflexivity.
+Defined.
+
+End Junk.

@@ -253,10 +253,13 @@ Still open:
   the modal formers (the $\tyidname$ case is mechanised);
 \item Lemma~\ref{lem:rb-coh};
 \item the closure of observation sets under maps into the same union;
-\item terms typed only under $\PP{\contract}$ (junk), which need error
-  points in every glue code, and the raw path actions of
-  \texttt{notes/two-step.md} E40 for $\flat$-$\beta$ at junk-different
-  arguments;
+\item terms typed only under $\PP{\contract}$ (junk). Junk indices are
+  done: $\Param$ shapes are indexed by partial indices, and the
+  shape-mode rules for unions follow erasure, with the index of
+  $\exopen{s}{i}{x}{c}$ at the error point
+  (\texttt{RBTestEx.junk\_unpack}). Still missing are error points in
+  every glue code and the raw path actions of \texttt{notes/two-step.md}
+  E40, for $\flat$-$\beta$ at junk-different arguments;
 \item $\sharp$;
 \item Lemma~\ref{lem:rb-exist}, which assembles the rest by induction
   on normal forms.

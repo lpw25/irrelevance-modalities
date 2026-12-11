@@ -85,6 +85,9 @@ Polymorphic Record Lft@{i} (G : GCode@{i}) : Type@{i} := {
 }.
 Arguments glift {G}. Arguments gVlift {G}.
 
+Definition upLft (X : GCode@{u0}) (L : Lft@{u0} X) : Lft@{u1} (up X) :=
+  Build_Lft (up X) (glift L) (gVlift L).
+
 (** The trivial glue code of a standard type: shapes are standard values. *)
 Definition trivG (S : Type@{u0}) : GCode@{u0} :=
   {| gS := S; gP := S; gV := fun _ => sUnit; gstd := fun x _ => x |}.
@@ -190,9 +193,30 @@ Definition arrowOn {P Q : Type@{u0}} (f : GOn P) (g : GOn Q) : GOn (P -> Q) :=
      olat := fun D k p => olat g D (fun d => k d p);
      oVlat := fun D k d vk p vp => oVlat g D (fun d => k d p) d (vk p vp) |}.
 
-Definition PShape (SI : Type@{u0}) : Type@{u1} := {P : Type@{u0} & SI -> GOn P}.
+(** Partial indices. Under [¶] an index may be junk: [exfalso ⋆], or
+    the error index [ε_I] that erasure puts for the index of [unpack]
+    (Lemma erasure of the paper). So a shape point of [Param(I)] is a
+    family over the index's *shape points*, which are partial values:
+    a definedness proposition and a value guarded by it. *)
+Inductive Lp (A : Type@{u0}) : Type@{u0} := lp (D : SProp) (k : D -> A).
+Arguments lp {A} D k.
+Definition lpD {A} (x : Lp A) : SProp := match x with lp D _ => D end.
+Definition lpval {A} (x : Lp A) : lpD x -> A := match x with lp _ k => k end.
+Definition lpnow {A} (a : A) : Lp A := lp sUnit (fun _ => a).
 
-Definition pGapp {SI : Type@{u0}} (s : PShape SI) (i : SI) : GCode@{u0} :=
+(** The glue code of an index type: partial values, valid when
+    defined. *)
+Definition idxG (S : Type@{u0}) : GCode@{u0} :=
+  {| gS := S; gP := Lp S; gV := lpD; gstd := lpval |}.
+Definition idxLft (S : Type@{u0}) : Lft (idxG S) := Build_Lft (idxG S) lpnow (fun _ => stt).
+
+Inductive sFalse : SProp := .
+(** The error index [ε]: never defined. *)
+Definition lperr {A} : Lp A := lp sFalse (fun f => match f with end).
+
+Definition PShape (SI : Type@{u0}) : Type@{u1} := {P : Type@{u0} & Lp SI -> GOn P}.
+
+Definition pGapp {SI : Type@{u0}} (s : PShape SI) (i : Lp SI) : GCode@{u0} :=
   onG (projT2 s i).
 
 Record ParamSI (SI : Type@{u0}) := {
@@ -200,7 +224,7 @@ Record ParamSI (SI : Type@{u0}) := {
   pRapp : pR -> SI -> Type@{u0};                  (* ordinary F·a *)
   pV : PShape SI -> SProp;                         (* validity of shape points *)
   pstd : forall s, pV s -> pR;                    (* standard value of a valid one *)
-  pstd_app : forall (s : PShape SI) (v : pV s) (i : SI), oS (projT2 s i) = pRapp (pstd s v) i
+  pstd_app : forall (s : PShape SI) (v : pV s) (i : SI), oS (projT2 s (lpnow i)) = pRapp (pstd s v) i
 }.
 Arguments pR {SI}. Arguments pRapp {SI}. Arguments pV {SI}. Arguments pstd {SI}.
 
@@ -236,7 +260,7 @@ Definition contR : Type@{u1} := (PShape SI -> GCode@{u0}) -> GCode@{u0}.
 
 Definition contSI : ParamSI SI :=
   {| pR := contR;
-     pRapp := fun V i => gS (V (fun s => pGapp s i));
+     pRapp := fun V i => gS (V (fun s => pGapp s (lpnow i)));
      pV := fun _ => sUnit;
      pstd := fun s _ k => k s;
      pstd_app := fun s v i => eq_refl |}.
@@ -518,9 +542,28 @@ with RS : forall C : MCtx, tm -> forall G : ME C -> GCode@{u1}, (forall e, gP (G
 | RS_lam C A b G (L : forall e, Lft (G e)) H gb :
     RSTy C A G -> RS (mexts C G) b (fun e' => H (projT1 e') (projT2 e')) gb ->
     RS C (lam A b) (fun e => piG (G e) (L e) (H e)) (fun e p => gb (existT _ e p))
-| RS_papp C F a gF va :
-    RS C F (fun _ => pG PS) gF -> RMTm C a (fun _ => SI) va ->
-    RS C (tpapp F a) (fun _ => GU0) (fun e => pGapp (gF e) (va e))
+| RS_papp C F a gF ga :
+    RS C F (fun _ => pG PS) gF -> RS C a (fun _ => up (idxG SI)) ga ->
+    RS C (tpapp F a) (fun _ => GU0) (fun e => pGapp (gF e) (ga e))
+(* Unions in shape mode, by erasure (Lemma erasure of the paper):
+   [⌊pack(a, t)⌋ = ⌊t⌋], and [⌊unpack s as (i, x) in c⌋ = ⌊c⌋[ε/i][⌊s⌋/x]].
+   The union is read at its fibre's glue code, a per-occurrence choice;
+   the index of [unpack] is the error point of the index's glue, and
+   so is the index at which the body's glue is taken: only its shape is
+   constant in the index (Param-Irr), not its validity. *)
+| RS_pack C a t G g :
+    RS C t G g -> RS C (tpack a t) G g
+| RS_unpack C s Cm c GX (errX : forall e, gP (GX e)) G
+    (GC : forall e, gP (GX e) -> GCode@{u1}) gs gc :
+    RS C s G gs ->
+    RS (mexts (mexts C GX) (fun e' => G (projT1 e'))) c
+       (fun e'' => GC (projT1 (projT1 e'')) (projT2 (projT1 e''))) gc ->
+    RS C (tunpack s Cm c) (fun e => GC e (errX e))
+       (fun e => gc (existT _ (existT _ e (errX e)) (gs e)))
+(* Under [¶] every variable is crisp. An ordinary term read in shape
+   mode is the lift of its ordinary value. *)
+| RS_lift C a G (L : forall e, Lft (G e)) va :
+    RMTm C a (fun e => gS (G e)) va -> RS C a G (fun e => glift (L e) (va e))
 (* An ordinary code read in shape mode as any glue code with the same
    standard type. This is the per-occurrence freedom for codes; E48(a)
    uses it to relabel J motives along paths. *)
@@ -532,11 +575,11 @@ with RS : forall C : MCtx, tm -> forall G : ME C -> GCode@{u1}, (forall e, gP (G
     RS C (app f a) (fun _ => GU0) (fun e => gf e (ga e))
 (* a family of codes over the index, as a shape point of Param(I) *)
 | RS_plam C T (P : ME C -> Type@{u0})
-    (F : forall e : ME C, SI -> GOn (P e)) :
-    RS (mextsv C (fun _ => up (trivG SI)) (fun _ _ => stt)) T (fun _ => GU0)
+    (F : forall e : ME C, Lp SI -> GOn (P e)) :
+    RS (mexts C (fun _ => up (idxG SI))) T (fun _ => GU0)
        (fun e' => onG (F (projT1 e') (projT2 e'))) ->
     RS C (tplam I T) (fun _ => pG PS)
-       (fun e => existT (fun P0 : Type@{u0} => SI -> GOn P0) (P e) (F e))
+       (fun e => existT (fun P0 : Type@{u0} => Lp SI -> GOn P0) (P e) (F e))
 (* a Π code, in shape mode *)
 | RS_picode C A B X (L : forall e, Lft@{u0} (X e)) Y :
     RS C A (fun _ => GU0) X ->

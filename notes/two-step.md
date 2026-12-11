@@ -3512,3 +3512,38 @@ Still to do:
   mechanical: equality at constants, `unit` at propositions,
   dependent functions at arrows.
 - Nested unions and the modal formers remain open.
+
+### E57. Junk indices: `Param` shapes over partial indices (11 Dec 2026)
+
+**Why.** By the erasure lemma, `⌊unpack s as (i,x) in c⌋ =
+⌊c⌋[ε_I/i][⌊s⌋/x]`. So under `¶`, and hence in shape mode, the index of
+every `unpack` is the error index. `exfalso ⋆` is another source of
+junk indices. A shape point of `Param(I)` must therefore give a fibre at
+junk indices too.
+
+**Change** (`RBMod.v`).
+- Index shape points are partial values, `Lp SI := lp (D : SProp)
+  (D → SI)`. The error index is `lperr`, never defined. The index glue
+  `idxG` is valid exactly when defined.
+- `PShape SI := {P & Lp SI → GOn P}`. Ordinary indices enter as
+  `lpnow i`.
+- `RS_papp` reads the index in shape mode.
+- `RS_lift` reads an ordinary term in shape mode as the lift of its
+  value. Under `¶` every variable is crisp.
+- `RS_plam` binds its index as a shape variable at `idxG`.
+- Unions in shape mode follow erasure:
+  - `RS_pack`: `pack(a, t)` has `t`'s shape;
+  - `RS_unpack`: the body is read with the index at the error point
+    and `x` at the scrutinee's shape. The body's glue is taken at the
+    error index, since only its shape is constant in the index, not its
+    validity.
+
+**Tests.**
+- All earlier tests still read back, with no axioms.
+- `junk_unpack` reads `unpack z as (i,x) in λ(y : El(F·i)). y` at `F`'s
+  fibre at the error index.
+
+**Still open for junk.**
+- Error points in every glue code: an algebra structure on `GCode`,
+  not only on `GOn`. They are needed for `exfalso` at an arbitrary type.
+- E40's raw path actions for `♭`-β at junk-different arguments.

@@ -145,7 +145,7 @@ Definition gu3 (e : ME D3) : PShape SI -> GCode@{u0} := ppt (projT2 (projT1 (pro
 
 Lemma t00_readback :
   RS D3 t00 (fun _ => GU0)
-     (fun e => gu3 e (existT (fun P0 : Type@{u0} => SI -> GOn P0)
+     (fun e => gu3 e (existT (fun P0 : Type@{u0} => Lp SI -> GOn P0)
                              (projT1 (sV e) -> projT1 (sW e))
                              (fun i => arrowOn (projT2 (sV e) i) (projT2 (sW e) i)))).
 Proof.
@@ -153,17 +153,15 @@ Proof.
   - apply RS_var. reflexivity.
   - refine (RS_plam _ _ _ _ D3 _ (fun e => projT1 (sV e) -> projT1 (sW e))
               (fun e i => arrowOn (projT2 (sV e) i) (projT2 (sW e) i)) _).
-    pose (D4 := mextsv D3 (fun _ => up (trivG SI)) (fun _ _ => stt)).
+    pose (D4 := mexts D3 (fun _ => up (idxG SI))).
     refine (RS_picode _ _ _ _ D4 _ _ (fun e : ME D4 => pGapp (sV (projT1 e)) (projT2 e))
               (fun e : ME D4 => onLft (projT2 (sV (projT1 e)) (projT2 e)))
               (fun e : ME (mexts D4 (fun e => up (pGapp (sV (projT1 e)) (projT2 e)))) =>
                  pGapp (sW (projT1 (projT1 e))) (projT2 (projT1 e))) _ _).
-    + refine (RS_papp _ _ _ _ _ (var 2) (var 0) _ _ _ _).
-      * apply RS_var. reflexivity.
-      * apply RMTm_var. reflexivity.
-    + refine (RS_papp _ _ _ _ _ (var 2) (var 1) _ _ _ _).
-      * apply RS_var. reflexivity.
-      * apply RMTm_var. reflexivity.
+    + refine (RS_papp _ _ _ _ _ (var 2) (var 0) _ _ _ _);
+        apply RS_var; reflexivity.
+    + refine (RS_papp _ _ _ _ _ (var 2) (var 1) _ _ _ _);
+        apply RS_var; reflexivity.
 Defined.
 
 Lemma joint_readback :
