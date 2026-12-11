@@ -3637,3 +3637,47 @@ as part of `rb-obs-wf`.
   variables behind the lock stay in `♯`, and the readback never
   eliminates them. So only *crisp* `♯`-terms are ever read through
   shapes, and those mention no hypotheses.
+
+### E61. Coherence for crisp substitution needs E40's raw path actions (11 Dec 2026)
+
+**Where coherence bites.**
+- An H or flet motive has a crisp variable `y`, read by a pack. Its
+  ordinary uses read `std(pack)`.
+- At the base, `y` is instantiated at a crisp endpoint `a`, and the
+  base type contains `a` read ordinarily.
+- So we need `std(RS(a)) = ⟦a⟧`: the standard value of the shape
+  reading is the ordinary reading.
+- At an application `a = u b` with `u` an opaque crisp variable, this
+  is `std(h_u(g_b)) = std(h_u(lift ⟦b⟧))`. That is respect (E39(2), E46).
+
+**Reading `b` by its lift does not avoid it.**
+- Choose `g_b := lift ⟦b⟧` for every non-junk argument. Then std∘RS is
+  the ordinary reading by definition of `std` at function glue.
+- But `u` may later be instantiated at a crisp function that inspects
+  its argument's structure through `♭`, like E39's
+  `G p := ⌜Id(♭B, p, f♭)⌝`. The motive's reading at `u := G` then
+  compares packs built from `lift ⟦f⟧`, while the normal form compares
+  `f`'s syntactic pack. These differ when `f` and `lift ⟦f⟧` are
+  junk-different (`f := λx:0. 𝟏`).
+- So arguments must keep their syntactic shapes, and respect is needed.
+
+**The fix is E40's.**
+- Function glue carries a raw path action `apR`.
+- `Ψ` gives a valid raw path from `g_b` to `lift(std g_b)`, since their
+  standard values agree.
+- The action of a valid pack on it is a defined path in the codomain,
+  which gives respect.
+- Structure-inspecting functions (domain `♭B`) owe nothing on that raw
+  path, because only identities are valid in `♭B`. A crisp function of
+  type `B → U` cannot inspect structure: an ordinary variable is
+  invisible behind `🔒♭`. So it owes respect, and its fundamental lemma
+  provides it.
+
+**Status.**
+- `RawPathGlue.v` checks E39's example semantically (`respect`,
+  `G_valid_flat`, `G_not_valid`, `flat_embedding`).
+- What remains is to carry `apR` and raw-path validity into `RBMod`'s
+  glue codes. This touches every glue code former.
+- Once that is done, the coherence lemma's crisp case is: shape and
+  ordinary readings agree on standard values, by induction, with
+  `apR`∘`Ψ` at applications of opaque crisp functions.

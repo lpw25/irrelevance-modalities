@@ -373,6 +373,25 @@ This is what the conversion rule of the relation consumes at the
 motive of every $\JJname$, H and $\exopen{s}{i}{x}{c}$. The judgemental
 cases are those of Lemmas~\ref{lem:rb-h} and~\ref{lem:rb-param}.
 
+For a crisp variable instantiated at a crisp term $a$, the lemma asks
+that the standard value of $a$'s shape reading be its ordinary
+reading. At an application $u\,b$ of an opaque crisp $u$, this is
+\emph{respect}: $u$'s shape function must agree, on standard values, at
+$b$'s shape and at the lift of $b$'s standard value.
+\begin{itemize}
+\item Reading arguments by their lifts does not avoid respect. An
+  instantiation of $u$ that inspects structure through $\flat$ would
+  then see lifted packs where the normal form has syntactic ones.
+\item The repair is the raw path action of
+  \texttt{notes/two-step.md} E40. Function glue carries an action on raw
+  paths, and there is a valid raw path between any two shapes with
+  equal standard values. A valid pack's action on that path is the
+  required path.
+\item A crisp function out of $B$, as opposed to $\flatty{B}$, cannot
+  inspect its argument's structure, so it owes respect. Its fundamental
+  lemma provides it (notes, E61; \texttt{RawPathGlue.respect}).
+\end{itemize}
+
 \begin{lemma}[Existence; open]\label{lem:rb-exist}
 Every normal form $\Gamma \turn t \types S$, with $\Gamma$ and $S$ in
 $\Base$, has a derivation at $S$'s standard reading.
@@ -406,7 +425,7 @@ Still open:
   $\exopen{s}{i}{x}{c}$ at the error point
   (\texttt{RBTestEx.junk\_unpack}). Still missing are error points in
   every glue code and the raw path actions of \texttt{notes/two-step.md}
-  E40, for $\flat$-$\beta$ at junk-different arguments;
+  E40, which the crisp case of Lemma~\ref{lem:rb-coh} needs (E61);
 \item Lemma~\ref{lem:rb-exist}, which assembles the rest by induction
   on normal forms.
 \end{itemize}
