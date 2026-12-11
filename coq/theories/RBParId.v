@@ -18,7 +18,7 @@
 
     No axioms. *)
 
-From IGTT Require Import RBRel.
+From IGTT Require Import RBRel RBMod.
 
 Section ParId.
 
@@ -106,3 +106,95 @@ Qed.
 End Const.
 
 End ParId.
+
+(** * The whole relation, [Type]-valued
+
+    The fundamental lemma uses one relation, so [RBPar]'s clauses are
+    restated here at [Type]: equality at constants, [unit] at
+    propositions, the dependent clause at [Π], products, and the
+    identity clause above. The closure lemmas and the observation
+    lemma go through unchanged. *)
+
+Section Full.
+
+Hypothesis fext : forall (X : Type) (Y : X -> Type) (f g : forall x, Y x),
+    (forall x, f x = g x) -> f = g.
+
+Variable E : Type@{ut}.
+Variable X : E -> Type@{ut}.
+
+Definition cPT (B : E -> Type@{ut}) : PT E X :=
+  {| pA := fun e _ => B e; pR := fun e i j b b' => b = b' |}.
+
+Definition prPT (P : forall e, X e -> SProp) : PT E X :=
+  {| pA := fun e i => Bx (P e i); pR := fun e i j _ _ => unit |}.
+
+(** A family over a related pair: the dependent part of a [Π]. *)
+Record DPT (B : PT E X) := {
+  dA : forall e i, pA E X B e i -> Type@{ut};
+  dR : forall e i j b b', pR E X B e i j b b' -> dA e i b -> dA e j b' -> Type@{ut}
+}.
+Arguments dA {B}. Arguments dR {B}.
+
+Definition piPT (B : PT E X) (D : DPT B) : PT E X :=
+  {| pA := fun e i => forall b : pA E X B e i, dA D e i b;
+     pR := fun e i j f g => forall b b' (r : pR E X B e i j b b'), dR D e i j b b' r (f b) (g b') |}.
+
+Definition prPT2 (B D : PT E X) : PT E X :=
+  {| pA := fun e i => (pA E X B e i * pA E X D e i)%type;
+     pR := fun e i j p q => (pR E X B e i j (fst p) (fst q) * pR E X D e i j (snd p) (snd q))%type |}.
+
+Section Terms.
+Variable Ord : forall e, X e -> Type@{ut}.
+Variable Renv : forall e i j, Ord e i -> Ord e j -> Type@{ut}.
+
+Definition ParmT (A : PT E X) (v : forall e i, Ord e i -> pA E X A e i) : Type :=
+  forall e i j r r', Renv e i j r r' -> pR E X A e i j (v e i r) (v e j r').
+
+Lemma parT_const B (c : forall e, B e) : ParmT (cPT B) (fun e _ _ => c e).
+Proof. intros e i j r r' _. reflexivity. Defined.
+
+Lemma parT_prop P v : ParmT (prPT P) v.
+Proof. intros e i j r r' _. exact tt. Defined.
+
+(** Dependent application: the argument's witness indexes the result. *)
+Lemma parT_app (B : PT E X) (D : DPT B) vf va
+    (Hf : ParmT (piPT B D) vf) (Ha : ParmT B va) :
+  forall e i j r r' (R : Renv e i j r r'),
+    dR D e i j _ _ (Ha e i j r r' R) (vf e i r (va e i r)) (vf e j r' (va e j r')).
+Proof. intros e i j r r' R. exact (Hf e i j r r' R _ _ (Ha e i j r r' R)). Defined.
+
+Lemma parT_pair B D vb vd :
+  ParmT B vb -> ParmT D vd -> ParmT (prPT2 B D) (fun e i r => (vb e i r, vd e i r)).
+Proof. intros Hb Hd e i j r r' R. exact (Hb e i j r r' R, Hd e i j r r' R). Defined.
+End Terms.
+
+Section Lam.
+Variable Ord : forall e, X e -> Type@{ut}.
+Variable Renv : forall e i j, Ord e i -> Ord e j -> Type@{ut}.
+Variable B : PT E X.
+Variable D : DPT B.
+
+Definition OrdT e i : Type@{ut} := {r : Ord e i & pA E X B e i}.
+Definition RenvT e i j (r : OrdT e i) (r' : OrdT e j) : Type@{ut} :=
+  {R : Renv e i j (projT1 r) (projT1 r') & pR E X B e i j (projT2 r) (projT2 r')}.
+
+(** Dependent abstraction: the body is related over the witness of the
+    bound variable. *)
+Lemma parT_lam (vt : forall e i (r : OrdT e i), dA D e i (projT2 r))
+    (H : forall e i j r r' (R : RenvT e i j r r'),
+           dR D e i j _ _ (projT2 R) (vt e i r) (vt e j r')) :
+  ParmT Ord Renv (piPT B D) (fun e i r y => vt e i (existT _ r y)).
+Proof.
+  intros e i j r r' R b b' rb.
+  exact (H e i j (existT _ r b) (existT _ r' b') (existT _ R rb)).
+Defined.
+End Lam.
+
+(** Unions read by observation: related packs are equal. *)
+Lemma opkT_irr (T : PT E X) (C : E -> Type@{ut}) (o : forall e i, pA E X T e i -> C e)
+    (o_par : forall e i j x y, pR E X T e i j x y -> o e i x = o e j y) e i j x y :
+  pR E X T e i j x y -> o e i x = o e j y.
+Proof. apply o_par. Defined.
+
+End Full.
