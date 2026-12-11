@@ -4668,7 +4668,9 @@ difference. The fix is to keep proofs out of `Type`:
   and its bridge is the proof itself.
 
 Then `ost ∘ lift = id` is judgemental at propositions, and dependent
-`Π` over a proposition needs no cast.
+`Π` over a proposition needs no cast. Mechanised in `RBDep2`
+(`extP`, `PiP`, `lamP`, `appP`). A proof has no shape, so a `Π` over a
+proposition has its body's shapes and needs no respect data at all.
 
 **Structured types.** At `Π` and `Σ` built from propositions and
 index-free types, `ost(lift x)` is `x` up to η and the components'

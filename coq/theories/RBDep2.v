@@ -31,6 +31,9 @@ Section Dep2.
 
 Hypothesis fext : forall (X : Type) (Y : X -> Type) (f g : forall x, Y x),
     (forall x, f x = g x) -> f = g.
+(** Function extensionality over strict propositions, as [N] has it. *)
+Hypothesis sfext : forall (X : SProp) (Y : X -> Type) (f g : forall x, Y x),
+    (forall x, f x = g x) -> f = g.
 
 Record SCtx := {
   Env : Type;
@@ -1104,6 +1107,110 @@ Proof.
             ord := fun o => rew [fun T : Type => T] E o in ord t o |}.
   intros r vr. cbn. exact (f_equal (fun x => rew [fun T : Type => T] E _ in x) (coh t r vr)).
 Defined.
+
+(** ** Propositions in contexts (E73)
+
+    A proof has no ordinary component in [Type]: ordinary environments
+    of [G, q : Q] are [sSig (OE G) Q], a primitive record with an [SProp]
+    field, so families over it cannot tell proofs apart, and its η is
+    judgemental. A proof has no shape either: the shape environment is
+    [G]'s, and the proposition joins validity. A [Π] over a proposition
+    has the body's shapes as its shapes, with no respect data, and
+    application to a proof leaves the shape unchanged. *)
+Record sSig (A : Type) (Q : A -> SProp) : Type := ssig { s1 : A; s2 : Q s1 }.
+Arguments ssig {A Q} _ _. Arguments s1 {A Q} _. Arguments s2 {A Q} _.
+
+Definition extP (G : SCtx) (Q : OE G -> SProp) : SCtx :=
+  {| Env := Env G;
+     EV := fun r => sAnd (EV r) (fun vr => Q (std r vr));
+     OE := sSig (OE G) Q;
+     std := fun r v => ssig (std r (sfst v)) (ssnd v) |}.
+
+Definition PiP {G} (Q : OE G -> SProp) (B : STy (extP G Q)) : STy G :=
+  {| P0 := fun r : Env G => Sh B r;
+     V0 := fun (r : Env G) h => forall (vr : EV (s := G) r) (q : Q (std (s := G) r vr)), SV h;
+     To := fun o : OE G => forall q : Q o, To B (ssig o q);
+     ost0 := fun (r : Env G) (vr : EV (s := G) r) h vh q =>
+       ost (G := extP G Q) (r := r) (sand vr q) h (vh vr q) |}.
+
+Definition lamP {G} (Q : OE G -> SProp) (B : STy (extP G Q)) (t : STm B) : STm (PiP Q B).
+Proof.
+  refine {| sh := fun r => @sStr G (PiP Q B) r (sh t r);
+            shV := fun r vr => (fun vr' q => shV t r (sand vr' q)) : V0 (PiP Q B) (sh t r);
+            ord := fun o q => ord t (ssig o q) |}.
+  intros r vr. apply sfext. intros q. exact (coh t r (sand vr q)).
+Defined.
+
+(** A proof in context, and the body at it. *)
+Definition substP {G} (Q : OE G -> SProp) (B : STy (extP G Q)) (pf : forall o, Q o) : STy G :=
+  {| P0 := fun r : Env G => P0 B r; V0 := fun (r : Env G) p => V0 B p;
+     To := fun o : OE G => To B (ssig o (pf o));
+     ost0 := fun (r : Env G) (vr : EV (s := G) r) p v => ost0 B (r := r) (sand vr (pf _)) p v |}.
+
+Fixpoint convP {G} {Q : OE G -> SProp} {B : STy (extP G Q)} (pf : forall o, Q o) r
+    (s : Sh B r) : Sh (substP Q B pf) r :=
+  match s with
+  | sLift f => @sLift G (substP Q B pf) r (fun vr => f (sand vr (pf _)))
+  | sStr p => @sStr G (substP Q B pf) r p
+  | sGd D k => sGd D (fun d => convP pf r (k d))
+  end.
+
+Fixpoint convP_V {G} {Q : OE G -> SProp} {B : STy (extP G Q)} (pf : forall o, Q o) r
+    (s : Sh B r) : SV s -> SV (convP pf r s) :=
+  match s return SV s -> SV (convP pf r s) with
+  | sLift _ => fun v => v | sStr _ => fun v => v
+  | sGd D k => fun v => sand (sfst v) (convP_V pf r (k (sfst v)) (ssnd v)) end.
+
+Lemma convP_ost {G} {Q : OE G -> SProp} {B : STy (extP G Q)} (pf : forall o, Q o) (r : Env G)
+    (vr : EV (s := G) r) (s : Sh B r) (vs : SV s) :
+  ost (G := G) vr (convP pf r s) (convP_V pf r s vs)
+  = ost (G := extP G Q) (r := r) (sand vr (pf _)) s vs.
+Proof. induction s as [f | p | D k IH]; cbn; [reflexivity | reflexivity | apply IH]. Qed.
+
+Fixpoint appPS {G} {Q : OE G -> SProp} {B : STy (extP G Q)} (pf : forall o, Q o) r
+    (F : Sh (PiP Q B) r) : Sh (substP Q B pf) r :=
+  match F with
+  | sLift g => @sLift G (substP Q B pf) r (fun vr => g vr (pf _))
+  | sStr h => convP pf r h
+  | sGd D k => sGd D (fun d => appPS pf r (k d))
+  end.
+
+Fixpoint appPS_V {G} {Q : OE G -> SProp} {B : STy (extP G Q)} (pf : forall o, Q o) (r : Env G)
+    (vr : EV (s := G) r)
+    (F : Sh (PiP Q B) r) : SV F -> SV (appPS pf r F) :=
+  match F return SV F -> SV (appPS pf r F) with
+  | sLift _ => fun _ => stt
+  | sStr h => fun v => convP_V pf r h (v vr (pf _))
+  | sGd D k => fun v => sand (sfst v) (appPS_V pf r vr (k (sfst v)) (ssnd v)) end.
+
+Lemma appPS_ost {G} {Q : OE G -> SProp} {B : STy (extP G Q)} (pf : forall o, Q o) (r : Env G)
+    (vr : EV (s := G) r) (F : Sh (PiP Q B) r) (vF : SV F) :
+  ost (G := G) vr (appPS pf r F) (appPS_V pf r vr F vF) = ost (G := G) vr F vF (pf _).
+Proof.
+  induction F as [g | h | D k IH]; cbn.
+  - reflexivity.
+  - apply convP_ost.
+  - apply IH.
+Qed.
+
+Definition appP {G} (Q : OE G -> SProp) (B : STy (extP G Q)) (f : STm (PiP Q B))
+    (pf : forall o, Q o) : STm (substP Q B pf).
+Proof.
+  refine {| sh := fun r => appPS pf r (sh f r);
+            shV := fun r vr => appPS_V pf r vr (sh f r) (shV f r vr);
+            ord := fun o => ord f o (pf o) |}.
+  intros r vr. rewrite appPS_ost. exact (f_equal (fun g => g (pf _)) (coh f r vr)).
+Defined.
+
+(** β: the shape of [(λ q. t) p] is [t]'s, up to the conversion, and
+    its ordinary reading is [t]'s at the proof, judgementally. *)
+Lemma appP_beta_sh {G} (Q : OE G -> SProp) (B : STy (extP G Q)) (t : STm B) pf r :
+  sh (appP Q B (lamP Q B t) pf) r = convP pf r (sh t r).
+Proof. reflexivity. Qed.
+
+Lemma appP_beta_ord {G} (Q : OE G -> SProp) (B : STy (extP G Q)) (t : STm B) pf o :
+  ord (appP Q B (lamP Q B t) pf) o = ord t (ssig o (pf o)).
+Proof. reflexivity. Qed.
 
 (** ** E63's case, with closed constants *)
 
