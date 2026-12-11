@@ -1,0 +1,206 @@
+(** * Readback experiment: unions
+
+    Tests for [∃] ([notes/two-step.md] E47.3, E51). The union over a
+    family whose index occurs in a proposition is read *observationally*,
+    by pushing the index into the propositions (§28.4 of
+    [conservative-model.md]):
+    [∃(i : I). (P i → Bool)  ↦  (Π i. P i) → Bool], with
+    [pack(a, x) := λall. x (all a)].
+
+    - [funext_chain]: SepTT + funext proves
+      [pack(b, λ_.true) = pack(b, λ_.false)] when some fibre is empty: a
+      funext path in [P a → Bool], then [∃-Irr]. Shape readings refute
+      this (E47.3). The observational reading reads the [J] at the
+      expected type, judgementally.
+    - [unpack_q]: a structure-constant body [x (q i)], with
+      [q : Π i. P i], factors through [pack] judgementally. *)
+
+From IGTT Require Import RBSyn RBRel RBMod RBTest.
+
+Section Unions.
+
+Variable I : tm.
+Variable SI : Type@{u0}.
+Variable PS : ParamSI SI.
+Variable PO : ParamObs PS.
+(** The index type reads as [SI] in every context. *)
+Hypothesis RI : forall C, RMTy I SI PS PO C I (fun _ => SI).
+
+Notation RMTm := (RMTm I SI PS PO).
+Notation RMTy := (RMTy I SI PS PO).
+
+(** ** The context [P : I → Prop, a b : I, fp : Id(P a → Bool, λ_.true, λ_.false)] *)
+
+Definition K0 : MCtx := mext C0 (fun _ => SI -> SProp).
+Definition K1 : MCtx := mext K0 (fun _ => SI).
+Definition K2 : MCtx := mext K1 (fun _ => SI).
+
+Definition Pv (e : ME K2) : SI -> SProp := projT2 (projT1 (projT1 e)).
+Definition av (e : ME K2) : SI := projT2 (projT1 e).
+Definition bv (e : ME K2) : SI := projT2 e.
+
+Definition K3 : MCtx :=
+  mext K2 (fun e => (fun _ : Bx (Pv e (av e)) => true) = (fun _ => false)).
+
+Definition k2 (e : ME K3) : ME K2 := projT1 e.
+
+(** The union reading and its packing. *)
+Definition U (e : ME K2) : Type@{ut} := (forall i, Bx (Pv e i)) -> bool.
+Definition pk (e : ME K2) (i : SI) (x : Bx (Pv e i) -> bool) : U e := fun all => x (all i).
+
+(** The fibre family [i ↦ (P i → Bool)], over a context extended by [i]. *)
+Definition STf {C : MCtx} (Pe : ME C -> SI -> SProp) (e : ME (mext C (fun _ => SI))) : Type@{ut} :=
+  Bx (Pe (projT1 e) (projT2 e)) -> bool.
+
+Lemma rd_P_app (C : MCtx) (Pe : ME C -> SI -> SProp) (ie : ME C -> SI) nP ni :
+  RMTm C (var nP) (fun _ => SI -> SProp) Pe -> RMTm C (var ni) (fun _ => SI) ie ->
+  RMTy C (app (var nP) (var ni)) (fun e => Bx (Pe e (ie e))).
+Proof.
+  intros HP Hi.
+  refine (RMTy_elP _ _ _ _ C _ _ _).
+  exact (RMTm_app _ _ _ _ C (var nP) (var ni) (fun _ => SI) (fun _ => SProp) Pe ie HP Hi).
+Defined.
+
+(** ** The funext chain
+
+    Term, in [K3] (indices: [fp]=0, [b]=1, [a]=2, [P]=3):
+    [J(P a → Bool, λ_.true, f p. Id(∃i. P i → Bool, pack(a, f), pack(b, λ_.true)),
+       refl(pack(b, λ_.true)), λ_.false, fp)].
+    Its SepTT type is [Id(∃, pack(a, λ_.false), pack(b, λ_.true))], which
+    is [Id(∃, pack(b, λ_.false), pack(b, λ_.true))] by [∃-Irr]. *)
+
+Definition SAJ (e : ME K3) : Type@{ut} := Bx (Pv (k2 e) (av (k2 e))) -> bool.
+Definition vaJ (e : ME K3) : SAJ e := fun _ => true.
+
+Definition MC1 : MCtx := mext K3 SAJ.
+Definition MC : MCtx := mext MC1 (fun e' => vaJ (projT1 e') = projT2 e').
+Definition kk (e : ME MC) : ME K2 := k2 (projT1 (projT1 e)).
+Definition fv (e : ME MC) : Bx (Pv (kk e) (av (kk e))) -> bool := projT2 (projT1 e).
+
+Definition STm (e : ME (mext MC (fun _ => SI))) : Type@{ut} :=
+  Bx (Pv (kk (projT1 e)) (projT2 e)) -> bool.
+
+Definition Ex_t : tm := texists I (pi (app (var 6) (var 0)) tbool).
+Definition Mt : tm :=
+  tid Ex_t (tpack (var 4) (var 1)) (tpack (var 3) (lam (app (var 5) (var 3)) ttrue)).
+
+Definition SCm (e : ME MC) : Type@{ut} :=
+  pk (kk e) (av (kk e)) (fv e) = pk (kk e) (bv (kk e)) (fun _ => true).
+
+Definition MCi : MCtx := mext MC (fun _ => SI).
+
+Lemma rd_Ex : RMTy MC Ex_t (fun e => U (kk e)).
+Proof.
+  refine (RMTy_exists _ _ _ _ MC I _ (fun _ => SI) STm _ (RI _) _).
+  refine (RMTy_pi _ _ _ _ MCi _ _ (fun e => Bx (Pv (kk (projT1 e)) (projT2 e)))
+            (fun _ => bool) _ (RMTy_bool _ _ _ _ _)).
+  apply (rd_P_app MCi (fun e => Pv (kk (projT1 e))) (fun e => projT2 e) 6 0);
+    apply RMTm_var; reflexivity.
+Defined.
+
+Lemma rd_M : RMTy MC Mt SCm.
+Proof.
+  refine (RMTy_id _ _ _ _ MC Ex_t _ _ (fun e => U (kk e))
+            (fun e => pk (kk e) (av (kk e)) (fv e))
+            (fun e => pk (kk e) (bv (kk e)) (fun _ => true)) rd_Ex _ _).
+  - refine (RMTm_pack _ _ _ _ MC (var 4) (var 1) (fun _ => SI) STm (fun e => U (kk e))
+              (fun e i x => pk (kk e) i x) (fun e => av (kk e)) fv _ _);
+      apply RMTm_var; reflexivity.
+  - refine (RMTm_pack _ _ _ _ MC (var 3) (lam (app (var 5) (var 3)) ttrue)
+              (fun _ => SI) STm (fun e => U (kk e))
+              (fun e i x => pk (kk e) i x) (fun e => bv (kk e)) (fun e _ => true) _ _).
+    + apply RMTm_var. reflexivity.
+    + refine (RMTm_lam _ _ _ _ MC _ _ (fun e => Bx (Pv (kk e) (bv (kk e)))) (fun _ => bool)
+                (fun _ => true) _ (RMTm_true _ _ _ _ _)).
+      apply (rd_P_app MC (fun e => Pv (kk e)) (fun e => bv (kk e)) 5 3);
+        apply RMTm_var; reflexivity.
+Defined.
+
+Definition Jt : tm :=
+  tJ (pi (app (var 3) (var 2)) tbool) (lam (app (var 3) (var 2)) ttrue) Mt
+     (rfl (tpack (var 1) (lam (app (var 3) (var 1)) ttrue)))
+     (lam (app (var 3) (var 2)) tfalse) (var 0).
+
+Definition fpv (e : ME K3) : vaJ e = (fun _ => false) := projT2 e.
+
+(** The readback of the chain, at the reading of its type *after*
+    [∃-Irr]: [pack(b, λ_.false) = pack(b, λ_.true)]. Shape readings make
+    this type empty when [a] and [b] have different shapes (E47.3). *)
+Lemma funext_chain :
+  { v : forall e : ME K3,
+          pk (k2 e) (bv (k2 e)) (fun _ => false) = pk (k2 e) (bv (k2 e)) (fun _ => true) &
+    RMTm K3 Jt _ v }.
+Proof.
+  eexists.
+  refine (RMTm_J _ _ _ _ K3 _ _ Mt _ _ (var 0) SAJ vaJ SCm _ (fun _ _ => false) fpv
+            _ _ rd_M _ _ _).
+  - refine (RMTy_pi _ _ _ _ K3 _ _ (fun e => Bx (Pv (k2 e) (av (k2 e)))) (fun _ => bool)
+              _ (RMTy_bool _ _ _ _ _)).
+    apply (rd_P_app K3 (fun e => Pv (k2 e)) (fun e => av (k2 e)) 3 2);
+      apply RMTm_var; reflexivity.
+  - refine (RMTm_lam _ _ _ _ K3 _ _ (fun e => Bx (Pv (k2 e) (av (k2 e)))) (fun _ => bool)
+              (fun _ => true) _ (RMTm_true _ _ _ _ _)).
+    apply (rd_P_app K3 (fun e => Pv (k2 e)) (fun e => av (k2 e)) 3 2);
+      apply RMTm_var; reflexivity.
+  - (* the base: [refl] at [pack(b, λ_.true)]; its reading is the motive's
+       at [f := λ_.true], judgementally *)
+    refine (RMTm_rfl _ _ _ _ K3 _ (fun e => U (k2 e))
+              (fun e => pk (k2 e) (bv (k2 e)) (fun _ => true)) _).
+    refine (RMTm_pack _ _ _ _ K3 (var 1) (lam (app (var 3) (var 1)) ttrue) (fun _ => SI)
+              (STf (fun e => Pv (k2 e))) (fun e => U (k2 e))
+              (fun e i x => pk (k2 e) i x) (fun e => bv (k2 e)) (fun e _ => true) _ _).
+    + apply RMTm_var. reflexivity.
+    + refine (RMTm_lam _ _ _ _ K3 _ _ (fun e => Bx (Pv (k2 e) (bv (k2 e)))) (fun _ => bool)
+                (fun _ => true) _ (RMTm_true _ _ _ _ _)).
+      apply (rd_P_app K3 (fun e => Pv (k2 e)) (fun e => bv (k2 e)) 3 1);
+        apply RMTm_var; reflexivity.
+  - refine (RMTm_lam _ _ _ _ K3 _ _ (fun e => Bx (Pv (k2 e) (av (k2 e)))) (fun _ => bool)
+              (fun _ => false) _ (RMTm_false _ _ _ _ _)).
+    apply (rd_P_app K3 (fun e => Pv (k2 e)) (fun e => av (k2 e)) 3 2);
+      apply RMTm_var; reflexivity.
+  - apply RMTm_var. reflexivity.
+Defined.
+
+(** ** [unpack] with a structure-constant body
+
+    Context [P : I → Prop, q : Π i. P i, z : ∃i. (P i → Bool)]
+    (indices 2, 1, 0). Term: [unpack z as (i, x) in x (q i) : Bool]. The
+    body [x (q i)] uses [i] only in a proof, and factors through
+    [pack] as [φ ↦ φ q], judgementally. *)
+
+Definition Q1 : MCtx := mext K0 (fun e => forall i, Bx (projT2 e i)).
+Definition Pq (e : ME Q1) : SI -> SProp := projT2 (projT1 e).
+Definition qq (e : ME Q1) : forall i, Bx (Pq e i) := projT2 e.
+Definition Uq (e : ME Q1) : Type@{ut} := (forall i, Bx (Pq e i)) -> bool.
+Definition Q2 : MCtx := mext Q1 Uq.
+Definition q1 (e : ME Q2) : ME Q1 := projT1 e.
+Definition Q3 : MCtx := mext Q2 (fun _ => SI).
+Definition STq (e : ME Q3) : Type@{ut} := Bx (Pq (q1 (projT1 e)) (projT2 e)) -> bool.
+Definition Q4 : MCtx := mext Q3 STq.
+
+Definition iq (e : ME Q4) : SI := projT2 (projT1 e).
+Definition eq1 (e : ME Q4) : ME Q1 := q1 (projT1 (projT1 e)).
+
+Lemma unpack_q :
+  { v : forall e : ME Q2, bool &
+    RMTm Q2 (tunpack (var 0) tbool (app (var 0) (app (var 3) (var 1)))) (fun _ => bool) v }.
+Proof.
+  eexists.
+  refine (RMTm_unpack _ _ _ _ Q2 (var 0) tbool (app (var 0) (app (var 3) (var 1)))
+            (fun _ => SI) STq (fun e => Uq (q1 e)) (fun _ => bool)
+            (fun e i x => fun all => x (all i)) (fun e => projT2 e)
+            (fun e' => projT2 e' (qq (eq1 e') (iq e')))
+            (fun e phi => phi (qq (q1 e)))
+            (fun e i x => eq_refl) (RMTy_bool _ _ _ _ _) _ _).
+  - apply RMTm_var. reflexivity.
+  - refine (RMTm_app _ _ _ _ Q4 (var 0) (app (var 3) (var 1))
+              (fun e => Bx (Pq (eq1 e) (iq e))) (fun _ => bool)
+              (fun e => projT2 e) (fun e => qq (eq1 e) (iq e)) _ _).
+    + apply RMTm_var. reflexivity.
+    + refine (RMTm_app _ _ _ _ Q4 (var 3) (var 1) (fun _ => SI)
+                (fun e => Bx (Pq (eq1 (projT1 e)) (projT2 e)))
+                (fun e => qq (eq1 e)) iq _ _);
+        apply RMTm_var; reflexivity.
+Defined.
+
+End Unions.

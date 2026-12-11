@@ -37,7 +37,13 @@ Inductive tm : Type :=
                                        (crisp y : A, p), d binds 0 *)
 | tparam (X : tm)                   (* Param(I), families of level-0 codes *)
 | tplam (X T : tm)                  (* T binds 1 *)
-| tpapp (F a : tm).
+| tpapp (F a : tm)
+(* propositions and unions *)
+| tsprop                            (* the universe of strict propositions *)
+| texists (X T : tm)                (* ∃(i : X). T; T binds 1 *)
+| tpack (a t : tm)                  (* pack(a, t) *)
+| tunpack (s C c : tm).             (* unpack s as (i, x) in c; C binds 1 (z),
+                                       c binds 2 (i, x) *)
 
 (** ** Renaming *)
 
@@ -67,6 +73,10 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
   | tparam X => tparam (ren r X)
   | tplam X T => tplam (ren r X) (ren (upr r) T)
   | tpapp F a => tpapp (ren r F) (ren r a)
+  | tsprop => tsprop
+  | texists X T => texists (ren r X) (ren (upr r) T)
+  | tpack a t => tpack (ren r a) (ren r t)
+  | tunpack s0 C c => tunpack (ren r s0) (ren (upr r) C) (ren (upr (upr r)) c)
   end.
 
 Definition wk (t : tm) : tm := ren S t.
@@ -99,6 +109,10 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
   | tparam X => tparam (subst s X)
   | tplam X T => tplam (subst s X) (subst (ups s) T)
   | tpapp F a => tpapp (subst s F) (subst s a)
+  | tsprop => tsprop
+  | texists X T => texists (subst s X) (subst (ups s) T)
+  | tpack a t => tpack (subst s a) (subst s t)
+  | tunpack s0 C c => tunpack (subst s s0) (subst (ups s) C) (subst (ups (ups s)) c)
   end.
 
 Definition scons (a : tm) (s : nat -> tm) : nat -> tm :=

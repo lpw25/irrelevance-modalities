@@ -42,6 +42,10 @@ From IGTT Require Import RBSyn RBRel.
 
 Inductive sUnit : SProp := stt.
 
+(** Elements of a strict proposition, as a type. *)
+Record Bx (P : SProp) : Type := bx { unbx : P }.
+Arguments bx {P} _. Arguments unbx {P} _.
+
 (** Points with an SProp property. Primitive projections give the
     η-rule, so two such points with the same first component are
     judgementally equal. *)
@@ -325,6 +329,14 @@ Inductive RMTy : forall C : MCtx, tm -> (ME C -> Type@{ut}) -> Type :=
     RSTy C A G -> RMTy C (tflat A) (fun e => Pk (G e))
 | RMTy_op C A : RMTy C (top A) (fun _ => unit)
 | RMTy_param C : RMTy C (tparam I) (fun _ => pR PS)
+(* strict propositions: the universe, and El of a proposition *)
+| RMTy_sprop C : RMTy C tsprop (fun _ => SProp)
+| RMTy_elP C A P : RMTm C A (fun _ => SProp) P -> RMTy C A (fun e => Bx (P e))
+(* A union ∃(i : X). T. Its ordinary reading [U] is a per-occurrence
+   choice; [pack] and [unpack] below fix how it is used. E47.3: a reading
+   by shape points is refuted with funext, so [U] is observational. *)
+| RMTy_exists C X T SX ST (U : ME C -> Type@{ut}) :
+    RMTy C X SX -> RMTy (mext C SX) T ST -> RMTy C (texists X T) U
 
 with RMTm : forall C : MCtx, tm -> forall T : ME C -> Type@{ut}, (forall e, T e) -> Type :=
 | RMTm_var C n T p :
@@ -355,6 +367,16 @@ with RMTm : forall C : MCtx, tm -> forall T : ME C -> Type@{ut}, (forall e, T e)
          (fun e => match vp e as q in _ = y
                          return SC (existT _ (existT _ e y) q) with
                    | eq_refl => vd e end)
+| RMTm_true C : RMTm C ttrue (fun _ => bool) (fun _ => true)
+| RMTm_false C : RMTm C tfalse (fun _ => bool) (fun _ => false)
+| RMTm_if C Cm c t f SC vc vt vf :
+    RMTy (mext C (fun _ => bool)) Cm SC ->
+    RMTm C c (fun _ => bool) vc ->
+    RMTm C t (fun e => SC (existT _ e true)) vt ->
+    RMTm C f (fun e => SC (existT _ e false)) vf ->
+    RMTm C (tif Cm c t f) (fun e => SC (existT _ e (vc e)))
+        (fun e => match vc e as z return SC (existT _ e z) with
+                  | true => vt e | false => vf e end)
 | RMTm_conv C t T T' v (H : forall e, T e = T' e) :
     RMTm C t T v -> RMTm C t T' (fun e => cast (H e) (v e))
 (* a crisp term used ordinarily: the standard value of its shape point *)
@@ -399,6 +421,24 @@ with RMTm : forall C : MCtx, tm -> forall T : ME C -> Type@{ut}, (forall e, T e)
          (fun e => gstd (H e (glift L (va e))) (gf e (glift L (va e))))
 
 (* The same application, with the observational reading: no lift. *)
+(* pack: a map [pk] from each fibre into the union reading *)
+| RMTm_pack C a t SX ST (U : ME C -> Type@{ut})
+    (pk : forall e (i : SX e), ST (existT _ e i) -> U e) va vt :
+    RMTm C a SX va -> RMTm C t (fun e => ST (existT _ e (va e))) vt ->
+    RMTm C (tpack a t) U (fun e => pk e (va e) (vt e))
+(* unpack, into a motive that does not depend on the union element: the
+   body [c], read on fibres, factors through [pk] as [chat]. The
+   factorization is where structure-constancy of [c] is used; producing
+   [chat] in general is a parametricity lemma for structure-constant
+   terms (conservative-model.md §28.4, to do). *)
+| RMTm_unpack C s Cm c SX ST (U : ME C -> Type@{ut}) SC
+    (pk : forall e (i : SX e), ST (existT _ e i) -> U e) vs vc
+    (chat : forall e, U e -> SC e)
+    (fact : forall e i x, vc (existT _ (existT _ e i) x) = chat e (pk e i x)) :
+    RMTy (mext C U) Cm (fun e => SC (projT1 e)) ->
+    RMTm C s U vs ->
+    RMTm (mext (mext C SX) ST) c (fun e' => SC (projT1 (projT1 e'))) vc ->
+    RMTm C (tunpack s Cm c) SC (fun e => chat e (vs e))
 | RMTm_oapp C f a gf va :
     RS C f (fun _ => funGobs PS PO) gf ->
     RMTm C a (fun _ => pR PS) va ->

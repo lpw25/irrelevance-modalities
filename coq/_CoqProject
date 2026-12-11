@@ -133,4 +133,5 @@ theories/RBSyn.v
 theories/RBRel.v
 theories/RBMod.v
 theories/RBTest.v
+theories/RBTestEx.v
 theories/CheckAssumptions.v
