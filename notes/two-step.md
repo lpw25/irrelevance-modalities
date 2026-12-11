@@ -4815,3 +4815,51 @@ Argued but not mechanised:
   judgemental at propositions by E73);
 - finite coherence of `Param` transport for identity fibres (E72);
 - the substitution lemma (this entry).
+
+### E76. Index contexts: shape environments without the index (11 Dec 2026)
+
+**Why `ext` with the index does not work.** Bind the index as an
+ordinary variable, `ext G X`. A crisp `unpack` must then compute its
+result shape from the body's shape at *some* index entry, before
+knowing an index at which the union shape is valid; that is a strict
+proposition, so no index can be extracted.
+- At the error entry, every lift in the body's result is guarded by an
+  invalid environment. This holds even for a weakened variable of `Γ`,
+  so the result is never valid.
+- At a valid entry, an index is needed as data.
+
+**Index contexts.** The shape environment omits the index, while
+validity and the ordinary environment are indexed by it:
+`Env`, `EV : X → Env → SProp`, `OE : X → Type`,
+`std : ∀ k ρ, EV k ρ → OE k`.
+- A type has index-free structured shapes, and validity, ordinary type
+  and bridge at each `k`. These are E71's carriers, generalised to
+  contexts.
+- A term has one shape, valid and coherent at each `k`. That is the
+  semantic content of structure-constancy, and erasure is built in:
+  the shape cannot see the index.
+- Crisp `unpack`: the result shape is the body's shape at the union's
+  carrier shape. Its validity comes from the union shape's validity at
+  some `k`, by elimination of the strict existential into a strict
+  proposition. Its coherence is the body's coherence at that `k`, with
+  the union's bridge (E71) on the other side.
+- Lifts. Variables of index-free types (weakened from `Γ`) lift as
+  sections over `k`, valid everywhere. An ordinary value at one index
+  `k` enters by the type's constructor lift at `k` (E72). Nothing is
+  tagged, and nothing is transported, except at `Param` fibres.
+
+**What this costs at dependent `Π`.** The bridge of a dependent `Π` at
+`k` applies the shape function to the constructor lift of an ordinary
+argument at `k`. Its respect data compares the codomain at `ost_k s`
+and at `ost_k (lift_k (ost_k s))`. This needs `ost_k ∘ lift_k = id`:
+- judgementally at propositions (E73), index-free types and `Π`/`Σ` of
+  these, when the types are given concretely;
+- as a law with casts at `Param` fibres, with the finite coherence of
+  E72.
+
+In a *generic* semantic CwF, where the domain is a variable type, the
+law is a field and the casts appear at every dependent `Π`. So a
+mechanisation of index contexts would either fix a universe of codes,
+with lifts by recursion so that the law computes on concrete codes, or
+carry E63-style coherence data to a fixed depth. Not mechanised. The
+one-index case without further binders is `RBDep2`'s `Union` section.
