@@ -75,49 +75,28 @@ Defined.
 Section Dep.
 Variable A : Code.
 
-(** Raw paths in [A], with an identity constructor. *)
-Inductive Rw (p : cP A) : cP A -> Type :=
-| rid : Rw p p
-| rraw q : Lq (forall vp vq, cunl p vp = cunl q vq) -> Rw p q.
-Arguments rid {p}. Arguments rraw {p} q _.
-
-Definition Rwv {p q} (r : Rw p q) : SProp :=
-  match r with rid => sUnit | rraw _ l => lqD l end.
-
-(** [toLift], by cases on the shape: [rid] at a lift. *)
-Definition toLift (p : cP A) : forall vp : cV p, Rw p (inl (cunl p vp)) :=
-  match p as p' return forall vp : cV p', Rw p' (inl (cunl p' vp)) with
-  | inl x => fun _ => rid
-  | inr p0 => fun vp => rraw (p := inr p0) (inl (cunl0 A p0 vp))
-                          (lq sUnit (fun _ (_ : cV (inr p0)) _ => eq_refl))
-  end.
-
-Definition toLift_v (p : cP A) (vp : cV p) : Rwv (toLift p vp) :=
-  match p as p' return forall vp : cV p', Rwv (toLift p' vp) with
-  | inl x => fun _ => stt | inr p0 => fun _ => stt end vp.
-
-(** A family, acting on non-identity raw paths, guarded by their
-    definedness. Its action on [rid] is the identity relation. *)
+(** A family relates its code at a structured point to its code at the
+    lift of the point's standard value. At a lift point it is the
+    identity relation, judgementally. No other raw paths are needed. *)
 Variables (F : cP A -> Code)
-  (Fa' : forall p q (l : Lq (forall vp vq, cunl p vp = cunl q vq)), lqD l -> HC (F p) (F q))
+  (Ft : forall p0 (vp : cV0 A p0), HC (F (inr p0)) (F (inl (cunl0 A p0 vp))))
   (Flat : forall p, LatLaw (F p)).
 
-Definition Fa {p q} (r : Rw p q) : Rwv r -> HC (F p) (F q) :=
-  match r in Rw _ q' return Rwv r -> HC (F p) (F q') with
-  | rid => fun _ => hcId (F p)
-  | rraw q' l => Fa' p q' l end.
+Definition Fa (p : cP A) : forall vp : cV p, HC (F p) (F (inl (cunl p vp))) :=
+  match p as p' return forall vp : cV p', HC (F p') (F (inl (cunl p' vp))) with
+  | inl x => fun _ => hcId (F (inl x))
+  | inr p0 => Ft p0 end.
 
-(** The type equation at [p]'s lift path. At a lift it is [eq_refl],
-    judgementally. *)
+(** The type equation at [p]. At a lift it is [eq_refl], judgementally. *)
 Definition T (p : cP A) (vp : cV p) : cS (F p) = cS (F (inl (cunl p vp))) :=
-  hcT (Fa (toLift p vp) (toLift_v p vp)).
+  hcT (Fa p vp).
 
 Example T_lift x v : T (inl x) v = eq_refl := eq_refl.
 
 (** Dependent shape functions, with respect along [toLift]. *)
 Definition dP : Type :=
   {f : forall p, cP (F p) &
-   forall p (vp : cV p), hcR (Fa (toLift p vp) (toLift_v p vp)) (f p) (f (inl (cunl p vp)))}.
+   forall p (vp : cV p), hcR (Fa p vp) (f p) (f (inl (cunl p vp)))}.
 
 Definition dV (f : dP) : SProp :=
   sAnd (forall p, cV p -> cV (projT1 f p))
@@ -148,8 +127,7 @@ Definition lk_v k p0 (vp : cV0 A p0) : cV0 (F (inr p0)) (clat0 (F (inr p0)) (cV0
   cVlat0 (F (inr p0)) (cV0 A p0) (lk k p0) vp stt.
 
 Definition liftD_resp (k : forall x, cS (F (inl x))) :
-  forall p (vp : cV p), hcR (Fa (toLift p vp) (toLift_v p vp))
-                            (liftD_fun k p) (liftD_fun k (inl (cunl p vp))).
+  forall p (vp : cV p), hcR (Fa p vp) (liftD_fun k p) (liftD_fun k (inl (cunl p vp))).
 Proof.
   intros [x | p0] vp.
   - (* at a lift: the identity relation *)
@@ -180,3 +158,112 @@ Lemma liftD_std k (v : dV (liftD k)) : dStd (liftD k) v = k.
 Proof. reflexivity. Qed.
 
 End Dep.
+
+(** ** Operations on relations: composition, inverse, transport *)
+
+Lemma tr_trans {X Y Z : Type} (e1 : X = Y) (e2 : Y = Z) (x : X) :
+  rew [fun T => T] eq_trans e1 e2 in x = rew [fun T => T] e2 in rew [fun T => T] e1 in x.
+Proof. destruct e2. reflexivity. Qed.
+
+Lemma tr_sym {X Y : Type} (e : X = Y) (x : X) (y : Y) :
+  rew [fun T => T] e in x = y -> rew [fun T => T] eq_sym e in y = x.
+Proof. intros H. destruct H. destruct e. reflexivity. Qed.
+
+Lemma tr_sym' {X Y : Type} (e : X = Y) (x : X) (y : Y) :
+  rew [fun T => T] eq_sym e in y = x -> rew [fun T => T] e in x = y.
+Proof. intros H. destruct H. destruct e. reflexivity. Qed.
+
+Definition hcComp {X Y Z : Code} (H1 : HC X Y) (H2 : HC Y Z) : HC X Z.
+Proof.
+  refine {| hcT := eq_trans (hcT H1) (hcT H2);
+            hcR := fun a c => {b : cP Y & (hcR H1 a b * hcR H2 b c)%type};
+            hcRv := fun a c r => sAnd (cV (projT1 r))
+                                   (fun _ => sAnd (hcRv H1 (fst (projT2 r)))
+                                                  (fun _ => hcRv H2 (snd (projT2 r)))) |}.
+  - intros a c [b [r1 r2]] va vc v. cbn in *.
+    rewrite <- (hcPhi H2 b c r2 (sfst v) vc (ssnd (ssnd v))),
+            <- (hcPhi H1 a b r1 va (sfst v) (sfst (ssnd v))).
+    apply tr_trans.
+  - intros a c va vc e.
+    pose (b := inl (rew [fun T => T] hcT H1 in cunl a va) : cP Y).
+    destruct (hcPsi H1 a b va stt eq_refl) as [r1 [v1]].
+    assert (e2 : rew [fun T => T] hcT H2 in cunl b stt = cunl c vc).
+    { rewrite <- e. cbn. symmetry. apply tr_trans. }
+    destruct (hcPsi H2 b c stt vc e2) as [r2 [v2]].
+    exists (existT _ b (r1, r2)). constructor. exact (sand stt (sand v1 v2)).
+Defined.
+
+Definition hcInv {X Y : Code} (H : HC X Y) : HC Y X.
+Proof.
+  refine {| hcT := eq_sym (hcT H); hcR := fun b a => hcR H a b;
+            hcRv := fun b a r => hcRv H r |}.
+  - intros b a r vb va vr. apply tr_sym. exact (hcPhi H a b r va vb vr).
+  - intros b a vb va e. apply (hcPsi H a b va vb). apply tr_sym'. exact e.
+Defined.
+
+Definition hcJ {B : Code} (C : cP B -> Code) {x y : cS B} (e : x = y) :
+    HC (C (inl x)) (C (inl y)) :=
+  match e in _ = y' return HC (C (inl x)) (C (inl y')) with eq_refl => hcId _ end.
+
+(** ** Dependent composition, by construction
+
+    For [g : A → B] with respect data (an equation, since its codomain
+    is not dependent) and a dependent [f : Π(y : B). C y], the family
+    [x ↦ C(g x)] relates its code at [p] to its code at the lift of
+    [p]'s standard value by a composite: [C]'s relation at [g p], then
+    transport along [g]'s respect equation, then the inverse of [C]'s
+    relation at [g(lift(std p))]. The function [x ↦ f(g x)] has respect
+    data over that composite, assembled from [f]'s respect data and the
+    transport. No coherence between relations is needed. *)
+Section Comp.
+Variables (A B : Code) (g : cP A -> cP B) (gV : forall p, cV p -> cV (g p))
+  (grho : forall p (vp : cV p),
+      cunl (g p) (gV p vp) = cunl (g (inl (cunl p vp))) (gV (inl (cunl p vp)) stt)).
+Variables (C : cP B -> Code)
+  (Ct : forall q0 (vq : cV0 B q0), HC (C (inr q0)) (C (inl (cunl0 B q0 vq)))).
+
+Definition CgFt (p0 : cP0 A) (vp : cV0 A p0) : HC (C (g (inr p0))) (C (g (inl (cunl0 A p0 vp)))) :=
+  hcComp (Fa B C Ct (g (inr p0)) (gV (inr p0) vp))
+         (hcComp (hcJ C (grho (inr p0) vp))
+                 (hcInv (Fa B C Ct (g (inl (cunl0 A p0 vp))) (gV (inl (cunl0 A p0 vp)) stt)))).
+
+Definition hcJ_rel (f : dP B C Ct) {x y : cS B} (e : x = y) :
+    hcR (hcJ C e) (projT1 f (inl x)) (projT1 f (inl y)) :=
+  match e in _ = y' return hcR (hcJ C e) (projT1 f (inl x)) (projT1 f (inl y')) with
+  | eq_refl => lq sUnit (fun _ _ _ => eq_refl) end.
+
+Definition hcJ_rel_v (f : dP B C Ct) {x y : cS B} (e : x = y) : hcRv _ (hcJ_rel f e) :=
+  match e as e' in _ = y' return hcRv _ (hcJ_rel f e') with eq_refl => stt end.
+
+Definition compose (f : dP B C Ct) (vf : dV B C Ct f) : dP A (fun p => C (g p)) CgFt.
+Proof.
+  refine (existT _ (fun p => projT1 f (g p)) _).
+  intros [x | p0] vp.
+  - exact (lq sUnit (fun _ _ _ => eq_refl)).
+  - cbn. refine (existT _ (projT1 f (inl (cunl (g (inr p0)) (gV (inr p0) vp))))
+                        (projT2 f (g (inr p0)) (gV (inr p0) vp), _)).
+    refine (existT _ (projT1 f (inl (cunl (g (inl (cunl0 A p0 vp))) (gV (inl (cunl0 A p0 vp)) stt))))
+                     (hcJ_rel f (grho (inr p0) vp), _)).
+    exact (projT2 f (g (inl (cunl0 A p0 vp))) (gV (inl (cunl0 A p0 vp)) stt)).
+Defined.
+
+Lemma compose_valid f vf : dV A (fun p => C (g p)) CgFt (compose f vf).
+Proof.
+  apply sand.
+  - intros p vp. exact (sfst vf _ (gV p vp)).
+  - intros [x | p0] vp; cbn.
+    + exact stt.
+    + apply sand. { apply (sfst vf). exact stt. }
+      apply sand. { apply (ssnd vf). }
+      apply sand. { apply (sfst vf). exact stt. }
+      apply sand. { apply hcJ_rel_v. }
+      apply (ssnd vf).
+Qed.
+
+(** Dependent respect for the composite, from the general lemma. *)
+Lemma compose_respect f vf p (vp : cV p) :
+  rew [fun T => T] T A (fun p => C (g p)) CgFt p vp
+    in cunl (projT1 (compose f vf) p) (sfst (compose_valid f vf) p vp)
+  = dStd A (fun p => C (g p)) CgFt (compose f vf) (compose_valid f vf) (cunl p vp).
+Proof. apply respect_dep. Qed.
+End Comp.

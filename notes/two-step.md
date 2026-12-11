@@ -4142,3 +4142,17 @@ respect.**
     has to be checked on the hardest case: substituting a syntactic
     family for an opaque type-family variable under a dependent
     function type.
+
+**E66, update.**
+- Families now act only along `toLift`: at a structured point they
+  relate their code to the code at the lift of the point's standard
+  value, and at a lift they are the identity. No other raw paths are
+  needed; only heterogeneous relations with `Phi` and `Psi` remain.
+- Dependent composition is mechanised (`RBRawC.compose`,
+  `compose_valid`, `compose_respect`):
+  - the family `x ↦ C(g x)` relates by a composite: `C`'s relation at
+    `g p`, then transport along `g`'s respect equation, then the
+    inverse of `C`'s relation at `g(lift(std p))`;
+  - `x ↦ f(g x)` has respect data over that composite, assembled from
+    `f`'s respect data and the transport;
+  - no coherence between relations is needed. No axioms.
