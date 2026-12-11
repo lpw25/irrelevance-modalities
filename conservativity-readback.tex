@@ -1,0 +1,261 @@
+% Draft of the conservativity proof by readback (Section~\ref{sec:conservativity}).
+% Supersedes the glue-model route of conservativity-draft.tex, which fails at
+% Param codes (notes/two-step.md E44). Not yet \input into paper.tex: the
+% paper still states a conjecture, and the lemmas marked "Open" below are
+% not proved. Notes: notes/two-step.md E47-E55, notes/rocq-readback.md.
+% Mechanisation: coq/theories/RB*.v (no axioms; function extensionality,
+% where used, is a section hypothesis).
+
+\providecommand{\Base}{\mathsf{N}}
+\providecommand{\Lift}{\mathsf{L}}
+\providecommand{\later}{\mathsf{later}}
+\providecommand{\unl}{\mathsf{unl}}
+\providecommand{\lft}{\mathsf{lift}}
+\providecommand{\rb}[1]{\llbracket #1 \rrbracket}
+\providecommand{\Sq}{\mathsf{Sq}}
+\providecommand{\Rel}{\mathcal{R}}
+
+\subsection{Conservativity}
+\label{sec:conservativity-rb}
+
+Write $\Base$ for MLTT with $\SProp$, universes and function
+extensionality, without uniqueness of identity proofs.
+
+\begin{theorem}[Conservativity]\label{thm:conservativity-rb}
+If $\Gamma \turn t \types S$ in SepTT with function extensionality, and
+$\Gamma$ and $S$ are in $\Base$, then $\Gamma \turn t' \types S$ in
+$\Base$ for some $t'$.
+\end{theorem}
+
+The proof reads normal forms back into $\Base$. Two features distinguish
+it from a model construction.
+\begin{itemize}
+\item \emph{It is a relation, not a function.} Each occurrence of a
+  subterm may be read differently, and a type that is not in $\Base$
+  may be read as any $\Base$-type that supports the operations the
+  normal form performs on it. This is what lets the readback avoid
+  quotients, which $\Base$ lacks.
+\item \emph{It is sound by construction.} A derivation of the relation
+  is an $\Base$-term of the reading's type, so only existence has to be
+  proved: every normal form of an $\Base$-type has a derivation at that
+  type's standard reading.
+\end{itemize}
+The hypotheses of $\Gamma$ are read as themselves, and never lifted.
+This sidesteps the obstruction to model constructions at
+$\Param{I}$, where a standard copy of a parameterised family cannot
+realise a non-trivial monodromy of $I$.
+
+\subsubsection{The readback relation}
+
+A \emph{semantic context} is an $\Base$-type $E$ of environments, with
+for each variable an ordinary reading (a family over $E$ with a
+section) and, for crisp variables, a pack (below). The judgements are
+\[
+C \Vdash A \leadsto T \qquad C \Vdash t \leadsto v \types T
+\qquad C \Vdash^{\mathsf{s}} t \leadsto g \types G,
+\]
+for types, ordinary terms and terms read in \emph{shape mode} at a
+glue code $G$. The rules for the $\Base$ formers are the standard
+reading, with conversion along $\Base$-paths between readings. A
+derivation gives an $\Base$-term, by induction.
+
+\begin{lemma}[Admissibility]\label{lem:rb-adm}
+Renaming and substitution are admissible for the core rules.
+\end{lemma}
+Mechanised as \texttt{RBRel.RTm\_ren}, \texttt{RTm\_subst}.
+
+\subsubsection{Crisp data: partial glue}
+
+A \emph{glue code} has a standard type $S$, shape points $P$, a
+validity $V : P \to \SProp$, and a standard map
+$\unl : \Pi(p : P).\, V\,p \to S$ guarded by validity. Its shape points
+form an algebra for the partiality monad: there is
+$\later : \Pi(D : \SProp).\,(D \to P) \to P$, valid when $D$ holds and
+the value is. A \emph{lift} sends standard values to valid shape
+points.
+
+\begin{lemma}[No total glue]\label{lem:rb-total}
+There is no family of glue codes over $\mathsf{Bool}$ with a common
+shape type, total standard maps and lifts, whose fibres are $\tyunit
+\to \tyempty$ and $\tyempty \to \tyempty$.
+\end{lemma}
+\texttt{RBUnion.total\_glue\_props\_inconsistent}. So standard maps must
+be guarded, and lifts must be partial.
+
+\begin{lemma}[Lifts]\label{lem:rb-lift}
+If $B$ has a lift and is a partiality algebra, then so is $A \to B$,
+for any $A$ with a lift, with
+$\lft(x) \defn \lambda p.\,\later\,(V\,p)\,(\lambda v.\,\lft(x\,(\unl\,p\,v)))$,
+and $\unl(\lft\,x) = x$. In particular $P \to \mathsf{Bool}$ and $P \to
+\tyempty$ have lifts for every $P : \SProp$.
+\end{lemma}
+\texttt{RBPartial.arrLift\_unl}, \texttt{lift\_PtoBool},
+\texttt{lift\_PtoEmpty}.
+
+The readings are as follows.
+\begin{itemize}
+\item $\flatty{A}$ is read as the \emph{packs} of $A$'s glue code: valid
+  shape points.
+\item $\flatty{\openm{\contract}{A}}$ is read as shape points.
+\item $\openm{\contract}{A}$ is read as $\tyunit$ at phase $0$.
+\item $\flet{u}{M}{N}$ binds $u$ to a pack. Its ordinary reading is
+  $\unl$ of the pack.
+\item H is $\JJname$ over packs. A path between shape points is a path
+  between packs, because validity is a strict proposition.
+\end{itemize}
+
+\begin{lemma}[H]\label{lem:rb-h}
+The reading of H is well typed, and H-$\beta$ holds in it
+judgementally.
+\end{lemma}
+\texttt{RBMod.Hsem}, \texttt{Hsem\_beta}.
+
+\subsubsection{Parameterised types}
+
+Fix an index type $I$ with reading $S_I$. A \emph{shape} of
+$\Param{I}$ is a family over $S_I$ with a squashed transport
+$\Sq(i = j) \to F\,i \to F\,j$ and a relation $\Rel_{i,j}$ between
+fibres. Two laws hold: a value is related to its transport, and over a
+path the relation is the transport's graph. An ordinary
+$\Param{I}$-value is read as a \emph{functorial relational continuation}:
+a functor from shape-indexed families to types, with an action on
+fibrewise maps and on fibrewise relations, satisfying the same two
+laws.
+
+\begin{lemma}[Stand-in]\label{lem:rb-param}
+The fibres, transport and relation of a continuation satisfy the shape
+laws. Evaluation at a shape is a continuation, whose fibres, transport
+and relation are the shape's own, judgementally.
+\end{lemma}
+\texttt{RBPar.fcrel\_tr}, \texttt{fcrel\_tr\_inv}, \texttt{fevR\_*}.
+
+A crisp $F :: \Param{I} \to \Uni{0}$ applied to an ordinary $Y$ is read
+as $Y$'s observation of $F$'s shape function. No lift is needed. At
+$Y$ the evaluation at a crisp shape, this is $F$'s crisp reading
+judgementally. So a $\JJname$ along a path in $\Param{I}$ with a crisply
+typed base reads back, and several crisp sources do not conflict
+(\texttt{RBTest.JP\_readback}).
+
+\subsubsection{Coercion, intersections and unions}
+
+\emph{Coercion} is read through the squash of its path,
+$\coek{k}{P}{e}{v} \leadsto \mathsf{tr}\,(\Sq\,\rb{e})\,\rb{v}$. Then
+$\coek{k}{P}{e}{v} \termeq \coek{k}{P}{e'}{v}$ holds in the reading
+judgementally.
+
+\emph{Intersections} are read by polarity: the index is pushed into the
+propositions, with $\forall$ at negative and $\exists$ at positive
+occurrences. For example $\tyfall{i}{I}{(P\,i \to \mathsf{Bool})}$ is
+read as $(\exists i.\,P\,i) \to \mathsf{Bool}$, with the existential in
+$\SProp$. Then $\inst{g}{b} \termeq \coek{k}{P}{e}{(\inst{g}{a})}$
+holds in the reading by conversion (\texttt{RBTestEx.inst\_coe\_readback}).
+
+\emph{Unions are quotients.} By the erasure lemma
+(Lemma~\ref{lem:erasure}), $\shapeer{\expack{a}{t}} = \shapeer{t}$, so a
+union element is structurally its fibre element. In a model with
+function extensionality, $\tyex{i}{I}{T}$ is $\Sigma\,i.\,T(i)$
+quotiented by structural equality. The quotient is not injective on
+fibres: $\expack{b}{\lambda\_.\mathsf{true}}$ and
+$\expack{b}{\lambda\_.\mathsf{false}}$ are equal in $\tyex{i}{I}{(P\,i
+\to \mathsf{Bool})}$ as soon as some $P\,a$ is empty. $\Base$ has no
+quotients, so the union is read \emph{by observation}: as the product
+of the structure-constant observations the normal form makes on it,
+with $\expack{a}{t}$ read as their values at $t$. The premise of
+$\exopen{s}{i}{x}{c}$ is then a projection.
+
+The polarity reading also reads some unions
+(\texttt{RBTestEx.funext\_chain}), but not those whose bodies correlate
+components of the unpacked element, such as $\mathsf{fst}\,x\,(\mathsf{snd}\,x)$
+(notes, E53). The observation reading covers them
+(\texttt{RBPar.corr\_chain}).
+
+\subsubsection{Structure-constancy is parametricity}
+
+For a family $A$ over the index, let $\Rel^A_{i,j}$ relate the readings
+of $A(i)$ and $A(j)$ in the following way.
+\begin{itemize}
+\item At a family that does not depend on the index, it is equality.
+\item At a proposition, it is total.
+\item At $B \to D$, it relates functions that send related arguments
+  to related results.
+\item At $\Param$ fibres, it is the stand-in's relation.
+\item At $\tyidname$, it relates paths over related endpoints along
+  which the endpoints' relation is transported to itself. This is the
+  proof-relevant clause of Bernardy, Jansson and Paterson.
+\end{itemize}
+
+\begin{lemma}[Packs]\label{lem:rb-packs}
+If $t$ and $t'$ are related at $T(a)$ and $T(b)$, their packs are
+equal in the observation reading of $\tyex{i}{I}{T}$.
+\end{lemma}
+Each observation is parametric, so it takes related arguments to equal
+values (\texttt{RBPar.opk\_irr}, and \texttt{opk\_tr} for transport).
+
+\begin{lemma}[Fundamental lemma; open]\label{lem:rb-fl}
+Let $c$ be a normal form in $\Gamma, i \types I, \Delta$ with
+$\lockc{(\Gamma, i, j, \Delta)} \turn c \termeq c[j/i]$. Then the
+readings of $c$ in environments that differ at $i$ and are related on
+$\Delta$ are related.
+\end{lemma}
+\begin{proof}[Proof plan]
+By induction on $c$. The cases for variables, constants, proofs,
+application, abstraction, pairs and projections are
+\texttt{RBPar.par\_*}. Instances of an intersection are related. Packs
+of related elements are equal, which is Lemma~\ref{lem:rb-packs}.
+Coercion relates a value to its transport. $\JJname$ at a fibre type
+needs the $\tyidname$ clause, by path induction on both paths. A
+relevant use of $i$, as the argument of a function whose result is not
+a proposition, would make $c$ and $c[j/i]$ differ after erasure. So the
+premise rules it out, and the induction has no case for it.
+\end{proof}
+
+With Lemma~\ref{lem:rb-fl}, two kinds of pack equality hold in the
+observation reading. One is forced by types: two packs in an identity
+type or a motive are readings of $\PP{\contract}$-equal typed terms.
+The other is pack equality along coercions.
+
+\subsubsection{Coherence and existence}
+
+\begin{lemma}[Coherence; open]\label{lem:rb-coh}
+Readings commute with hereditary substitution of normal forms, up to
+$\Base$-paths. These paths are judgemental for the base cases of
+$\JJname$ and H at a crisply typed endpoint.
+\end{lemma}
+This is what the conversion rule of the relation consumes at the
+motive of every $\JJname$, H and $\exopen{s}{i}{x}{c}$. The judgemental
+cases are those of Lemmas~\ref{lem:rb-h} and~\ref{lem:rb-param}.
+
+\begin{lemma}[Existence; open]\label{lem:rb-exist}
+Every normal form $\Gamma \turn t \types S$, with $\Gamma$ and $S$ in
+$\Base$, has a derivation at $S$'s standard reading.
+\end{lemma}
+The theorem follows from Lemma~\ref{lem:rb-exist}, by soundness of the
+relation.
+
+\paragraph{Status.} The following are mechanised, without axioms:
+\begin{itemize}
+\item the relation for the $\Base$ core, with renaming and substitution;
+\item $\flat$, $\openm{\contract}{}$, H, $\Param$, $\tyexname$,
+  $\tyfallname$ and coercion as rules;
+\item partial glue and its lifts;
+\item the stand-in for $\Param{I}$;
+\item the polarity and observation readings, with their closure
+  lemmas;
+\item test derivations for every configuration found to be difficult:
+  notes E46--E49, E53, the funext chain, coercion against
+  intersections and unions, and correlated unpacking.
+\end{itemize}
+Still open:
+\begin{itemize}
+\item Lemma~\ref{lem:rb-fl}, at $\tyidname$, nested unions and the
+  modal formers;
+\item Lemma~\ref{lem:rb-coh};
+\item the closure of observation sets under maps into the same union;
+\item terms typed only under $\PP{\contract}$ (junk), which need error
+  points in every glue code, and the raw path actions of
+  \texttt{notes/two-step.md} E40 for $\flat$-$\beta$ at junk-different
+  arguments;
+\item $\sharp$;
+\item Lemma~\ref{lem:rb-exist}, which assembles the rest by induction
+  on normal forms.
+\end{itemize}
