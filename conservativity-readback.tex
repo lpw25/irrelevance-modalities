@@ -292,9 +292,32 @@ is $\mathsf{fst}\,\hat z\,(\mathsf{snd}\,\hat z')$ on the readings,
 judgementally. In general the alternation depth is
 bounded by the size of $G$.
 
-\emph{What is not yet written out:} step 2 for dependent hole types,
-where a later hole's type depends on an earlier hole's value. Then
-$O_x$ and $O_y$ exchange a telescope, as in notes E59.
+\emph{Dependent hole types.} A hole's type may depend on values of
+the $x$-part, and on earlier foreign values. Then the interface is a
+telescope in each direction.
+\begin{itemize}
+\item \emph{From the $x$-part into a foreign subterm.} A foreign
+  subterm may use variables bound in the $x$-part, and is abstracted
+  over them. Such a variable has an index-free type, or is used only
+  inside proofs. Indeed, a value of an $i$-dependent type $A(i)$
+  cannot be passed to a component of $y$, whose argument types depend
+  on $j$. A function of $\Gamma$ could only receive it after being
+  instantiated at a code mentioning $i$, which
+  Lemma~\ref{lem:rb-occ} excludes, since a code used as a term is not
+  an irrelevant position. So $O_y$ is a dependent function over a
+  telescope of index-free component types.
+\item \emph{From a foreign subterm into the $x$-part.} A later hole's
+  type may mention an earlier foreign value, as in a consumer
+  $\typi{u}{\mathsf{Bool}}{\typi{p}{\tyid{\mathsf{Bool}}{u}{\mathsf{true}}}{R}}$
+  applied to $\mathsf{fst}\,y$ and to a proof about it. Then the
+  foreign subterms at these holes form one observation of $z'$ with a
+  dependent result type,
+  $\Sigma(u : \mathsf{Bool}).\,\tyid{\mathsf{Bool}}{u}{\mathsf{true}}$,
+  which $O_x$ projects (notes, E59).
+\end{itemize}
+In both directions the telescope's types are component types of
+$T$ and types of $\Gamma$. By step~3 they do not mention $\kappa$, so
+the induction on the nesting of classes is unchanged.
 \end{proof}
 
 Packs are then well defined on the nose. The equalities between packs
@@ -676,9 +699,9 @@ Still open:
 \item Lemma~\ref{lem:rb-fl}: assembling the cases, nested unions, and
   the modal formers (the $\tyidname$ case is mechanised);
 \item Lemma~\ref{lem:rb-coh};
-\item Lemma~\ref{lem:rb-obs-wf}: the factorization of observations
-  that mention two elements of one union class, for dependent hole
-  types;
+\item Lemma~\ref{lem:rb-obs-wf}: the argument is written out, dependent
+  hole types included, but it is mechanised only for the binary case
+  (\texttt{RBPar.binary\_fact});
 \item crisp $\JJname$ along a non-reflexivity path. In \texttt{RBMod}
   it is a premise of \texttt{RS\_J}. In the E68 setting it is the lift
   of the ordinary $\JJname$, so no premise is needed;
