@@ -3367,3 +3367,80 @@ bodies.
 - (b) Mechanise the observation reading for a closed correlated
   observation, with the funext chain on the same union type.
 - (c) Look for a counterexample in the self-referential case.
+
+### E54. Unions read by observation, and ∃-Irr by parametricity (11 Dec 2026)
+
+`RBPar.v`. No axioms; funext is a section hypothesis.
+
+**The repair for E53.** Read each union occurrence by the
+structure-constant observations made on it in the normal form, not
+structurally.
+- `U := Π_k (Params_k → C_k)`, one component per observation `o_k`.
+  Each `o_k` is λ-abstracted over its free variables beyond the
+  union's scope, and those have constant types.
+- `pack(i, t) := (o_k(i, t))_k`.
+- The factorization premise of `unpack` is then a projection, by
+  `eq_refl`.
+- ∃-Irr reaches the reading as: *related packs are equal*.
+  - The relation is an internal **parametricity relation across
+    indices**, `Rel_{i,j} : T(i) → T(j) → Prop`: equality at constants,
+    total at propositions, related-to-related at arrows, componentwise
+    at products.
+  - A structure-constant observation is parametric (the closure lemmas
+    of `RBPar`), so its values on related fibre elements are equal.
+
+**The correlated example** (`corr_chain`).
+- `T(i) := ((P i → Bool) → Bool) × (P i → Bool)` is observed by
+  `fst x (snd x)`.
+- The funext chain is run on the same union with `F := g@i`, for an
+  intersection element `g`.
+- `g@i` and `g@j` are related because instances of one intersection
+  element are parametric.
+- The chain is two ∃-Irr steps plus the funext path in the empty
+  fibre. All three are equalities in `U`, so the readback follows the
+  SepTT proof step by step.
+
+**What this needs in general.**
+1. **The fundamental lemma of the relation.** A structure-constant
+   normal form's reading is parametric. The closure lemmas cover:
+   - variables, constants, proofs;
+   - application, abstraction;
+   - pairs and projections.
+
+   Still to add:
+   - `Param` variables (the stand-in carries a relation between fibres);
+   - `coe` (related to its argument);
+   - intersections (instances are related);
+   - nested unions (packs of related elements are equal);
+   - `Id` and `J` at fibres.
+2. **Which observations.** The set must be fixed per union occurrence.
+   An occurrence here is a class of type occurrences linked by typing.
+   - Observations with free variables are λ-abstracted over them.
+   - Several union elements interact only through constant types,
+     since `fst x (snd y)` is ill-typed for `x : T(i)`, `y : T(j)`. So
+     parameters never have the union's own type negatively.
+   - Maps back into the same union (`unpack z (i,x). pack(i, g x)`)
+     close the set under precomposition. That needs an inductive type
+     of observation expressions when such maps are iterated, e.g. by
+     `natrec`.
+   - Code-valued observations factor through small subterms, so `U`
+     stays small when the union is a code in `U₀`.
+3. **Coherence.** When types force pack equalities (Id types,
+   J motives), the two packs are readings of ¶-equal typed terms. So
+   they are related by the fundamental lemma applied to the readback
+   itself. This is part of the readback's general coherence lemma
+   (readings of judgementally equal terms agree).
+
+**Status.**
+- The observation reading subsumes the polarity reading for unions:
+  polarity is the case in which the observations are generated
+  structurally.
+- Polarity remains the natural reading of intersections.
+- A union is a quotient, and N has no quotients, so this
+  per-occurrence encoding is the price. Its correctness rests on the
+  fundamental lemma (item 1), which is the analogue of Reynolds'
+  abstraction theorem for structure-constancy.
+
+**Next.**
+- Extend the relation to `Param` variables and `coe`.
+- State the fundamental lemma over the readback relation.
