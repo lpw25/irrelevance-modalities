@@ -622,6 +622,25 @@ Proof.
   - exact crisp_refl.
 Defined.
 
+(** [♭] in shape mode: [let u♭ := b♭ in u♯_♮]-style round trip keeps the
+    shape, and the crisp ordinary reading of [b♭] is [b]'s pack. *)
+Lemma crisp_flet :
+  RS S0 (tflet tbool tbool (tfint (var 0)) (tsel (tsin (var 0)))) (fun _ => GB) gbS.
+Proof.
+  refine (RS_flet _ _ _ _ S0 tbool tbool (tfint (var 0)) (tsel (tsin (var 0)))
+            (fun _ => GB) (fun _ _ => GB) gbS (fun e' => projT2 e') _ _).
+  - apply RS_fint. apply RS_var. reflexivity.
+  - apply RS_sel. apply RS_sin. apply RS_var. reflexivity.
+Defined.
+
+Lemma crisp_fint_ordinary :
+  RMTm S0 (tfint (var 0)) (fun _ => Pk GB) (fun e => mkPk (gbS e) (ppv (projT2 e))).
+Proof.
+  exact (RMTm_crisp _ _ _ _ S0 (tfint (var 0)) (fun _ => flatG GB) gbS (fun e => ppv (projT2 e))
+           (RS_fint _ _ _ _ S0 (var 0) (fun _ => GB) gbS
+              (RS_var _ _ _ _ S0 0 (fun _ => GB) gbS eq_refl))).
+Defined.
+
 (** Erasure in shape mode: [coe] and instances keep their argument's
     shape. *)
 Lemma crisp_coe_inst (P q a : tm) :

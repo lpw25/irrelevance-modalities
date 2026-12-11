@@ -181,6 +181,13 @@ Definition sharpG (G : GCode@{u1}) : GCode@{u1} :=
   {| gS := unit; gP := gP G; gV := gV G; gstd := fun _ _ => tt;
      glat := glat G; gVlat := gVlat G |}.
 
+(** [♭A] in shape mode: the shape points and validity of [A]; the
+    standard value of a valid shape point is its pack, the ordinary
+    reading of [♭A]. *)
+Definition flatG (G : GCode@{u1}) : GCode@{u1} :=
+  {| gS := Pk G; gP := gP G; gV := gV G; gstd := fun p v => mkPk p v;
+     glat := glat G; gVlat := gVlat G |}.
+
 (** [○A]: the shape points of [A], all valid, with a trivial standard
     value. *)
 Definition opG (G : GCode@{u1}) : GCode@{u1} :=
@@ -638,6 +645,7 @@ with RSTy : forall C : MCtx, tm -> (ME C -> GCode@{u1}) -> Type :=
 | RSTy_el C A X : RS C A (fun _ => GU0) X -> RSTy C A (fun e => up (X e))
 | RSTy_U0 C : RSTy C (tU L0) (fun _ => GU0)
 | RSTy_bool C : RSTy C tbool (fun _ => up (trivG bool))
+| RSTy_flat C A G : RSTy C A G -> RSTy C (tflat A) (fun e => flatG (G e))
 | RSTy_op C A G : RSTy C A G -> RSTy C (top A) (fun e => opG (G e))
 | RSTy_sharp C A G : RSTy C A G -> RSTy C (tsharp A) (fun e => sharpG (G e))
 | RSTy_pi C A B G (L : forall e, Lft (G e)) H :
@@ -698,6 +706,14 @@ with RS : forall C : MCtx, tm -> forall G : ME C -> GCode@{u1}, (forall e, gP (G
 (* [a♯] in shape mode: [a]'s shape. Behind the ♯-lock every variable is
    crisp; ordinary ones are read by lifting ([RS_lift]). *)
 | RS_sin C a G g : RS C a G g -> RS C (tsin a) (fun e => sharpG (G e)) g
+(* [♭] and [M_♮] in shape mode: [⌊a♭⌋ = ⌊a⌋], [⌊M_♮⌋ = ⌊M⌋]; [let u♭ := M in N]
+   binds [u] to [M]'s shape. *)
+| RS_fint C a G g : RS C a G g -> RS C (tfint a) (fun e => flatG (G e)) g
+| RS_sel C M G g : RS C M (fun e => sharpG (G e)) g -> RS C (tsel M) G g
+| RS_flet C A Cm M N G (GN : forall e, gP (G e) -> GCode@{u1}) gM gN :
+    RS C M (fun e => flatG (G e)) gM ->
+    RS (mexts C G) N (fun e' => GN (projT1 e') (projT2 e')) gN ->
+    RS C (tflet A Cm M N) (fun e => GN e (gM e)) (fun e => gN (existT _ e (gM e)))
 (* junk: under [¶] every type is inhabited, [exfalso_A(⋆)]. In shape
    mode it is the error point of [A]'s glue; its proof has no reading. *)
 | RS_exfalso C A p G :
