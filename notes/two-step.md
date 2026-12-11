@@ -3828,3 +3828,45 @@ validity.
 
 Until then, this is a gap in Lemma `rb-coh` and in validity of lifts at
 dependent function types over opaque type families.
+
+**E63, addendum: what level 2 must contain, and the risk.**
+- **Valid families can violate `Coh`.** Over `baseL S`, take a family
+  with a constant code whose standard type has a nontrivial loop `ℓ`, and
+  let its action put `hT := ℓ` on some raw paths and `refl` on others.
+  Every validity condition holds, since validity is `SProp`. `Coh` fails.
+  So the extra structure is needed, not just a better proof.
+- **Weaker validity for lifts does not help.** Three attempts fail:
+  - Let function application ask only for pointwise validity (no raw
+    action). Then `std` is defined, since it needs only pointwise
+    validity of the lift. But respect of an opaque `w` at a syntactic
+    argument `g` uses `w`'s raw action on a raw path from `g` to
+    `lift(std g)`. If raw validity of `w` asks only pointwise validity of
+    the endpoints, the fundamental lemma for raw validity fails: inside
+    `w`'s body, arguments built from the bound variable are only
+    pointwise valid, and a raw path of `Π` type need not act validly on
+    them.
+  - Quantifying the `Π` raw-path validity over pointwise-valid points
+    needs `toLift` at non-respecting points, which do not have one.
+    Such points exist: `λp. ⌜Id(♭B, p, f♭)⌝` is pointwise valid in
+    `B → U` (E39(3)).
+  - Quantifying it over fully valid points brings back raw validity of
+    lifts.
+- **What level 2 contains.** `Coh_F(r)` compares `F` on two parallel raw
+  paths, `r ⨾ toLift q` and `toLift p ⨾ lift(Phi r)`. It also uses that
+  `F` preserves composition and identities up to 2-cells. So a level-2
+  shape point of `A → U` is a raw pseudo-functor:
+  - `h` and `act`, as now;
+  - `act₂` on raw 2-paths;
+  - comparison raw 2-paths for composition and identities.
+
+  All of these are data. Their validity is `SProp`, and `Phi₂` turns
+  valid ones into the 2-cells. Lifts at level `n` need level `n+1` of
+  the families they are lifted over. So the per-normal-form readback
+  works at a finite level, bounded by the nesting of dependent `Π` over
+  opaque type families.
+- **Risk to conservativity.** E40 found no counterexample at dimension
+  ≤ 1. The obstruction here is 2-dimensional. A counterexample would
+  have to use `H` at `♭(A → U)`, together with lifts at
+  `Π(x : A). u x`, to force a 2-cell in `U` to be trivial. The hunt
+  should be repeated at dimension 2 before the level-2 construction is
+  mechanised.
