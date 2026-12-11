@@ -3444,3 +3444,46 @@ structurally.
 **Next.**
 - Extend the relation to `Param` variables and `coe`.
 - State the fundamental lemma over the readback relation.
+
+### E55. Transport in the relation; `Param` stand-ins carry relations, not unions (11 Dec 2026)
+
+`RBPar.v`. No axioms; funext is a section hypothesis.
+
+**Transport across indices.**
+- Each former carries a squashed transport (`ParTr`) with two laws:
+  - a value is related to its transport (`rel_tr`);
+  - over a path, the relation is the transport's graph (`rel_tr_inv`).
+- So at a single index the relation is equality (`rel_refl_eq`).
+  Across indices with no path, it is the structural relation that
+  ∃-Irr needs.
+- Constants, propositions, arrows and products are instances.
+
+**Consequence.** The law `pack_b ∘ tr = pack_a`, which
+`coe_pack_readback` assumed of a `Param` stand-in, is now a theorem
+(`opk_tr`): observations are parametric, and a value is related to its
+transport. So a `Param` stand-in needs a relation between its fibres,
+not union data.
+
+**Stand-ins with relations** (`FContR`).
+- Shapes (`RShape`) carry a family, a squashed transport, a relation
+  and the two laws.
+- An ordinary `Param` value is a functorial continuation with a
+  relational action `frel` next to `fmap`, plus two laws:
+  - `frel_map`: a value is related to its image under a map in the
+    relation's graph;
+  - `frel_inv`: over a functional relation, the relation is the graph.
+- Its fibres, transport and relation satisfy the `ParTr` laws
+  (`fcrel_tr`, `fcrel_tr_inv`). So `Param` variables enter the
+  fundamental lemma.
+- Evaluation at a shape gives the shape's own fibre, transport and
+  relation, judgementally (`fevR_*`).
+- The shape of `plam i. (P i → Bool)` is an instance (`polRShape`).
+
+**Next.** The fundamental lemma over the readback relation: a
+structure-constant normal form's reading is parametric in the index.
+This is an induction over `RMTy`/`RMTm` restricted to structure-constant
+syntax. The closure lemmas of `RBPar` are its cases for the MLTT
+formers, propositions and pairs. The remaining cases are:
+- intersections, unions and `coe` over a second index;
+- `J` at fibres;
+- the modal formers.

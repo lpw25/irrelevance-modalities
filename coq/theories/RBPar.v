@@ -117,6 +117,69 @@ Lemma par_wk A v :
 Proof. intros H e i j r r' [R _]. exact (H e i j _ _ R). Qed.
 End Lam.
 
+(** ** Transport across indices
+
+    [coe] reads through a squashed path ([RBMod.RMTm_coe]). For [coe]
+    and [Param] fibres to take part in the relation, each former gets
+    a squashed transport with two laws: a value and its transport are
+    related ([rel_tr]); and over a path, the relation is the transport's
+    graph ([rel_tr_inv]). So at a single index the relation is equality
+    (up to funext), and across indices with no path it is the
+    structural relation that ∃-Irr needs. *)
+
+Record ParTr := {
+  pt : ParTy;
+  ptr : forall e i j, Sq (i = j) -> tA pt e i -> tA pt e j;
+  rel_tr : forall e i j q x, Rel pt e i j x (ptr e i j q x);
+  rel_tr_inv : forall e i j (q : Sq (j = i)) x y, Rel pt e i j x y -> ptr e j i q y = x
+}.
+
+Definition sq_sym {A : Type} {a b : A} (q : Sq (a = b)) : Sq (b = a) :=
+  match q with sq e => sq (eq_sym e) end.
+
+Definition constT (B : E -> Type@{ut}) : ParTr.
+Proof.
+  refine {| pt := constR B; ptr := fun e i j q b => b |}.
+  - intros e i j q x. reflexivity.
+  - intros e i j q x y H. symmetry. exact H.
+Defined.
+
+Definition sq_tr {A : Type} (P : A -> SProp) {a b : A} (q : Sq (a = b)) (p : P a) : P b :=
+  match q with sq e => match e in _ = y return P y with eq_refl => p end end.
+
+Definition propT (P : forall e, X e -> SProp) : ParTr.
+Proof.
+  refine {| pt := propR P;
+            ptr := fun e i j q x => bx (sq_tr (P e) q (unbx x)) |}.
+  - intros e i j q x. exact I.
+  - intros e i j q x y _. apply Bx_eq.
+Defined.
+
+Definition arrT (B D : ParTr) : ParTr.
+Proof.
+  refine {| pt := arrR (pt B) (pt D);
+            ptr := fun e i j q f b => ptr D e i j q (f (ptr B e j i (sq_sym q) b)) |}.
+  - intros e i j q f b b' Rb. cbn.
+    rewrite (rel_tr_inv B e i j (sq_sym q) b b' Rb).
+    apply rel_tr.
+  - intros e i j q f g H. apply fext. intros b. cbn.
+    apply (rel_tr_inv D e i j q). apply H. apply rel_tr.
+Defined.
+
+Definition prodT (B D : ParTr) : ParTr.
+Proof.
+  refine {| pt := prodR (pt B) (pt D);
+            ptr := fun e i j q x => (ptr B e i j q (fst x), ptr D e i j q (snd x)) |}.
+  - intros e i j q x. split; apply rel_tr.
+  - intros e i j q x y [H1 H2]. cbn.
+    rewrite (rel_tr_inv B e i j q _ _ H1), (rel_tr_inv D e i j q _ _ H2).
+    destruct x; reflexivity.
+Defined.
+
+(** At one index the relation is equality. *)
+Lemma rel_refl_eq (A : ParTr) e i x y : Rel (pt A) e i i x y -> ptr A e i i (sq eq_refl) y = x.
+Proof. apply rel_tr_inv. Qed.
+
 (** ** Unions read by observation *)
 
 Section Obs.
@@ -142,6 +205,16 @@ Proof. intros R. exact (o_par e i j x y R). Qed.
 Lemma opk_fact e i x : o e i x = (fun u => u) (opk e i x).
 Proof. reflexivity. Qed.
 End Obs.
+
+(** With transport, the law [pack_b ∘ tr_{a,b} = pack_a] that
+    [RBTestEx.coe_pack_readback] assumed of a [Param] stand-in is a
+    consequence: the observation is parametric and a value is related
+    to its transport. So a stand-in needs a relation between fibres
+    ([ParTr]), not union data. *)
+Lemma opk_tr (T : ParTr) (C : E -> Type@{ut}) (o : forall e i, tA (pt T) e i -> C e)
+    (o_par : Parm (tA (pt T)) (RenvT (pt T)) (constR C) o) e a b q x :
+  opk (pt T) C o e b (ptr T e a b q x) = opk (pt T) C o e a x.
+Proof. symmetry. apply (opk_irr (pt T) C o o_par). apply rel_tr. Qed.
 
 End Par.
 
@@ -219,3 +292,86 @@ Lemma corr_unpack_fact (i : SI) (x : tA _ _ TR tt i) :
 Proof. reflexivity. Qed.
 
 End Corr.
+
+(** ** [Param] stand-ins with relations
+
+    An ordinary [Param(I)] value is read as a functorial continuation
+    over shapes (E50, [RBUnion.FCont]). With observation unions, shapes
+    carry a relation with transport instead of union data, and the
+    continuation needs a relational action next to [fmap]. Its fibres
+    then form a [ParTr], so [Param] variables enter the fundamental
+    lemma. Evaluation at a shape is an instance, and there everything
+    is the shape's own, judgementally. *)
+
+Section FContR.
+
+Hypothesis fext : forall (X : Type) (Y : X -> Type) (f g : forall x, Y x),
+    (forall x, f x = g x) -> f = g.
+
+Variable SI : Type@{u0}.
+
+Record RShape : Type@{u1} := {
+  rfam : SI -> Type@{u0};
+  rtr : forall i j, Sq (i = j) -> rfam i -> rfam j;
+  rrel : forall i j, rfam i -> rfam j -> Prop;
+  rrel_tr : forall i j q x, rrel i j x (rtr i j q x);
+  rrel_tr_inv : forall i j (q : Sq (j = i)) x y, rrel i j x y -> rtr j i q y = x
+}.
+
+Record FContR : Type@{u1} := {
+  frun : (RShape -> Type@{u0}) -> Type@{u0};
+  ffmap : forall k1 k2, (forall s, k1 s -> k2 s) -> frun k1 -> frun k2;
+  frel : forall k1 k2, (forall s, k1 s -> k2 s -> Prop) -> frun k1 -> frun k2 -> Prop;
+  (* a value is related to its image under a map in the relation's graph *)
+  frel_map : forall k1 k2 (R : forall s, k1 s -> k2 s -> Prop) (f : forall s, k1 s -> k2 s),
+      (forall s x, R s x (f s x)) -> forall y, frel k1 k2 R y (ffmap k1 k2 f y);
+  (* over a functional relation, the relation is the graph *)
+  frel_inv : forall k1 k2 (R : forall s, k1 s -> k2 s -> Prop) (g : forall s, k2 s -> k1 s),
+      (forall s x y, R s x y -> g s y = x) ->
+      forall y y', frel k1 k2 R y y' -> ffmap k2 k1 g y' = y
+}.
+
+(** The fibres of a stand-in, with transport and relation. *)
+Definition fcfam (V : FContR) (i : SI) : Type@{u0} := frun V (fun s => rfam s i).
+
+Definition fctr (V : FContR) i j (q : Sq (i = j)) : fcfam V i -> fcfam V j :=
+  ffmap V _ _ (fun s => rtr s i j q).
+
+Definition fcrel (V : FContR) i j : fcfam V i -> fcfam V j -> Prop :=
+  frel V _ _ (fun s => rrel s i j).
+
+Lemma fcrel_tr V i j q x : fcrel V i j x (fctr V i j q x).
+Proof. apply frel_map. intros s y. apply rrel_tr. Qed.
+
+Lemma fcrel_tr_inv V i j (q : Sq (j = i)) x y : fcrel V i j x y -> fctr V j i q y = x.
+Proof. apply frel_inv. intros s a b. apply rrel_tr_inv. Qed.
+
+(** Evaluation at a shape. *)
+Definition fevR (s0 : RShape) : FContR.
+Proof.
+  refine {| frun := fun k => k s0;
+            ffmap := fun k1 k2 f y => f s0 y;
+            frel := fun k1 k2 R x y => R s0 x y |}.
+  - intros k1 k2 R f H y. apply H.
+  - intros k1 k2 R g H y y' Hy. exact (H s0 _ _ Hy).
+Defined.
+
+Lemma fevR_fam s0 i : fcfam (fevR s0) i = rfam s0 i.
+Proof. reflexivity. Qed.
+Lemma fevR_tr s0 i j q x : fctr (fevR s0) i j q x = rtr s0 i j q x.
+Proof. reflexivity. Qed.
+Lemma fevR_rel s0 i j x y : fcrel (fevR s0) i j x y = rrel s0 i j x y.
+Proof. reflexivity. Qed.
+
+(** The shape of [plam i. (P i → Bool)]: the same structure as the
+    formers [arrT (propT P) (constT bool)], at level [u0]. *)
+Definition polRShape (P : SI -> SProp) : RShape.
+Proof.
+  refine {| rfam := fun i => Bx (P i) -> bool;
+            rtr := fun i j q f b => f (bx (sq_tr P (sq_sym q) (unbx b)));
+            rrel := fun i j f g => forall b b', True -> f b = g b' |}.
+  - intros i j q f b b' _. cbn. f_equal. apply Bx_eq.
+  - intros i j q f g H. apply fext. intros b. apply eq_sym, H. exact I.
+Defined.
+
+End FContR.
