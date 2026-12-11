@@ -19,6 +19,7 @@
     No axioms. *)
 
 From IGTT Require Import RBRel RBMod.
+Import EqNotations.
 
 Section ParId.
 
@@ -190,6 +191,35 @@ Proof.
   exact (H e i j (existT _ r b) (existT _ r' b') (existT _ R rb)).
 Defined.
 End Lam.
+
+(** ** The universe and [El]
+
+    At the universe the relation is equality of readings: a code is a
+    term of a constant type. At [El X], over related codes, it is
+    transport along [X]'s witness. A function of [Γ] that is polymorphic
+    in a code takes related codes and related elements to related
+    results, whatever it is: this is path induction on the code's
+    witness. At a code that does not depend on the index, with the
+    reflexive witness, [El]'s clause is equality. *)
+Definition uPT : PT E X :=
+  {| pA := fun _ _ => Type@{u0}; pR := fun e i j A B => A = B |}.
+
+Definition ElPT (Xc : forall e, X e -> Type@{u0}) (rX : forall e i j, Xc e i = Xc e j) : PT E X :=
+  {| pA := fun e i => Xc e i;
+     pR := fun e i j b b' => rew [fun T : Type@{u0} => T] rX e i j in b = b' |}.
+
+Lemma ElPT_const (B : E -> Type@{u0}) e i j (b b' : B e) :
+  pR E X (ElPT (fun e _ => B e) (fun e i j => eq_refl)) e i j b b' = (b = b').
+Proof. reflexivity. Qed.
+
+Lemma par_poly (F : forall T : Type@{u0}, T -> T)
+    (Xc : forall e, X e -> Type@{u0}) (rX : forall e i j, Xc e i = Xc e j) e i j
+    (b : Xc e i) (b' : Xc e j) :
+  pR E X (ElPT Xc rX) e i j b b' -> pR E X (ElPT Xc rX) e i j (F _ b) (F _ b').
+Proof.
+  cbn. revert b'. generalize (rX e i j). generalize (Xc e j) as T'.
+  intros T' q. destruct q. cbn. intros b' H. destruct H. reflexivity.
+Qed.
 
 (** Unions read by observation: related packs are equal. *)
 Lemma opkT_irr (T : PT E X) (C : E -> Type@{ut}) (o : forall e i, pA E X T e i -> C e)
