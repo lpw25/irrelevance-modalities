@@ -4889,3 +4889,25 @@ So:
 The mechanisation therefore over-approximates the coherence needed. It
 is still informative where it succeeds without casts, which is
 everything in `RBDep2` and `RBUnionDep`.
+
+### E78. `Param` in the semantic readback: no observation needed (11 Dec 2026)
+
+- In `RBMod`, a crisp `F :: Param I → U₀` applied to an ordinary `Y`
+  is read by `Y`'s observation of `F`'s shape function (`RMTm_oapp`).
+  Lifting `Y` to a glue shape point would need stability of `I`, which
+  is E46's obstruction.
+- In the E68 setting the lift of `Y` is the guarded ordinary value
+  itself, which needs nothing from `I`. Read `Param(I)` as a semantic
+  type:
+  - structured shapes are `Param` shapes;
+  - the ordinary type is functorial relational continuations;
+  - the bridge is evaluation (`RBPar.fevR`).
+
+  Then `F Y` is `F`'s shape function at `ol Y` (`RBDep2.app`/`appC`),
+  and `F`'s pack carries respect data, which gives coherence.
+- When `Y` is the evaluation at a crisp shape `s₀`, respect says that
+  `F` at `s₀` and at `ol(fevR s₀)` have the same ordinary value. This is
+  the agreement that `RBTest.JP_readback` needed from the observation
+  reading, now as an instance of respect.
+- So E46's obstruction does not arise in the semantic readback. The
+  observation reading of crisp `Param` functions can be dropped there.
