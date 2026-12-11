@@ -721,14 +721,17 @@ Still open:
   (\texttt{RBPar.binary\_fact});
 \item crisp $\JJname$ along a non-reflexivity path. In \texttt{RBMod}
   it is a premise of \texttt{RS\_J}. In the E68 setting it is the lift
-  of the ordinary $\JJname$, so no premise is needed;
+  of the ordinary $\JJname$, so no premise is needed
+  (\texttt{RBDep2.Jterm}); what remains is to restate \texttt{RBMod};
 \item terms typed only under $\PP{\contract}$ (junk). Junk indices are
   done: $\Param$ shapes are indexed by partial indices, and the
   shape-mode rules for unions follow erasure, with the index of
   $\exopen{s}{i}{x}{c}$ at the error point
   (\texttt{RBTestEx.junk\_unpack}). Every glue code is a partiality
   algebra, and junk $\exfalso{A}{\unit}$ reads as its error point
-  (\texttt{RBTestEx.junk\_exfalso});
+  (\texttt{RBTestEx.junk\_exfalso}). In the E68 setting every type
+  has the error point $\mathsf{gd}\,\bot\,(\lambda f.\,f)$, so no
+  algebra structure is needed;
 \item crisp coherence: the E68 construction is mechanised for $\Pi$, the
   universe, $\mathsf{El}$, opaque constants in any context, identity
   types with $\JJname$ over the path, $\flat$, $\openm{\contract}{}$ and H
