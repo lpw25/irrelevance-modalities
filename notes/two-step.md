@@ -4261,3 +4261,37 @@ is a constructor, and respect is asked of structured shapes only.
 These are the same constructions as before, in this setting. E63–E67
 are superseded by this design; `RBRaw*` remain as the record of the
 route.
+
+**E68, consequences.**
+- *Partiality only over the environment's validity.*
+  - A lifted shape is guarded by the validity of the *current* context.
+    An argument's validity is part of the extended context's validity.
+  - So every guard that `lat` used to handle becomes `EV ρ`, which the
+    bridge receives as an argument. For example, an elimination of a
+    lifted boolean (`if`), or of a lifted `♭`-value (`flet`), returns
+    `inl (λ vρ. …)` or a structured shape guarded by `EV ρ`. Its bridge
+    applies the guard to `vρ`, judgementally.
+  - At the universe, a guarded code `EV ρ → Code0` has bridge
+    `cTo (k vρ)`, again judgementally. E65 and E67 do not arise.
+- *`J` on a lifted path is the lift of the ordinary `J`:*
+  `inl (λ vρ. J_ord (ost d) (p vρ))`. Its bridge is the ordinary `J`,
+  judgementally. So E64's coercion premise `coeR` is not needed for
+  lifted paths. On the shape of `refl` (a shape equality), `J`
+  transports, and `J`-β holds judgementally.
+- *Structured raw paths.* A crisp path variable bound with an arbitrary
+  structured shape (a partial proof) still needs the motive to act on
+  it. In E68 the structured shapes of `Id` can be restricted to shape
+  equalities: an identity type's structured shapes are `sh a ρ = sh b ρ`,
+  and everything else is lifted. Then `J` is defined in both cases.
+  - Is every crisp path's shape a shape equality or a lift? Closed crisp
+    paths in normal forms are `refl` or neutral in crisp variables
+    (E64), and a crisp path variable's pack is an arbitrary valid shape
+    of `Id`. So yes, once `Id`'s shapes are defined this way.
+- *Remaining infrastructure.* Weakening and substitution of semantic
+  types under binders hold only up to propositional equality: the
+  ordinary environment of a substitution `⟨id, a⟩` is the standard one
+  only up to `a`'s coherence. So the interpretation of a normal form and
+  the CwF operations agree up to transport. This is the substitution
+  lemma (`rb-coh`) in this setting. Its 2-dimensional content is
+  equations between coherence proofs, and they are proved by the same
+  induction that builds them.
