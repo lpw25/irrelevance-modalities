@@ -1212,6 +1212,135 @@ Lemma appP_beta_ord {G} (Q : OE G -> SProp) (B : STy (extP G Q)) (t : STm B) pf 
   ord (appP Q B (lamP Q B t) pf) o = ord t (ssig o (pf o)).
 Proof. reflexivity. Qed.
 
+(** ** Unions over carriers (E71, E72)
+
+    A family shape-constant in an index [k : X] is read as one carrier
+    [P r] with a structure at each index: validity, bridge into the
+    fibre [TA o k], lift, and guarded points, with the two laws. The
+    family at an index term [a] is a semantic type ([Tat]), and its
+    shapes enter the carrier by [toCar]. A union is read by
+    observation: its shapes are the carrier, and its bridge evaluates
+    the observations' shape-mode readings on them, which needs no
+    index. [pack] is coherent, and ordinary [unpack] into an observation
+    has β on ordinary readings. *)
+Inductive sEx {A : Type} (Pr : A -> SProp) : SProp := sexi (a : A) (p : Pr a).
+Arguments sexi {A Pr} a p.
+
+Section Union.
+Variable G : SCtx.
+Variable X : Type.
+Record ICar := {
+  cP : Env G -> Type;
+  cTA : OE G -> X -> Type;
+  cV : forall r (vr : EV r) (k : X), cP r -> SProp;
+  cstd : forall r (vr : EV r) k p, cV r vr k p -> cTA (std r vr) k;
+  clift : forall r (vr : EV r) k, cTA (std r vr) k -> cP r;
+  cVlift : forall r vr k x, cV r vr k (clift r vr k x);
+  clat : forall r (D : SProp), (D -> cP r) -> cP r;
+  cVlat : forall r vr k D (f : D -> cP r) (d : D), cV r vr k (f d) -> cV r vr k (clat r D f);
+  c_unl : forall r vr k x, cstd r vr k (clift r vr k x) (cVlift r vr k x) = x;
+  c_lat : forall r vr k D f d v, cstd r vr k (clat r D f) (cVlat r vr k D f d v) = cstd r vr k (f d) v
+}.
+Variable T : ICar.
+
+(** The family at an index term, read ordinarily. *)
+Definition Tat (a : OE G -> X) : STy G :=
+  {| P0 := cP T; V0 := fun r p => forall vr : EV r, cV T r vr (a (std r vr)) p;
+     To := fun o => cTA T o (a o);
+     ost0 := fun r vr p v => cstd T r vr _ p (v vr) |}.
+
+Fixpoint toCar (a : OE G -> X) r (s : Sh (Tat a) r) : cP T r :=
+  match s with
+  | sLift f => clat T r (EV r) (fun vr => clift T r vr _ (f vr))
+  | sStr p => p
+  | sGd D k => clat T r D (fun d => toCar a r (k d))
+  end.
+
+Fixpoint toCar_V (a : OE G -> X) r (vr : EV r) (s : Sh (Tat a) r) :
+    SV s -> cV T r vr (a (std r vr)) (toCar a r s) :=
+  match s return SV s -> cV T r vr (a (std r vr)) (toCar a r s) with
+  | sLift f => fun _ => cVlat T r vr _ (EV r) _ vr (cVlift T r vr _ (f vr))
+  | sStr p => fun v => v vr
+  | sGd D k => fun v => cVlat T r vr _ D _ (sfst v) (toCar_V a r vr (k (sfst v)) (ssnd v))
+  end.
+
+Lemma toCar_ost (a : OE G -> X) r (vr : EV r) (s : Sh (Tat a) r) (vs : SV s) :
+  cstd T r vr _ (toCar a r s) (toCar_V a r vr s vs) = ost vr s vs.
+Proof.
+  induction s as [f | p | D k IH]; cbn.
+  - rewrite (c_lat T). apply (c_unl T).
+  - reflexivity.
+  - rewrite (c_lat T). apply IH.
+Qed.
+
+(** Observations: index-free result types, ordinary readings, and
+    shape-mode readings on the carrier, valid and coherent at every
+    index. *)
+Variable W : Type.
+Variable C : W -> STy G.
+Variable obs : forall w o k, cTA T o k -> To (C w) o.
+Variable obsS : forall w r, cP T r -> Sh (C w) r.
+Hypothesis obsS_V : forall w r vr k p, cV T r vr k p -> SV (obsS w r p).
+Hypothesis obsS_coh : forall w r vr k p (v : cV T r vr k p),
+    ost vr (obsS w r p) (obsS_V w r vr k p v) = obs w (std r vr) k (cstd T r vr k p v).
+
+Definition VU r (vr : EV r) (p : cP T r) : SProp := sEx (fun k => cV T r vr k p).
+Definition VU_obs w r vr p (v : VU r vr p) : SV (obsS w r p) :=
+  match v with sexi k vk => obsS_V w r vr k p vk end.
+
+Definition Ex : STy G :=
+  {| P0 := cP T; V0 := fun r p => forall vr : EV r, VU r vr p;
+     To := fun o => forall w, To (C w) o;
+     ost0 := fun r vr p v w => ost vr (obsS w r p) (VU_obs w r vr p (v vr)) |}.
+
+Definition pack (a : OE G -> X) (t : STm (Tat a)) : STm Ex.
+Proof.
+  refine {| sh := fun r => @sStr G Ex r (toCar a r (sh t r));
+            shV := fun r vr => (fun vr' => sexi (Pr := fun k => cV T r vr' k (toCar a r (sh t r)))
+                                 (a (std r vr')) (toCar_V a r vr' (sh t r) (shV t r vr')))
+                               : V0 Ex (toCar a r (sh t r));
+            ord := fun o w => obs w o (a o) (ord t o) |}.
+  intros r vr. apply fext. intros w. cbn.
+  refine (eq_trans (obsS_coh w r vr (a (std r vr)) _ (toCar_V a r vr (sh t r) (shV t r vr))) _).
+  f_equal. rewrite toCar_ost. apply (coh t r vr).
+Defined.
+
+(** Ordinary [unpack] into the observation [w]. *)
+Fixpoint unpackS w r (u : Sh Ex r) : Sh (C w) r :=
+  match u with
+  | sLift f => @sLift G (C w) r (fun vr => f vr w)
+  | sStr p => obsS w r p
+  | sGd D k => sGd D (fun d => unpackS w r (k d))
+  end.
+
+Fixpoint unpackS_V w r (vr : EV r) (u : Sh Ex r) : SV u -> SV (unpackS w r u) :=
+  match u return SV u -> SV (unpackS w r u) with
+  | sLift _ => fun _ => stt
+  | sStr p => fun v => VU_obs w r vr p (v vr)
+  | sGd D k => fun v => sand (sfst v) (unpackS_V w r vr (k (sfst v)) (ssnd v))
+  end.
+
+Lemma unpackS_ost w r (vr : EV r) (u : Sh Ex r) (vu : SV u) :
+  ost vr (unpackS w r u) (unpackS_V w r vr u vu) = ost vr u vu w.
+Proof. induction u as [f | p | D k IH]; cbn; [reflexivity | reflexivity | apply IH]. Qed.
+
+Definition unpack w (u : STm Ex) : STm (C w).
+Proof.
+  refine {| sh := fun r => unpackS w r (sh u r);
+            shV := fun r vr => unpackS_V w r vr (sh u r) (shV u r vr);
+            ord := fun o => ord u o w |}.
+  intros r vr. rewrite unpackS_ost. exact (f_equal (fun g => g w) (coh u r vr)).
+Defined.
+
+(** β on ordinary readings, judgementally; on shapes, the observation's
+    shape-mode reading of the carrier shape. *)
+Lemma unpack_beta_ord w a t o : ord (unpack w (pack a t)) o = obs w o (a o) (ord t o).
+Proof. reflexivity. Qed.
+
+Lemma unpack_beta_sh w a t r : sh (unpack w (pack a t)) r = obsS w r (toCar a r (sh t r)).
+Proof. reflexivity. Qed.
+End Union.
+
 (** ** E63's case, with closed constants *)
 
 Section E63.
