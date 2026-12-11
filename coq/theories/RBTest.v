@@ -294,3 +294,81 @@ Proof.
 Defined.
 
 End JH.
+
+Section MultiSource.
+
+Variable I : tm.
+Variable SI : Type@{u0}.
+
+Notation PS := (contSI SI).
+Notation PO := (contObs SI).
+Notation RMTm := (RMTm I SI PS PO).
+Notation RMTy := (RMTy I SI PS PO).
+Notation RS := (RS I SI PS PO).
+
+(** ** E49: J along paths in [Param(I)], with the continuation stand-in
+
+    Context:
+    - [F :: Param(I) → U₀], crisp (index 4);
+    - [V :: Param(I)], crisp (index 3);
+    - [W : Param(I)], ordinary (index 2);
+    - [p : Id(Param(I), V, W)] (index 1);
+    - [d : El(F V)] (index 0), typed with the *crisp* reading of [F V].
+
+    Term: [J(Param(I), V, Y p. El(F Y), d, W, p)].
+
+    The motive reads [F Y] by observation, [Y]'s continuation applied to
+    [F]'s shape function. At [Y := V] the continuation is evaluation at
+    [V]'s shape point, so the motive at [refl] *is* the crisp reading,
+    judgementally. No relabelling is needed. A second [J] into [W] from
+    another crisp source reads [F W] the same way, so several sources
+    do not conflict. *)
+
+Definition G0 : MCtx := mextc C0 (fun _ => funGobs PS PO).
+Definition G1 : MCtx := mextc G0 (fun _ => pG PS).
+Definition G2 : MCtx := mext G1 (fun _ => pR PS).
+
+Definition fF (e : ME G2) : PShape SI -> GCode@{u0} := ppt (projT2 (projT1 (projT1 e))).
+Definition sVm (e : ME G2) : PShape SI := ppt (projT2 (projT1 e)).
+Definition vW (e : ME G2) : pR PS := projT2 e.
+
+Definition G3 : MCtx := mext G2 (fun e => pstd PS (sVm e) = vW e).
+Definition G4 : MCtx := mext G3 (fun e => gS (fF (projT1 e) (sVm (projT1 e)))).
+
+Definition g2 (e : ME G4) : ME G2 := projT1 (projT1 e).
+
+Definition MCP : MCtx :=
+  mext (mext G4 (fun _ => pR PS)) (fun e' => pstd PS (sVm (g2 (projT1 e'))) = projT2 e').
+
+Definition SCP (e : ME MCP) : Type@{ut} :=
+  El L0 (gS (pobs PO (projT2 (projT1 e)) (fF (g2 (projT1 (projT1 e)))))).
+
+Lemma motive_P : RMTy MCP (app (var 6) (var 1)) SCP.
+Proof.
+  refine (RMTy_el _ _ _ _ MCP L0 _ _ _).
+  refine (RMTm_oapp _ _ _ _ MCP (var 6) (var 1)
+            (fun e => fF (g2 (projT1 (projT1 e)))) (fun e => projT2 (projT1 e)) _ _).
+  - apply RS_var. reflexivity.
+  - apply RMTm_var. reflexivity.
+Defined.
+
+Lemma JP_readback :
+  { v : forall e : ME G4, El L0 (gS (pobs PO (vW (g2 e)) (fF (g2 e)))) &
+    RMTm G4 (tJ (tparam I) (var 3) (app (var 6) (var 1)) (var 0) (var 2) (var 1)) _ v }.
+Proof.
+  eexists.
+  refine (RMTm_J _ _ _ _ G4 (tparam I) (var 3) (app (var 6) (var 1)) (var 0) (var 2) (var 1)
+            (fun _ => pR PS) (fun e => pstd PS (sVm (g2 e))) SCP
+            (fun e => projT2 e) (fun e => vW (g2 e)) (fun e => projT2 (projT1 e))
+            _ _ motive_P _ _ _).
+  - apply RMTy_param.
+  - (* the crisp [V], used ordinarily *)
+    refine (RMTm_crisp _ _ _ _ G4 (var 3) (fun _ => pG PS) (fun e => sVm (g2 e)) _).
+    apply RS_var. reflexivity.
+  - (* the base: its crisp reading is the motive at [refl] *)
+    apply RMTm_var. reflexivity.
+  - apply RMTm_var. reflexivity.
+  - apply RMTm_var. reflexivity.
+Defined.
+
+End MultiSource.

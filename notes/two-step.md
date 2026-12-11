@@ -3022,3 +3022,51 @@ Two observations narrow this further:
   contractible fibres (an embedding). That is not known for the
   continuation stand-in: testing it would need continuations into a
   larger universe.
+
+### E50. A uniform design for the modal `Param` fragment (11 Dec 2026)
+
+E49's remaining several-sources case goes away with two global choices.
+Neither needs relabelling.
+
+1. **Crisp code variables get lifted glue.** `⟨♭U₀⟩` is chosen per
+   occurrence, so the packs bound by `let` on neutrals of type `♭U₀`
+   can be `trivG (std X)`.
+   - Nothing forces another glue on a code *variable*.
+   - Crisp code terms standing alone are read by lift through
+     `RS_code`.
+   - A path from a hypothesis in `U₀` then transports `trivG` to
+     `trivG`. So a `J` whose motive applies a crisp `F′ :: U₀ → Param I`
+     to the bound variable fits its crisply typed base at `refl`. This
+     is E48(a)'s case, without relabelling.
+2. **Ordinary `Param(I)` values are continuations** (`contSI`).
+   - A crisp `F :: Param I → U₀` applied to an ordinary `Y` reads as
+     `Y`'s observation of `F`'s shape function.
+   - At `Y := pstd s` this *is* the crisp reading `F s`, judgementally.
+   - So a `J` over paths in `Param(I)` fits a crisply typed base
+     (`JP_readback`).
+   - Every `J` into the same `W` reads `F W` the same way, so several
+     sources do not conflict.
+
+**Why the readback should commute with substitution.**
+- Codes that do not depend on an enclosing index binder are read by
+  lift. Substituting a term that does not mention the binder keeps it
+  that way.
+- An ordinary `Param` variable `W` inside a crisp application is
+  observed at the top, `W.obs (λs. …)`. Substituting a crisp `V` for
+  `W` gives `(λk. k s_V)(λs. …)`, which β-reduces to the direct crisp
+  reading.
+
+So with these choices the readback is a *function* again (one reading
+per syntax), and per-occurrence freedom is used once, in the choices
+themselves.
+
+**Next.**
+- A normal-form typing for the fragment, and the theorem that each
+  normal form of an MLTT type reads back at the standard reading.
+- The main lemma is substitution-stability of the canonical reading.
+- Then the parts left out:
+  - junk and ○-Cong (shape types must be invariant under `¶`);
+  - propositions;
+  - `∀`, `∃` and `coe` over `Param` variables (the unions and
+    intersections of E47.1 must be read through observations);
+  - `♯`.
