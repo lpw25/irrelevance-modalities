@@ -4740,3 +4740,18 @@ reintroduces the guard problem above.
 - Then the shape of `box t` is a function of the ordinary environment,
   `¶`-equal terms have equal shapes, and `rb-fl`'s relation at an
   index-dependent type is equality of packs, with related bridges.
+
+**E74 retracted.** The case does not arise. `H` takes its path at
+`♭○A`, not at `○A` (paper, structural identity): the identity type of
+`○A` is observationally trivial, and funext would make `H` at `○A`
+inconsistent.
+- So in ordinary positions `○A` is read as `unit` (`RBMod.RMTy_op`), and
+  `g ⌜○T⌝ (box x)` sees `tt` whatever `x` is.
+- Shapes of `○A` are read only under `♭`, at `♭○A`. Only crisp terms
+  live there, and they cannot mention ordinary variables, the index
+  included. This is how `RBDep2` already has it: `Open` exists over
+  crisp contexts only.
+- `rb-fl`'s modal clause is therefore the original one: trivial at `○A`
+  in ordinary positions, and constant on crisp subterms.
+- The consequence drawn above, reading index-dependent variables by
+  packs, is not needed.

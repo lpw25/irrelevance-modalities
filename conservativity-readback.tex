@@ -449,29 +449,13 @@ $A(j)$:
   induction on both paths (\texttt{RBParId.J\_par}). At a family that
   does not depend on the index, the clause is path equality
   (\texttt{IdP\_const}).
-\item \emph{Modal formers:} at $\openm{\contract}{A}$ the relation is
-  equality. Where $\openm{\contract}{A}$ is read as $\tyunit$ this is
-  trivial. Where it is read by its shapes (for the paths of H), the
-  shape of $\boxc{\contract}{t}$ is computed from $t$'s erasure and the
-  shapes of $t$'s free variables, which environments carry. It is never
-  the lift of an ordinary value computed afterwards: for
-  $T(i) \defn P(i) \to \mathsf{Bool}$, the lifts of $\lambda\_.\,f$ at
-  two indices differ in their guards, although the packs
-  $\expack{a}{\lambda(p : P\,a).\,f\,p}$ and
-  $\expack{b}{\lambda(p : P\,b).\,f\,p}$ are equal by
-  \textsc{Eq-Structural} (notes, E74). So, at an index-dependent type,
-  the relation relates pairs of an ordinary value and a shape, with
-  related values and \emph{equal} shapes. Packs of
-  $\PP{\contract}$-equal terms satisfy it, since their erasures agree on
-  index-free carriers (E71), and so do a value and its coercion. Then
-  readings at $\openm{\contract}{A}$ are equal. To keep readings
-  functions of the ordinary environment, a variable of an
-  index-dependent type (bound inside the normal form, by an unpack, a
-  generalisation, or a $\lambda$ under one) is read like a crisp
-  variable, by a pack of carrier shapes valid at the current index.
-  Its ordinary uses go through the bridge. Crisp subterms cannot
-  mention the index, which is an ordinary variable, so their readings
-  are constant.
+\item \emph{Modal formers:} in ordinary positions
+  $\openm{\contract}{A}$ is read as $\tyunit$, so the relation there is
+  trivial. This is sound because the identity type of
+  $\openm{\contract}{A}$ is observationally trivial: H takes its path at
+  $\flatty{\openm{\contract}{A}}$. Shapes of $\openm{\contract}{A}$ are
+  read only under $\flat$, by crisp terms. These cannot mention the
+  index, which is an ordinary variable, so their readings are constant.
 \end{itemize}
 \end{proof}
 
