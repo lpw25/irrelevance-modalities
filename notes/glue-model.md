@@ -265,3 +265,175 @@ valid points. It need not be faithful. In particular:
 
 The only faithfulness the proof uses is at the end, for the closed MLTT
 type `S` (§6).
+
+## 10. Problems found writing out §2 (11 Dec 2026)
+
+Writing the formers out against the mechanised `nfC` (`CNf.v`) found
+three problems. (A) and (B) have fixes. (C) is open and, as far as I can
+see, defeats §9 at `Param`.
+
+### (A) Motives are shapes
+
+`nfC` normalises the motives of `case`, `J` and H, and the type of
+`exfalso`, by `nfT`: *shape* normal forms. They are stripped of `♭`,
+`♯`, `○`, `∀`, `∃`, and every proposition is `⋆`. The type annotation
+of `J` (`A`) is erased. So the glue of `J C d a b e` sees only the
+shape of `C`, and §3's "transport along the glue of the path" must be
+transport in a *shape* family.
+
+**Fix.**
+- **Shape transport.** For a shape normal form `T` in an environment
+  of glue points, define a raw action along raw-path environments by
+  recursion on `T`:
+  - identity components first: if every component the recursion reads
+    is `inl (now e)`, the result is `inl (now (ap T e))`, and
+    transport is `eq_rect`;
+  - otherwise structural: conjugation at `Π`, componentwise at `Σ`,
+    `p ↦ ρ_a† ∘ p ∘ ρ_b` at `Id`;
+  - at a neutral `El n`, the transport component of `G^R(n)`;
+  - at `tpapp F ⋆`, that of `F`'s raw action. The index is erased, so
+    moving only the index gives the identity, as `Param-Irr` needs.
+- **Raw paths of codes carry their transport.** A value part of
+  `R_U(X, X')` is a partial standard path *together with* a raw
+  equivalence `X.G ⇄ X'.G` (transport, inverse, action on raw paths,
+  fillers). The code formers' raw actions compute the raw equivalence
+  by the same recursion as shape transport. `♭`, `♯`, `○` pass it
+  through, and propositions use `id` on `𝟏`. So the transport of
+  `El c` along `G^R(c)` and the shape transport of `nfT(El c)`
+  coincide judgementally. This is what the `Π`-code carrier
+  `Σ ap apR` needs: `apR` lands in raw paths *over* the codomain's
+  transport, and that transport must not depend on more than the
+  shape.
+- **Type-level fundamental lemma.** For a type `Γ ⊢ T` and a valid
+  raw-path environment `ρ̄`, shape transport of `nfT T` along `ρ̄`
+  preserves validity at `G(T)`, in both directions. The proof is by
+  induction on `T`, mutual with §5. At `♭` the environment is an
+  identity through the lock, so transport is `eq_rect`. At `○` there
+  is nothing to prove. At a neutral code it is the validity of `U` raw
+  paths.
+- **`case` from `L`.** At a point `later D f` of a sum, the dependent
+  eliminator is
+  `alg(later D (λd. tr_C(v_d)(rec(now(f d)))))`,
+  where `v_d` is the value-part raw path from `now (f d)` to
+  `later D f`. It needs only shape transport and the carrier algebra.
+  `exfalso` is the bottom point `alg(later ⊥ _)`.
+
+### (B) `♯` needs two-mode validity
+
+§2's row `♯A: dp_A, vr ⊤, std A` is inconsistent. Every raw path is
+valid at `♯A`, so `Φ` would give a standard path between *any* two
+valid points of `A`. Taking `vr ≠ ⊤` is not possible either: the raw
+action of `a♯` is that of `a`, which is typed under `🔒♯` and is
+arbitrary on paths of `Γ`. And a subsingleton standard part has no
+`lift`.
+
+**Fix** (as `two-step.md` E-"two-mode validity" already had):
+- each code has an ordinary validity `dp` and a crisp validity `dp♭`,
+  with `dp♭ ⇒ dp`;
+- `♯A`: `dp := ⊤`, `vr := ⊤`, `dp♭ := dp♭_A`, `std := 𝟏`, and
+  `lift tt` is the bottom point;
+- `♭A`: `dp = dp♭ := dp♭_A`, identities only,
+  `std := Σ(w : A.G). Box(dp♭_A w)`;
+- `Π`: `dp♭ f := dp f ∧ ∀w. dp♭ w → dp♭(ap f w)`; the other formers
+  are componentwise.
+
+The fundamental lemma gets a crisp half: in an environment in which
+*every* variable is crisp-valid, the glue is crisp-valid. This is used
+for the bodies of `♭`-introduction and `♯`-introduction, and for the
+argument of `sel`, which are typed in `lockf Γ` or `locks Γ`. Then:
+- `sel M` is valid because `dp♭_{♯A} = dp♭_A ⇒ dp_A`;
+- `a♯` is valid because `dp_{♯A} = ⊤`.
+
+`♯⊥` has a valid point in the glue. That is harmless: SepTT does not
+prove `♯⊥ → ⊥`, since `sel` needs a crisp argument.
+
+### (C) §9 is incomplete: the universe condition returns, in raw form
+
+§9 claimed that each code needs only `std`, `unl` and a `lift` into
+valid points. Interpreting the statement's hypotheses needs more:
+- **`Φ` at every code.** A lifted `g : Π(X:U). X → B` has
+  `apR ρ := Ψ_B(ap (y_g (std X)) (Φ_X ρ))`, at every code `X`.
+- **`Ψ` between arbitrary endpoints at every code.** A hypothesis
+  whose type contains `Id(X, x, y)` with `X` bound by `Π(X:U)` is
+  lifted by `Ψ_X(y …)`, at arbitrary valid `x`, `y`. Examples are
+  `k : Π X. Id(U, X, F X)`, univalence as a hypothesis, and
+  `Π X (x y : X). … → Id(X, x, y)`.
+- **Hence `η` and `ε` at every code.** `Ψ_U(e)` between codes `X`,
+  `X'` with `e : std X = std X'` is the raw equivalence
+  `lift_{X'} ∘ coe_e ∘ unl_X`, with inverse `lift_X ∘ coe_e⁻ ∘ unl_{X'}`.
+  Its fillers are valid only if:
+  - `unl ∘ lift = id` up to a path, and
+  - `η_X(w) : R_X(lift(unl w), w)` is a valid raw path.
+
+  Fillers are needed to transport dependent functions over `El x`.
+
+So every code needs a **standard copy up to raw paths**:
+- `unl : valid → std` and `lift : std → valid`, with `unl ∘ lift = id`;
+- `η`;
+- `Φ` sending valid raw paths to standard paths.
+
+This is §28.3's universe condition with "identity type" read as
+"valid raw paths". It holds:
+- at data, propositions, `Π`, `Σ`, `Id` and `U` (faithful by
+  construction, and `η` by induction);
+- at `♭A`: the standard part is carrier-based, valid raw paths are
+  identities, and `lift ∘ unl = id`;
+- at `♯A` and `○A`: `std = 𝟏`, and every raw path is valid.
+
+**At `Param(I)` it fails.** The two requirements pull in opposite
+directions:
+1. **`Φ` forces `std(Param I)` to forget shapes.** `Ψ_U` relates codes
+   with different carriers (`lift_U(y_Y)` has carrier `L y_Y`;
+   `G⌜ℕ → ℕ⌝` has `Σ ap apR`). `λᵖ i. El X` maps such a `U` raw path to
+   a valid *uniform* raw path of `Param(I)` whose shape transport is
+   not an `N`-path. `Φ` must send it to a path in `std(Param I)`, so
+   the standard part cannot record the shape. The natural choice is
+   `std(Param I) := std I → U`, with `unl F := λy. std(F(lift y))`.
+2. **`lift` and `η` force it to keep them.** `η` needs a valid
+   *uniform* raw path from `lift(unl F)` to `F`. That is a single map
+   between the shapes, valid at every fibre. Its inverse must send a
+   point of `F`'s shape, valid at fibre `a`, to a point of
+   `lift(unl F)`'s shape whose standard value at `unl a` is prescribed.
+   For a single shape built from `Y : std I → U` alone, such a `lift_a`
+   amounts to the following. From `x : Y y₀`, build a point of a fixed
+   type (e.g. `Π y. L(Y y)` or `Σ y. L(Y y)`) that is valid exactly at
+   `y₀`, with standard value `x`. This needs an `SProp`-valued
+   relation `y ≈ y₀` from which transport `Y y₀ → Y y` can be
+   extracted, i.e. large elimination of strict equality. MLTT + SProp
+   (+ funext, + propext for SProp) has none.
+
+   (Without `unl ∘ lift = id`, `lift` exists: shape `Π y. L(Y y)`,
+   fibre validity `def (f (unl a))`, carrier-based fibre standard
+   parts. But then `ε` fails.)
+
+`∀`/`∃` over an abstract `Param` family, e.g. `∀ i. El(F i)`, has the
+same problem: `lift` must produce one shape point valid at all fibres
+from standard data.
+
+**What this does and does not show.**
+- It shows that the glue cannot interpret a hypothesis such as
+  `k : Π X. Id(U, X, F X)` at the code `⌜Param I⌝`. Interpreting
+  hypotheses by `lift` is exactly what makes the universe condition
+  return, so §9's diagnosis ("the universe condition is an artefact
+  of asking for a model") is wrong for the glue too: the glue *is* a
+  model of the statement's hypotheses.
+- It does not show non-conservativity. §29's readback avoided this by
+  keeping hypotheses neutral (`g c ↦ g ⟨c⟩` with a non-faithful
+  stand-in `⟨c⟩`). That route needed no `Ψ`, but paid for it in
+  coherence ((Nat♭)).
+
+**Options.**
+1. *Neutral hypotheses inside the glue.* Keep lifted points for the
+   MLTT part of the statement. At SepTT-only codes, interpret
+   transport along value-part `U` raw paths via standard parts, so
+   that `η` is not needed. The difficulty is (A): `J`'s glue sees only
+   the motive's shape, so transport cannot consult the motive's
+   standard part.
+2. *A counterexample.* Look for hypotheses that are consistent in `N`
+   and that SepTT refutes through `Param`'s uniform identity, e.g. a
+   univalence-like hypothesis, or `k` with a property of every `F X`.
+   The groupoid model (HS + univalent `U₀`, with `Param` codes) is
+   evidence against the simplest ones.
+3. *A different standard part for `Param`*, using propext for SProp
+   (allowed). It does not obviously help: the obstruction is
+   extracting transport from an `SProp`, not comparing `SProp`s.
