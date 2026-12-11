@@ -4156,3 +4156,19 @@ respect.**
   - `x ↦ f(g x)` has respect data over that composite, assembled from
     `f`'s respect data and the transport;
   - no coherence between relations is needed. No axioms.
+
+**E66, a whole fragment (`RBMini.v`, no axioms).**
+- The fragment: simply typed λ-terms over base types, with crisp
+  constants that are arbitrary valid packs of any type.
+- The shape reading `sem` gives, for every term:
+  - a shape in every environment of shapes;
+  - validity in valid environments;
+  - coherence: its standard value is the ordinary reading in the
+    standard environment (`readback_coherent`).
+- The respect data of `λx. t` is built from the coherence of `t` at
+  `(ρ, p)` and at `(ρ, lift(std p))`, in the same recursion.
+- Application uses the function's respect data (`app_std`). An opaque
+  constant applied to a syntactic argument is the E61 case
+  (`opaque_respect`).
+- No raw paths, no levels, no lift law beyond computation.
+- Next: dependent types and the universe in the same style.
