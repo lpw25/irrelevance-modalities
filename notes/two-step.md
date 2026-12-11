@@ -2771,3 +2771,55 @@ because a λ-bound code variable can later be instantiated at any code.
 - (c) Whether proof-relevant `Coh` reintroduces (Nat♭)-type coherence.
 
 An independent review is checking (a)–(c).
+
+### E46. Review of E45 with per-occurrence instantiation (11 Dec 2026)
+
+**Repairs.**
+- **Domain `U`.** Per-occurrence instantiation repairs E45 for crisp
+  functions out of `U`, once the coherence moves *into the glue*. Do
+  not keep it in the instantiation type.
+  - Function glue out of `U` gets a std-only raw action
+    `apR^std : Π X X′. L(std X = std X′) → L(std(gX) = std(gX′))`.
+  - It is shape-level, because `std` is a component of a glue code, so
+    it respects `○`-Cong.
+  - In H's `J` over packs it is computed from the pack itself, so the
+    endpoints agree judgementally.
+  - FL(2) at `F c` becomes `Φ(apR^std_g(FL_c))`. No `Ψ` or `η` is
+    needed.
+  - Cost: the (Nat♭) chain rule remains, with a std-level functoriality
+    field for opaque functions. This is bookkeeping.
+- **Consistency.** The reading of an exotic code in term position must
+  be uniform, `⟨c⟩ = ⟦El c⟧`. Any `Coh` kept outside the glue breaks H's
+  endpoint agreement. A hypothesis
+  `h₆ : Π X P x. El(P x) → Σ y. El(P y)` can produce `b` with `a`'s
+  glue but an independent `Coh`.
+
+**What remains: crisp functions out of `Param(I)` when `std I` has
+loops.**
+- Take a crisp opaque `F :: Param U₀ → U₀` and an ordinary λ-bound
+  `V₀ : Param U₀`. The ordinary reading of `F V₀` needs a total
+  `φ_g : ⟦Param U₀⟧ → U`.
+- The glue fixes `std(g p)` only on *realised* families, the
+  standard parts of valid `Param` points, which have trivial
+  monodromy. At a family such as `id : U₀ → U₀`, `φ_g` is extra data.
+  That data cannot be shape-level, and outside the glue it breaks H.
+- Concrete failure: H between two crisp functions out of
+  `Param U₀` (an `h₆`-style structural path), with motive `El(u V₀)`.
+- Ways out, each blocked:
+  - a total `φ_g := std ∘ g ∘ lift′` needs E44's lift;
+  - restricting `⟦Param I⟧` to realised families with an SProp witness
+    needs large elimination;
+  - a carrier-based `⟦Param I⟧` fails `Φ` (a crisp `F′ :: U → Param I`
+    observed by a hypothesis `q : Π X. X → Bool`).
+
+**Directions.**
+- *Model-theoretic via an intermediate theory.* Take `N′ = N` plus a
+  principle that makes realised families liftable or quotientable
+  (e.g. SProp univalence, set-quotients, reflection of SProp into
+  hProps). Prove SepTT conservative over `N′` by this readback, and
+  `N′` conservative over `N` separately.
+- *Proof-theoretic elimination.* Looks hopeless.
+- *Counterexample.* Unlikely: the groupoid model's `Param U₀` contains
+  only trivial-monodromy families. It would need an N-consistent
+  `Π X. P(X)` that SepTT refutes at `⌜Param U₀⌝`, using H between
+  crisp functions out of `Param U₀`.
