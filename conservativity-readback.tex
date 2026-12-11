@@ -238,9 +238,19 @@ element cannot be read on arbitrary tuples. By $\tyexname$-$\eta$, such a
 body is not normal unless the paths come from $\tyexname$-Irr, where the
 reading already identifies the packs (notes, E59).
 
-The factorization is a syntactic transformation of normal forms, a
-defunctionalisation across independent indices. It is still to be
-defined and proved.
+The factorization is by induction on the normal form $G$. A maximal
+subterm containing $y$ but not $x$ sits at a position whose consumer is
+one of the following:
+\begin{itemize}
+\item a component of $x$, whose argument types mention only $i$;
+\item an instance of an intersection from the context. Its polarity
+  reading separates the indices componentwise, so the subterm enters
+  only through its polarity pack, which has a constant type.
+\end{itemize}
+In the first case, a subterm built without $x$ depends on $y$ only
+through subterms of constant types, by the same argument one level
+down. Writing this out for dependent types and nested unions is still
+to be done.
 \end{proof}
 
 Packs are then well defined on the nose. The equalities between packs

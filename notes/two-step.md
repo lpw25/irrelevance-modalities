@@ -3687,3 +3687,31 @@ as part of `rb-obs-wf`.
 - Once that is done, the coherence lemma's crisp case is: shape and
   ordinary readings agree on standard values, by induction, with
   `apR`∘`Ψ` at applications of opaque crisp functions.
+
+**E58, addendum: the factorization argument.** Fix a normal form
+`G(x, y)` in `Γ, x : T(i), y : T(j)`, of a type not mentioning the
+indices, structure-constant in both `i` and `j`. Call a maximal subterm
+that contains `y` but not `x` a *foreign* subterm, and look at the
+position where it sits inside the `x`-part.
+- The consumer at that position is one of three things:
+  - a component of `x`, whose argument types mention only `i`;
+  - a variable of `Γ` or one bound in `G`, whose types mention neither
+    index except through an intersection instantiated at the indices;
+  - a constructor (pair, λ) of such a term.
+- An intersection instance `h@i@j` is read by polarity, and polarity
+  separates the indices componentwise: `∀k l. (A(k) × B(l) → C)` reads
+  as `(∃A × ∃B) → C`. So the foreign subterm enters `h`'s reading only
+  through its polarity pack, which has a constant type.
+- At a component of `x`, the foreign subterm must have an `i`-type.
+  Built without `x`, it can only depend on `y` through subterms of
+  constant types, by the same argument one level down.
+- So every foreign subterm meets the `x`-part through a value of
+  constant type, either an observation value of `y` or a polarity pack.
+  `G` is then `O_x(O_y)`, with `O_x` and `O_y` unary and the interface
+  their constant types.
+
+This is an induction on `G` that follows its normal form. It still has
+to be written out formally, including:
+- dependent types, where a consumer's type depends on earlier
+  arguments;
+- nested unions.
