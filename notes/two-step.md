@@ -3487,3 +3487,28 @@ formers, propositions and pairs. The remaining cases are:
 - intersections, unions and `coe` over a second index;
 - `J` at fibres;
 - the modal formers.
+
+### E56. The identity clause of the parametricity relation (11 Dec 2026)
+
+`RBParId.v`. No axioms.
+
+- The relation is `Type`-valued.
+- Two paths `p : x(i) = y(i)` and `p' : x(j) = y(j)` are related when
+  transporting `x`'s relation witness along them gives `y`'s witness
+  (`IdP`). This is the clause of Bernardy, Jansson and Paterson.
+- `J` with a motive over the endpoint and the path is parametric
+  (`J_par`), by path induction on both paths. So is transport
+  (`tr_par`).
+- At a family that does not depend on the index, with equality as the
+  relation, the clause relates `p` and `p'` exactly when `p = p'`
+  (`IdP_const`). Nothing new is asked of ordinary paths.
+
+This closes the `J` case of the fundamental lemma
+(`conservativity-readback.tex`, Lemma `rb-fl`) for the identity types
+of fibres.
+
+Still to do:
+- `RBPar`'s other clauses must move to `Type` as well. This is
+  mechanical: equality at constants, `unit` at propositions,
+  dependent functions at arrows.
+- Nested unions and the modal formers remain open.

@@ -203,7 +203,9 @@ application, abstraction, pairs and projections are
 \texttt{RBPar.par\_*}. Instances of an intersection are related. Packs
 of related elements are equal, which is Lemma~\ref{lem:rb-packs}.
 Coercion relates a value to its transport. $\JJname$ at a fibre type
-needs the $\tyidname$ clause, by path induction on both paths. A
+is parametric for the $\tyidname$ clause, by path induction on both
+paths (\texttt{RBParId.J\_par}). At a family that does not depend on
+the index, the clause is path equality (\texttt{IdP\_const}). A
 relevant use of $i$, as the argument of a function whose result is not
 a proposition, would make $c$ and $c[j/i]$ differ after erasure. So the
 premise rules it out, and the induction has no case for it.
@@ -247,8 +249,8 @@ relation.
 \end{itemize}
 Still open:
 \begin{itemize}
-\item Lemma~\ref{lem:rb-fl}, at $\tyidname$, nested unions and the
-  modal formers;
+\item Lemma~\ref{lem:rb-fl}: assembling the cases, nested unions, and
+  the modal formers (the $\tyidname$ case is mechanised);
 \item Lemma~\ref{lem:rb-coh};
 \item the closure of observation sets under maps into the same union;
 \item terms typed only under $\PP{\contract}$ (junk), which need error
