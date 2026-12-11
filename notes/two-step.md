@@ -2658,3 +2658,33 @@ Status: proposed. The next step is to write (i)–(iv) out. Done so far:
   `Π` (`GlueDep.v`), to be adapted to glue codes;
 - (iii): the rule-by-rule list (`crisp-readback.md` §7, adapted);
 - (iv): WP2 (`uniformity.md`).
+
+### E44. The glue route fails at `Param` codes (11 Dec 2026)
+
+Details are in `glue-model.md` §10. In summary:
+- (A) Motives in `nfC` are shapes. Fixed by raw paths of codes that
+  carry their transport, plus a type-level fundamental lemma.
+- (B) `♯` needs two-mode validity. Fixed.
+- (C) Interpreting the statement's hypotheses inside N by `lift` brings
+  back the universe condition, in raw form: `unl ∘ lift = id`, `η`,
+  `Φ`, `Ψ` at every code. Three consistent hypotheses already force
+  it: `F : U → U`, `k : Π X. Id(U, X, F X)`, `m : Π X. X → Bool`.
+- (C′) An independent review gave a naturality proof that `Param(I)`
+  cannot satisfy it when the standard part of `I` has nontrivial loops
+  (e.g. `I = U₀` in the HS groupoid model of N). The shape of `F·a` is
+  independent of `a`, so `lift` cannot realise a nontrivial monodromy.
+  The obstruction applies to *any* internal model of the hypotheses,
+  not only this glue.
+
+Not affected:
+- the per-normal-form readback with neutral hypotheses (§29), which
+  never lifts hypotheses;
+- conservativity itself, for which no counterexample has been found.
+
+**A partial escape, recorded for later.** Hypotheses can be interpreted
+*jointly* rather than one by one. With `k`, take `F̃(X) :=` `X`
+re-standardised along `y_k(std X)`: same carrier, standard part
+`y_F(std X)`. Then `k̃` is an identity-carrier raw path, and no `η` is
+needed. This is not general. `k : Π X. Id(U, X, X × 𝟏)` (consistent
+under univalence) forces a carrier map on `Param(U₀)` lifting an
+arbitrary standard automorphism, which is the same obstruction again.
