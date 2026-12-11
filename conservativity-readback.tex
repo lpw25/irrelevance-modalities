@@ -468,6 +468,16 @@ $b$'s shape and at the lift of $b$'s standard value.
   inspect its argument's structure, so it owes respect. Its fundamental
   lemma provides it (notes, E61; \texttt{RBRaw.respect\_lift},
   \texttt{RawPathGlue.respect}).
+\item Raw-path glue is closed under function types, with lifts, so
+  respect holds at every order (\texttt{RBRawL.respect\_higher}). For
+  dependent functions, respect holds with the cast along the family's
+  own equation (\texttt{RBRawL.respect\_dep}). This is the cast that the
+  type-level case produces.
+\item \emph{Gap (notes, E63).} The lift of
+  $\tyPi{x}{A}{u\,x}$ for an opaque crisp $u \types A \to U$ needs a
+  2-cell in $U$ to have a valid raw action. This 2-cell is raw validity
+  one dimension up. The plan is raw structure truncated at a level
+  bounded by the normal form.
 \end{itemize}
 
 \begin{lemma}[Existence; open]\label{lem:rb-exist}
@@ -551,8 +561,10 @@ Still open:
   algebra, and junk $\exfalso{A}{\unit}$ reads as its error point
   (\texttt{RBTestEx.junk\_exfalso}). Still missing in the relation are
   the raw path actions of \texttt{notes/two-step.md} E40, which the
-  crisp case of Lemma~\ref{lem:rb-coh} needs (E61; the generic respect
-  lemma is \texttt{RBRaw});
+  crisp case of Lemma~\ref{lem:rb-coh} needs (E61). The generic
+  respect lemma is in \texttt{RBRaw}, and closure under function types
+  in \texttt{RBRawL}. Lifts of dependent function types over opaque
+  type families need raw 2-paths (E63);
 \item Lemma~\ref{lem:rb-exist}, which assembles the rest by induction
   on normal forms.
 \end{itemize}

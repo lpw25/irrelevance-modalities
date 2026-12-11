@@ -3737,3 +3737,94 @@ to be written out formally, including:
   - all earlier tests still read back;
   - `junk_exfalso`: `exfalso_{U₀}(⋆)` reads as the error code, whose
     standard type has a canonical element.
+
+### E63. Raw paths at every order, and a 2-cell at dependent lifts (11 Dec 2026)
+
+**Mechanised (`RBRawL.v`, no axioms, funext as a hypothesis).**
+- A raw-path glue code `GL` has:
+  - partial shape points (`llat`);
+  - raw paths with `SProp` validity, `Phi` and `Psi`;
+  - two partiality structures on raw paths:
+    - `rgd`: fixed endpoints, defined when `D` holds;
+    - `rlat`: between two partial points;
+  - a lift.
+- Instances: `baseL S` (raw paths are partial proofs of equality) and
+  `arrL A B`.
+- `arrL A B` is again a `GL`:
+  - `Psi` holds at *every* valid point, not only at lifts. At `p`, the
+    raw path is guarded by `p`'s validity, and the equation is respect
+    at `p`, then the hypothesis at `std p`.
+  - The lift is `later`: wait for `p`'s validity, then lift. Its raw
+    action waits for both endpoints and the raw path, then uses the
+    codomain's `Psi`.
+- So respect holds at every order of non-dependent function types
+  (`respect_higher`).
+- **Dependent respect needs no further law** (`respect_dep`):
+  - A family sends raw paths to heterogeneous raw paths (`HR`). A valid
+    one carries an equation of standard types, `hT`.
+  - At a valid `p`, `std(f p)` transported along `hT` of the family's
+    action at `toLift p` is `std f (std p)`.
+  - The coherence lemma's type-level path at `u b` is that same `hT`,
+    so the term-level cast and the type-level cast agree.
+
+**The gap: lifts of dependent function types.** Let `D := Π(x : A). F x`.
+- The lift of `k : Π x. lS(F(lift x))` at a shape `p` must land in
+  `F p`. So it casts `k(std p)` back along `T_p := hT(F(toLift p))`.
+- Its raw action at `r : p ~ q` needs a valid heterogeneous raw path
+  over `F r`. By `Psi`, that needs a 2-cell in `U`:
+  `Coh_F(r) : hT(F r) ⬝ T_q = T_p ⬝ ap(lS ∘ F ∘ lift)(Phi r)`.
+- **When it is free.** If `F` is *standard-determined*, i.e.
+  `lS(F p)` is judgementally `G(std p)` (guarded by `p`'s validity),
+  then no cast is needed, and the raw action follows from `apD k`. This
+  covers every family written in syntax over an ordinary variable
+  without opaque crisp type families: `Id(A, x, a)`, `Π`, `Σ`, and so on.
+  - It needs `std(lift x) ≡ x` judgementally. That holds when the lift
+    is a constructor of the shape type, as `lpnow` is for `Lp`.
+  - It needs either `SProp` propositional extensionality, to identify
+    the guards `V p` and `V q`, or `HR` carrying maps instead of type
+    equations.
+- **When it is not.** `F := h_u`, the shape function of an opaque crisp
+  `u : A → U` (a motive variable of `H`, or a `flet`-bound variable).
+  - Validity of `h_u` is a proposition, so it cannot contain `Coh`,
+    which is an equation between equations of types.
+  - Reindexing `h_u` to make it standard-determined needs `Coh` to give
+    the reindexed family an action.
+  - Letting the raw action pick its own universe raw path breaks the
+    agreement with the type-level cast in respect.
+- **Where it bites.** The standard value of a crisp `w : (Π(x : A). u x)
+  → C` applies `w`'s shape function to `lift_D k`. Validity of `w` asks
+  for a valid argument. Weakening validity to pointwise validity (without
+  the raw action) breaks the fundamental lemma: the body of `w` applies
+  its argument to arguments built from other variables, which may be
+  bound to lifts.
+
+**Diagnosis: E39 one dimension up.** `Coh` is 2-dimensional raw
+validity.
+- Give raw paths their own raw paths ("raw 2-paths"), with `SProp`
+  validity, `Phi₂` to equations between paths, and `Psi₂` back.
+- `Coh_F(r)` is then `Phi₂` of `F`'s action on a valid raw 2-path
+  between the parallel raw paths `r ⨾ toLift q` and
+  `toLift p ⨾ lift(Phi r)` in `A`.
+- That raw 2-path comes from `Psi₂` applied to
+  `Phi r ⬝ Phi(toLift q) = Phi(toLift p) ⬝ ap(std ∘ lift)(Phi r)`. Given
+  `Phi(Psi e) = e` and a judgemental `std ∘ lift`, this holds.
+- The lift at a level-`n` structure needs level `n+1` of its families.
+  E40's "no counterexample at dimension ≤ 1" is consistent with this.
+
+**Plan.**
+- Per normal form, only finitely many levels are needed. The levels are
+  bounded by the nesting of dependent function types over opaque type
+  families in its (finitely many) types.
+- So the per-normal-form readback can use raw structure truncated at
+  that level: raw `n`-paths for a fixed `n`, with `SProp` validity, and
+  `Phi`/`Psi` at each level.
+- At the top level, lifts need not be raw-valid, because nothing
+  consumes their raw action there.
+- To do:
+  - mechanise level 2 (`Coh` from raw 2-paths) for one opaque family;
+  - check that `Phi(Psi e) = e` is preserved by `arrL` (it needs
+    `happly ∘ funext = id`, which `N` has);
+  - state the truncation argument.
+
+Until then, this is a gap in Lemma `rb-coh` and in validity of lifts at
+dependent function types over opaque type families.
