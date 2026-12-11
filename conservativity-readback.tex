@@ -609,9 +609,23 @@ relation.
 \item the stand-in for $\Param{I}$;
 \item the polarity and observation readings, with their closure
   lemmas;
+\item shape-mode rules for every former of the syntax:
+  \begin{itemize}
+  \item $\Pi$, the universe, $\mathsf{Bool}$ with a crisp
+    $\mathsf{if}$;
+  \item identity types, with a reflexivity constructor so that
+    $\JJname$-$\beta$ holds judgementally, and their own code at
+    $\openm{\contract}{A}$ so that H in shape mode needs no premise
+    (notes, E64);
+  \item $\flat$, $\sharp$, $\openm{\contract}{}$;
+  \item unions, intersections and coercion, by erasure;
+  \end{itemize}
+  and universe codes for every type former;
 \item test derivations for every configuration found to be difficult:
   notes E46--E49, E53, the funext chain, coercion against
-  intersections and unions, and correlated unpacking.
+  intersections and unions, correlated unpacking, the binary
+  observation of E58, and crisp $\JJname$, H, $\mathsf{flet}$ and
+  $\mathsf{if}$.
 \end{itemize}
 Still open:
 \begin{itemize}
@@ -619,7 +633,11 @@ Still open:
   the modal formers (the $\tyidname$ case is mechanised);
 \item Lemma~\ref{lem:rb-coh};
 \item Lemma~\ref{lem:rb-obs-wf}: the factorization of observations
-  that mention two elements of one union class;
+  that mention two elements of one union class, for dependent hole
+  types;
+\item crisp $\JJname$ along a raw (non-reflexivity) path, which needs
+  the motive's coercion along raw paths. It is a premise of
+  \texttt{RS\_J}, to be supplied by the raw-path action (E64);
 \item terms typed only under $\PP{\contract}$ (junk). Junk indices are
   done: $\Param$ shapes are indexed by partial indices, and the
   shape-mode rules for unions follow erasure, with the index of
