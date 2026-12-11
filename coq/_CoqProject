@@ -144,4 +144,5 @@ theories/RBRaw.v
 theories/RBRawL.v
 theories/RBRaw2.v
 theories/RBRawU.v
+theories/RBRawC.v
 theories/CheckAssumptions.v

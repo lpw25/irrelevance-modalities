@@ -4107,3 +4107,38 @@ toLift-respect.
   which are data and need no laws.
 - If this holds in general, the level tower of E63 is not needed. The
   mechanised level-2 result (`RBRaw2`) remains a fallback.
+
+**E66, mechanised core (`RBRawC.v`, no axioms, no funext).**
+- Codes have shapes `cS + cP0`. Raw paths in the domain have an
+  identity constructor `rid`. A family acts on non-identity raw paths
+  only (`Fa'`), and `Fa rid` is the identity relation.
+- `toLift (inl x) = rid`, so `T (inl x) v = eq_refl` judgementally
+  (`T_lift`).
+- `liftD`: the lift of `Π(x : A). F x`:
+  - `liftD_resp`: its respect data, with no 2-cell. At a structured
+    point it is `Psi` of `rew_opp_r`.
+  - `liftD_valid`: it is valid.
+  - `liftD_std`: its standard value is the given function,
+    *judgementally*.
+- `respect_dep`: dependent respect from the respect data.
+
+**The remaining question: the fundamental lemma with toLift-only
+respect.**
+- Non-dependent composition (`λx. f(g x)`) needs only composing
+  equations, which is immediate.
+- Dependent composition builds the family's relation at `toLift p` as a
+  composite. Its pieces are the outer family's relations at
+  `toLift(g p)` and at `toLift(g(inl(std p)))`, joined by `J` along
+  `Phi(ρ_g p)`. The term-level relation is built from the same pieces,
+  so it lies over that composite by construction.
+- The coherence lemma (substitution) compares two such composites, one
+  from the substituted normal form and one composed from readings.
+  - Syntactic parts agree by path algebra: functoriality of `ap` and
+    `rew`, which holds without UIP.
+  - Opaque families enter only through their relations at `toLift q`,
+    and both composites apply them at the same points `q`. So no
+    naturality of opaque data is needed.
+  - This is the "no higher coherence" claim in concrete form. It still
+    has to be checked on the hardest case: substituting a syntactic
+    family for an opaque type-family variable under a dependent
+    function type.
