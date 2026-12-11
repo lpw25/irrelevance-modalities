@@ -2688,3 +2688,58 @@ re-standardised along `y_k(std X)`: same carrier, standard part
 needed. This is not general. `k : Π X. Id(U, X, X × 𝟏)` (consistent
 under univalence) forces a carrier map on `Param(U₀)` lifting an
 arbitrary standard automorphism, which is the same obstruction again.
+
+### E45. The neutral readback route meets the same obstruction (11 Dec 2026)
+
+After E44 the user chose the neutral readback route (§29 with the crisp
+glue of `crisp-readback.md`), which never lifts hypotheses. Checked
+against `Param`, it breaks in a concrete scenario.
+
+**Scenario.**
+- **Hypotheses.** `h : Π(X:U₂). X → X` and `h′`, an instance supplying
+  a neutral path. Both are consistent in N, since `h` can be the
+  identity.
+- **A crisp opaque function.** Take `M := h ⌜♭(U₁→U₁)⌝ (id♭)`.
+  `flet F = M in …` binds a crisp `F :: U₁ → U₁`. Its glue `g` is
+  `⟦M⟧.1`: an *arbitrary* valid glue function, because the stand-in for
+  `♭A` must be `Σ(g : G_A). Box(dp♭ g)`. H-η forces `β` to be an
+  embedding, so the stand-in can carry no proof-relevant extra data.
+- **The two readings of `F ⌜Param I⌝`.**
+  - Read structurally (ordinary), it is
+    `unl_Π(g)(⟦Param I⟧) = std(g(lift_U(std(Param I))))`.
+  - Read through glue (as a crisp subterm), it is
+    `std(g(G⌜Param I⌝))`.
+  - `g` respects only valid `U` raw paths. There is none between
+    `G⌜Param I⌝` and `lift_U(std(Param I))`, since that is the missing
+    `η` of E44. So the two readings can differ.
+- **Each choice breaks a rule.**
+  - With the *structural* choice, `H(C, d, b, b, e)` with `b := F⌜Param I⌝`
+    and `C(u) := El u` breaks. Its readback (`J` over packs) lands in
+    `El(unl(pack b)) = El(std(g(G⌜Param I⌝)))`. The expected type is the
+    structural reading.
+  - With the *glue* choice, an ordinary `J` along
+    `e₂ : Id(U₁, ⌜Param I⌝, y)` in motive `El(F y)` breaks. The base case
+    `d : El(F⌜Param I⌝)` reads through glue. The motive, a function of
+    `Y : U_N`, gives the structural reading at `Y := ⟦Param I⟧`.
+
+  Both terms can occur in one proof.
+
+**Diagnosis.** One root cause blocks both routes.
+- The ordinary world must present a SepTT code to the hypotheses as an
+  N-type, which is lossy at `Param` codes.
+- The crisp world (glue) sees codes faithfully.
+- An opaque crisp function supplied by a hypothesis sits in both
+  worlds. Making the two presentations agree needs either a faithful
+  N-copy (impossible by E44's naturality argument), or proof-relevant
+  "std-naturality" data on crisp functions out of `U`. That data cannot
+  live in the stand-in for `♭A`, because of H-η.
+
+**Status.** No counterexample to conservativity: in the HS groupoid
+model, `F` is just a crisp function on the model's `U`. But no current
+technique handles the interaction "hypothesis-supplied crisp function
+on `U` × `Param` code". Possible ways forward:
+- (i) a model-theoretic argument, extending a complete class of N-models
+  in which faithful copies exist;
+- (ii) a proof-theoretic step that removes this interaction from normal
+  forms;
+- (iii) a counterexample hunt aimed exactly at this interaction.
