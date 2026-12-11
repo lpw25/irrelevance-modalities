@@ -4415,4 +4415,18 @@ variables' *shapes*. So `To(♭B)` needs those shapes.
   which guards by the new variable's validity.
 - `flet_beta`: `flet u := a♭ in N` has `N`'s shape at `a`'s shape,
   judgementally.
-- Still to do: dependent motives, and `○`/`H`.
+- `○` and `H` are mechanised:
+  - `Open A`: its shapes are `A`'s shapes, all valid, and its ordinary
+    reading is the shape;
+  - `box`, and `substCr`, which is strict because the crisp context's
+    ordinary environment holds shapes;
+  - `Hterm`, with a motive over the crisp variable, and with coherence.
+    Since an ordinary path in `○A` is a shape equality, `H` transports
+    the motive's *shapes* along structured and lifted paths alike;
+  - `HS_refl`: `H`-β on `refl` holds judgementally.
+
+  The only non-trivial step is that the bridge of a structured
+  `○`-shape equality is its injectivity projection (`ostEq_str`), a
+  small inversion.
+- Still to do: motives that depend on the path as well, for `J` and
+  `H`. These need the double substitution `C[b, p]`.

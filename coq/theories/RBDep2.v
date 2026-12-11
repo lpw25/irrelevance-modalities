@@ -677,6 +677,163 @@ Lemma flet_beta {D} (B C : STy (Cr D)) (a : STm B) (N : STm (wkCr B C)) r :
   sh (flet D B C (fint B a) N) r = unwk r (sh a r) (sh N (existT _ r (sh a r))).
 Proof. reflexivity. Qed.
 
+(** ** [○] and [H] (E64, E70)
+
+    [○A] over a crisp context: its shapes are [A]'s shapes, all valid,
+    and its ordinary reading is the shape itself. So an ordinary path in
+    [○A] is a shape equality, and [H] transports the motive's *shapes*
+    along it, whether the path's shape is structured or lifted.
+    Substituting a crisp term for a crisp variable is strict, since the
+    crisp context's ordinary environment holds shapes. *)
+
+Definition Open {D} (A : STy (Cr D)) : STy (Cr D) :=
+  {| P0 := fun r => Sh A r; V0 := fun _ _ => sUnit; To := fun o => Sh A (er o);
+     ost0 := fun r vr s _ => s |}.
+
+Definition box {D} (A : STy (Cr D)) (a : STm A) : STm (Open A) :=
+  {| sh := fun r => @sStr (Cr D) (Open A) r (sh a r); shV := fun _ _ => stt;
+     ord := fun o => sh a (er o); coh := fun _ _ => eq_refl |}.
+
+(** Substituting a crisp term for the crisp variable. *)
+Definition substCr {D} (A : STy (Cr D)) (C : STy (extC A)) (a : STm A) : STy (Cr D) :=
+  {| P0 := fun r => P0 C (existT _ r (sh a r));
+     V0 := fun r p => V0 C p;
+     To := fun o => To C (@mkE (ext (Cr D) A) (existT _ (er o) (sh a (er o)))
+                              (sand (ev o) (shV a (er o) (ev o))));
+     ost0 := fun r vr p v => ost0 C (r := existT _ r (sh a r)) (sand vr (shV a r vr)) p v |}.
+
+Section Crsub.
+Variables (D : SCtx) (A : STy (Cr D)) (C : STy (extC A)) (a : STm A).
+
+Fixpoint toCr (r : Env (Cr D)) (t : Sh C (existT _ r (sh a r))) : Sh (substCr A C a) r :=
+  match t with
+  | sLift f => @sLift (Cr D) (substCr A C a) r (fun vr => f (sand vr (shV a r vr)))
+  | sStr p => @sStr (Cr D) (substCr A C a) r p
+  | sGd D' k => sGd D' (fun d => toCr r (k d))
+  end.
+
+Fixpoint fromCr (r : Env (Cr D)) (t : Sh (substCr A C a) r) : Sh C (existT _ r (sh a r)) :=
+  match t with
+  | sLift g => @sLift (extC A) C (existT _ r (sh a r)) (fun v => g (sfst v))
+  | sStr p => @sStr (extC A) C (existT _ r (sh a r)) p
+  | sGd D' k => sGd D' (fun d => fromCr r (k d))
+  end.
+
+Fixpoint toCr_V r t : SV t -> SV (toCr r t) :=
+  match t return SV t -> SV (toCr r t) with
+  | sLift _ => fun v => v | sStr _ => fun v => v
+  | sGd D' k => fun v => sand (sfst v) (toCr_V r (k (sfst v)) (ssnd v)) end.
+
+Fixpoint fromCr_V r t : SV t -> SV (fromCr r t) :=
+  match t return SV t -> SV (fromCr r t) with
+  | sLift _ => fun v => v | sStr _ => fun v => v
+  | sGd D' k => fun v => sand (sfst v) (fromCr_V r (k (sfst v)) (ssnd v)) end.
+
+Lemma toCr_ost r (vr : EV r) t (vt : SV t) :
+  ost (G := Cr D) vr (toCr r t) (toCr_V r t vt)
+  = ost (G := extC A) (r := existT _ r (sh a r)) (sand vr (shV a r vr)) t vt.
+Proof. induction t as [f | p | D' k IH]; cbn; [reflexivity | reflexivity | apply IH]. Qed.
+
+Lemma fromCr_ost r (vr : EV r) t (vt : SV t) :
+  ost (G := extC A) (r := existT _ r (sh a r)) (sand vr (shV a r vr)) (fromCr r t) (fromCr_V r t vt)
+  = ost (G := Cr D) vr t vt.
+Proof. induction t as [f | p | D' k IH]; cbn; [reflexivity | reflexivity | apply IH]. Qed.
+End Crsub.
+
+(** [H] with a motive over the crisp variable (not over the path). *)
+Section H.
+Variables (D : SCtx) (A : STy (Cr D)) (C : STy (extC A)) (a b : STm A).
+
+Definition unSt {r} (x : Sh (Open A) r) (dflt : Sh A r) : Sh A r :=
+  match x with sStr s => s | _ => dflt end.
+
+Definition HS (r : Env (Cr D)) (d : Sh C (existT _ r (sh a r))) :
+    Sh (IdT (Open A) (box A a) (box A b)) r -> Sh C (existT _ r (sh b r)).
+Proof.
+  intros p. induction p as [f | e | D' k IH].
+  - (* a lifted path: an ordinary shape equality *)
+    exact (@sGd (extC A) C (existT _ r (sh b r)) (EV r)
+             (fun v => rew [fun s => Sh C (existT _ r s)] f v in d)).
+  - (* a structured path: equality of [○]-shapes *)
+    exact (rew [fun s => Sh C (existT _ r s)] f_equal (fun x => unSt x (sh a r)) e in d).
+  - exact (sGd D' IH).
+Defined.
+
+(** The ordinary [H]: transport along a shape equality. *)
+Definition Hord (r : Env (Cr D)) (vr : EV r) {s1 s2 : Sh A r} (q : s1 = s2) (v1 : SV s1) (v2 : SV s2)
+    (x : To C (@mkE (ext (Cr D) A) (existT _ r s1) (sand vr v1))) :
+    To C (@mkE (ext (Cr D) A) (existT _ r s2) (sand vr v2)) :=
+  match q in _ = s return forall v : SV s, To C (@mkE (ext (Cr D) A) (existT _ r s) (sand vr v)) with
+  | eq_refl => fun _ => x end v2.
+
+Lemma rewV_H (r : Env (Cr D)) {s1 s2 : Sh A r} (q : s1 = s2) (d : Sh C (existT _ r s1)) :
+  SV d -> SV (rew [fun s => Sh C (existT _ r s)] q in d).
+Proof. destruct q. exact (fun v => v). Defined.
+
+Lemma ost_rewH (r : Env (Cr D)) (vr : EV r) {s1 s2 : Sh A r} (q : s1 = s2) (v1 : SV s1) (v2 : SV s2)
+    (d : Sh C (existT _ r s1)) (vd : SV d) :
+  ost (G := extC A) (r := existT _ r s2) (sand vr v2) (rew [fun s => Sh C (existT _ r s)] q in d)
+      (rewV_H r q d vd)
+  = Hord r vr q v1 v2 (ost (G := extC A) (r := existT _ r s1) (sand vr v1) d vd).
+Proof. destruct q. reflexivity. Qed.
+
+Lemma ostEq_str (r : Env (Cr D)) (vr : EV r) (x y : Sh A r)
+    (e : @sStr (Cr D) (Open A) r x = @sStr (Cr D) (Open A) r y) :
+  ostEq (G := Cr D) vr _ _ e stt stt = f_equal (fun w => unSt w x) e.
+Proof.
+  refine (match e as e' in _ = z
+            return (match z as z0 return (@sStr (Cr D) (Open A) r x = z0) -> Prop with
+                    | sStr y' => fun e0 => ostEq (G := Cr D) vr _ _ e0 stt stt = f_equal (fun w => unSt w x) e0
+                    | _ => fun _ => True end) e' with eq_refl => eq_refl end).
+Qed.
+
+Lemma HS_V (r : Env (Cr D)) (vr : EV r) (d : Sh C (existT _ r (sh a r))) (vd : SV d)
+    (p : Sh (IdT (Open A) (box A a) (box A b)) r) : SV p -> SV (HS r d p).
+Proof.
+  induction p as [f | e | D' k IH]; cbn; intros vp.
+  - exact (sand vr (rewV_H r (f vr) d vd)).
+  - exact (rewV_H r _ d vd).
+  - exact (sand (sfst vp) (IH (sfst vp) (ssnd vp))).
+Qed.
+
+Lemma HS_ost (r : Env (Cr D)) (vr : EV r) (d : Sh C (existT _ r (sh a r))) (vd : SV d)
+    (p : Sh (IdT (Open A) (box A a) (box A b)) r) (vp : SV p)
+    (q : sh a r = sh b r) :
+  ost (G := Cr D) vr p vp = q ->
+  ost (G := extC A) (r := existT _ r (sh b r)) (sand vr (shV b r vr)) (HS r d p) (HS_V r vr d vd p vp)
+  = Hord r vr q (shV a r vr) (shV b r vr)
+      (ost (G := extC A) (r := existT _ r (sh a r)) (sand vr (shV a r vr)) d vd).
+Proof.
+  induction p as [f | e | D' k IH]; cbn; intros Hq.
+  - rewrite <- Hq. exact (ost_rewH r vr (f vr) (shV a r vr) (shV b r vr) d vd).
+  - rewrite <- Hq. rewrite eq_trans_refl_l. cbn.
+    rewrite (ostEq_str r vr (sh a r) (sh b r) e).
+    exact (ost_rewH r vr _ (shV a r vr) (shV b r vr) d vd).
+  - exact (IH (sfst vp) (ssnd vp) Hq).
+Qed.
+
+(** [H] as a term. *)
+Definition Hterm (d : STm (substCr A C a)) (e : STm (IdT (Open A) (box A a) (box A b))) :
+    STm (substCr A C b).
+Proof.
+  refine {| sh := fun r => toCr D A C b r (HS r (fromCr D A C a r (sh d r)) (sh e r));
+            shV := fun r vr => toCr_V D A C b r _
+                     (HS_V r vr _ (fromCr_V D A C a r _ (shV d r vr)) (sh e r) (shV e r vr));
+            ord := fun o => Hord (er o) (ev o) (ord e o) (shV a (er o) (ev o)) (shV b (er o) (ev o))
+                                 (ord d o) |}.
+  intros r vr. rewrite toCr_ost.
+  rewrite (HS_ost r vr _ _ (sh e r) (shV e r vr) _ (coh e r vr)).
+  rewrite fromCr_ost.
+  exact (f_equal (Hord r vr (ord e (std r vr)) (shV a r vr) (shV b r vr)) (coh d r vr)).
+Defined.
+
+End H.
+
+(** [H]-β on [refl]: the shape is [d]'s, judgementally. *)
+Lemma HS_refl {D} (A : STy (Cr D)) (C : STy (extC A)) (a : STm A) r d :
+  HS D A C a a r d (sh (reflT (Open A) (box A a)) r) = d.
+Proof. reflexivity. Qed.
+
 (** ** E63's case, with closed constants *)
 
 Section E63.
