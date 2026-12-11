@@ -420,8 +420,13 @@ $A(j)$:
   constant type);
 \item at $\mathrm{El}\,X$, over a path $X_i = X_j$ between related
   codes, transport along it;
-\item equality at unions, since the observation reading is constant in
-  the index;
+\item at a union, the relation of observation tuples, componentwise at
+  the observations' result types. It is equality when those types do
+  not mention the index, in particular at a union whose type is free of
+  it. A union nested in a fibre, $\tyex{j}{J}{S(i, j)}$, may have
+  observations whose result types mention the outer $i$; packs of
+  related elements are then related, by the inner observations'
+  parametricity in both indices;
 \item instances related at every pair of indices, at intersections.
 \end{itemize}
 
@@ -440,9 +445,9 @@ $A(j)$:
 \item \emph{Codes:} congruence of equality, with packs inside codes
   related by Lemma~\ref{lem:rb-packs}.
 \item \emph{Intersections:} instances are related.
-\item \emph{Unions:} packs of related elements are equal
-  (Lemma~\ref{lem:rb-packs}); an unpack is a projection of related, hence
-  equal, observation tuples.
+\item \emph{Unions:} packs of related elements are related
+  (Lemma~\ref{lem:rb-packs}), and equal at a union free of the index;
+  an unpack is a projection of related observation tuples.
 \item \emph{Coercion:} relates a value to its transport
   (\texttt{RBPar.rel\_tr}).
 \item \emph{$\JJname$:} parametric for the $\tyidname$ clause, by path
