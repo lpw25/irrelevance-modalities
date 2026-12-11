@@ -288,6 +288,46 @@ Lemma~\ref{lem:rb-fl}, so it takes related arguments to equal values
 (\texttt{RBPar.opk\_irr}, and \texttt{opk\_tr} for transport). The two
 lemmas are proved together, by induction on the nesting of unpacks.
 
+\begin{lemma}[Index occurrences]\label{lem:rb-occ}
+Let $c$ be a normal form in $\Gamma, i \types I, \Delta$ with
+$\lockc{(\Gamma, i, j, \Delta)} \turn c \termeq c[j/i]$. Then every
+occurrence of $i$ in $c$ is in one of the following positions:
+\begin{itemize}
+\item inside a proof;
+\item inside a type annotation;
+\item as the index of a pack or an instance;
+\item inside a coercion's path or family;
+\item as the argument of a $\Param$ family inside a type.
+\end{itemize}
+\end{lemma}
+\begin{proof}[Proof sketch]
+By the erasure lemma (Lemma~\ref{lem:erasure}), the premise is
+$\shapeer{c} \termeq \shapeer{c}[j/i]$ in $\lockc{(\Gamma,i,j,\Delta)}$.
+Erasure removes the indices of packs and instances, the paths of
+coercions, and the $\flat$, $\sharp$ and $\openname$ introductions and
+eliminations. It substitutes only at $\mathsf{let}$, at unpacks and at
+generalisations.
+\begin{itemize}
+\item \emph{Erasure creates no redexes.} In a normal form, the terms
+  substituted at $\mathsf{let}$ and at unpacks are neutral, and the
+  generalisation index is replaced by $\epsilon_I$. So $\shapeer{c}$ is
+  normal up to the conversions that $\PP{\contract}$ adds:
+  \begin{itemize}
+  \item proofs are equal (\textsc{Prop-Collapse});
+  \item types are compared by shape (\textsc{Prop-Collapse},
+    \textsc{Param-Irr}, the type-level congruences).
+  \end{itemize}
+\item \emph{Comparing erasures.} Two such forms are equal in
+  $\lockc{(\cdots)}$ exactly when they agree up to proofs and type
+  annotations. So $\shapeer{c}$ and $\shapeer{c}[j/i]$ agree there,
+  and $i$ occurs in $\shapeer{c}$ only inside proofs and annotations.
+\item \emph{Back to $c$.} Codes stay apart under $\PP{\contract}$, so an
+  occurrence of $i$ inside a code used as a term is not inside an
+  annotation, and is excluded. The occurrences in $c$ that erasure
+  removed are the remaining items of the list.
+\end{itemize}
+\end{proof}
+
 \begin{lemma}[Fundamental lemma; open]\label{lem:rb-fl}
 Let $c$ be a normal form in $\Gamma, i \types I, \Delta$ with
 $\lockc{(\Gamma, i, j, \Delta)} \turn c \termeq c[j/i]$. Then the
@@ -295,28 +335,9 @@ readings of $c$ in environments that differ at $i$ and are related on
 $\Delta$ are related.
 \end{lemma}
 \begin{proof}[Proof plan]
-\emph{Where the index can occur.} By the erasure lemma, the premise says
-$\lockc{(\Gamma,i,j,\Delta)} \turn \shapeer{c} \termeq \shapeer{c}[j/i]$.
-Under $\PP{\contract}$ the following do not distinguish $i$ from $j$:
-\begin{itemize}
-\item proofs are all equal, and types are compared by shape, so type
-  annotations do not distinguish $i$ from $j$ (\textsc{Prop-Collapse},
-  \textsc{Param-Irr});
-\item erasure has already removed the index of
-  $\expack{a}{t}$, of $\inst{g}{a}$ and of $\exopen{s}{i}{x}{c}$, and
-  the path of a coercion.
-\end{itemize}
-Codes stay apart, so a code that mentions $i$ outside these positions
-distinguishes it, and so does $i$ in any other term position. So in
-$c$, the index occurs only:
-\begin{itemize}
-\item in proofs;
-\item in type annotations;
-\item as the index of a pack or instance;
-\item in coercions;
-\item as the argument of a $\Param$ family inside a type.
-\end{itemize}
-Call these \emph{irrelevant positions}.
+\emph{Where the index can occur.} By Lemma~\ref{lem:rb-occ}, the index
+occurs in $c$ only in the positions listed there. Call them
+\emph{irrelevant positions}.
 
 \emph{The relation.} For types $A$ in which $i$ occurs only in
 irrelevant positions, $\Rel^A$ relates the readings of $A(i)$ and
