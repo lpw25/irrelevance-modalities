@@ -1381,6 +1381,74 @@ Lemma inst_irr (g : STm All) a b r p :
   sh g r = sStr p -> toCar a r (sh (inst g a) r) = toCar b r (sh (inst g b) r).
 Proof. cbn. intros ->. reflexivity. Qed.
 
+
+(** Coercion along an index path. The family's ordinary reading has a
+    squashed transport with an identity law; the readback reads [coe]
+    through the squash, so [coe_e v] and [coe_{e'} v] are convertible.
+    A structured shape is kept, with validity moved along the path, and
+    a lift is transported. Coherence needs only the identity law, by
+    path induction on the ordinary path. *)
+Variable trP : forall o k k', Sq (k = k') -> cTA T o k -> cTA T o k'.
+Hypothesis trP_id : forall o k (q : Sq (k = k)) x, trP o k k q x = x.
+
+Definition sq_trV r (vr : EV r) {k k'} (q : Sq (k = k')) p : cV T r vr k p -> cV T r vr k' p :=
+  match q return cV T r vr k p -> cV T r vr k' p with
+  | sq e => match e in _ = y return cV T r vr k p -> cV T r vr y p with
+            eq_refl => fun v => v end end.
+
+(** The shape map sees the path only through its squash. *)
+Fixpoint coeS (a b : OE G -> X) (es : forall o, Sq (a o = b o)) r (s : Sh (Tat a) r) :
+    Sh (Tat b) r :=
+  match s with
+  | sLift f => @sLift G (Tat b) r (fun vr => trP _ _ _ (es (std r vr)) (f vr))
+  | sStr p => @sStr G (Tat b) r p
+  | sGd D k => sGd D (fun d => coeS a b es r (k d))
+  end.
+
+Fixpoint coeS_V (a b : OE G -> X) (es : forall o, Sq (a o = b o)) r (s : Sh (Tat a) r) :
+    SV s -> SV (coeS a b es r s) :=
+  match s return SV s -> SV (coeS a b es r s) with
+  | sLift _ => fun v => v
+  | sStr p => fun v => (fun vr => sq_trV r vr (es (std r vr)) p (v vr)) : V0 (Tat b) p
+  | sGd D k => fun v => sand (sfst v) (coeS_V a b es r (k (sfst v)) (ssnd v))
+  end.
+
+Lemma cstd_tr r (vr : EV r) k k' (q : k = k') p (v : cV T r vr k p) :
+  cstd T r vr k' p (sq_trV r vr (sq q) p v) = trP (std r vr) k k' (sq q) (cstd T r vr k p v).
+Proof. destruct q. symmetry. apply trP_id. Qed.
+
+Lemma coeS_ost (a b : OE G -> X) (e : forall o, a o = b o) r (vr : EV r)
+    (s : Sh (Tat a) r) (vs : SV s) :
+  ost vr (coeS a b (fun o => sq (e o)) r s) (coeS_V a b (fun o => sq (e o)) r s vs)
+  = trP _ _ _ (sq (e (std r vr))) (ost vr s vs).
+Proof.
+  induction s as [f | p | D k IH]; cbn.
+  - reflexivity.
+  - apply cstd_tr.
+  - apply IH.
+Qed.
+
+Definition coeT (a b : OE G -> X) (e : forall o, a o = b o) (v : STm (Tat a)) : STm (Tat b).
+Proof.
+  refine {| sh := fun r => coeS a b (fun o => sq (e o)) r (sh v r);
+            shV := fun r vr => coeS_V a b (fun o => sq (e o)) r (sh v r) (shV v r vr);
+            ord := fun o => trP o _ _ (sq (e o)) (ord v o) |}.
+  intros r vr. rewrite coeS_ost. exact (f_equal (trP _ _ _ _) (coh v r vr)).
+Defined.
+
+(** [coe] does not depend on the path: its shapes and ordinary reading
+    are the same, judgementally (only the coherence proof mentions the
+    path). *)
+Lemma coeT_irr_sh a b (e e' : forall o, a o = b o) v r : sh (coeT a b e v) r = sh (coeT a b e' v) r.
+Proof. reflexivity. Qed.
+Lemma coeT_irr_ord a b (e e' : forall o, a o = b o) v o : ord (coeT a b e v) o = ord (coeT a b e' v) o.
+Proof. reflexivity. Qed.
+
+(** Coe-Irr on shapes: a structured shape is kept. *)
+Lemma coeT_sh a b e v r p :
+  sh v r = @sStr G (Tat a) r p -> sh (coeT a b e v) r = @sStr G (Tat b) r p.
+Proof. cbn. intros ->. reflexivity. Qed.
+
 End Union.
 
 (** ** E63's case, with closed constants *)
