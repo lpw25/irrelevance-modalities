@@ -540,7 +540,26 @@ $b$'s shape and at the lift of $b$'s standard value.
   compares its action on composites and identities by raw 2-paths. All
   of this is data, with $\SProp$ validity, and $\Phi_2$ turns the valid
   data into the 2-cells.
-\item \emph{The tower.} Level-2 validity of a lift needs level 3 of its
+\item \emph{Avoiding level 2 (notes, E66; \texttt{RBRawC}).} Make the
+  lift a constructor of every shape type, $\mathsf{lS}\,A +
+  \mathsf{lP}_0\,A$, so that $\mathsf{std} \circ \mathsf{lift}$ is the
+  identity judgementally. Give raw paths an identity constructor, on
+  which every family acts as the identity. Define $\mathsf{toLift}$ by
+  cases, as the identity at a lift. Then $T_{\mathsf{lift}\,x} =
+  \mathsf{refl}$ judgementally for every family, opaque ones included.
+  The dependent lift is then valid with no 2-cell
+  (\texttt{RBRawC.liftD\_valid}), and its standard value is the given
+  function judgementally (\texttt{liftD\_std}). Validity asks for
+  respect along $\mathsf{toLift}$ only. In the fundamental lemma,
+  dependent composition builds the family's relation as a composite of
+  the outer family's relations and $\JJname$ along $\Phi$, and the term
+  lies over that composite by construction. In the coherence lemma, two
+  such composites differ only by functoriality of $\mathsf{ap}$ on
+  their syntactic parts, which path induction proves without UIP.
+  Opaque families occur on both sides through their relations at the
+  same points. If this goes through in general, the tower below is not
+  needed.
+\item \emph{The tower (fallback).} Level-2 validity of a lift needs level 3 of its
   family, and so on. Each level has the same shape: raw $n$-paths, a
   validity in $\SProp$, and $\Phi_n$ and $\Psi_n$. Raw paths are
   best seen as the shape points of the identity-type code: $\Phi$ and
