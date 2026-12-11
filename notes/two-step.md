@@ -4061,3 +4061,49 @@ its type is the ordinary identity type, judgementally.
   `gV := definedness`) before lifts at function types into `U` are
   added there. Its current rules do not lift at such types, so nothing
   breaks yet.
+
+### E66. A way around the tower: constructor lifts and an identity raw path (11 Dec 2026)
+
+**Where E63's 2-cell came from.** The lift of `D := Π(x : A). F x` at
+a shape `p` casts along `T_p`, the family's type equation at `toLift p`.
+For the lift to relate correctly to itself at lift points, `T_{lift x}`
+must be `refl`. Validity cannot force that, so a 2-cell is needed.
+
+**Proposal.**
+- *Lifts are constructors.* Shapes are `lS A + lP₀ A`, with
+  `std(inl x) := x`. Then `std ∘ lift` is judgementally the identity.
+  E65's resolution keeps this compatible with the universe: partial
+  codes are `inr`, defined codes of standard types are `inl`.
+- *An identity raw path* `rid p : R p p` is a constructor of raw paths.
+  A shape function's action is given on the other raw paths only, and
+  extended by `act(rid) := rid`. So every action preserves identities
+  judgementally.
+- *`toLift` by cases on the shape:* `toLift (inl x) := rid`, and
+  `toLift (inr p₀) := Psi(…)`. Then `T_{inl x} = refl` judgementally for
+  every family, opaque ones included.
+- *The dependent lift* is
+  `lift k (inl x) := inl (k x)` and
+  `lift k (inr p₀) := lat (V p₀) (λ v. lift(rew⁻¹ T_p (k (std p))))`.
+  - At `inl x`, its raw relation to itself is `rid`.
+  - At `inr p₀`, the relation to `lift k (inl (std p))` is `Psi` of
+    `rew T_p (rew⁻¹ T_p (k (std p))) = k (std p)`, which is `rew_opp_r`.
+  - So no 2-cell is needed.
+- *Validity asks for respect along `toLift` only:* for each valid `p`,
+  the shape function relates `f p` to `f (inl (std p))` over the
+  family's relation at `toLift p`. This is data with `SProp` validity,
+  as E40 requires.
+
+**What must be checked.** The fundamental lemma must hold for
+toLift-respect.
+- Example: `λx. f (g x)` relates `f(g p)` to `f(g(inl(std p)))` by
+  composing:
+  - `ρ_f(g p)`;
+  - `J` along `Phi(ρ_g(p))` between `f(inl s₁)` and `f(inl s₂)`;
+  - the inverse of `ρ_f(g(inl(std p)))`.
+- The type-level relation for the codomain is built by the same
+  composition from the family's own `ρ`. So the two agree by
+  construction, as E63's "no higher coherence" argument claims.
+- This uses composition and inversion of heterogeneous raw relations,
+  which are data and need no laws.
+- If this holds in general, the level tower of E63 is not needed. The
+  mechanised level-2 result (`RBRaw2`) remains a fallback.
