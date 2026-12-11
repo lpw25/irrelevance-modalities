@@ -4605,6 +4605,11 @@ stay tagged.
   moving `p` to `k'` needs `A`'s transport with naturality, and its
   identity law needs a 2-cell. Iterating `Id` adds levels.
 
+Mechanised for the transport-free part (`RBUnionDep`, second part):
+carriers as one shape type with a lawful per-index structure, closed
+under arrows, with `∃`-Irr, the union bridge, and cross-index
+relatedness through the shape (`ipack_rel`), and no transport anywhere.
+
 This is the one case left of the coherence question. It is a family
 `Id(F·i, a(i), b(i))` with `F` a `Param` family and structure-constant,
 index-dependent endpoints, used under `¶` or packed in a union. Stand-ins

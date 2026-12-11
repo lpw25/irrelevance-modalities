@@ -31,7 +31,7 @@
 
     Function extensionality is a section hypothesis. No axioms. *)
 
-From IGTT Require Import RBMod.
+From IGTT Require Import RBRel RBMod.
 Set Universe Polymorphism.
 
 Inductive sEx {X : Type} (P : X -> SProp) : SProp := sexi (j : X) (p : P j).
@@ -165,3 +165,129 @@ Definition propTr j j' (q : Sq (j = j')) (f : propFam j) : propFam j' :=
 Lemma propTr_id j (q : Sq (j = j)) f : propTr j j q f = f.
 Proof. reflexivity. Qed.
 End PropFam.
+
+(** * Constructor-lift carriers: no transport ([notes/two-step.md] E72)
+
+    Tagged lifts need a squashed transport, and a dependent readback
+    needs that transport coherent at every level. Here instead a
+    shape-constant family is one shape type [P] with a fibre structure
+    at each index ([GOn P], as for [Param] shapes in [RBMod]). An
+    ordinary value at index [a] enters [P] by the structure's own lift
+    at [a]. Arrows are pointwise ([arrowOn]), and propositions and
+    index-free types are instances. Nothing moves values between
+    indices.
+    - [∃]-Irr: [y : T(a)] has the shape [olift_a y], whatever index a
+      pack names.
+    - The union's bridge evaluates the observations on the shape, as
+      above, and gives [pk a y] on [y]'s shape ([ipack_bridge]).
+    - Cross-index relatedness comes for free: if [y]'s shape is also
+      valid at [b], its bridge [y'] there has the same pack
+      ([ipack_rel]). This is the packs lemma, read through the shape.
+
+    The structures are lawful: the bridge of a lift is the value, and
+    the bridge of a guarded point is the bridge of its value.
+    Lawfulness is closed under arrows ([lArrow]). *)
+
+Record LGOn (P : Type@{u0}) := {
+  lg : GOn P;
+  l_unl : forall x, ostd lg (olift lg x) (oVlift lg x) = x;
+  l_lat : forall D k d v, ostd lg (olat lg D k) (oVlat lg D k d v) = ostd lg (k d) v
+}.
+Arguments lg {P}. Arguments l_unl {P}. Arguments l_lat {P}.
+
+Section Lawful.
+Hypothesis fext : forall (A : Type) (B : A -> Type) (f g : forall a, B a),
+    (forall a, f a = g a) -> f = g.
+
+(** Index-free types: partial values. *)
+Definition goLp (S : Type@{u0}) : GOn (Lp S) :=
+  {| oS := S; oV := lpD; ostd := lpval; olift := lpnow; oVlift := fun _ => stt;
+     olat := lpLat; oVlat := fun D k d v => sand d v |}.
+
+Definition lLp (S : Type@{u0}) : LGOn (Lp S).
+Proof. refine {| lg := goLp S |}; reflexivity. Defined.
+
+(** Propositions: one shape point, valid when the proposition holds. *)
+Definition goProp (Q : SProp) : GOn unit :=
+  {| oS := Bx Q; oV := fun _ => Q; ostd := fun _ q => bx q; olift := fun _ => tt;
+     oVlift := fun x => unbx x; olat := fun _ _ => tt; oVlat := fun D k d v => v |}.
+
+Definition lProp (Q : SProp) : LGOn unit.
+Proof.
+  refine {| lg := goProp Q |}.
+  - intros [q]. reflexivity.
+  - reflexivity.
+Defined.
+
+(** Arrows. *)
+Definition lArrow {P Q : Type@{u0}} (f : LGOn P) (g : LGOn Q) : LGOn (P -> Q).
+Proof.
+  refine {| lg := arrowOn (lg f) (lg g) |}.
+  - intros k. apply fext. intros x. cbn.
+    rewrite (l_lat g). rewrite (l_unl g). f_equal. apply (l_unl f).
+  - intros D k d v. apply fext. intros x. cbn. apply (l_lat g).
+Defined.
+End Lawful.
+
+Section IUnion.
+Hypothesis fext : forall (A : Type) (B : A -> Type) (f g : forall a, B a),
+    (forall a, f a = g a) -> f = g.
+
+(** The family: one shape type, a lawful structure at each index. *)
+Variable X : Type.
+Variable P : Type@{u0}.
+Variable F : X -> LGOn P.
+Let TA (k : X) : Type := oS (lg (F k)).
+
+(** Observations, as before: index-free shape-mode readings, valid and
+    coherent at every index. *)
+Variable W : Type.
+Variable R : W -> Type.
+Variable RS : W -> Type.
+Variable RV : forall w, RS w -> SProp.
+Variable Ro : forall w (s : RS w), RV w s -> R w.
+Variable obs : forall w k, TA k -> R w.
+Variable obsS : forall w, P -> RS w.
+Hypothesis obsS_V : forall w k s, oV (lg (F k)) s -> RV w (obsS w s).
+Hypothesis obsS_coh : forall w k s (v : oV (lg (F k)) s),
+    Ro w (obsS w s) (obsS_V w k s v) = obs w k (ostd (lg (F k)) s v).
+
+Definition iU : Type := forall w, R w.
+Definition ipk (k : X) (x : TA k) : iU := fun w => obs w k x.
+Definition iVU (s : P) : SProp := sEx (fun k => oV (lg (F k)) s).
+Definition iVU_obs w s (v : iVU s) : RV w (obsS w s) :=
+  match v with sexi k vk => obsS_V w k s vk end.
+Definition iostU (s : P) (v : iVU s) : iU := fun w => Ro w (obsS w s) (iVU_obs w s v).
+
+Lemma iostU_pack k s (vk : oV (lg (F k)) s) (v : iVU s) : iostU s v = ipk k (ostd (lg (F k)) s vk).
+Proof. apply fext; intro w. exact (obsS_coh w k s vk). Qed.
+
+(** The shape of an ordinary [y : T(a)], whatever index a pack names. *)
+Definition ishape (a : X) (y : TA a) : P := olift (lg (F a)) y.
+Definition ishape_V (a : X) (y : TA a) : iVU (ishape a y) := sexi a (oVlift (lg (F a)) y).
+
+Lemma ipack_bridge a (y : TA a) (v : iVU (ishape a y)) : iostU (ishape a y) v = ipk a y.
+Proof.
+  rewrite (iostU_pack a _ (oVlift (lg (F a)) y)). unfold ipk. apply fext; intro w.
+  f_equal. apply (l_unl (F a)).
+Qed.
+
+(** Cross-index relatedness through the shape: no transport. *)
+Lemma ipack_rel a b (y : TA a) (vb : oV (lg (F b)) (ishape a y)) :
+  ipk b (ostd (lg (F b)) (ishape a y) vb) = ipk a y.
+Proof.
+  rewrite <- (iostU_pack b _ vb (ishape_V a y)). apply ipack_bridge.
+Qed.
+
+(** Ordinary [unpack] of a crisp union element, with β. *)
+Lemma iunpack_beta w a s (va : oV (lg (F a)) s) (v : iVU s) :
+  iostU s v w = obs w a (ostd (lg (F a)) s va).
+Proof. exact (obsS_coh w a s va). Qed.
+End IUnion.
+
+(** An instance: [T(i) := P(i) → Bool] over propositions, with
+    [Bool] index-free. Its shapes are [unit → Lp bool], one type for all
+    indices. *)
+Definition propBoolFam (fext : forall (A : Type) (B : A -> Type) (f g : forall a, B a),
+    (forall a, f a = g a) -> f = g) {X : Type} (Q : X -> SProp) (k : X) : LGOn (unit -> Lp bool) :=
+  lArrow fext (lProp (Q k)) (lLp bool).
