@@ -153,4 +153,6 @@ theories/RDFrag.v
 theories/RDNf.v
 theories/RDTool.v
 theories/RDCheck.v
+theories/RDCore.v
+theories/RDExist.v
 theories/CheckAssumptions.v

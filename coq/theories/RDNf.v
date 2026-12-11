@@ -24,6 +24,8 @@
       the readback reads them through layer C's [nfC] at [Γ, ¶].
       [coe] is always a normal form at phase 0 (it computes only under
       [¶]), with normal components.
+    Code formers record that their sort fits the universe ([kle], as
+    [nfcC] does), and [refl x] records that its type is [Id(A₀, x, x)].
     Proofs are normalised like other terms. Annotations that the readback
     reads (the endpoints of [J], the motive of an eliminator, the domain
     of [∃]) are normal; those it does not read (the domain annotation of
@@ -48,40 +50,40 @@ Inductive nf0 : ctx -> tm -> tm -> kind -> Prop :=
 | nf0_ne G n A k T kn : nfne0 G n T kn -> samecls kn k -> tyeqk G T A kn -> typ G n A k ->
     nf0 G n A k
 (* codes *)
-| nf0_sort G A k k' k0 : isU G A k k' -> typ G (tsort k0) A k -> nf0 G (tsort k0) A k
-| nf0_cpi G A k k' kA kB F B : isU G A k k' ->
+| nf0_sort G A k k' k0 : isU G A k k' -> kle (usort k0) k' -> typ G (tsort k0) A k -> nf0 G (tsort k0) A k
+| nf0_cpi G A k k' kA kB F B : isU G A k k' -> kle (kpi kA kB) k' ->
     nf0 G F (tsort kA) (usort kA) -> nf0 (evar F kA :: G) B (tsort kB) (usort kB) ->
     typ G (tpi kA kB F B) A k -> nf0 G (tpi kA kB F B) A k
-| nf0_csig G A k k' kA kB F B : isU G A k k' ->
+| nf0_csig G A k k' kA kB F B : isU G A k k' -> kle (ksig kA kB) k' ->
     nf0 G F (tsort kA) (usort kA) -> nf0 (evar F kA :: G) B (tsort kB) (usort kB) ->
     typ G (tsig kA kB F B) A k -> nf0 G (tsig kA kB F B) A k
-| nf0_csum G A k k' k0 A1 A2 : isU G A k k' ->
+| nf0_csum G A k k' k0 A1 A2 : isU G A k k' -> sumsort k0 -> kle k0 k' ->
     nf0 G A1 (tsort k0) (usort k0) -> nf0 G A2 (tsort k0) (usort k0) ->
     typ G (tsum k0 A1 A2) A k -> nf0 G (tsum k0 A1 A2) A k
-| nf0_cid G A k k' kA A0 a b : isU G A k k' ->
+| nf0_cid G A k k' kA A0 a b : isU G A k k' -> kle (kT (lvl kA)) k' ->
     nf0 G A0 (tsort kA) (usort kA) -> nf0 G a A0 kA -> nf0 G b A0 kA ->
     typ G (tid kA A0 a b) A k -> nf0 G (tid kA A0 a b) A k
-| nf0_cunit G A k k' : isU G A k k' -> typ G tunit A k -> nf0 G tunit A k
-| nf0_cempty G A k k' : isU G A k k' -> typ G tempty A k -> nf0 G tempty A k
-| nf0_cunitT G A k k' : isU G A k k' -> typ G tunitT A k -> nf0 G tunitT A k
-| nf0_cflat G A k k' k0 A0 : isU G A k k' ->
+| nf0_cunit G A k k' : isU G A k k' -> kle kP k' -> typ G tunit A k -> nf0 G tunit A k
+| nf0_cempty G A k k' : isU G A k k' -> kle kP k' -> typ G tempty A k -> nf0 G tempty A k
+| nf0_cunitT G A k k' : isU G A k k' -> kle (kT 0) k' -> typ G tunitT A k -> nf0 G tunitT A k
+| nf0_cflat G A k k' k0 A0 : isU G A k k' -> kle k0 k' ->
     nf0 (elock Mflat :: G) A0 (tsort k0) (usort k0) ->
     typ G (tflat k0 A0) A k -> nf0 G (tflat k0 A0) A k
-| nf0_csharp G A k k' k0 A0 : isU G A k k' ->
+| nf0_csharp G A k k' k0 A0 : isU G A k k' -> kle k0 k' ->
     nf0 G A0 (tsort k0) (usort k0) ->
     typ G (tsharp k0 A0) A k -> nf0 G (tsharp k0 A0) A k
-| nf0_copen G A k k' k0 A0 : isU G A k k' ->
+| nf0_copen G A k k' k0 A0 : isU G A k k' -> kle k0 k' ->
     typ G (topen k0 A0) A k -> nf0 G (topen k0 A0) A k
-| nf0_cclosed G A k k' k0 A0 : isU G A k k' ->
+| nf0_cclosed G A k k' k0 A0 : isU G A k k' -> kle kP k' ->
     nf0 G A0 (tsort k0) (usort k0) ->
     typ G (tclosed k0 A0) A k -> nf0 G (tclosed k0 A0) A k
-| nf0_cfall G A k k' kA kB F B : isU G A k k' ->
+| nf0_cfall G A k k' kA kB F B : isU G A k k' -> kle (kpi kA kB) k' ->
     nf0 G F (tsort kA) (usort kA) -> nf0 (evar F kA :: G) B (tsort kB) (usort kB) ->
     typ G (tfall kA kB F B) A k -> nf0 G (tfall kA kB F B) A k
-| nf0_cexists G A k k' kA kB F B : isU G A k k' ->
+| nf0_cexists G A k k' kA kB F B : isU G A k k' -> kle (kpi kA kB) k' ->
     nf0 G F (tsort kA) (usort kA) -> nf0 (evar F kA :: G) B (tsort kB) (usort kB) ->
     typ G (texists kA kB F B) A k -> nf0 G (texists kA kB F B) A k
-| nf0_cparam G A k k' kI k0 I : isU G A k k' ->
+| nf0_cparam G A k k' kI k0 I : isU G A k k' -> kle (kpi kI (usort k0)) k' ->
     nf0 G I (tsort kI) (usort kI) ->
     typ G (tparam kI k0 I) A k -> nf0 G (tparam kI k0 I) A k
 (* introductions *)
@@ -97,7 +99,7 @@ Inductive nf0 : ctx -> tm -> tm -> kind -> Prop :=
 | nf0_inr G A k k0 A1 A2 b : redTy0 G A (tsum k0 A1 A2) k ->
     nf0 G b A2 k0 -> typ G (tinr k0 b) A k -> nf0 G (tinr k0 b) A k
 | nf0_refl G A k kA A0 a b x : redTy0 G A (tid kA A0 a b) k ->
-    nf0 G x A0 kA -> typ G (trefl kA x) A k -> nf0 G (trefl kA x) A k
+    nf0 G x A0 kA -> (exists k', tyeq G (tid kA A0 x x) A k') -> typ G (trefl kA x) A k -> nf0 G (trefl kA x) A k
 | nf0_fint G A k k0 A0 a : redTy0 G A (tflat k0 A0) k ->
     nf0 (elock Mflat :: G) a A0 k0 -> typ G (tfint a) A k -> nf0 G (tfint a) A k
 | nf0_sint G A k k0 A0 a : redTy0 G A (tsharp k0 A0) k ->
