@@ -135,4 +135,5 @@ theories/RBMod.v
 theories/RBTest.v
 theories/RBTestEx.v
 theories/RBUnion.v
+theories/RBPartial.v
 theories/CheckAssumptions.v

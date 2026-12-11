@@ -3156,7 +3156,15 @@ The repair is E40's glue, which I first overlooked here:
   - It needs no proof of `P`.
 
 With that, a crisp function applied to an ordinary argument is read
-through `lift`, as `RMTm_capp` does, at every type.
+through `lift`, as `RMTm_capp` does, at every type. `RBPartial.v`
+checks this:
+- the lift at function types is defined by `later` (`arrLift_fun`);
+- it reads back pointwise (`arrLift_unl`);
+- function glue is again an algebra (`arrLAlg`);
+- the lifts at `P → Bool` and `P → Empty` exist for every `P : SProp`.
+
+Function extensionality, which `N` has, is used only for laws that are
+equations of functions.
 
 What remains open at `Param(I)` is E44's original question, now with
 partial shapes: is there a lift from an ordinary `Param` structure to a
