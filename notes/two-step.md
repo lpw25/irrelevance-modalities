@@ -2743,3 +2743,31 @@ on `U` × `Param` code". Possible ways forward:
 - (ii) a proof-theoretic step that removes this interaction from normal
   forms;
 - (iii) a counterexample hunt aimed exactly at this interaction.
+
+**Correction to E45 (user, 11 Dec 2026).** The scenario overstates the
+problem. The readback chooses, per occurrence, the N-type at which a
+hypothesis's type argument is instantiated.
+- For `h ⌜♭(U₁→U₁)⌝ (id♭)`, instantiate at the singleton
+  `Σ(x : ⟦♭(U₁→U₁)⟧). x = ⟦id♭⟧`. Then `F = id♭` up to a path, and is
+  not opaque.
+- In general, at an exotic code `c`, instantiate at
+  `⟨c⟩ := Σ(x : ⟦El c⟧). Coh_c(x)`, carrying the coherence the readback
+  needs (e.g. std-naturality of crisp functions out of `U`).
+  - Inputs are readbacks of known terms, so they get `Coh` from a
+    fundamental lemma.
+  - Input functions must preserve `Coh`.
+  - Outputs carry `Coh`, and the readback projects back to `⟦El c⟧`.
+- H-η constrains `⟦♭A⟧`, not the instantiation type `⟨c⟩`. So E45's
+  claim that the opaque `F` has no coherence data is wrong.
+
+E44 is unaffected. The glue model must interpret hypotheses uniformly,
+because a λ-bound code variable can later be instantiated at any code.
+
+**Open after the correction.**
+- (a) Consistency of per-occurrence choices: choose `⟨c⟩` as a
+  function of the occurrence's normal form.
+- (b) H's crisp motive variables, which range over all packs in the
+  `J` over `⟦♭A⟧`.
+- (c) Whether proof-relevant `Coh` reintroduces (Nat♭)-type coherence.
+
+An independent review is checking (a)–(c).
