@@ -2823,3 +2823,79 @@ loops.**
   only trivial-monodromy families. It would need an N-consistent
   `Π X. P(X)` that SepTT refutes at `⌜Param U₀⌝`, using H between
   crisp functions out of `Param U₀`.
+
+### E47. What SepTT forces on `Param` stand-ins (11 Dec 2026)
+
+Checked against the rules while planning the mechanisation
+(`rocq-readback.md`).
+
+**1. Transport in a `Param` family does not depend on the path.** For
+`V : Param I`, `e, e′ : Id(I, a, b)` and `v : El(V·a)`:
+- `coe^{k. V·k}_e v` is typed, since `k ↦ V·k` is shape-constant by
+  Param-Irr.
+- `transport_e v = coe_e v`, by `J` on `e`. At `refl` both sides are
+  `v`: Prop. `coe-beta` on one side, `J`-β on the other.
+- `coe_e v ≡ coe_{e′} v` judgementally. Both have type `El(V·b)`, and
+  under `🔒♯¶` both are `v` (Coe-Irr), so Eq-Contracted applies.
+
+So SepTT proves `transport_e v = transport_{e′} v`; for a loop `e`,
+`transport_e v = v`. Two consequences:
+- `Param(I) ↦ I → U` (`conservative-model.md` §29.1) is not a sound
+  stand-in once `coe` is present: at `I = U₀` the family `id` has a
+  non-trivial loop action in univalent models of N.
+- `∀ i. T` and `∃ i. T` over families built from a `Param` *variable*
+  `V` need `V`'s intersection and union. So an ordinary stand-in for
+  `Param(I)` must carry, besides the standard family:
+  - an intersection type with instantiation;
+  - a union type with packing;
+  - the coherences that `∀-Irr`, `∃-Irr` and Coe-Irr turn into
+    equations.
+
+  This is a per-occurrence "stronger type" in the user's sense. All of
+  these data are at the level of standard values; none is a shape.
+
+**2. `ParamRealise.v` does not constrain genuine `Param` families.** Its
+theorem realises the family `y ↦ (y₀ = y)`. That family is not
+shape-constant, so it is not a `Param` family. The user's objection
+holds: the no-go is about a family that no `Param` reading has to
+realise.
+
+**3. Union readings must be observational.**
+- Take `T(i) := ‖P i‖ → Bool`, and an `a` with `¬P a` and a `b` with
+  `P b`. Funext (a hypothesis) gives `λ_.true = λ_.false` in
+  `T(a)`.
+- `∃-Irr` gives `pack(b, λ_.true) ≡ pack(a, λ_.true)`, and likewise for
+  `λ_.false`.
+- So SepTT + funext proves `pack(b, λ_.true) = pack(b, λ_.false)`.
+
+The shape reading `Σ(s : carrier). ‖Σ i. valid_i s‖ = Bool × ‖I‖`
+separates them, so it is wrong. §28.4's polarity reading
+`(Π i. P i) → Bool` identifies them, since `Π i. P i` is then empty. So
+does any reading in which a union element is observed only through
+structure-constant eliminators.
+
+**4. Where the obstruction now sits.** Read `Param(I)` ordinarily as in
+item 1, forgetting shapes. Then:
+- `Φ` at `Param(I)` is plausible. Crisp `F′ :: U₀ → Param I` at
+  junk-different codes yields standard families and unions computed
+  from standard values.
+- A shape of an ordinary `Param` value is needed in one place only: a
+  crisp `F :: Param I → X` applied to an ordinary `V`.
+  - If `F` comes from a hypothesis instantiated at a singleton, `F` is a
+    known term and its ordinary application is read compositionally,
+    so no lift is needed.
+  - If `F` is opaque, `F V` needs one of two things:
+    - a lift from standard data to a shape, which needs stability of
+      `I` (the union is a quotient, so it cannot be inverted on
+      fibres);
+    - extra data in the pack. That breaks the embedding
+      `⟦♭A⟧ → ⟦♭○A⟧`, or `○`-Cong if the data is moved into `♭○`.
+
+  This is E46's obstruction, now isolated from `∃`/`∀`/`coe`.
+
+**Next.** Mechanise the readback itself (`rocq-readback.md`), as the user
+asked:
+- a deep readback from SepTT normal forms into the target syntax
+  `TSyntax.v`, typed by `TTyping.v`;
+- MLTT and hypotheses first, then `♭`/`○`/H, then `Param`;
+- the failing goals are recorded as they appear.
