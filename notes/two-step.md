@@ -4617,3 +4617,30 @@ whose transport is the identity on the diagonal judgementally, such as
 `constT`, `propT` and the polarity shapes, make it disappear. Whether
 every stand-in the existence lemma needs can be chosen that way is
 open.
+
+**E72, resolution of the remaining case (argument).** For
+`Id(A(i), a(i), b(i))` over an index-dependent `A`, a lifted path at `k`
+is tagged. Its bridge at `k'` is `nat_a⁻¹ · ap tr p · nat_b`, where `tr`
+is `A`'s transport and `nat` its naturality on the fixed shapes of `a`
+and `b`.
+- The identity law at `k' = k` needs `nat` on the diagonal to be the
+  inverse of `tr`'s identity homotopy. This is one 2-dimensional law
+  of `A`'s transport.
+- Nesting `Id` once more needs the same law for the identity fibre's own
+  transport. Each level is one more law, and the laws do not follow
+  from lower ones. A family over the squash of the index, coherent at
+  every level, is what a squashed transport is, and for arbitrary
+  fibres that is an infinite tower.
+- *But only finitely many levels are used.* The nesting of identity
+  types over `Param` fibres in a normal form `t` is bounded by `t`.
+  Readings are chosen per normal form. So the reading of `♭Param(I)`
+  can take `Param` shapes with transport coherent up to that depth, as
+  data. Stand-ins built from crisp shapes inherit it, and evaluation
+  continuations (`fevR`) pass it through.
+- For `A` a proposition or an index-free type, every law is judgemental
+  or follows by path algebra from the zig-zag of the coherences (E72
+  above), with no data.
+
+So carriers need no transport except at identity fibres over `Param`
+fibres, and there a finite coherence depth, fixed by the normal form,
+suffices. Not mechanised.
