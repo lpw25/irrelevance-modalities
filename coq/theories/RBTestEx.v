@@ -508,14 +508,15 @@ Notation RS := (RS I SI PS PO).
 
 Definition GB : GCode@{u1} := up (trivG bool).
 Definition S0 : MCtx := mextc C0 (fun _ => GB).
-Definition bS (e : ME S0) : bool := ppt (projT2 e).
+Definition gbS (e : ME S0) : gP GB := ppt (projT2 e).
+Definition bS (e : ME S0) : bool := gstd GB (gbS e) (ppv (projT2 e)).
 
 Lemma sharp_beta :
   { v : forall e : ME S0, bool & RMTm S0 (tsel (tsin (var 0))) (fun _ => bool) v } .
 Proof.
   eexists.
-  refine (RMTm_sel _ _ _ _ S0 (tsin (var 0)) (fun _ => GB) bS (fun e => ppv (projT2 e)) _).
-  refine (RS_sin _ _ _ _ S0 (var 0) (fun _ => GB) bS _).
+  refine (RMTm_sel _ _ _ _ S0 (tsin (var 0)) (fun _ => GB) gbS (fun e => ppv (projT2 e)) _).
+  refine (RS_sin _ _ _ _ S0 (var 0) (fun _ => GB) gbS _).
   apply RS_var. reflexivity.
 Defined.
 
@@ -526,5 +527,16 @@ Proof. reflexivity. Qed.
 
 Lemma b_readback : RMTm S0 (var 0) (fun _ => bool) bS.
 Proof. apply RMTm_var. reflexivity. Defined.
+
+(** Junk: [exfalso_{U₀}(⋆)] in shape mode is the error point of the
+    universe's glue, the error code [codeLat sFalse _]. Its standard
+    type, [∀(f : ⊥). …], has a canonical element. *)
+Definition errCode : GCode@{u0} := codeLat sFalse (fun f => match f with end).
+
+Lemma junk_exfalso :
+  RS S0 (texfalso (tU L0) (var 0)) (fun _ => GU0) (fun _ => errCode).
+Proof. exact (RS_exfalso _ _ _ _ S0 (tU L0) (var 0) (fun _ => GU0) (RSTy_U0 _ _ _ _ _)). Defined.
+
+Definition errCode_elt : gS errCode := fun f => match f with end.
 
 End Sharp.

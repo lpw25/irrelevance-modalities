@@ -482,9 +482,12 @@ Still open:
   done: $\Param$ shapes are indexed by partial indices, and the
   shape-mode rules for unions follow erasure, with the index of
   $\exopen{s}{i}{x}{c}$ at the error point
-  (\texttt{RBTestEx.junk\_unpack}). Still missing are error points in
-  every glue code and the raw path actions of \texttt{notes/two-step.md}
-  E40, which the crisp case of Lemma~\ref{lem:rb-coh} needs (E61);
+  (\texttt{RBTestEx.junk\_unpack}). Every glue code is a partiality
+  algebra, and junk $\exfalso{A}{\unit}$ reads as its error point
+  (\texttt{RBTestEx.junk\_exfalso}). Still missing in the relation are
+  the raw path actions of \texttt{notes/two-step.md} E40, which the
+  crisp case of Lemma~\ref{lem:rb-coh} needs (E61; the generic respect
+  lemma is \texttt{RBRaw});
 \item Lemma~\ref{lem:rb-exist}, which assembles the rest by induction
   on normal forms.
 \end{itemize}

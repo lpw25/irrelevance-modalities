@@ -43,6 +43,8 @@ Inductive tm : Type :=
 | tpapp (F a : tm)
 (* propositions and unions *)
 | tsprop                            (* the universe of strict propositions *)
+| tempty                            (* ⊥, a code in SProp *)
+| texfalso (A p : tm)               (* exfalso_A(p) *)
 | texists (X T : tm)                (* ∃(i : X). T; T binds 1 *)
 | tpack (a t : tm)                  (* pack(a, t) *)
 | tunpack (s C c : tm)              (* unpack s as (i, x) in c; C binds 1 (z),
@@ -72,6 +74,8 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
   | tif C c t f => tif (ren (upr r) C) (ren r c) (ren r t) (ren r f)
   | tflat A => tflat (ren r A)
   | tfint a => tfint (ren r a)
+  | tempty => tempty
+  | texfalso A p => texfalso (ren r A) (ren r p)
   | tsharp A => tsharp (ren r A)
   | tsin a => tsin (ren r a)
   | tsel M => tsel (ren r M)
@@ -114,6 +118,8 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
   | tbool => tbool | ttrue => ttrue | tfalse => tfalse
   | tif C c t f => tif (subst (ups s) C) (subst s c) (subst s t) (subst s f)
   | tflat A => tflat (subst s A)
+  | tempty => tempty
+  | texfalso A p => texfalso (subst s A) (subst s p)
   | tsharp A => tsharp (subst s A)
   | tsin a => tsin (subst s a)
   | tsel M => tsel (subst s M)

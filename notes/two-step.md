@@ -3715,3 +3715,25 @@ to be written out formally, including:
 - dependent types, where a consumer's type depends on earlier
   arguments;
 - nested unions.
+
+### E62. Error points in every glue code; `exfalso` (11 Dec 2026)
+
+- `GCode` now carries a partiality-algebra structure, `glat` and
+  `gVlat`. Its error point is `glat sFalse _`.
+- Each former supplies one:
+  - `trivG`, now built over partial values `Lp S`, by flattening;
+  - the universe, by `codeLat`: a partial code whose standard type is
+    `∀ d : D. gS (k d)`;
+  - `piG`, `opG` and `sharpG`, pointwise or inherited;
+  - `onG`, from `GOn`'s `olat`;
+  - `Param` shapes, by `goPi`, a pointwise product of fibre
+    structures. The stand-in has a law `pVlat` for its validity.
+    `contSI` satisfies it trivially.
+- The syntax has `⊥` and `exfalso_A(p)`. Read ordinarily, `exfalso`
+  eliminates the strict `⊥`. Read in shape mode (`RS_exfalso`), it is
+  the error point of `A`'s glue, whatever the proof is: junk `⋆` has no
+  reading.
+- Tests:
+  - all earlier tests still read back;
+  - `junk_exfalso`: `exfalso_{U₀}(⋆)` reads as the error code, whose
+    standard type has a canonical element.

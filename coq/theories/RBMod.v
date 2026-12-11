@@ -65,12 +65,36 @@ Polymorphic Cumulative Record GCode@{i} := {
   gS : Type@{i};               (* the standard type *)
   gP : Type@{i};               (* shape points *)
   gV : gP -> SProp;            (* validity *)
-  gstd : forall p, gV p -> gS  (* the standard value of a valid shape point *)
+  gstd : forall p, gV p -> gS; (* the standard value of a valid shape point *)
+  (* shape points form an algebra for partiality (notes/two-step.md E40):
+     a point defined when [D] holds. [glat sFalse _] is the error point,
+     the shape of junk such as [exfalso ⋆] under [¶]. *)
+  glat : forall D : SProp, (D -> gP) -> gP;
+  gVlat : forall D k (d : D), gV (k d) -> gV (glat D k)
 }.
+
+(** Strict pairs of propositions. *)
+Record sAnd (A : SProp) (B : A -> SProp) : SProp := sand { sfst : A; ssnd : B sfst }.
+Arguments sand {A B} _ _. Arguments sfst {A B} _. Arguments ssnd {A B} _.
+
+Inductive sFalse : SProp := .
+
+(** Partial values: a definedness proposition and a value guarded by
+    it. They are the shape points of data, and of indices (E57). *)
+Inductive Lp (A : Type@{u0}) : Type@{u0} := lp (D : SProp) (k : D -> A).
+Arguments lp {A} D k.
+Definition lpD {A} (x : Lp A) : SProp := match x with lp D _ => D end.
+Definition lpval {A} (x : Lp A) : lpD x -> A := match x with lp _ k => k end.
+Definition lpnow {A} (a : A) : Lp A := lp sUnit (fun _ => a).
+Definition lpLat {A} (D : SProp) (k : D -> Lp A) : Lp A :=
+  lp (sAnd D (fun d => lpD (k d))) (fun s => lpval (k (sfst s)) (ssnd s)).
+(** The error point: never defined. *)
+Definition lperr {A} : Lp A := lp sFalse (fun f => match f with end).
 
 (** A level-0 glue code at level 1, with projections that compute. *)
 Definition up (X : GCode@{u0}) : GCode@{u1} :=
-  {| gS := gS X; gP := gP X; gV := gV X; gstd := gstd X |}.
+  {| gS := gS X; gP := gP X; gV := gV X; gstd := gstd X;
+     glat := glat X; gVlat := gVlat X |}.
 
 (** Packs: valid shape points. The ordinary reading of [♭A]. *)
 Definition Pk (G : GCode@{u1}) : Type@{u1} := PkV (gV G).
@@ -88,17 +112,29 @@ Arguments glift {G}. Arguments gVlift {G}.
 Definition upLft (X : GCode@{u0}) (L : Lft@{u0} X) : Lft@{u1} (up X) :=
   Build_Lft (up X) (glift L) (gVlift L).
 
-(** The trivial glue code of a standard type: shapes are standard values. *)
+(** The trivial glue code of a standard type: shapes are partial
+    standard values, valid when defined. *)
 Definition trivG (S : Type@{u0}) : GCode@{u0} :=
-  {| gS := S; gP := S; gV := fun _ => sUnit; gstd := fun x _ => x |}.
+  {| gS := S; gP := Lp S; gV := lpD; gstd := lpval;
+     glat := lpLat; gVlat := fun D k d v => sand d v |}.
 
 Definition trivLft (S : Type@{u0}) : Lft (trivG S) :=
-  Build_Lft (trivG S) (fun x => x) (fun _ => stt).
+  Build_Lft (trivG S) lpnow (fun _ => stt).
+
+(** A partial glue code at level 0: defined when [D] holds. *)
+Definition codeLat (D : SProp) (k : D -> GCode@{u0}) : GCode@{u0} :=
+  {| gS := forall d : D, gS (k d);
+     gP := forall d : D, gP (k d);
+     gV := fun p => forall d, gV (k d) (p d);
+     gstd := fun p v d => gstd (k d) (p d) (v d);
+     glat := fun D' k' d => glat (k d) D' (fun d' => k' d' d);
+     gVlat := fun D' k' d' v d => gVlat (k d) D' (fun d'' => k' d'' d) d' (v d) |}.
 
 (** The universe: shape points are glue codes, and their standard value is
     the standard type. *)
 Definition GU0 : GCode@{u1} :=
-  {| gS := Type@{u0}; gP := GCode@{u0}; gV := fun _ => sUnit; gstd := fun X _ => gS X |}.
+  {| gS := Type@{u0}; gP := GCode@{u0}; gV := fun _ => sUnit; gstd := fun X _ => gS X;
+     glat := codeLat; gVlat := fun _ _ _ _ => stt |}.
 
 Definition LftU0 : Lft GU0 :=
   Build_Lft GU0 trivG (fun _ => stt).
@@ -108,12 +144,14 @@ Definition LftU0 : Lft GU0 :=
     [M_♮] needs a crisp [M] and there is no crisp identity induction.
     A crisp element is a pack, and [M_♮] is [A]'s standard value. *)
 Definition sharpG (G : GCode@{u1}) : GCode@{u1} :=
-  {| gS := unit; gP := gP G; gV := gV G; gstd := fun _ _ => tt |}.
+  {| gS := unit; gP := gP G; gV := gV G; gstd := fun _ _ => tt;
+     glat := glat G; gVlat := gVlat G |}.
 
 (** [○A]: the shape points of [A], all valid, with a trivial standard
     value. *)
 Definition opG (G : GCode@{u1}) : GCode@{u1} :=
-  {| gS := unit; gP := gP G; gV := fun _ => sUnit; gstd := fun _ _ => tt |}.
+  {| gS := unit; gP := gP G; gV := fun _ => sUnit; gstd := fun _ _ => tt;
+     glat := glat G; gVlat := fun _ _ _ _ => stt |}.
 
 (** Dependent functions. The standard value of a shape function is its
     action on lifts, so the domain needs a lift. *)
@@ -122,7 +160,9 @@ Polymorphic Definition piG@{i} (G : GCode@{i}) (L : Lft@{i} G) (H : gP G -> GCod
   {| gS := forall x : gS G, gS (H (glift L x));
      gP := forall p : gP G, gP (H p);
      gV := fun f => forall p, gV G p -> gV (H p) (f p);
-     gstd := fun f vf x => gstd (H (glift L x)) (f (glift L x)) (vf _ (gVlift L x)) |}.
+     gstd := fun f vf x => gstd (H (glift L x)) (f (glift L x)) (vf _ (gVlift L x));
+     glat := fun D k p => glat (H p) D (fun d => k d p);
+     gVlat := fun D k d vk p vp => gVlat (H p) D (fun d' => k d' p) d (vk p vp) |}.
 
 (** ** H as J over packs *)
 
@@ -183,7 +223,19 @@ Arguments oS {P}. Arguments oV {P}. Arguments ostd {P}. Arguments olift {P}.
 Arguments oVlift {P}. Arguments olat {P}. Arguments oVlat {P}.
 
 Definition onG {P : Type@{u0}} (f : GOn P) : GCode@{u0} :=
-  {| gS := oS f; gP := P; gV := oV f; gstd := ostd f |}.
+  {| gS := oS f; gP := P; gV := oV f; gstd := ostd f; glat := olat f; gVlat := oVlat f |}.
+
+(** A pointwise product of fibre structures over a proposition: the
+    partiality algebra of [Param] shapes. *)
+Definition goPi (D : SProp) (F : D -> Type@{u0}) (g : forall d, GOn (F d)) :
+    GOn (forall d, F d) :=
+  {| oS := forall d, oS (g d);
+     oV := fun p => forall d, oV (g d) (p d);
+     ostd := fun p v d => ostd (g d) (p d) (v d);
+     olift := fun x d => olift (g d) (x d);
+     oVlift := fun x d => oVlift (g d) (x d);
+     olat := fun D' k' d => olat (g d) D' (fun d' => k' d' d);
+     oVlat := fun D' k' d' v d => oVlat (g d) D' (fun d'' => k' d'' d) d' (v d) |}.
 
 Definition onLft {P : Type@{u0}} (f : GOn P) : Lft@{u0} (onG f) :=
   Build_Lft (onG f) (olift f) (oVlift f).
@@ -203,23 +255,12 @@ Definition arrowOn {P Q : Type@{u0}} (f : GOn P) (g : GOn Q) : GOn (P -> Q) :=
 (** Partial indices. Under [¶] an index may be junk: [exfalso ⋆], or
     the error index [ε_I] that erasure puts for the index of [unpack]
     (Lemma erasure of the paper). So a shape point of [Param(I)] is a
-    family over the index's *shape points*, which are partial values:
-    a definedness proposition and a value guarded by it. *)
-Inductive Lp (A : Type@{u0}) : Type@{u0} := lp (D : SProp) (k : D -> A).
-Arguments lp {A} D k.
-Definition lpD {A} (x : Lp A) : SProp := match x with lp D _ => D end.
-Definition lpval {A} (x : Lp A) : lpD x -> A := match x with lp _ k => k end.
-Definition lpnow {A} (a : A) : Lp A := lp sUnit (fun _ => a).
+    family over the index's *shape points*, partial values ([Lp]). *)
 
 (** The glue code of an index type: partial values, valid when
     defined. *)
-Definition idxG (S : Type@{u0}) : GCode@{u0} :=
-  {| gS := S; gP := Lp S; gV := lpD; gstd := lpval |}.
-Definition idxLft (S : Type@{u0}) : Lft (idxG S) := Build_Lft (idxG S) lpnow (fun _ => stt).
-
-Inductive sFalse : SProp := .
-(** The error index [ε]: never defined. *)
-Definition lperr {A} : Lp A := lp sFalse (fun f => match f with end).
+Definition idxG (S : Type@{u0}) : GCode@{u0} := trivG S.
+Definition idxLft (S : Type@{u0}) : Lft (idxG S) := trivLft S.
 
 Definition PShape (SI : Type@{u0}) : Type@{u1} := {P : Type@{u0} & Lp SI -> GOn P}.
 
@@ -231,12 +272,20 @@ Record ParamSI (SI : Type@{u0}) := {
   pRapp : pR -> SI -> Type@{u0};                  (* ordinary F·a *)
   pV : PShape SI -> SProp;                         (* validity of shape points *)
   pstd : forall s, pV s -> pR;                    (* standard value of a valid one *)
-  pstd_app : forall (s : PShape SI) (v : pV s) (i : SI), oS (projT2 s (lpnow i)) = pRapp (pstd s v) i
+  pstd_app : forall (s : PShape SI) (v : pV s) (i : SI), oS (projT2 s (lpnow i)) = pRapp (pstd s v) i;
+  (* validity of the partial shape point [pslat D k] (below) *)
+  pVlat : forall (D : SProp) (k : D -> PShape SI) (d : D), pV (k d) ->
+          pV (existT (fun P => Lp SI -> GOn P) (forall d, projT1 (k d))
+                     (fun i => goPi D (fun d => projT1 (k d)) (fun d => projT2 (k d) i)))
 }.
 Arguments pR {SI}. Arguments pRapp {SI}. Arguments pV {SI}. Arguments pstd {SI}.
+Arguments pVlat {SI}.
 
 Definition pG {SI} (PS : ParamSI SI) : GCode@{u1} :=
-  {| gS := pR PS; gP := PShape SI; gV := pV PS; gstd := pstd PS |}.
+  {| gS := pR PS; gP := PShape SI; gV := pV PS; gstd := pstd PS;
+     glat := fun D k => existT (fun P => Lp SI -> GOn P) (forall d, projT1 (k d))
+                          (fun i => goPi D (fun d => projT1 (k d)) (fun d => projT2 (k d) i));
+     gVlat := pVlat PS |}.
 
 (** Observations (E48(b)): an ordinary [Param(I)] value determines the
     code that each code-valued function of a shape point returns on it. *)
@@ -252,7 +301,9 @@ Definition funGobs {SI} (PS : ParamSI SI) (O : ParamObs PS) : GCode@{u1} :=
   {| gS := pR PS -> Type@{u0};
      gP := PShape SI -> GCode@{u0};
      gV := fun f => forall p, pV PS p -> sUnit;
-     gstd := fun f _ V => gS (pobs O V f) |}.
+     gstd := fun f _ V => gS (pobs O V f);
+     glat := fun D k s => codeLat D (fun d => k d s);
+     gVlat := fun _ _ _ _ _ _ => stt |}.
 
 (** **The observational stand-in is definable.** Read an ordinary
     [Param(I)] value as a continuation on shape points: what it returns
@@ -270,7 +321,8 @@ Definition contSI : ParamSI SI :=
      pRapp := fun V i => gS (V (fun s => pGapp s (lpnow i)));
      pV := fun _ => sUnit;
      pstd := fun s _ k => k s;
-     pstd_app := fun s v i => eq_refl |}.
+     pstd_app := fun s v i => eq_refl;
+     pVlat := fun _ _ _ _ => stt |}.
 
 Definition contObs : ParamObs contSI := Build_ParamObs SI contSI (fun (V : contR) k => V k).
 
@@ -453,6 +505,11 @@ with RMTm : forall C : MCtx, tm -> forall T : ME C -> Type@{ut}, (forall e, T e)
          (fun e => vN (existT _ e (vM e)))
 (* ○ is trivial at phase 0 *)
 | RMTm_box C a : RMTm C (tbox a) (fun _ => unit) (fun _ => tt)
+(* ⊥ and exfalso *)
+| RMTm_empty C : RMTm C tempty (fun _ => SProp) (fun _ => sFalse)
+| RMTm_exfalso C A p SA vp :
+    RMTy C A SA -> RMTm C p (fun _ => Bx sFalse) vp ->
+    RMTm C (texfalso A p) SA (fun e => match unbx (vp e) return SA e with end)
 (* ♯: ordinary elements are [tt]; [M_♮] of a crisp [M] is the standard
    value of its pack's shape, read at [A]'s glue *)
 | RMTm_sin C a : RMTm C (tsin a) (fun _ => unit) (fun _ => tt)
@@ -569,6 +626,10 @@ with RS : forall C : MCtx, tm -> forall G : ME C -> GCode@{u1}, (forall e, gP (G
 (* [a♯] in shape mode: [a]'s shape. Behind the ♯-lock every variable is
    crisp; ordinary ones are read by lifting ([RS_lift]). *)
 | RS_sin C a G g : RS C a G g -> RS C (tsin a) (fun e => sharpG (G e)) g
+(* junk: under [¶] every type is inhabited, [exfalso_A(⋆)]. In shape
+   mode it is the error point of [A]'s glue; its proof has no reading. *)
+| RS_exfalso C A p G :
+    RSTy C A G -> RS C (texfalso A p) G (fun e => glat (G e) sFalse (fun f => match f with end))
 | RS_pack C a t G g :
     RS C t G g -> RS C (tpack a t) G g
 | RS_unpack C s Cm c GX (errX : forall e, gP (GX e)) G
