@@ -140,4 +140,5 @@ theories/RBPol.v
 theories/RBTestPol.v
 theories/RBPar.v
 theories/RBParId.v
+theories/RBRaw.v
 theories/CheckAssumptions.v

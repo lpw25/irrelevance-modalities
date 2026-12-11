@@ -3676,6 +3676,12 @@ as part of `rb-obs-wf`.
 **Status.**
 - `RawPathGlue.v` checks E39's example semantically (`respect`,
   `G_valid_flat`, `G_not_valid`, `flat_embedding`).
+- `RBRaw.v` states the generic version:
+  - glue with raw paths, `Phi` and `Psi`;
+  - function glue with a raw action;
+  - `respect` and `respect_lift`: a valid pack gives the same standard
+    value at a shape and at the lift of its standard value;
+  - function glue again has `Phi`, and `Psi` at lifts.
 - What remains is to carry `apR` and raw-path validity into `RBMod`'s
   glue codes. This touches every glue code former.
 - Once that is done, the coherence lemma's crisp case is: shape and
