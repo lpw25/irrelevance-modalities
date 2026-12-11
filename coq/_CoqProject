@@ -128,4 +128,5 @@ theories/HReadback.v
 theories/RawPathGlue.v
 theories/GlueTypes.v
 theories/GlueDep.v
+theories/ParamRealise.v
 theories/CheckAssumptions.v
