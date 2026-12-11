@@ -3203,3 +3203,76 @@ shape point? Two routes:
   of `unpack` and `Λ` (item 3a).
 - Junk points and ○-Cong in the relation: shape-mode readings of terms
   typed only under `¶`.
+
+### E52. The polarity reading discharges the factorization premises (11 Dec 2026)
+
+`RBPol.v` and `RBTestPol.v`. No axioms; function extensionality is a
+section hypothesis.
+
+**The logical relation.**
+- A *polarity type* over an index `i` has two parts:
+  - an intersection `Pall`, with instantiation `Pall → A(i)`;
+  - a union `Pex`, with packing `A(i) → Pex`.
+
+  The formers:
+  - constants: `Pall = Pex = B`;
+  - propositions: `∀`/`∃` in `SProp`;
+  - arrows: `∀(B → D) := ∃B → ∀D` and `∃(B → D) := ∀B → ∃D`;
+  - products: componentwise;
+  - `Param` families: the stand-in's intersection and union.
+- A term in context `Γ, i, Δ` is read in one of two modes, as a
+  function of a polarity environment `γ` related to the ordinary
+  environment `ρ`:
+  - **union mode**: `w γ = pack_i (v ρ)`;
+  - **intersection mode**: `ins_i (w γ) = v ρ`.
+- The closure lemmas:
+  - variables and constants;
+  - proofs: the law is automatic; only a uniform or packed proof has to
+    be built;
+  - application: union-mode function on an intersection-mode argument
+    gives union mode, and dually;
+  - abstraction: a union-mode `λ` binds its variable in intersection
+    mode, and dually (this uses funext);
+  - pairs and projections.
+- The premises: for `unpack` the unpacked variable is the union
+  element, and a reading at a constant motive *is* the factorization
+  (`unpack_factE`/`unpack_factA`). For `Λ`, an intersection-mode
+  reading gives the element (`gen_fact`).
+
+**Tests.**
+- `unpack_q_pol` (body `x (q i)`) and `unpack_h_pol` (body
+  `h@i (λp. x p)`, with `h : ∀i. ((P i → Bool) → Bool)`) are complete
+  `RMTm_unpack` derivations. Their premises come from the lemmas, not
+  from hand-written `chat`s.
+
+**What is left out is what structure-constancy forbids.**
+- An index used relevantly has no reading in either mode, e.g. `i`
+  passed to a `Π`-function whose result is not a proposition. Neither
+  has a union element used other than as the unpacked variable.
+- So the remaining lemma is syntactic: every structure-constant normal
+  form, in the supported formers, has a derivation in this relation.
+  The induction follows the normal form. The modes are forced bottom-up:
+  - a neutral headed by the unpacked variable is in union mode;
+  - one headed by an intersection-typed variable instantiated at `i` is
+    in intersection mode;
+  - a proof can take either mode.
+
+  This needs a case analysis showing that structure-constancy (the
+  `¶`-premise) rules out the mixed cases, i.e. a union-mode argument
+  passed to a union-mode function. Under `¶`, `pack(i, x) ≡ pack(j, x)`
+  means the fibre's structure cannot depend on `i`. A union-mode
+  function applied to a union-mode argument would correlate two
+  `i`-dependent structures, so it is not well typed at a single fibre.
+  This is still to be written properly.
+- Dependent `Π`, `Σ` and `Id` over the index are not yet polarity
+  formers.
+
+**Next: junk.**
+- Under `¶`, `exfalso_A(⋆)` inhabits every type. Its shape reading
+  needs E40's error point, so every glue code must be a partiality
+  algebra, not only the fibres of `Param` shapes.
+- `trivG` then has to be built over partial values.
+- `Param` shapes must be indexed by the index type's *shapes*, since a
+  junk index can be applied under `¶`.
+
+  That is the next refactor of `RBMod`.
