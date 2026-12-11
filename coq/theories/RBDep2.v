@@ -21,7 +21,7 @@
 
     Function extensionality is a section hypothesis. No axioms. *)
 
-From IGTT Require Import RBRel RBMod RBRawU.
+From IGTT Require Import RBRel RBMod RBRawU RBPar.
 Import EqNotations.
 Set Universe Polymorphism.
 Set Polymorphic Inductive Cumulativity.
@@ -1450,6 +1450,54 @@ Lemma coeT_sh a b e v r p :
 Proof. cbn. intros ->. reflexivity. Qed.
 
 End Union.
+
+(** ** [Param] in the semantic readback (E78)
+
+    [Param(I)] read as a semantic type: structured shapes are [Param]
+    shapes, the ordinary type is functorial relational continuations,
+    and the bridge is evaluation. An opaque crisp [F] applied to an
+    ordinary continuation [V] is [F]'s shape function at [V]'s lift; no
+    observation reading and no lift into shape points is needed. At the
+    evaluation of a crisp shape [s₀], [F]'s shape at [s₀] and at the lift
+    of [fevR s₀] have the same ordinary value: respect. *)
+Section ParamSem.
+Variable SI : Type@{u0}.
+
+Definition ParamT : STy G0 :=
+  {| P0 := fun _ => RShape SI; V0 := fun _ _ => sUnit; To := fun _ => FContR SI;
+     ost0 := fun _ _ s _ => fevR SI s |}.
+
+(** An ordinary continuation, and a crisp shape, as terms. *)
+Definition contTm (V : FContR SI) : STm ParamT :=
+  {| sh := fun r => @sLift G0 ParamT r (fun _ => V); shV := fun _ _ => stt;
+     ord := fun _ => V; coh := fun _ _ => eq_refl |}.
+Definition shapeTm (s0 : RShape SI) : STm ParamT :=
+  {| sh := fun r => @sStr G0 ParamT r s0; shV := fun _ _ => stt;
+     ord := fun _ => fevR SI s0; coh := fun _ _ => eq_refl |}.
+
+Variable B : STy (ext G0 ParamT).
+Variable F : CConst (Pi ParamT B).
+
+Definition F_at_cont (V : FContR SI) : STm (substTy ParamT B (contTm V)) :=
+  app ParamT B (cstT F) (contTm V).
+
+Lemma F_at_cont_ord V o : ord (F_at_cont V) o = match o with mkU1 _ => cord F V end.
+Proof. destruct o. reflexivity. Qed.
+
+(** Respect at a crisp shape: the same ordinary value at [s₀] and at the
+    lift of its evaluation. *)
+Lemma F_respect (s0 : RShape SI) v1 v2 :
+  let sc : Sh ParamT u1 := @sStr G0 ParamT u1 s0 in
+  let sl : Sh ParamT u1 := ol (A := ParamT) (r := u1) stt (fevR SI s0) in
+  ost (G := ext G0 ParamT) (r := pairE ParamT u1 sc) (sand stt stt) (appS (csh F) sc) v1
+  = ost (G := ext G0 ParamT) (r := pairE ParamT u1 sl) (sand stt stt) (appS (csh F) sl) v2.
+Proof.
+  intros sc sl.
+  refine (eq_trans (appS_ost (G := G0) (r := u1) stt (csh F) (cshV F) sc stt (cord F) eq_refl v1) _).
+  symmetry.
+  exact (appS_ost (G := G0) (r := u1) stt (csh F) (cshV F) sl stt (cord F) eq_refl v2).
+Qed.
+End ParamSem.
 
 (** ** E63's case, with closed constants *)
 

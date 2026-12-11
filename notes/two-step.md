@@ -4911,3 +4911,4 @@ everything in `RBDep2` and `RBUnionDep`.
   reading, now as an instance of respect.
 - So E46's obstruction does not arise in the semantic readback. The
   observation reading of crisp `Param` functions can be dropped there.
+- Mechanised: `RBDep2.ParamT`, `F_at_cont`, `F_respect`.
