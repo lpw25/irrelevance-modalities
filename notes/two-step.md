@@ -2899,3 +2899,59 @@ asked:
   `TSyntax.v`, typed by `TTyping.v`;
 - MLTT and hypotheses first, then `♭`/`○`/H, then `Param`;
 - the failing goals are recorded as they appear.
+
+### E48. Pushing per-occurrence instantiation further (11 Dec 2026)
+
+Three refinements of the readback. Each removes one of the conflicts
+found so far, and none is yet a complete design.
+
+**(a) Relabel `J` motives along genuine paths.** Take a `J` along a path
+`p : Id(U₀, c, Y)` supplied by a hypothesis, with `c` a crisp-readable
+code whose glue code `G_c` is not `lift(std c)`.
+- Read the motive's bound `Y` as `Λ(Y, p) :=` the transport of `G_c`
+  along `p`, in the family of glue codes over a standard type.
+- Then `Λ(std c, refl) = G_c`, so the base case keeps its crisp reading.
+  This removes the `H`-versus-`J` conflict of E47.4, where the base
+  case is an `H` at the crisp endpoint `F′ c`.
+- Glue codes carry their standard type as a field. So `G_c` and its
+  transport along a loop are joined by a path in the type of glue
+  codes; the path just moves the standard field. A second `H` at the
+  loop's end can therefore be fed by transport. It needs no trivial
+  monodromy.
+
+**(b) Read ordinary `Param` values observationally.** Read an ordinary
+`V : Param I` as:
+- its standard data (family, union, intersection, coherences: E47.1);
+- its observations: for every pack `u` of `♭(Param I → B)`, the value
+  `u` takes at `V`.
+
+A term with a shape `s` gets the observation `λu. unl(g_u s)`.
+- E46's concrete failure is H with motive `El(u V₀)` over crisp
+  `u :: Param U₀ → U₀`. The motive becomes `El(V₀.obs u)`, a function
+  of the pack. So `J` over packs transports it, and no `lift` is
+  needed.
+- A definable map `h` acts by precomposition:
+  `(h V).obs u := V.obs (u ∘ h)`.
+- Two readings of one term, `g′(G_c)` and `g′(lift std c)`, have equal
+  observations if every pack's glue respects standard equality of its
+  argument (E46's `apR^std`).
+
+**(c) The limit of (b): joint observations.** An opaque crisp `u` applied
+to a term built from two ordinary `Param` values, e.g.
+`u (plam i. V₀·i × W₀·i)`, needs the joint shape of `V₀` and `W₀`.
+- Per-variable observations do not determine it.
+- Adding curried observations makes the stand-in for `Param I` occur
+  negatively in its own definition.
+- Reading such an occurrence *shapefully* (with glue points) works
+  locally. But values cannot pass from an observational occurrence to
+  a shapeful one, since there is no `lift`.
+
+**Status.** The remaining configuration needs all of the following:
+- a value read observationally, because a genuine `U₀` path links it
+  to a crisp endpoint;
+- that value later observed jointly with another by an opaque crisp
+  function.
+
+No complete per-occurrence choice is known for it, and no
+counterexample. The mechanisation (`RBRel.v`) is set up as a relation,
+so that such choices can be stated and checked rule by rule.
