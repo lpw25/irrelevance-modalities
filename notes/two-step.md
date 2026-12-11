@@ -3249,8 +3249,11 @@ section hypothesis.
 - An index used relevantly has no reading in either mode, e.g. `i`
   passed to a `Π`-function whose result is not a proposition. Neither
   has a union element used other than as the unpacked variable.
-- So the remaining lemma is syntactic: every structure-constant normal
-  form, in the supported formers, has a derivation in this relation.
+- I first claimed the remaining lemma was purely syntactic. That is
+  wrong: see E53. Correlated bodies have no polarity reading.
+- For uncorrelated bodies, the remaining lemma is syntactic: every
+  structure-constant normal form, in the supported formers, has a
+  derivation in this relation.
   The induction follows the normal form. The modes are forced bottom-up:
   - a neutral headed by the unpacked variable is in union mode;
   - one headed by an intersection-typed variable instantiated at `i` is
@@ -3276,3 +3279,91 @@ section hypothesis.
   junk index can be applied under `¶`.
 
   That is the next refactor of `RBMod`.
+
+### E53. Correlated bodies: the polarity reading is incomplete (11 Dec 2026)
+
+**The gap.** Take `T(i) := (A(i) → Bool) × A(i)` and the body
+`c := fst x (snd x)`.
+- `c` is structure-constant: `i` does not even occur in it.
+- Its polarity reading would apply a union-mode function to a
+  union-mode argument, and there is no such rule.
+- Nor can one be added. With `A(i) := P i → Bool` the polarity union is
+  `((∃P → Bool) → Bool) × (∀P → Bool)`. The function wants `∃P`, while
+  the argument offers only `∀P`.
+
+So E52's "remaining lemma is syntactic" holds only for uncorrelated
+bodies.
+
+**What a union is.**
+- The paper's erasure lemma (`sec:st-escape`) says that in `🔒¶Γ`:
+  - `unpack s (i,x). c` erases to `c[ε_I/i][s/x]`;
+  - `pack(a, t)` erases to `t`.
+
+  Structurally, a union element *is* its fibre element at the error
+  index.
+- In a model with funext, the union is therefore `Σ i. T(i)` quotiented
+  by structural equality. Equivalently, it is quotiented by the
+  parametricity relation between fibres, in which proofs are all
+  related.
+- This quotient is not injective on fibres. The funext chain
+  identifies `pack(b, λ_.true)` and `pack(b, λ_.false)` when some other
+  fibre `P a` is empty, even if `P b` holds.
+
+**Readings in N that fail.**
+- **`Σ i. T(i)`.** ∃-Irr escapes the lock through Eq-Contracted, with no
+  path between the indices. For example
+  `pack(a, λ(p:P a).true) ≡ pack(b, λ(p:P b).true)` holds with `a ≢ b`.
+- **Shapes with `∃`-validity** (partial glue, `RBPartial`). Lifts of
+  ordinary fibre elements are index-dependent, via `later (P a)`, while
+  shapes read from syntax are not. The two meet in `J` motives (the
+  funext chain's base case), and `later (P a) (λ_. now true) ≠ now true`.
+- **`Σ (Q : SProp). F(Q)` with `pack(i, t) := (P i, t)`.** The same
+  problem, and propext does not help, because `P a` and `P b` need not
+  be equivalent.
+- **The polarity reading.** It replaces the quotient by quantifying the
+  index away in `SProp`: `∀` negatively, `∃` positively. This is exactly
+  what loses correlation.
+
+**Partial repairs.**
+1. **Relative polarity** (correlation through proofs). For
+   `T(i) = Σ(p : P i). D(i)`, read `D` relative to the hypothesis
+   `P i`:
+   - `∃_H P := ∃i. H i ∧ P i` and `∀_H P := ∀i. H i → P i`;
+   - a `Σ` with a proof component extends `H`.
+
+   Then `(P i → Bool) × P i` has union `∃P × Bool`, and
+   `fst x (snd x)` reads, because `snd x` is uniform relative to `P`.
+   Records that carry their own proofs, the common case, are covered.
+2. **Observation readings** (per occurrence). A union type's reading
+   may be chosen per occurrence. Take the product of the
+   structure-constant observations used on it, each λ-abstracted over
+   its free variables beyond the union's scope, with `pack` computing
+   them. ∃-Irr then holds because observations are ¶-invariant. This
+   works when no observation mentions another element of the same
+   union occurrence. Otherwise the reading refers to itself
+   negatively.
+3. **Relevant correlation in general** (`(A → Bool) × A` with `A`
+   containing a negative proposition, plus observations that mention
+   other union elements) is **open**. It needs a quotient of `Σ i. T(i)`
+   by a parametricity relation, which N does not have. A Church
+   encoding needs impredicativity and raises the universe level, which
+   breaks codes of unions in `U₀`.
+
+**Is this a counterexample risk?**
+- The configuration that defeats both repairs is a union type that, in
+  one normal form:
+  - is compared across indices, as in the funext chain;
+  - is observed with relevant correlation;
+  - has an observation that mentions another element of the same union.
+
+  For example, a code `⌜∃i. T(i)⌝` passed to an opaque hypothesis
+  together with such observations and paths between packs.
+- No N-unprovable MLTT consequence is known. A counterexample would
+  have to extract, through opaque hypotheses, a quotient that N cannot
+  express. This is the next thing to test.
+
+**Next.**
+- (a) Mechanise relative polarity: `PolTy` indexed by a hypothesis.
+- (b) Mechanise the observation reading for a closed correlated
+  observation, with the funext chain on the same union type.
+- (c) Look for a counterexample in the self-referential case.
