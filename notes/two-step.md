@@ -4370,3 +4370,41 @@ conversions. That is the next mechanisation step.
   square of transports (`rew_square`), proved by path induction. No
   coercion of shapes along non-trivial paths is needed, so `RS_J`'s
   premise in `RBMod` is not needed here.
+
+### E70. `♭` in the semantic readback: crisp prefixes have packs as ordinary environments (11 Dec 2026)
+
+**The issue.** In E68/E69 a type's ordinary reading `To : OE G → Type`
+depends only on standard values. The ordinary reading of `♭B` is the
+type of *packs* of `B`'s code, and that code depends on the crisp
+variables' *shapes*. So `To(♭B)` needs those shapes.
+
+**The design.**
+- Gather crisp variables into a prefix `Δ`, as in dual-context
+  presentations. SepTT's locks only restrict which variables a term may
+  use.
+- Give the prefix the ordinary environment `OE Δ := {r : Env Δ | EV r}`
+  (packs), with `std r v := (r, v)`. Then a crisp variable's ordinary
+  value is its pack, and its *standard* value is the bridge of its
+  shape.
+- `♭B` for `B` over `Δ`:
+  - structured shapes are `B`'s shapes, and validity is `SV`;
+  - its ordinary type at `(r, v)` is `{s : Sh B r | SV s}`;
+  - its bridge is `(s, v) ↦ (s, v)`;
+  - lifts are ordinary packs, guarded by the environment.
+- `a♭` has `a`'s shape.
+- `flet u := M in N`:
+  - on a structured shape of `M` (a `B`-shape), it binds `u` to it;
+  - on a lifted `M`, it binds `u` to a guarded shape
+    `sGd (EV r) (λ v. ppt (f v))` (E69);
+  - so `♭`-β holds on structured shapes judgementally.
+- `flet` binds into the crisp prefix. Ordinary variables after it are
+  reinterpreted over the extended prefix, by weakening.
+- `○A`:
+  - its shapes are `A`'s shapes, all valid;
+  - its ordinary reading is the shape (for `H`'s paths, E64) or `unit`,
+    per occurrence;
+  - identity types at `○A` have shape equalities as structured shapes,
+    and so does their ordinary reading, so `H` transports shapes, as
+    `tr` does.
+
+**Status.** Design only, so far.
