@@ -1339,6 +1339,48 @@ Proof. reflexivity. Qed.
 
 Lemma unpack_beta_sh w a t r : sh (unpack w (pack a t)) r = obsS w r (toCar a r (sh t r)).
 Proof. reflexivity. Qed.
+
+(** Intersections: a shape valid at every index. Instantiation keeps a
+    structured shape, so the instances at two indices have the same
+    carrier image ([∀]-Irr on shapes, judgementally); the ordinary
+    reading here is the product over indices. *)
+Definition All : STy G :=
+  {| P0 := cP T; V0 := fun r p => forall (vr : EV r) k, cV T r vr k p;
+     To := fun o => forall k, cTA T o k;
+     ost0 := fun r vr p v k => cstd T r vr k p (v vr k) |}.
+
+Fixpoint instS (a : OE G -> X) r (g : Sh All r) : Sh (Tat a) r :=
+  match g with
+  | sLift f => @sLift G (Tat a) r (fun vr => f vr (a (std r vr)))
+  | sStr p => @sStr G (Tat a) r p
+  | sGd D k => sGd D (fun d => instS a r (k d))
+  end.
+
+Fixpoint instS_V (a : OE G -> X) r (g : Sh All r) : SV g -> SV (instS a r g) :=
+  match g return SV g -> SV (instS a r g) with
+  | sLift _ => fun _ => stt
+  | sStr p => fun v => (fun vr => v vr (a (std r vr))) : V0 (Tat a) p
+  | sGd D k => fun v => sand (sfst v) (instS_V a r (k (sfst v)) (ssnd v))
+  end.
+
+Lemma instS_ost (a : OE G -> X) r (vr : EV r) (g : Sh All r) (vg : SV g) :
+  ost vr (instS a r g) (instS_V a r g vg) = ost vr g vg (a (std r vr)).
+Proof. induction g as [f | p | D k IH]; cbn; [reflexivity | reflexivity | apply IH]. Qed.
+
+Definition inst (g : STm All) (a : OE G -> X) : STm (Tat a).
+Proof.
+  refine {| sh := fun r => instS a r (sh g r);
+            shV := fun r vr => instS_V a r (sh g r) (shV g r vr);
+            ord := fun o => ord g o (a o) |}.
+  intros r vr. rewrite instS_ost. exact (f_equal (fun h => h (a (std r vr))) (coh g r vr)).
+Defined.
+
+(** [∀]-Irr on shapes: on a structured intersection shape, the
+    instances at any two indices have the same carrier image. *)
+Lemma inst_irr (g : STm All) a b r p :
+  sh g r = sStr p -> toCar a r (sh (inst g a) r) = toCar b r (sh (inst g b) r).
+Proof. cbn. intros ->. reflexivity. Qed.
+
 End Union.
 
 (** ** E63's case, with closed constants *)
