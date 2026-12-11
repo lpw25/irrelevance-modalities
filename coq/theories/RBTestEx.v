@@ -204,3 +204,110 @@ Proof.
 Defined.
 
 End Unions.
+
+(** ** Unions over a [Param] variable, and [coe]
+
+    Context [V : Param I, a b : I, e : Id(I, a, b), v : El(V·a)]
+    (indices 4, 3, 2, 1, 0). SepTT proves, by [refl],
+    [Id(∃i. El(V·i), pack(a, v), pack(b, coe^{k. V·k}_e v))]: under [¶]
+    the [coe] is [v] (Coe-Irr) and the packs agree (∃-Irr), and
+    Eq-Contracted brings the equation out. So an ordinary stand-in for
+    [Param(I)] must carry, for each value, a union, a packing, and a
+    transport that sees its path only through [Sq], with
+    [pack_b ∘ tr_{a,b} = pack_a] (E47.1, E51). *)
+
+Section CoeUnion.
+
+Variable I : tm.
+Variable SI : Type@{u0}.
+Variable PS : ParamSI SI.
+Variable PO : ParamObs PS.
+Hypothesis RI : forall C, RMTy I SI PS PO C I (fun _ => SI).
+
+Notation RMTm := (RMTm I SI PS PO).
+Notation RMTy := (RMTy I SI PS PO).
+
+(** The union data of the stand-in. *)
+Variable ptr : forall (V : pR PS) a b, Sq (a = b) -> pRapp PS V a -> pRapp PS V b.
+Variable pU : pR PS -> Type@{u0}.
+Variable ppack : forall V a, pRapp PS V a -> pU V.
+Hypothesis ppack_tr : forall V a b q x, ppack V b (ptr V a b q x) = ppack V a x.
+
+Definition G0 : MCtx := mext C0 (fun _ => pR PS).
+Definition G1 : MCtx := mext G0 (fun _ => SI).
+Definition G2 : MCtx := mext G1 (fun _ => SI).
+Definition Vl2 (e : ME G2) : pR PS := projT2 (projT1 (projT1 e)).
+Definition al2 (e : ME G2) : SI := projT2 (projT1 e).
+Definition bl2 (e : ME G2) : SI := projT2 e.
+Definition G3 : MCtx := mext G2 (fun e => al2 e = bl2 e).
+Definition G4 : MCtx := mext G3 (fun e => El L0 (pRapp PS (Vl2 (projT1 e)) (al2 (projT1 e)))).
+
+Definition l2 (e : ME G4) : ME G2 := projT1 (projT1 e).
+Definition Vv (e : ME G4) := Vl2 (l2 e).
+Definition av4 (e : ME G4) := al2 (l2 e).
+Definition bv4 (e : ME G4) := bl2 (l2 e).
+Definition ev (e : ME G4) : av4 e = bv4 e := projT2 (projT1 e).
+Definition vv (e : ME G4) : pRapp PS (Vv e) (av4 e) := projT2 e.
+
+Definition G4i : MCtx := mext G4 (fun _ => SI).
+
+(** [El(V·i)] under the binder [i]. *)
+Lemma rd_fam : RMTy G4i (tpapp (var 5) (var 0))
+                    (fun e => El L0 (pRapp PS (Vv (projT1 e)) (projT2 e))).
+Proof.
+  refine (RMTy_el _ _ _ _ G4i L0 _ _ _).
+  refine (RMTm_papp _ _ _ _ G4i (var 5) (var 0) (fun e => Vv (projT1 e)) (fun e => projT2 e) _ _);
+    apply RMTm_var; reflexivity.
+Defined.
+
+Definition Exs : tm := texists I (tpapp (var 5) (var 0)).
+Definition pka : tm := tpack (var 3) (var 0).
+Definition pkb : tm := tpack (var 2) (tcoe (tpapp (var 5) (var 0)) (var 1) (var 0)).
+
+Definition trv (e : ME G4) : pRapp PS (Vv e) (bv4 e) :=
+  ptr (Vv e) (av4 e) (bv4 e) (sq (ev e)) (vv e).
+
+Lemma rd_pka : RMTm G4 pka (fun e => pU (Vv e)) (fun e => ppack (Vv e) (av4 e) (vv e)).
+Proof.
+  refine (RMTm_pack _ _ _ _ G4 (var 3) (var 0) (fun _ => SI)
+            (fun e => El L0 (pRapp PS (Vv (projT1 e)) (projT2 e))) (fun e => pU (Vv e))
+            (fun e i x => ppack (Vv e) i x) av4 vv _ _);
+    apply RMTm_var; reflexivity.
+Defined.
+
+Lemma rd_pkb : RMTm G4 pkb (fun e => pU (Vv e)) (fun e => ppack (Vv e) (bv4 e) (trv e)).
+Proof.
+  refine (RMTm_pack _ _ _ _ G4 (var 2) _ (fun _ => SI)
+            (fun e => El L0 (pRapp PS (Vv (projT1 e)) (projT2 e))) (fun e => pU (Vv e))
+            (fun e i x => ppack (Vv e) i x) bv4 trv _ _).
+  - apply RMTm_var. reflexivity.
+  - refine (RMTm_coe _ _ _ _ G4 I _ _ _ (fun _ => SI)
+              (fun e => El L0 (pRapp PS (Vv (projT1 e)) (projT2 e))) av4 bv4 ev vv
+              (fun e a b q x => ptr (Vv e) a b q x) (RI _) rd_fam _ _);
+      apply RMTm_var; reflexivity.
+Defined.
+
+(** The type reads as the equation between the two packs. *)
+Lemma rd_coe_ty :
+  RMTy G4 (tid Exs pka pkb)
+       (fun e => ppack (Vv e) (av4 e) (vv e) = ppack (Vv e) (bv4 e) (trv e)).
+Proof.
+  refine (RMTy_id _ _ _ _ G4 Exs pka pkb (fun e => pU (Vv e)) _ _ _ rd_pka rd_pkb).
+  exact (RMTy_exists _ _ _ _ G4 I _ (fun _ => SI) _ (fun e => pU (Vv e)) (RI _) rd_fam).
+Defined.
+
+(** [refl] reads at that type, by the stand-in's law. *)
+Lemma coe_pack_readback :
+  { w : forall e : ME G4, ppack (Vv e) (av4 e) (vv e) = ppack (Vv e) (bv4 e) (trv e) &
+    RMTm G4 (rfl pka) _ w }.
+Proof.
+  eexists.
+  refine (RMTm_conv _ _ _ _ G4 (rfl pka)
+            (fun e => ppack (Vv e) (av4 e) (vv e) = ppack (Vv e) (av4 e) (vv e)) _ _
+            (fun e => f_equal (B := Type@{ut}) (fun y => ppack (Vv e) (av4 e) (vv e) = y)
+                              (eq_sym (ppack_tr (Vv e) (av4 e) (bv4 e) (sq (ev e)) (vv e))))
+            _).
+  exact (RMTm_rfl _ _ _ _ G4 pka (fun e => pU (Vv e)) _ rd_pka).
+Defined.
+
+End CoeUnion.

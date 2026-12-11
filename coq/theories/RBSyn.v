@@ -42,8 +42,9 @@ Inductive tm : Type :=
 | tsprop                            (* the universe of strict propositions *)
 | texists (X T : tm)                (* ∃(i : X). T; T binds 1 *)
 | tpack (a t : tm)                  (* pack(a, t) *)
-| tunpack (s C c : tm).             (* unpack s as (i, x) in c; C binds 1 (z),
+| tunpack (s C c : tm)              (* unpack s as (i, x) in c; C binds 1 (z),
                                        c binds 2 (i, x) *)
+| tcoe (P e v : tm).                (* coe^{k. P}_e v; P binds 1 *)
 
 (** ** Renaming *)
 
@@ -77,6 +78,7 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
   | texists X T => texists (ren r X) (ren (upr r) T)
   | tpack a t => tpack (ren r a) (ren r t)
   | tunpack s0 C c => tunpack (ren r s0) (ren (upr r) C) (ren (upr (upr r)) c)
+  | tcoe P e v => tcoe (ren (upr r) P) (ren r e) (ren r v)
   end.
 
 Definition wk (t : tm) : tm := ren S t.
@@ -113,6 +115,7 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
   | texists X T => texists (subst s X) (subst (ups s) T)
   | tpack a t => tpack (subst s a) (subst s t)
   | tunpack s0 C c => tunpack (subst s s0) (subst (ups s) C) (subst (ups (ups s)) c)
+  | tcoe P e v => tcoe (subst (ups s) P) (subst s e) (subst s v)
   end.
 
 Definition scons (a : tm) (s : nat -> tm) : nat -> tm :=

@@ -3070,3 +3070,116 @@ themselves.
   - `∀`, `∃` and `coe` over `Param` variables (the unions and
     intersections of E47.1 must be read through observations);
   - `♯`.
+
+### E51. Unions, `coe`, and functorial continuations, mechanised (11 Dec 2026)
+
+Files: `RBMod.v` (rules for `∃`, `pack`, `unpack`, `coe`), `RBTestEx.v` and `RBUnion.v`. No axioms.
+
+**1. Unions over propositions read back observationally.**
+- `funext_chain` is E47.3's chain: a funext path in `P a → Bool`, then
+  `∃-Irr`. It reads back judgementally. Read `∃i. (P i → Bool)` as
+  `(Π i. P i) → Bool`, with `pack(a, x) := λall. x (all a)`. Then the
+  `J` gives exactly the reading of
+  `Id(∃, pack(b, λ_.false), pack(b, λ_.true))`, the type after `∃-Irr`.
+- `unpack_q` takes the body `x (q i)`, with `q : Π i. P i` in context.
+  The body factors through `pack` as `φ ↦ φ q`, by `eq_refl`.
+- In the relation, `unpack` carries a factorization premise. Producing
+  that premise in general is the parametricity lemma for
+  structure-constant terms (§28.4, still to do).
+- The polarity readings compose:
+  - `∃(A → B) = ∀A → ∃B`, `∀(A → B) = ∃A → ∀B`;
+  - `∃(A × B) = ∃A × ∃B`;
+  - at a proposition, the `SProp` `∃`/`∀`.
+
+  A body that combines several union components through an
+  intersection-typed function, e.g. `g@i x y` with
+  `g : ∀i. A i → B i → Bool`, factors because `g` reads as
+  `∃A → ∃B → Bool`. Relevant (`Π`) functions of `i` are not
+  structure-constant, so they never occur in such bodies.
+
+**2. `coe` reads through a squashed path.**
+- SepTT proves `coe_e v ≡ coe_{e′} v` (E47.1). So the reading of `coe`
+  may use its path only through `Sq (a = b) : SProp`. With that, the
+  equation holds in the reading judgementally.
+- For a family whose index occurs only in propositions, the transport
+  needs only `P b → P a`. Eliminating `Sq` into `SProp` gives that.
+  - So the law `pack_b ∘ tr_{a,b} = pack_a`, which ∃-Irr and Coe-Irr
+    force through Eq-Contracted, holds by `eq_refl` (`RBUnion.polP`).
+- For an ordinary `Param` variable `V` the law is not automatic. The
+  stand-in must carry it with:
+  - a union,
+  - a packing,
+  - a squashed transport.
+
+  `coe_pack_readback` reads `refl` at
+  `Id(∃i. El(V·i), pack(a, v), pack(b, coe_e v))` against any such
+  stand-in.
+
+**3. Functorial continuations supply the union data.**
+- `FCont` reads an ordinary `Param(I)` value as a functor from
+  shape-indexed families to types: `run` and `fmap`, with `fmap_ext`
+  and `fmap_comp`.
+- Shapes carry their own union data (`UShape`).
+- The stand-in's data is then `fmap` of the shapes' data:
+  - the fibre is `run(λs. s a)`;
+  - the union is `run(λs. U_s)`;
+  - `pack` is `fmap(λs. pack_s a)`;
+  - the transport is `fmap(λs. tr_s)`.
+
+  The law follows from the two functor laws.
+- At an evaluation `fev s` all four are `s`'s own, judgementally. So
+  crisp-typed bases still fit `J` motives, as with `contSI` in E50.
+- Plain continuations (`contSI`) cannot transport or pack: those need
+  the action on fibrewise maps.
+
+**4. Where the remaining difficulty is: lifts with propositions.**
+`RBMod.GOn` asks every fibre of a shape-constant family for two things:
+a total standard map from the common shape type, and a lift back.
+`GOn_props_inconsistent` shows this is inconsistent:
+- Take `i ↦ (P i → Empty)` over `bool`, with `P true := ⊤` and
+  `P false := ⊥`.
+- Lift the element at `false`, then take its standard value at `true`.
+  The result is an element of `⊤ → Empty`.
+
+So, once propositions are present:
+- **Standard maps must be guarded by validity.** This is the open item
+  "validity-guarded std" from E50.
+- **There is no lift at `P → X`.** Shapes cannot record the index:
+  under `○`, `pack(a, x)` and `pack(b, x)` have one shape. So the shape
+  type of `P → X` is that of `X`. A lift `(P → X) → shape(X)` would
+  need a proof of `P`.
+- Lifts were used in two places:
+  - crisp functions applied to ordinary arguments (`RMTm_capp`);
+  - the standard map of crisp `Π` (`RSTy_pi`).
+
+  At `Param(I)` the continuations replace the lift (E50.2). At a type
+  with a proposition in negative position, an ordinary argument has no
+  shape. Continuations do not help there either: an ordinary
+  `x : P → Bool` cannot compute what a shape function does on its
+  shape, which is `x` applied to the error point of `P`.
+
+The configuration that needs this is a crisp `u :: (P → Bool) → B`,
+with `P` crisp, used in the same normal form both:
+- on an ordinary argument, which needs `u`'s standard function, so its
+  pack must determine that function; and
+- under `○` at junk, which needs `u`'s pack to be a shape with no
+  standard data (E39), since `○`-images of terms typed only under `¶`
+  must have packs too.
+
+Per-occurrence choice separates the two when they occur apart:
+- trivial glue `trivG ⟦T⟧` where no `○`-junk meets the variable;
+- shapes where no ordinary application does.
+
+For the joint case, the candidate is E40's: raw path actions with
+partial paths, where the standard function is part of the pack only
+up to `SProp` validity. Whether it keeps `⟦♭T⟧ → ⟦♭○T⟧` an embedding
+(as H-η needs) is the question E39 left open. It is now the main open
+point of the readback.
+
+**Next.**
+- Test that joint configuration in the relation, with packs that store
+  a standard function guarded by validity: `gP := Σ h. (V h → ⟦A⟧ →
+  ⟦B⟧)`.
+- Write the intersection rules (`∀`, instantiation, generalisation),
+  with the polarity reading.
+- State the factorization lemma for structure-constant bodies.

@@ -44,6 +44,11 @@ Inductive sUnit : SProp := stt.
 
 (** Elements of a strict proposition, as a type. *)
 Record Bx (P : SProp) : Type := bx { unbx : P }.
+
+(** The squash of a type into [SProp]: paths that a reading may use only
+    irrelevantly, as the path of a [coe]. *)
+Inductive Sq (A : Type) : SProp := sq : A -> Sq A.
+Arguments sq {A} _.
 Arguments bx {P} _. Arguments unbx {P} _.
 
 (** Points with an SProp property. Primitive projections give the
@@ -439,6 +444,17 @@ with RMTm : forall C : MCtx, tm -> forall T : ME C -> Type@{ut}, (forall e, T e)
     RMTm C s U vs ->
     RMTm (mext (mext C SX) ST) c (fun e' => SC (projT1 (projT1 e'))) vc ->
     RMTm C (tunpack s Cm c) SC (fun e => chat e (vs e))
+(* coe in a shape-constant family: a transport [trP] that sees the path
+   only through its squash, so that [coe_e v ≡ coe_e' v] (E47.1) holds
+   judgementally in the reading. *)
+| RMTm_coe C X P e v SX SP va vb ve vv
+    (trP : forall env a b, Sq (a = b) ->
+           SP (existT _ env a) -> SP (existT _ env b)) :
+    RMTy C X SX -> RMTy (mext C SX) P SP ->
+    RMTm C e (fun env => va env = vb env) ve ->
+    RMTm C v (fun env => SP (existT _ env (va env))) vv ->
+    RMTm C (tcoe P e v) (fun env => SP (existT _ env (vb env)))
+         (fun env => trP env (va env) (vb env) (sq (ve env)) (vv env))
 | RMTm_oapp C f a gf va :
     RS C f (fun _ => funGobs PS PO) gf ->
     RMTm C a (fun _ => pR PS) va ->

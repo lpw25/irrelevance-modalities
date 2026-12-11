@@ -96,3 +96,22 @@ Files `coq/theories/RB*.v`.
       observation interface (E48(b)).
     - The interface cannot be stated uniformly inside the type of glue
       codes, because it would quantify over all glue codes.
+
+### Log: unions and `coe` (11 Dec 2026)
+
+The details are in `two-step.md` E51.
+- **New rules**: `SProp` and `El` of a proposition, `∃`, `pack`,
+  `unpack` (with a factorization premise), booleans in the modal
+  relation, and `coe` (reading its path only through `Sq`).
+- **New tests** (`RBTestEx.v`): `funext_chain`, `unpack_q`,
+  `coe_pack_readback`.
+- **Stand-ins** (`RBUnion.v`):
+  - the polarity instance, whose laws hold by `eq_refl`;
+  - functorial continuations, whose union data is derived from the
+    shapes' data.
+- **No-go** (`RBUnion.v`): total standard maps together with lifts are
+  inconsistent once propositions are present. So the first cut's
+  simplification ("total standard map") has to go next.
+- **Open**: the joint ordinary/junk use of a crisp function out of a
+  type with a proposition in negative position. It is the readback form
+  of E39.
