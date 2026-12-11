@@ -4034,3 +4034,30 @@ its type is the ordinary identity type, judgementally.
   - `arrL` and the universe as instances;
   - re-derive `respect`, `liftD`, and `Phi(Psi e) = e` at function
     types.
+
+**E65, resolution: partial codes, not constructor lifts (mechanised,
+`RBRawU.v`).**
+- The failure came from `RBMod.GU0`'s choice: every code valid, and
+  partial codes built by `codeLat`, whose standard type is a Π over the
+  guard.
+- Instead, let the universe's shape points be *partial codes*
+  (`Lq GL`), with validity = definedness. The standard type of a
+  defined partial code is that of its value, and it takes the
+  definedness proof. So:
+  - `std(lat D k) = std(k d)` holds judgementally (`univL`, the
+    partiality law is `reflexivity`);
+  - the lift `T ↦ lqnow (baseL T)` has `std ∘ lift = id`
+    judgementally;
+  - raw paths between partial codes are partial heterogeneous raw
+    relations over a type equation (`HV`). `Phi` is the equation, and
+    `Psi` builds the relation an equation induces (`hvOf`).
+    `Phi(Psi e) = e` holds judgementally (`univL_PhiPsi`).
+- So the universe is an instance of `GL`. `arrL A univL` is one too, by
+  `RBRawL`, and respect for type families holds at every order
+  (`respect_family`). No axioms.
+- The constructor-lift design of E65 and its ○-Cong complication are not
+  needed.
+- For `RBMod`: `GU0` should move to partial codes (`gP := Lp-of-codes`,
+  `gV := definedness`) before lifts at function types into `U` are
+  added there. Its current rules do not lift at such types, so nothing
+  breaks yet.
