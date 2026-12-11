@@ -538,12 +538,45 @@ respect is the following (notes, E68; \texttt{RBDep}).
   higher-order constant on $\typi{x}{A}{\mathsf{El}(u\,x)}$, for an
   opaque type family $u$, applied to a syntactic $\lambda$
   (\texttt{RBDep.example\_E63}).
-\item \emph{No partiality beyond the environment.} Every guard is the
-  validity of the current environment, which the bridge receives. So
-  partial codes, and their standard types $\forall d.\,X \neq X$, never
-  arise (notes, E65, E67). $\JJname$ on a lifted path is the lift of the
-  ordinary $\JJname$. On the shape of $\mathsf{refl}$, a shape equality,
-  it transports, and $\JJname$-$\beta$ holds judgementally (E64).
+\item \emph{Guards.} A guarded shape $\mathsf{gd}\,D\,k$ is defined
+  when $D$ holds, and its validity carries the witness. Every error
+  point is a guarded shape with $D$ false, so no partiality algebra on
+  codes is needed. Guards also move lifts to smaller contexts: a closed
+  opaque constant applies to arguments in any context, its lifted
+  arguments becoming guarded by their environment's validity
+  (\texttt{RBDep2.appC}; notes, E69). Partial codes, and their standard
+  types $\forall d.\,X \neq X$, never arise (notes, E65, E67).
+\item \emph{Identity types.} A structured shape of $\tyid{A}{a}{b}$ is a
+  shape equality, and a lifted one is an ordinary path. $\JJname$ with a
+  motive over the endpoint and the path is mechanised
+  (\texttt{RBDep2.Jterm}). On a structured path it is path induction on
+  the shape equality, so $\JJname$-$\beta$ returns $d$'s shape. On a
+  lifted or guarded path it is the lift of the ordinary $\JJname$. The
+  substituted motive moves its bridge along a path between ordinary
+  points over a fixed environment. These lie in the based path space,
+  which is contractible without UIP, so the path is canonical and no
+  coherence between coherence proofs arises.
+\item \emph{$\flat$, $\openm{\contract}{}$ and H.} A crisp context has
+  packs as its ordinary environments, so the ordinary type of
+  $\flatty{B}$ is $B$'s packs, and crisp substitution is strict. The
+  ordinary reading of $\openm{\contract}{A}$ is its shape, so H
+  transports the motive's shapes along structured and lifted paths
+  alike, and H-$\beta$ holds judgementally (\texttt{RBDep2.Hterm},
+  \texttt{HS\_refl}; notes, E70).
+\item \emph{Unions need index-free shapes.} Under $\PP{\contract}$,
+  $T(a) \tyeq T(b)$ for a shape-constant family, and
+  $\boxc{\contract}{\expack{a}{y}} \termeq \boxc{\contract}{\expack{b}{y}}$
+  by \textsc{$\tyexname$-Irr}. Their shapes must then be equal. So a
+  family shape-constant in an index has one \emph{carrier} of shapes,
+  whose lifts are tagged with an ordinary index, with validity and
+  bridge per index; across indices the bridge is the family's squashed
+  transport. The shapes of a union are the carrier. Its bridge
+  evaluates the shape-mode readings of the observations on the carrier
+  shape, so it needs no index: validity at some index suffices, since
+  validity is a strict proposition. It agrees with the packs at every
+  index where the shape is valid, which also gives the transport case
+  of Lemma~\ref{lem:rb-packs} (\texttt{RBUnionDep}; notes, E71). A crisp
+  union element can therefore be unpacked in ordinary mode.
 \item \emph{Earlier routes.} Raw paths with $\Phi$ and $\Psi$
   (\texttt{RBRaw}, \texttt{RBRawL}, \texttt{RBRawU}), a level tower for
   dependent lifts (\texttt{RBRaw2}, E63) and constructor lifts with
@@ -657,10 +690,17 @@ Still open:
   algebra, and junk $\exfalso{A}{\unit}$ reads as its error point
   (\texttt{RBTestEx.junk\_exfalso});
 \item crisp coherence: the E68 construction is mechanised for $\Pi$, the
-  universe, $\mathsf{El}$ and opaque constants (\texttt{RBDep}). Still
-  to do: identity types, $\flat$, H and unions in that setting, and the
-  substitution lemma for the interpretation. \texttt{RBMod} should then
-  be restated in this style;
+  universe, $\mathsf{El}$, opaque constants in any context, identity
+  types with $\JJname$ over the path, $\flat$, $\openm{\contract}{}$ and H
+  (\texttt{RBDep}, \texttt{RBDep2}), and unions on one index
+  (\texttt{RBUnionDep}). Still to do:
+  \begin{itemize}
+  \item index variables in contexts, read by carriers, and the
+    squashed transport of identity fibres, which comes from the
+    identity clause of Lemma~\ref{lem:rb-fl};
+  \item the substitution lemma for the interpretation;
+  \item restating \texttt{RBMod} in this style;
+  \end{itemize}
 \item Lemma~\ref{lem:rb-exist}, which assembles the rest by induction
   on normal forms.
 \end{itemize}
