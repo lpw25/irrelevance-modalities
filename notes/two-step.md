@@ -4335,3 +4335,23 @@ route.
 **Status.** `RBDep` covers the case where the opaque family is given in
 context (`uX`). Closed constants applied to variables need these
 conversions. That is the next mechanisation step.
+
+**E69, mechanised (`RBDep2.v`, no axioms).**
+- Shapes are an inductive type with three constructors: `sLift`,
+  `sStr`, and the generic guarded `sGd D k`. Validity and the bridge are
+  defined by recursion, and the bridge at `sGd` evaluates at the `d`
+  that validity carries.
+- `cvC` turns a lift guarded by `EV r` into a closed guarded shape.
+  `appC` applies a closed opaque constant of `Π` to an argument in any
+  context, with result type `substC`, and has coherence.
+- `El` is defined over guarded universe shapes. A guarded code's
+  structured elements are functions of the guard, and their validity
+  carries it.
+- `example_E63`:
+  - a closed opaque `u : A → U` applied to the bound variable;
+  - `D := Π(x : A). El(u x)`;
+  - a closed opaque `w : D → Bool` applied to a syntactic `λ x. t`.
+
+  It reads back with coherence, and its ordinary reading is
+  `cord w (λ x. ord t x)` by `reflexivity`.
+- No 2-cells, raw paths or levels are needed.
