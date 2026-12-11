@@ -66,3 +66,33 @@ Files `coq/theories/RB*.v`.
 ## Log
 
 - (start) Plan written.
+- **Architecture changed** from a recursive function to a *relation*
+  `RTm C t T v` (`RBRel.v`). This has three advantages:
+  - Each occurrence of a subterm may be read differently, which is what
+    per-occurrence instantiation needs.
+  - Application needs no syntactic substitution lemma: the semantic
+    type of `f a` is `SB (e, va e)`.
+  - Typing rules become admissibility lemmas, and a rule that cannot be
+    shown admissible is a precise problem.
+- **MLTT core done**: two universes of codes, `Π`, `Id`/`J`, booleans,
+  conversion along type equalities. Renaming (`RTm_ren`) and
+  substitution (`RTm_subst`, `RTy_inst1`) are admissible. No axioms.
+- **Syntax extended** with `♭`, `a♭`, `flet`, `○`, `box`, `H`, `Param`,
+  `plam`, `papp` (`RBSyn.v`). They have no rules yet.
+- **Design of the modal stage.**
+  - Crisp variables carry two readings: a pack `(g, valid)` and the
+    ordinary reading `unl g`.
+  - `♭A` reads as the packs of `A`'s glue code. `♭○A` reads as `A`'s
+    shape points. `H` is `J` over packs.
+  - A simplification for the first cut:
+    - glue codes have a *total* standard map, which holds at codes,
+      `Param` points and functions out of them;
+    - they have no junk points.
+
+    So ○-Cong and junk `¶`-terms are left out. Neither is involved in
+    the `Param` conflicts of E46–E48.
+  - The open choice is the ordinary reading of `Param(I)`.
+    - Function glue out of `Param(I)` needs either a `lift` (E44) or an
+      observation interface (E48(b)).
+    - The interface cannot be stated uniformly inside the type of glue
+      codes, because it would quantify over all glue codes.

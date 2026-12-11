@@ -25,7 +25,19 @@ Inductive tm : Type :=
 | tJ (A a C d b e : tm)             (* C binds 2 (y, p), d binds 0 *)
 | tbool
 | ttrue | tfalse
-| tif (C c t f : tm).               (* C binds 1 (z) *)
+| tif (C c t f : tm)                (* C binds 1 (z) *)
+(* the modal fragment *)
+| tflat (A : tm)                    (* ♭A, for a crisp type A *)
+| tfint (a : tm)                    (* a♭, for a crisp term a *)
+| tflet (A C M N : tm)              (* let u♭ := M in N; C binds 1 (x : ♭A),
+                                       N binds 1 (crisp u : A) *)
+| top (A : tm)                      (* ○A *)
+| tbox (a : tm)                     (* box a, with a under ¶ *)
+| tH (A C d a b e : tm)             (* structural path induction; C binds 2
+                                       (crisp y : A, p), d binds 0 *)
+| tparam (X : tm)                   (* Param(I), families of level-0 codes *)
+| tplam (X T : tm)                  (* T binds 1 *)
+| tpapp (F a : tm).
 
 (** ** Renaming *)
 
@@ -45,6 +57,16 @@ Fixpoint ren (r : nat -> nat) (t : tm) : tm :=
       tJ (ren r A) (ren r a) (ren (upr (upr r)) C) (ren r d) (ren r b) (ren r e)
   | tbool => tbool | ttrue => ttrue | tfalse => tfalse
   | tif C c t f => tif (ren (upr r) C) (ren r c) (ren r t) (ren r f)
+  | tflat A => tflat (ren r A)
+  | tfint a => tfint (ren r a)
+  | tflet A C M N => tflet (ren r A) (ren (upr r) C) (ren r M) (ren (upr r) N)
+  | top A => top (ren r A)
+  | tbox a => tbox (ren r a)
+  | tH A C d a b e =>
+      tH (ren r A) (ren (upr (upr r)) C) (ren r d) (ren r a) (ren r b) (ren r e)
+  | tparam X => tparam (ren r X)
+  | tplam X T => tplam (ren r X) (ren (upr r) T)
+  | tpapp F a => tpapp (ren r F) (ren r a)
   end.
 
 Definition wk (t : tm) : tm := ren S t.
@@ -67,6 +89,16 @@ Fixpoint subst (s : nat -> tm) (t : tm) : tm :=
       tJ (subst s A) (subst s a) (subst (ups (ups s)) C) (subst s d) (subst s b) (subst s e)
   | tbool => tbool | ttrue => ttrue | tfalse => tfalse
   | tif C c t f => tif (subst (ups s) C) (subst s c) (subst s t) (subst s f)
+  | tflat A => tflat (subst s A)
+  | tfint a => tfint (subst s a)
+  | tflet A C M N => tflet (subst s A) (subst (ups s) C) (subst s M) (subst (ups s) N)
+  | top A => top (subst s A)
+  | tbox a => tbox (subst s a)
+  | tH A C d a b e =>
+      tH (subst s A) (subst (ups (ups s)) C) (subst s d) (subst s a) (subst s b) (subst s e)
+  | tparam X => tparam (subst s X)
+  | tplam X T => tplam (subst s X) (subst (ups s) T)
+  | tpapp F a => tpapp (subst s F) (subst s a)
   end.
 
 Definition scons (a : tm) (s : nat -> tm) : nat -> tm :=
