@@ -238,19 +238,59 @@ element cannot be read on arbitrary tuples. By $\tyexname$-$\eta$, such a
 body is not normal unless the paths come from $\tyexname$-Irr, where the
 reading already identifies the packs (notes, E59).
 
-The factorization is by induction on the normal form $G$. A maximal
-subterm containing $y$ but not $x$ sits at a position whose consumer is
-one of the following:
-\begin{itemize}
-\item a component of $x$, whose argument types mention only $i$;
-\item an instance of an intersection from the context. Its polarity
-  reading separates the indices componentwise, so the subterm enters
-  only through its polarity pack, which has a constant type.
-\end{itemize}
-In the first case, a subterm built without $x$ depends on $y$ only
-through subterms of constant types, by the same argument one level
-down. Writing this out for dependent types and nested unions is still
-to be done.
+The factorization is by induction on the normal form $G$, in three
+steps.
+\begin{enumerate}
+\item \emph{Minimal scopes.} By $\tyexname$-$\eta$, an unpack commutes
+  with any context that does not mention its bound variables:
+  \[ \exopen{z}{i}{x}{E[c]} \termeq E[\exopen{z}{i}{x}{c}] \]
+  when $E$ does not mention $i$ or $x$, and $c$ is structure-constant
+  with a type free of $i$. This is the $\eta$-law applied to
+  $d \defn E[\exopen{z}{i}{x}{c}]$. So, up to these conversions, the
+  scope of every unpack is a minimal subterm containing the occurrences
+  of $x$, split into one unpack per such subterm. In particular, an
+  element of $\kappa$ handed to a function of $\Gamma$ or to a bound
+  variable is passed whole, possibly after a map. This is read by
+  composing $\rb{-}$ with the shift of words, and needs no parameter.
+\item \emph{Interfaces.} Take an unpack of $z$ whose minimal scope
+  $c(i,x)$ contains an unpack of $z'$ of the same class, with fibre
+  variable $y$. Call the subterms of $c$ that contain $x$ the
+  \emph{$x$-part}, and the maximal subterms that contain $y$ but not $x$
+  \emph{foreign}. A foreign subterm sits in a hole of the $x$-part, and
+  the consumer at the hole is not a closed-off subterm. It depends on
+  $x$, or it is a function of $\Gamma$ instantiated at a type that
+  mentions $i$. Otherwise, by step 1, the $x$-dependent arguments would
+  be unpacked separately and the hole would lie outside the minimal
+  scope. So the hole's type is built from the component types of
+  $T(i)$ and from $\Gamma$. By the
+  structure-constancy premises in $i$ and $j$, it mentions neither
+  index, except through an intersection instantiated at an index. Such
+  an instance is read by polarity, which separates the indices
+  componentwise, so the foreign subterm enters through a polarity pack
+  of constant type. So every hole has a type free of $i$ and $j$.
+\item \emph{No self-reference.} A hole's type does not mention
+  $\kappa$, because it is built from $T$'s component types. These cannot
+  mention $\tyex{i}{I}{T}$ itself:
+  \begin{itemize}
+  \item the syntax has no recursive types;
+  \item by predicativity, a universe variable among $T$'s components
+    cannot be instantiated at $\tyex{i}{I}{T}$, which lives in a
+    universe at least as large as the type of $T(i)$.
+  \end{itemize}
+  Inner unions occurring in $T$ are smaller classes.
+\end{enumerate}
+Abstracting each foreign subterm over the $x$-dependent values it
+receives gives $O_y$. The remainder gives $O_x$. Their interface types
+are the hole types, which are constant and free of $\kappa$. So the
+parameters of the observations of $\kappa$ mention only smaller
+classes, and $U_\kappa$ is defined by induction on the nesting of
+classes. The examples above are the cases of one and of two
+alternations between $x$ and $y$. In general the alternation depth is
+bounded by the size of $G$.
+
+\emph{What is not yet written out:} step 2 for dependent hole types,
+where a later hole's type depends on an earlier hole's value. Then
+$O_x$ and $O_y$ exchange a telescope, as in notes E59.
 \end{proof}
 
 Packs are then well defined on the nose. The equalities between packs
