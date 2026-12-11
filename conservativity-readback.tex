@@ -163,6 +163,52 @@ of the structure-constant observations the normal form makes on it,
 with $\expack{a}{t}$ read as their values at $t$. The premise of
 $\exopen{s}{i}{x}{c}$ is then a projection.
 
+\begin{definition}[Observation reading]\label{def:rb-obs}
+Fix a normal form $t$. Two occurrences of union types in $t$ are
+\emph{linked} if a typing rule used in $t$ equates them: the domain of
+an application and its argument's type, a variable's binder and its
+uses, and so on. A \emph{class} is an equivalence class of linked
+occurrences. For a class $\kappa$ of $\tyex{i}{I}{T}$, take:
+\begin{itemize}
+\item the \emph{base observations}: the bodies $c_k$ of the unpacks in
+  $t$ whose scrutinee is in $\kappa$, each abstracted over its free
+  variables bound after the class's scope;
+\item the \emph{maps}: the bodies $m_l$ of unpacks in $t$ that return
+  an element of $\kappa$, i.e.\ $\exopen{s}{i}{x}{\expack{i}{u}}$ up to
+  the commuting conversions, likewise abstracted.
+\end{itemize}
+An \emph{observation word} is a base observation followed by a finite
+sequence of maps. The reading of $\kappa$ is
+\[
+U_\kappa \defn \Pi(w : \mathsf{Word}_\kappa).\ \Pi(\vec{y} : \mathsf{Par}(w)).\ C(w),
+\]
+with $\expack{a}{t} \mapsto \lambda w\,\vec{y}.\,\rb{w}(a, t, \vec{y})$.
+Here $\mathsf{Word}_\kappa$ is lists over a finite alphabet,
+$\mathsf{Par}(w)$ is the product of the words' parameter types, and
+$C(w)$ is the base observation's result type, both defined by
+recursion on $w$.
+\end{definition}
+
+\begin{lemma}[Well-foundedness]\label{lem:rb-obs-wf}
+The parameter and result types of an observation of $\kappa$ do not
+mention $\kappa$ itself. So $U_\kappa$ is defined before the classes
+that depend on it, and it is small when $\tyex{i}{I}{T}$ is.
+\end{lemma}
+\begin{proof}[Proof sketch]
+Two elements of $\kappa$ at indices $i$ and $j$ can interact only
+through types that do not mention the index:
+$\mathsf{fst}\,x\,(\mathsf{snd}\,y)$ is ill typed for $x \types T(i)$,
+$y \types T(j)$. The motive of an unpack is constant in its index, so
+a result in $\kappa$ arises only as a map. A code-valued observation
+depends on its argument only through subterms of small types, and we
+store those instead.
+\end{proof}
+
+Packs are then well defined on the nose. The equalities between packs
+that the normal form's types demand are Lemma~\ref{lem:rb-packs}. For
+maps, the reading of $m_l$ on $U_\kappa$ is the shift of words
+$w \mapsto w \cdot m_l$, and it commutes with packs by construction.
+
 The polarity reading also reads some unions
 (\texttt{RBTestEx.funext\_chain}), but not those whose bodies correlate
 components of the unpacked element, such as $\mathsf{fst}\,x\,(\mathsf{snd}\,x)$
@@ -313,7 +359,8 @@ Still open:
 \item Lemma~\ref{lem:rb-fl}: assembling the cases, nested unions, and
   the modal formers (the $\tyidname$ case is mechanised);
 \item Lemma~\ref{lem:rb-coh};
-\item the closure of observation sets under maps into the same union;
+\item Lemma~\ref{lem:rb-obs-wf}, which is argued above but not
+  mechanised;
 \item terms typed only under $\PP{\contract}$ (junk). Junk indices are
   done: $\Param$ shapes are indexed by partial indices, and the
   shape-mode rules for unions follow erasure, with the index of
