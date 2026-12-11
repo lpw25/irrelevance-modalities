@@ -517,6 +517,15 @@ $b$'s shape and at the lift of $b$'s standard value.
   dependent functions, respect holds with the cast along the family's
   own equation (\texttt{RBRawL.respect\_dep}). This is the cast that the
   type-level case produces.
+\item \emph{The universe} is raw-path glue too, provided its shape points
+  are \emph{partial} codes, with validity meaning definedness
+  (\texttt{RBRawU.univL}; notes, E65). Then the standard type of a
+  partial code is that of its value, the partiality and lift laws hold
+  judgementally, and $\Phi(\Psi\,e) = e$. With every code valid and
+  partial codes given by a $\Pi$ over the guard, the partiality law
+  would be a type equation $(\forall d.\,X) = X$, which $\Base$ cannot
+  prove. Respect for type families then holds at every order
+  (\texttt{RBRawU.respect\_family}).
 \item \emph{Dependent lifts need level 2 (notes, E63).} The lift of
   $\typi{x}{A}{u\,x}$ for an opaque crisp $u \types A \to U$ casts back
   along $u$'s type equation $T_p$ at the raw path from $p$ to the lift
