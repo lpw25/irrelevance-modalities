@@ -473,11 +473,34 @@ $b$'s shape and at the lift of $b$'s standard value.
   dependent functions, respect holds with the cast along the family's
   own equation (\texttt{RBRawL.respect\_dep}). This is the cast that the
   type-level case produces.
-\item \emph{Gap (notes, E63).} The lift of
-  $\typi{x}{A}{u\,x}$ for an opaque crisp $u \types A \to U$ needs a
-  2-cell in $U$ to have a valid raw action. This 2-cell is raw validity
-  one dimension up. The plan is raw structure truncated at a level
-  bounded by the normal form.
+\item \emph{Dependent lifts need level 2 (notes, E63).} The lift of
+  $\typi{x}{A}{u\,x}$ for an opaque crisp $u \types A \to U$ casts back
+  along $u$'s type equation $T_p$ at the raw path from $p$ to the lift
+  of its standard value. A valid raw action for the lift needs a 2-cell
+  in $U$:
+  \[ \mathsf{Coh}_u(r) : T_r \cdot T_q = T_p \cdot \mathsf{ap}(\cdots)(\Phi\,r). \]
+  Validity is a proposition, so it cannot provide this. There are valid
+  families for which it fails.
+\item \emph{Level-2 structure provides it}
+  (\texttt{RBRaw2.coh}, \texttt{liftD\_valid}, \texttt{liftD\_std}).
+  A level-2 shape point of $A \to U$ also acts on raw 2-paths, and
+  compares its action on composites and identities by raw 2-paths. All
+  of this is data, with $\SProp$ validity, and $\Phi_2$ turns the valid
+  data into the 2-cells.
+\item \emph{The tower.} Level-2 validity of a lift needs level 3 of its
+  family, and so on. Each level has the same shape: raw $n$-paths, a
+  validity in $\SProp$, and $\Phi_n$ and $\Psi_n$. Raw paths are
+  best seen as the shape points of the identity-type code: $\Phi$ and
+  $\Psi$ are its standard map and lift, and raw actions are the shape
+  reading of $\mathsf{ap}$.
+\item \emph{Truncation.} A normal form needs only finitely many levels,
+  bounded by the nesting of dependent function types over opaque type
+  families in its types. The readback fixes that bound $n$ for the
+  whole normal form. Packs of $\flatty{T}$ are then valid up to
+  level $n$, and validity stays a proposition, so the map
+  $\flatty{T} \to \flatty{\openm{\contract}{T}}$ is still an embedding
+  (notes, E39). Lifts are valid up to level $n-1$, which is all that
+  the coherence lemma consumes.
 \end{itemize}
 
 \begin{lemma}[Existence; open]\label{lem:rb-exist}
@@ -564,7 +587,9 @@ Still open:
   crisp case of Lemma~\ref{lem:rb-coh} needs (E61). The generic
   respect lemma is in \texttt{RBRaw}, and closure under function types
   in \texttt{RBRawL}. Lifts of dependent function types over opaque
-  type families need raw 2-paths (E63);
+  type families need level 2 (E63; mechanised in \texttt{RBRaw2} from
+  the level-2 data). Still to be done: the level-$n$ structure in
+  general, and the truncation argument;
 \item Lemma~\ref{lem:rb-exist}, which assembles the rest by induction
   on normal forms.
 \end{itemize}
