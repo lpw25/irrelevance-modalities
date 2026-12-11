@@ -4644,3 +4644,43 @@ and `b`.
 So carriers need no transport except at identity fibres over `Param`
 fibres, and there a finite coherence depth, fixed by the normal form,
 suffices. Not mechanised.
+
+### E73. Dependent carriers: proofs as `SProp` components, and where lifts must be judgemental (11 Dec 2026)
+
+**What dependent `Π` needs.** E68's respect data compares a shape
+function at `s` and at the lift of `s`'s bridge. The two results have
+ordinary types at the points `(o, ost s)` and `(o, ost(lift(ost s)))`.
+In E68 these agree judgementally, because `ost ∘ ol = id`
+judgementally. With the constructor lifts of E72 this must hold too,
+or the respect equation needs a cast along `ost ∘ lift = id`, which is
+E63's dependent-lift problem again.
+
+**Propositions.** A box `Bx P` with an `SProp` field has no η in Rocq
+8.18: the record cannot be primitive, and it is placed in `Prop`. So
+`bx (unbx x) ≡ x` fails, and a family over `Bx (P k)` sees the
+difference. The fix is to keep proofs out of `Type`:
+- a context extended by a proposition has ordinary environments
+  `sSig (OE G) P`, a record with primitive projections, a relevant first
+  field and an `SProp` second field. It has η, and its second component
+  is irrelevant, so a family over it cannot tell proofs apart
+  (checked);
+- the shape of a proof is one point, valid at `k` when `P k` holds,
+  and its bridge is the proof itself.
+
+Then `ost ∘ lift = id` is judgemental at propositions, and dependent
+`Π` over a proposition needs no cast.
+
+**Structured types.** At `Π` and `Σ` built from propositions and
+index-free types, `ost(lift x)` is `x` up to η and the components'
+laws. These are judgemental when the components' are, given η for
+functions and records with primitive projections.
+
+**`Param` fibres.** A stand-in's fibre is opaque, so its lift into an
+index-free carrier is tagged, and `ost_k(lift_k y)` is the transport on
+the diagonal. A family *dependent* on a `Param`-fibre variable then
+needs the identity law in its respect data, as a cast, and nesting adds
+coherence levels, as in E72. The same per-normal-form bound applies:
+the depth of dependent families over `Param` fibres in `t` is finite,
+and `Param` shapes are read with transport coherent to that depth.
+Stand-ins whose transport is the identity on the diagonal
+judgementally need none.
