@@ -3972,3 +3972,65 @@ its type is the ordinary identity type, judgementally.
   carry shape equalities.
 - `codeLat` is now universe-polymorphic (`codeLatP`), so partial codes
   exist at level 1 too.
+
+### E65. The universe as raw-path glue: lifts must be constructors (11 Dec 2026)
+
+**The problem.**
+- `RBRawL.GL` asks for `std(lat D k) = std(k d)`, which the lift law at
+  function types uses. At the universe this is a *type* equation:
+  `lat D k` is a partial code, and its standard type is
+  `∀ d : D, lS(k d)`, which must equal `lS(k d)`.
+- In `N` the two types are equivalent but not equal. Without
+  univalence, nothing turns the equivalence into a path.
+- Where it bites: respect for a crisp `w : (A → U) → C` at a syntactic
+  argument `g` needs `Psi(g, lift(std g))`. That needs a path
+  `std g = std(lift(std g))` in `lS A → Type`. Pointwise this is
+  `X = (∀ vp : V(lift x), X)`, which is the same failure.
+- Equivalences in place of type equations do not help. Ordinary terms
+  of type `Id(U, A, B)` are read as paths in `N`'s universe, and an
+  equivalence of readings cannot be cast into such a path.
+
+**The fix: lifts as constructors.**
+- Make the lift a constructor of every shape type:
+  `lP A := lS A + lP₀ A`, with `std(inl x) := x`. Then `std ∘ lift`
+  is the identity *judgementally*, at every type, the universe
+  included: `std(inl T) = T`.
+- At function types:
+  - a lifted function `inl k` applied to a shape `p` is `inl (k x)`
+    when `p = inl x`, and `lat (V p) (λ vp. inl (k (std p vp)))`
+    otherwise;
+  - a shape function `inr h` applied to `p` is `h p`.
+- Then the lift needs no `lat` law. `lunl_lat` can be dropped from
+  `GL`, and the universe is an instance:
+  - shapes are `Type + GL`;
+  - raw paths between codes are heterogeneous raw relations over a
+    type equation (`RBRaw2.HU`);
+  - `Phi` is the equation, `Psi` builds the relation from an equation,
+    and `Phi(Psi e) = e` holds judgementally.
+- `liftD` (E63) also simplifies: at a lift point there is no cast,
+  because `T_{inl x}` can be taken to be `refl`.
+
+**Interaction with ○-Cong (E39(3)).**
+- `○(♭B → U) ≡ ○(B → U)`. Their shape types now differ in the lift
+  summand: `(Pk B → Type) + aP` against `(lS B → Type) + aP`. The
+  `aP` summands agree, since `♭B` and `B` have the same shapes and raw
+  paths, and differ only in validity.
+- A syntactic `G : ♭B → U` has an `inr` shape. Its shape and that of
+  `λx. G(x♭)` are the same shape function, as before.
+- A crisp *variable* `G` may have an `inl k` shape. Under ○-Cong it
+  must then be mapped to `inr (λp. lat (V p) (λ vp. inl (k (mkPk p vp))))`.
+  That is exactly the shape of `λx. G(x♭)` when `G := inl k`, so the
+  shape equality that `H` needs holds judgementally.
+- So ○-Cong is read by a map on shapes at `○`, the identity on `inr`.
+  This is a per-occurrence conversion by a function rather than by a
+  type equation. It is harmless at `○`, whose standard type is `unit`,
+  but it needs a rule.
+
+**Status.**
+- Not yet mechanised. `RBRawL` is now universe-polymorphic, in
+  preparation.
+- To do:
+  - `GL` with constructor lifts;
+  - `arrL` and the universe as instances;
+  - re-derive `respect`, `liftD`, and `Phi(Psi e) = e` at function
+    types.

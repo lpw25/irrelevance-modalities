@@ -24,6 +24,8 @@
     Function extensionality is a section hypothesis. No axioms. *)
 
 From IGTT Require Import RBRel RBMod.
+Set Universe Polymorphism.
+Set Polymorphic Inductive Cumulativity.
 
 Section RawL.
 
