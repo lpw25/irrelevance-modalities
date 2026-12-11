@@ -4214,3 +4214,50 @@ So a semantic type carries:
 - a lift `ol` back, with `ost ∘ ol = id` judgementally.
 
 The fundamental lemma states coherence through `ost`.
+
+### E68. Lifts as guarded ordinary values: a dependent readback with no tower (11 Dec 2026)
+
+**The design (`RBDep.v`, no axioms).** A semantic type over a semantic
+context has:
+- structured shapes `P0` with validity `V0`;
+- an ordinary type `To` over standard environments;
+- a bridge `ost0` from valid structured shapes to `To`.
+
+Its shapes are `Sh A ρ := (∀ vρ, To(std ρ vρ)) + P0 ρ`, so the lift
+summand consists of *ordinary values guarded by the environment's
+validity*. Consequences:
+- The bridge computes on lifts, and the lift `ol x := inl (λ _. x)`
+  satisfies `ost(ol x) = x` judgementally.
+- A lifted function applies to *any* shape by computation:
+  `appS (inl g) s := inl (λ v. g (ost s))`. No partiality is needed, so
+  `lat` and its law disappear. With them go:
+  - E65's problem, the partiality law at the universe;
+  - E67's problem, `El` of partial codes.
+- The universe's shapes are lifted types or (closed) codes. `El X` is
+  total, and its bridge transports along `X`'s coherence.
+- A structured shape of `Π(x : A). B` carries respect data: at each
+  valid point, an equation between the ordinary values of its results
+  there and at `ol(ost s)`. Since `ost ∘ ol` is the identity
+  judgementally, both sides live in the same ordinary type and no cast
+  is needed. Lifted functions need no respect data.
+- Coherence of each rule holds by construction:
+  - `lam`: its respect data comes from the coherence of the body at the
+    point and at its lift;
+  - `app`: the function's respect data, then `apD` along the argument's
+    coherence.
+
+**E63's case** (`example_E63`): an opaque type family over `x : A`
+(standing for `u x`), and an opaque higher-order constant `w` on
+`Π(x : A). El(u x)`, applied to a syntactic `λ`. This reads back with
+coherence. No 2-cell, raw paths or levels are needed: the domain's lift
+is a constructor, and respect is asked of structured shapes only.
+
+**What remains for a full fragment:**
+- weakening and substitution of semantic types under binders, needed
+  to apply weakened constants (`wkTy A (Pi B C)` is not syntactically a
+  `Pi`);
+- identity types (E64's shape design), `♭`, `H`, unions and the rest.
+
+These are the same constructions as before, in this setting. E63–E67
+are superseded by this design; `RBRaw*` remain as the record of the
+route.
