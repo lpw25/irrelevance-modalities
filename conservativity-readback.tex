@@ -189,19 +189,43 @@ $C(w)$ is the base observation's result type, both defined by
 recursion on $w$.
 \end{definition}
 
-\begin{lemma}[Well-foundedness]\label{lem:rb-obs-wf}
-The parameter and result types of an observation of $\kappa$ do not
-mention $\kappa$ itself. So $U_\kappa$ is defined before the classes
-that depend on it, and it is small when $\tyex{i}{I}{T}$ is.
+\begin{lemma}[Well-foundedness; open]\label{lem:rb-obs-wf}
+After the factorization below, the parameter and result types of an
+observation of $\kappa$ do not mention $\kappa$. So $U_\kappa$ is
+defined before the classes that depend on it, and it is small when
+$\tyex{i}{I}{T}$ is.
 \end{lemma}
-\begin{proof}[Proof sketch]
-Two elements of $\kappa$ at indices $i$ and $j$ can interact only
-through types that do not mention the index:
-$\mathsf{fst}\,x\,(\mathsf{snd}\,y)$ is ill typed for $x \types T(i)$,
-$y \types T(j)$. The motive of an unpack is constant in its index, so
-a result in $\kappa$ arises only as a map. A code-valued observation
-depends on its argument only through subterms of small types, and we
-store those instead.
+\begin{proof}[Proof plan]
+The delicate case is an observation of $z$ that mentions another
+element $z'$ of the same class, as in
+$\exopen{z}{i}{x}{\exopen{z'}{j}{y}{G(x,y)}}$.
+\begin{itemize}
+\item \emph{Abstracting over $z'$ fails.} It would put $U_\kappa$ among
+  its own parameters.
+\item \emph{An invariant fails too.} Reading $z'$ as an arbitrary
+  element of $U_\kappa$ breaks Lemma~\ref{lem:rb-packs}. Restricting
+  $U_\kappa$ to parametric tuples makes the invariant data, and
+  without UIP, data in $U_\kappa$ is not a proposition. This is the
+  respect problem of \texttt{notes/two-step.md} E39 again.
+\item \emph{Factorization.} The plan is to factor $G$ first. Since $x$
+  and $y$ live at independent indices, no subterm of $G$ can pass a
+  value whose type mentions $i$ to an operation on $y$, nor
+  conversely. So $G$ factors through unary observations with constant
+  interfaces, possibly higher-order. For instance,
+  $\mathsf{fst}\,x\,(\lambda p.\,\mathsf{fst}\,y\,(\lambda
+  q.\,\mathsf{snd}\,x\,p))$ is $O_x(O_y)$, with
+  $O_y \defn \lambda b.\,\mathsf{fst}\,y\,(\lambda q.\,b) \types
+  \mathsf{Bool} \to \mathsf{Bool}$ and
+  $O_x(\psi) \defn \mathsf{fst}\,x\,(\lambda p.\,\psi(\mathsf{snd}\,x\,p))$.
+  Then each observation's parameters have constant types, and the
+  definition is well founded by induction on the nesting of unpacks.
+\end{itemize}
+A code-valued observation depends on its argument only through
+subterms of small types, and we store those instead.
+
+The factorization is a syntactic transformation of normal forms, a
+defunctionalisation across independent indices. It is still to be
+defined and proved.
 \end{proof}
 
 Packs are then well defined on the nose. The equalities between packs

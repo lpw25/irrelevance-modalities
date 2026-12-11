@@ -3547,3 +3547,35 @@ junk indices too.
 - Error points in every glue code: an algebra structure on `GCode`,
   not only on `GOn`. They are needed for `exfalso` at an arbitrary type.
 - E40's raw path actions for `♭`-β at junk-different arguments.
+
+### E58. Observation unions: binary observations must be factored (11 Dec 2026)
+
+A gap in the observation reading (E54, draft Definition `rb-obs`).
+
+**The case.** An observation of `z` may mention another element `z'`
+of the same union class, as in
+`unpack z (i,x). unpack z' (j,y). G(x,y)`.
+- **Abstracting over `z'` fails.** It puts `U_κ` among its own
+  parameters, a negative self-reference.
+- **Abstracting over the observation of `z'` fails too.** The parameter
+  `(Σ i. T i) → C` is applied to `z`'s fibre element. That is
+  ∃-Irr-invariant only if the parameter is parametric, and an arbitrary
+  element of the reading type need not be.
+- **Restricting `U_κ` to parametric tuples fails.** It turns the
+  invariant into data. Without UIP, equality of packs would then need
+  equality of invariance proofs. This is E39's respect problem again.
+
+**The plan.** Factor first.
+- `x : T(i)` and `y : T(j)` live at independent indices, so a value
+  whose type mentions `i` cannot reach an operation on `y`.
+- Hence `G` factors through unary observations with constant,
+  possibly higher-order, interfaces. For example
+  `fst x (λp. fst y (λq. snd x p)) = O_x(O_y)`, where
+  `O_y := λb. fst y (λq. b) : Bool → Bool` and
+  `O_x(ψ) := fst x (λp. ψ(snd x p))`.
+- After factoring, parameters have constant types. The observation
+  reading is then well founded by induction on the nesting of unpacks.
+- The factorization is a defunctionalisation across independent
+  indices. It still has to be defined on normal forms and proved.
+
+Recorded as Lemma `rb-obs-wf` (open) in `conservativity-readback.tex`.
