@@ -3954,3 +3954,21 @@ its type is the ordinary identity type, judgementally.
   than a judgemental equality.
 - by erasure: `RSTy_exists`, `RSTy_forall`, `RS_gen`, `RS_inst`,
   `RS_coe`.
+
+**E64, update: `H` in shape mode needs no premise.**
+- The ordinary reading of `H`'s path (`RMTm_H`) is a shape equality
+  `mkPk ga = mkPk gb`. So the readings have to match:
+  - `○A` gets a second per-occurrence reading by its shapes
+    (`RMTy_opS`, `RMTm_boxS`);
+  - identity types at `○A` get their own shape code (`idOpG`), whose
+    raw shapes are partial shape equalities.
+- `RS_H`:
+  - on `refl`, it transports along the shape equality, so `H`-β holds
+    judgementally (`RBTestEx.crisp_H_beta`);
+  - on a raw path, the result code is the partial code
+    `codeLatP (lpD l) …`, and the shape uses `Hsem` on the shape
+    equality the raw path provides once it is defined.
+- No coercion is needed, unlike `J` (`RS_J`): at `○A`, raw paths already
+  carry shape equalities.
+- `codeLat` is now universe-polymorphic (`codeLatP`), so partial codes
+  exist at level 1 too.

@@ -641,6 +641,22 @@ Proof.
               (RS_var _ _ _ _ S0 0 (fun _ => GB) gbS eq_refl))).
 Defined.
 
+(** Crisp [H] on crisp [refl] in [○Bool]: [H]-β in shape mode,
+    judgementally. *)
+Lemma crisp_H_beta :
+  RS S0 (tH tbool tbool (var 0) (var 0) (var 0) (rfl (tbox (var 0)))) (fun _ => GB) gbS.
+Proof.
+  refine (RS_H _ _ _ _ S0 tbool tbool (var 0) (var 0) (var 0) (rfl (tbox (var 0)))
+            (fun _ => GB) gbS gbS (fun _ _ _ => GB) gbS (fun e => iop_refl eq_refl)
+            _ _ _ _ _ _).
+  - apply RSTy_bool.
+  - apply RS_var. reflexivity.
+  - apply RS_var. reflexivity.
+  - apply RSTy_bool.
+  - apply RS_var. reflexivity.
+  - apply RS_reflop. apply RS_box. apply RS_var. reflexivity.
+Defined.
+
 (** Erasure in shape mode: [coe] and instances keep their argument's
     shape. *)
 Lemma crisp_coe_inst (P q a : tm) :

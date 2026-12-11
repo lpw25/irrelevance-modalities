@@ -58,6 +58,7 @@ Set Primitive Projections.
 Record PkV {P : Type} (V : P -> SProp) : Type := mkPk { ppt : P; ppv : V ppt }.
 Unset Primitive Projections.
 Arguments mkPk {P V} _ _. Arguments ppt {P V} _. Arguments ppv {P V} _.
+Definition U1 {P : Type} : P -> SProp := fun _ => sUnit.
 
 (** ** Glue codes *)
 
@@ -155,14 +156,52 @@ Definition idG (G : GCode@{u1}) (ga gb : gP G) : GCode@{u1} :=
                                     (fun s => idstd (k (sfst s)) (ssnd s)));
      gVlat := fun D k d v => sand d v |}.
 
-(** A partial glue code at level 0: defined when [D] holds. *)
-Definition codeLat (D : SProp) (k : D -> GCode@{u0}) : GCode@{u0} :=
+(** Identity types of [○A] in shape mode. The ordinary reading of such a
+    path, as [H] uses it, is an equality of shapes ([mkPk ga = mkPk gb]),
+    so a raw shape is a partial shape equality. *)
+Definition IdOpT (G : GCode@{u1}) (ga gb : gP G) : Prop :=
+  mkPk (V := U1) ga stt = mkPk (V := U1) gb stt.
+
+Inductive IdOpS (G : GCode@{u1}) (ga gb : gP G) : Type@{u1} :=
+| iop_refl (e : ga = gb)
+| iop_raw (l : Lp (IdOpT G ga gb)).
+Arguments iop_refl {G ga gb} e. Arguments iop_raw {G ga gb} l.
+
+Definition iopV {G : GCode@{u1}} {ga gb : gP G} (x : IdOpS G ga gb) : SProp :=
+  match x with iop_refl _ => sUnit | iop_raw l => lpD l end.
+
+Definition iopstd {G : GCode@{u1}} {ga gb : gP G} (x : IdOpS G ga gb) : iopV x -> IdOpT G ga gb :=
+  match x return iopV x -> IdOpT G ga gb with
+  | iop_refl e => fun _ => f_equal (fun g => mkPk (V := U1) g stt) e
+  | iop_raw l => lpval l end.
+
+Definition idOpG (G : GCode@{u1}) (ga gb : gP G) : GCode@{u1} :=
+  {| gS := IdOpT G ga gb; gP := IdOpS G ga gb; gV := iopV; gstd := iopstd;
+     glat := fun D k => iop_raw (lp (sAnd D (fun d => iopV (k d)))
+                                    (fun s => iopstd (k (sfst s)) (ssnd s)));
+     gVlat := fun D k d v => sand d v |}.
+
+(** A partial glue code: defined when [D] holds. *)
+Polymorphic Definition codeLatP@{i} (D : SProp) (k : D -> GCode@{i}) : GCode@{i} :=
   {| gS := forall d : D, gS (k d);
      gP := forall d : D, gP (k d);
      gV := fun p => forall d, gV (k d) (p d);
      gstd := fun p v d => gstd (k d) (p d) (v d);
      glat := fun D' k' d => glat (k d) D' (fun d' => k' d' d);
      gVlat := fun D' k' d' v d => gVlat (k d) D' (fun d'' => k' d'' d) d' (v d) |}.
+
+Definition codeLat (D : SProp) (k : D -> GCode@{u0}) : GCode@{u0} := codeLatP@{u0} D k.
+
+(** [H] in shape mode: the result code and shape. On [refl], transport
+    along the shape equality, so [H]-β holds judgementally. On a raw
+    path, wait for it to be defined, then use [Hsem] on the shape
+    equality it provides. *)
+Definition hcode (G : GCode@{u1}) (ga : gP G) (GC : forall y, IdOpT G ga y -> GCode@{u1})
+    (gb : gP G) (gp : IdOpS G ga gb) : GCode@{u1} :=
+  match gp with
+  | iop_refl e => GC gb (f_equal (fun g => mkPk (V := U1) g stt) e)
+  | iop_raw l => codeLatP (lpD l) (fun dd => GC gb (lpval l dd)) end.
+
 
 (** The universe: shape points are glue codes, and their standard value is
     the standard type. *)
@@ -207,7 +246,6 @@ Polymorphic Definition piG@{i} (G : GCode@{i}) (L : Lft@{i} G) (H : gP G -> GCod
 
 (** ** H as J over packs *)
 
-Definition U1 {P : Type} : P -> SProp := fun _ => sUnit.
 
 Lemma box_path_eta {P : Type} (a : P) :
   forall z (q : mkPk (V := U1) a stt = z),
@@ -234,6 +272,15 @@ Defined.
 Lemma Hsem_beta {P : Type} {V : P -> SProp} (a : P) (va : V a) M d :
   @Hsem P V a va M d a va eq_refl = d.
 Proof. reflexivity. Qed.
+
+Definition hshape (G : GCode@{u1}) (ga : gP G) (GC : forall y, IdOpT G ga y -> GCode@{u1})
+    (gd : gP (GC ga eq_refl)) (gb : gP G) (gp : IdOpS G ga gb) : gP (hcode G ga GC gb gp) :=
+  match gp as x return gP (hcode G ga GC gb x) with
+  | iop_refl e => match e as e0 in _ = g
+                    return gP (GC g (f_equal (fun g' => mkPk (V := U1) g' stt) e0)) with
+                  | eq_refl => gd end
+  | iop_raw l => fun dd => Hsem (V := U1) ga stt (fun y q => gP (GC (ppt y) q)) gd gb stt (lpval l dd)
+  end.
 
 (** ** The stand-in for [Param(I)]
 
@@ -477,6 +524,9 @@ Inductive RMTy : forall C : MCtx, tm -> (ME C -> Type@{ut}) -> Type :=
 | RMTy_flat C A G :
     RSTy C A G -> RMTy C (tflat A) (fun e => Pk (G e))
 | RMTy_op C A : RMTy C (top A) (fun _ => unit)
+(* [○A] read by its shapes: the per-occurrence alternative that [H]'s path
+   uses (its identity type is shape equality). *)
+| RMTy_opS C A G : RSTy C A G -> RMTy C (top A) (fun e => PkV (@U1 (gP (G e))))
 | RMTy_sharp C A : RMTy C (tsharp A) (fun _ => unit)
 | RMTy_param C : RMTy C (tparam I) (fun _ => pR PS)
 (* strict propositions: the universe, and El of a proposition *)
@@ -552,6 +602,8 @@ with RMTm : forall C : MCtx, tm -> forall T : ME C -> Type@{ut}, (forall e, T e)
          (fun e => vN (existT _ e (vM e)))
 (* ○ is trivial at phase 0 *)
 | RMTm_box C a : RMTm C (tbox a) (fun _ => unit) (fun _ => tt)
+| RMTm_boxS C a G g :
+    RS C a G g -> RMTm C (tbox a) (fun e => PkV (@U1 (gP (G e)))) (fun e => mkPk (g e) stt)
 (* ⊥ and exfalso *)
 | RMTm_empty C : RMTm C tempty (fun _ => SProp) (fun _ => sFalse)
 | RMTm_exfalso C A p SA vp :
@@ -646,6 +698,9 @@ with RSTy : forall C : MCtx, tm -> (ME C -> GCode@{u1}) -> Type :=
 | RSTy_U0 C : RSTy C (tU L0) (fun _ => GU0)
 | RSTy_bool C : RSTy C tbool (fun _ => up (trivG bool))
 | RSTy_flat C A G : RSTy C A G -> RSTy C (tflat A) (fun e => flatG (G e))
+| RSTy_idop C A a b G ga gb :
+    RSTy C A G -> RS C a (fun e => opG (G e)) ga -> RS C b (fun e => opG (G e)) gb ->
+    RSTy C (tid (top A) a b) (fun e => idOpG (G e) (ga e) (gb e))
 | RSTy_op C A G : RSTy C A G -> RSTy C (top A) (fun e => opG (G e))
 | RSTy_sharp C A G : RSTy C A G -> RSTy C (tsharp A) (fun e => sharpG (G e))
 | RSTy_pi C A B G (L : forall e, Lft (G e)) H :
@@ -708,6 +763,19 @@ with RS : forall C : MCtx, tm -> forall G : ME C -> GCode@{u1}, (forall e, gP (G
 | RS_sin C a G g : RS C a G g -> RS C (tsin a) (fun e => sharpG (G e)) g
 (* [♭] and [M_♮] in shape mode: [⌊a♭⌋ = ⌊a⌋], [⌊M_♮⌋ = ⌊M⌋]; [let u♭ := M in N]
    binds [u] to [M]'s shape. *)
+| RS_reflop C a G ga :
+    RS C a (fun e => opG (G e)) ga ->
+    RS C (rfl a) (fun e => idOpG (G e) (ga e) (ga e)) (fun e => iop_refl eq_refl)
+(* [H] in shape mode. The motive binds a crisp [y] and an ordinary path [q],
+   read as a shape equality, as in [RMTm_H]. *)
+| RS_H C A Cm d a b p G ga gb (GC : forall e y, IdOpT (G e) (ga e) y -> GCode@{u1}) gd gp :
+    RSTy C A G -> RS C a G ga -> RS C b G gb ->
+    RSTy (mext (mexts C G) (fun e' => IdOpT (G (projT1 e')) (ga (projT1 e')) (projT2 e'))) Cm
+         (fun e'' => GC (projT1 (projT1 e'')) (projT2 (projT1 e'')) (projT2 e'')) ->
+    RS C d (fun e => GC e (ga e) eq_refl) gd ->
+    RS C p (fun e => idOpG (G e) (ga e) (gb e)) gp ->
+    RS C (tH A Cm d a b p) (fun e => hcode (G e) (ga e) (GC e) (gb e) (gp e))
+       (fun e => hshape (G e) (ga e) (GC e) (gd e) (gb e) (gp e))
 | RS_fint C a G g : RS C a G g -> RS C (tfint a) (fun e => flatG (G e)) g
 | RS_sel C M G g : RS C M (fun e => sharpG (G e)) g -> RS C (tsel M) G g
 | RS_flet C A Cm M N G (GN : forall e, gP (G e) -> GCode@{u1}) gM gN :
