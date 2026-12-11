@@ -50,6 +50,15 @@ Definition mkId (l : lvl) : forall X : Ulv l, El l X -> El l X -> Ulv l :=
   | L1 => fun X a b => a = b
   end.
 
+Definition mkBool (l : lvl) : Ulv l :=
+  match l with L0 => bool | L1 => bool end.
+
+Lemma El_mkBool l : El l (mkBool l) = bool.
+Proof. destruct l; reflexivity. Defined.
+
+Definition mkUnit (l : lvl) : Ulv l :=
+  match l with L0 => unit | L1 => unit end.
+
 Lemma El_mkPi l X Y : El l (mkPi l X Y) = forall x : El l X, El l (Y x).
 Proof. destruct l; reflexivity. Defined.
 

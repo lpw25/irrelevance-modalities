@@ -548,6 +548,22 @@ with RMTm : forall C : MCtx, tm -> forall T : ME C -> Type@{ut}, (forall e, T e)
     RMTm C A (fun _ => Ulv l) X ->
     RMTm (mext C (fun e => El l (X e))) B (fun _ => Ulv l) Y ->
     RMTm C (pi A B) (fun _ => Ulv l) (fun e => mkPi l (X e) (fun x => Y (existT _ e x)))
+(* the codes of [Bool] and of identity types *)
+| RMTm_boolcode C l : RMTm C tbool (fun _ => Ulv l) (fun _ => mkBool l)
+| RMTm_idcode C l A a b X va vb :
+    RMTm C A (fun _ => Ulv l) X ->
+    RMTm C a (fun e => El l (X e)) va -> RMTm C b (fun e => El l (X e)) vb ->
+    RMTm C (tid A a b) (fun _ => Ulv l) (fun e => mkId l (X e) (va e) (vb e))
+(* codes of the modal types, unions and intersections; the reading of a
+   union or intersection code is a per-occurrence choice, as for the types *)
+| RMTm_flatcode C A X :
+    RS C A (fun _ => GU0) X -> RMTm C (tflat A) (fun _ => Ulv L0) (fun e => PkV (gV (X e)))
+| RMTm_opcode C l A : RMTm C (top A) (fun _ => Ulv l) (fun _ => mkUnit l)
+| RMTm_sharpcode C l A : RMTm C (tsharp A) (fun _ => Ulv l) (fun _ => mkUnit l)
+| RMTm_existscode C l X T SX ST (U : ME C -> Ulv l) :
+    RMTy C X SX -> RMTy (mext C SX) T ST -> RMTm C (texists X T) (fun _ => Ulv l) U
+| RMTm_forallcode C l X T SX ST (W : ME C -> Ulv l) :
+    RMTy C X SX -> RMTy (mext C SX) T ST -> RMTm C (tforall X T) (fun _ => Ulv l) W
 | RMTm_lam C A b SA SB vb :
     RMTy C A SA -> RMTm (mext C SA) b SB vb ->
     RMTm C (lam A b) (fun e => forall x : SA e, SB (existT _ e x))
