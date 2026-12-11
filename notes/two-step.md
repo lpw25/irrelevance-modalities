@@ -4407,4 +4407,12 @@ variables' *shapes*. So `To(♭B)` needs those shapes.
     and so does their ordinary reading, so `H` transports shapes, as
     `tr` does.
 
-**Status.** Design only, so far.
+**Status (mechanised, `RBDep2.v`, no axioms).**
+- `Cr`, `Flat`, `fint`, and `flet` with a non-dependent motive are
+  done, with coherence.
+- On a lifted scrutinee, `flet` binds the crisp variable to a guarded
+  shape. Weakening back from the extended crisp context uses `unwk`,
+  which guards by the new variable's validity.
+- `flet_beta`: `flet u := a♭ in N` has `N`'s shape at `a`'s shape,
+  judgementally.
+- Still to do: dependent motives, and `○`/`H`.

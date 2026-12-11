@@ -568,6 +568,115 @@ Lemma tr_refl_sh {G} (A : STy G) (C : STy (ext G A)) (a : STm A) (d : STm (subst
 Proof. reflexivity. Qed.
 
 
+(** ** [♭]: crisp contexts with packs as ordinary environments (E70) *)
+
+Record PkE (D : SCtx) := mkE { er : Env D; ev : EV er }.
+Arguments mkE {D} er ev. Arguments er {D} _. Arguments ev {D} _.
+
+(** The crisp version of a context: its ordinary environment is its
+    packs. *)
+Definition Cr (D : SCtx) : SCtx :=
+  {| Env := Env D; EV := fun r => EV r; OE := PkE D; std := fun r v => mkE r v |}.
+
+Record PkS {G} (B : STy G) (r : Env G) := mkS { ss : Sh B r; sv : SV ss }.
+Arguments mkS {G B r} ss sv. Arguments ss {G B r} _. Arguments sv {G B r} _.
+
+Definition Flat {D} (B : STy (Cr D)) : STy (Cr D) :=
+  {| P0 := fun r => Sh B r;
+     V0 := fun r s => SV s;
+     To := fun o => PkS B (er o);
+     ost0 := fun r vr s v => mkS s v |}.
+
+Definition fint {D} (B : STy (Cr D)) (a : STm B) : STm (Flat B).
+Proof.
+  refine {| sh := fun r => @sStr (Cr D) (Flat B) r (sh a r);
+            shV := fun r vr => shV a r vr;
+            ord := fun o => mkS (sh a (er o)) (shV a (er o) (ev o)) |}.
+  intros r vr. reflexivity.
+Defined.
+
+(** Extending a crisp context by a crisp variable. *)
+Definition extC {D} (B : STy (Cr D)) : SCtx := Cr (ext (Cr D) B).
+
+(** A type of the crisp context, weakened by the crisp variable. *)
+Definition wkCr {D} (B C : STy (Cr D)) : STy (extC B) :=
+  Build_STy (extC B)
+    (fun e : Env (ext (Cr D) B) => P0 C (projT1 e))
+    (fun e p => V0 C p)
+    (fun o : PkE (ext (Cr D) B) => To C (@mkE D (projT1 (er o)) (sfst (ev o))))
+    (fun e v p vp => ost0 C (r := projT1 e) (sfst v) p vp).
+
+(** Back from the weakened type at [(r, s)] to the type at [r]: a lift
+    guarded by the extended validity becomes guarded by [s]'s validity. *)
+Fixpoint unwk {D} {B C : STy (Cr D)} (r : Env (Cr D)) (s : Sh B r)
+    (t : Sh (wkCr B C) (existT _ r s)) : Sh C r :=
+  match t with
+  | sLift g => sGd (SV s) (fun vs => @sLift (Cr D) C r (fun vr => g (sand vr vs)))
+  | sStr p => @sStr (Cr D) C r p
+  | sGd D' k => sGd D' (fun d => unwk r s (k d))
+  end.
+
+Fixpoint unwk_V {D} {B C : STy (Cr D)} (r : Env (Cr D)) (s : Sh B r) (vs : SV s)
+    (t : Sh (wkCr B C) (existT _ r s)) : SV t -> SV (unwk r s t) :=
+  match t return SV t -> SV (unwk r s t) with
+  | sLift _ => fun _ => sand vs stt
+  | sStr _ => fun v => v
+  | sGd D' k => fun v => sand (sfst v) (unwk_V r s vs (k (sfst v)) (ssnd v))
+  end.
+
+Lemma unwk_ost {D} {B C : STy (Cr D)} (r : Env (Cr D)) (vr : EV r) (s : Sh B r) (vs : SV s)
+    (t : Sh (wkCr B C) (existT _ r s)) (vt : SV t) :
+  ost (G := Cr D) vr (unwk r s t) (unwk_V r s vs t vt)
+  = ost (G := extC B) (r := existT _ r s) (sand vr vs) t vt.
+Proof. induction t as [g | p | D' k IH]; cbn; [reflexivity | reflexivity | apply IH]. Qed.
+
+(** [flet u := M in N], with a motive not depending on the scrutinee. *)
+Section Flet.
+Variables (D : SCtx) (B C : STy (Cr D)) (M : STm (Flat B)) (N : STm (wkCr B C)).
+
+Fixpoint fletS (r : Env (Cr D)) (m : Sh (Flat B) r) : Sh C r :=
+  match m with
+  | sStr s => unwk r s (sh N (existT _ r s))
+  | sLift f => sGd (EV r) (fun v => unwk r (ss (f v)) (sh N (existT _ r (ss (f v)))))
+  | sGd D' k => sGd D' (fun d => fletS r (k d))
+  end.
+
+Fixpoint fletS_V (r : Env (Cr D)) (vr : EV r) (m : Sh (Flat B) r) : SV m -> SV (fletS r m) :=
+  match m return SV m -> SV (fletS r m) with
+  | sStr s => fun vs => unwk_V r s vs _ (shV N (existT _ r s) (sand vr vs : EV (s := extC B) (existT _ r s)))
+  | sLift f => fun _ => sand vr (unwk_V r _ (sv (f vr)) _
+                         (shV N (existT _ r (ss (f vr)))
+                            (sand vr (sv (f vr)) : EV (s := extC B) (existT _ r (ss (f vr))))))
+  | sGd D' k => fun v => sand (sfst v) (fletS_V r vr (k (sfst v)) (ssnd v))
+  end.
+
+Lemma fletS_ost (r : Env (Cr D)) (vr : EV r) (m : Sh (Flat B) r) (vm : SV m) (pk : PkS B r) :
+  ost (G := Cr D) vr m vm = pk ->
+  ost (G := Cr D) vr (fletS r m) (fletS_V r vr m vm)
+  = ord N (@mkE (ext (Cr D) B) (existT _ r (ss pk)) (sand vr (sv pk))).
+Proof.
+  induction m as [f | s | D' k IH]; cbn; intros H.
+  - rewrite unwk_ost. rewrite (coh N). cbn. rewrite <- H. reflexivity.
+  - rewrite unwk_ost. rewrite (coh N). cbn. rewrite <- H. reflexivity.
+  - exact (IH (sfst vm) (ssnd vm) H).
+Qed.
+
+Definition flet : STm C.
+Proof.
+  refine {| sh := fun r => fletS r (sh M r);
+            shV := fun r vr => fletS_V r vr (sh M r) (shV M r vr);
+            ord := fun o => ord N (@mkE (ext (Cr D) B) (existT _ (er o) (ss (ord M o)))
+                                         (sand (ev o) (sv (ord M o)))) |}.
+  intros r vr. exact (fletS_ost r vr (sh M r) (shV M r vr) _ (coh M r vr)).
+Defined.
+End Flet.
+
+(** [♭]-β on a structured shape, judgementally: [flet u := a♭ in N] has
+    the shape of [N] at [a]'s shape. *)
+Lemma flet_beta {D} (B C : STy (Cr D)) (a : STm B) (N : STm (wkCr B C)) r :
+  sh (flet D B C (fint B a) N) r = unwk r (sh a r) (sh N (existT _ r (sh a r))).
+Proof. reflexivity. Qed.
+
 (** ** E63's case, with closed constants *)
 
 Section E63.
