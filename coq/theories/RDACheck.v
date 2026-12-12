@@ -612,8 +612,8 @@ Proof.
   destruct (opt_nf n (ack n T [] None)) as [[T' S]|] eqn:E1; [|discriminate].
   destruct S; try discriminate.
   destruct (ack n t [] (Some T')) as [[t' T0]|] eqn:E2; [|discriminate].
-  destruct (inf_sort _ _ _ _ _ (ack_sound n) I E1) as [HT ET].
-  destruct (chk_ok _ _ _ _ _ _ _ (ack_sound n) I HT E2) as [Ht Et].
+  destruct (inf_sort n [] _ _ _ (ack_sound n) I E1) as [HT ET].
+  destruct (chk_ok n [] _ _ _ _ _ (ack_sound n) I HT E2) as [Ht Et].
   pose proof (aty_sound _ _ _ Ht) as H'. rewrite Et, ET in H'. exact H'.
 Qed.
 
