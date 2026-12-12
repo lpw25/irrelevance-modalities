@@ -139,3 +139,61 @@ No coherence is needed for proofs. What remains to check:
   phase-0 typing does. That is a generation/inversion argument, with
   `RDNfLGen.gen` and phase-0 injectivity (`RDN0Inj`);
 - that the annotations' normal forms exist.
+
+## 6. Review (12 Dec): broken as stated; repair plausible
+
+The adversarial review found a counterexample. Its shallow Coq checks
+(Type-valued Id, no axioms) are `Jr`, `piCtx`, `Jctx_rel` and
+`rho_is_e_relation`.
+
+**The gap.** Obligation 4 assumes that the components `a, b, e` of a
+`J`-headed member and those of its base lie in one class. That is false.
+- `cong_J` compares the `J`'s *domain annotation* `A` as a type under
+  `¶`, so props collapse there too.
+- Example:
+  - `e_i = J_{X,C_i}(λx.refl, x0, w, f)` with
+    `C_i = Id_{Σk:X.El P_i}((x,p_i),(y,p_i))`;
+  - `m_i = J_{Σk:X.El P_i, B}(λx.refl_{fst x}, (x0,p_i), (w,p_i), e_i)`.
+  - The `m_i` are code-equal neutrals at `Id_X(x0,w)`, so they are in
+    one class.
+  - But the `e_i` and the endpoint types `A_i` are in different
+    classes, and `Id_U(R A₁, R A₂)` does not hold in `N` (no propext).
+- So `J^r` in transport presentation cannot be applied.
+- The contextual path `π` needs `ρ` at `(a,refl)`. That amounts to a
+  relation between `e₁` and `e₂`, which is only structural. With
+  negative props it does not compose, and the tower returns through
+  Nat-subst.
+
+**Repair (plausible).**
+- Descend the principal-argument spine to the *deepest* `J`/`case`
+  frame whose principal argument has a type fixed by a variable or
+  application head.
+- That frame exists: domain annotations can diverge only when the
+  principal argument is itself a `J`/`case`. Otherwise the switch at the
+  principal argument forces code-equality.
+- Abstract the whole elimination context above it over that argument's
+  contractible space: the based path space, or the convoy singleton
+  for `case`. Then relate by `J`-β at the centre.
+- In the example, the abstracted families are code-equal
+  (`Id_X(x0, y)`) and the relation is trivial.
+
+**Further obligations found.**
+1. **SL**, a substitution lemma for `σ`:
+   `σ(E;v)[Ra]·σ(TE;a) = ap_{RE}(σ_v(a))·σ(E; nf v[a])`.
+   - At switches it compares Nat-subst 2-cells used as *data*, so it is
+     a 3-cell.
+   - With three substitutions, associativity needs a 4-cell.
+   - Likely generic over cones, but unproved.
+2. **Θ.** `ρ`'s leaves are not definitionally in cone form. They need a
+   conversion `π_leaf ⇒ c(u₁)c(u₂)⁻¹` (homotopy naturality,
+   contractibility).
+3. **Nat-subst for `ρ`** is required, including `J`-β cases.
+4. **Measure.** `nfC` size is wrong, because `nfC` erases `J`'s `A`.
+   Use the size of the `nfLx` derivation, including context and
+   annotation types.
+
+**Assessment.**
+- Each repair so far has added obligations. Data-level higher cells
+  (SL) appear even in the cone design.
+- So "avoid the tower" is not clearly cheaper than "build the tower".
+- Both are being pursued.
