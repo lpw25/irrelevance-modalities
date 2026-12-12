@@ -319,3 +319,78 @@ coherences.
 uniformity theorem (`≍`-equal terms are propositionally equal) is
 unaffected: it is binary with no switches inside types. Only the
 *coherent* readback that conservativity needs is affected.
+
+## Option 1 refined: cone-based coherence (12 Dec)
+
+The tower comes from independently built relation proofs that must be
+compared (TC). The fix is to build *no* relation proof between two
+arbitrary members of a `≍`-class. Every relation proof factors through a
+chosen base member, *by definition*, including inside the structural
+recursion. Then every comparison is generic path algebra.
+
+**Classes and bases.**
+- A *term-mode class* is a set of pairs `(t, A)` of normal forms with
+  `A` phase-0 equal (that is, `¶`-code-equal) and `t` phase-0 equal at
+  that type. Types are terms at a sort, so types have classes too.
+- Each class has a base `(z_t, Z_A)`. Its type `Z_A` is the base of
+  `A`'s class. The base is any member, chosen by a function: a least
+  member, using decidability of `≍` (layer C) and an enumeration of
+  syntax, so no choice axiom is needed.
+
+**Cone paths `c`.**
+- For each member, `c(t) : Id_{Ẑ_A}(coe_{c(A)} t̂, ẑ_t)`. At sorts,
+  `c(A) : Id_U(Â, Ẑ_A)`, and `c(U) := refl`.
+- `c(t)` is defined by structural recursion on the pair `(t, z_t)`:
+  - **term-mode sub-positions** use the base-form relation
+    `c(s)·c(s_z)⁻¹` of the components. That is, `s` and the base's
+    component `s_z` are related through their own class base, *never*
+    by a recursive pair construction;
+  - **annotation-mode sub-positions** (the branches and motives of
+    `J`/`case`) use `rel(s, s') := transfer⁻¹_{c(s),c(s')}(R(C, C'))`.
+    Here `R(C, C')` is a structural relation proof between the *bases*
+    of the two classes, itself defined by structural recursion on the
+    bases with sub-relations in the same form.
+- Term-mode relations are transport presentations. Structural relations
+  occur only in annotation mode, where props may differ on the spine.
+
+**Why each obligation is generic.**
+- **TC is definitional.** For all members,
+  `rel(x, y) = c(x)·c(y)⁻¹`.
+- **Switch squares.** All four types of a square lie in one term-mode
+  class, with one base. So both routes are `c(T₁)·c(A₂)⁻¹` up to
+  generic cancellation.
+- **Substitution naturality (Nat).** The statement is
+  `c(nf t[a]) = ν⁻¹ · c(t)[a] · c(nf z_t[a])`, where
+  `ν : t̂[â] = (nf t[a])^` is defined by mutual induction.
+  - Members of one class share a base. So the base-change path
+    `δ = c(nf z[a])` is common to every component, and the `δ`s cancel
+    in `c(s)[a]·c(s_z)[a]⁻¹`.
+  - Merged classes need no comparison between their old bases: each
+    equation reduces separately to its components.
+  - At β-positions of hereditary substitution, relational β for a
+    transport presentation at `Π` is a generic 2-cell (the funext
+    computation rule).
+- **Transfer.** Structural annotation-mode relations are transported
+  along term-mode `c`-paths by induction on the skeleton.
+  - `Π`: conjugation; `coe` along `ap_Π` computes by `J`.
+  - `Id`: the endpoints' relations are transfers of base relations, by
+    definition.
+  - `El m`: base form. Props: `⊤`. `U`: `Id`.
+- **Identity extension on bases.** `R(C, C)` at a type class is
+  equivalent to `Id` on the base type. This is needed where `J^r`
+  returns a structural relation at a term-mode pair (the `J`'s own
+  type).
+- **No comparison of two independently built higher cells occurs.**
+  Every cell is either defined in cone form or proved by generic path
+  algebra from the cells of components.
+
+**Layers to mechanise.**
+- **L0:** a generic `N` library of closed terms checked by `ckn`:
+  - `coe` along a composite;
+  - conjugation for `ap` of `Π`/`Σ`/`Id`;
+  - funext as an equivalence;
+  - the 2-cells used above.
+- **L1:** classes on `nfL` (B2 inversion) and base points.
+- **L2/L3:** readings, `c`, `R`, transfer, Nat and identity extension,
+  as one induction on class size (the size of `nfC`).
+- **L4:** assembly with `NormalisationL` (B1).
