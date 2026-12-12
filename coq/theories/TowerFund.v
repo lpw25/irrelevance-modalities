@@ -40,11 +40,13 @@
     The generated instances are checked shallowly ([TowerFundGen.v]).
     They include the reviewer's example ([notes/cone-coherence.md] §6):
     corners whose [J] domain annotations [Σk:X. El P_ε] differ in props.
-    The switch example [E3] is accepted at [k = 0] and rejected at
-    [k = 1] ([e3_1_file], [e3_1D_file]). This is the obstruction of
-    [notes/tower.md] §12.3: the relational [J] on a cube degenerate in
-    one direction is not judgementally degenerate, so identity
-    extension must be data.
+    The switch example [E3] needs identity extension as data
+    ([notes/tower.md] §12.3): the relational [J] on a cube degenerate in
+    one direction is not judgementally degenerate. [ieCell] generates
+    [IdExt] by [J] on the context's path variable, and [zCell] carries
+    the context variable [z]'s degenerate cube along it with [COE].
+    [E3] is accepted at [k ≤ 1] (§13). [e3_1D_file] records the failed
+    alternative, case (D) for code-valued [J]s.
 
     Context variables of [Id]-type are degenerate in directions that are
     not last (the [e]-direction of [⟦Id⟧] is appended), so their
@@ -56,6 +58,10 @@ From IGTT Require Import TSyntax RDNamed TowerFill.
 Open Scope string_scope.
 
 (** ** Generic contraction over named cells *)
+
+(** [let x := a in b], as a β-redex whose binder is tagged; printed as a
+    Coq [let] (§12.5, sharing of substituted sources). *)
+Definition LetN (x : string) (a b : nm) : nm := App (Lam ("let:" ++ x) b) a.
 
 Section Go2.
 Variable typ : string -> nm.
@@ -72,7 +78,8 @@ Fixpoint split_s (g : string) (l : list string) : list string * list string :=
 Definition pis2 (s : list (string * nm)) (l : list string) (body : nm) : nm :=
   fold_right (fun x b => Pi x (substs s (typ x)) b) body l.
 
-(** In the d-branch, the J-cell becomes [refl] at its source, printed
+(** In the d-branch the source of the J-cell is bound once by a [let]
+    and referenced by name. The J-cell itself becomes [refl] at its source, printed
     with its type ([@eq_refl _ a]): a bare [refl] could not be the
     scrutinee of a [match] in the printed Coq. *)
 Fixpoint go2 (n : nat) (s : list (string * nm)) (R : list string) : nm :=
@@ -85,7 +92,9 @@ Fixpoint go2 (n : nat) (s : list (string * nm)) (R : list string) : nm :=
       let (mid, post) := split_s f rest in
       let a := srcOf (substs s (typ f)) in
       let gen := app mid post in
-      apps (J g f (pis2 s gen (substs s goal)) (fold_right Lam (go2 n (app s [(g, a); (f, App (V "@eq_refl _") a)]) (app pre gen)) gen)
+      let sv := "s_" ++ g in
+      apps (J g f (pis2 s gen (substs s goal))
+              (fold_right Lam (LetN sv a (go2 n (app s [(g, V sv); (f, App (V "@eq_refl _") (V sv))]) (app pre gen))) gen)
               (V f))
            (map V gen)
   end end.
@@ -317,12 +326,26 @@ Fixpoint rdTy (rd : stm -> nm) (t : stm) : nm :=
   | t => rd t
   end.
 
+(** The codes of the switch example, with binder names as parameters
+    (the context's [c₀] gets its own names, so its relational [J]s do not
+    clash with those of the corners). *)
+Definition eTermN (ye qe : string) (P p : stm) : stm :=
+  SJ (SEl (SVar "X")) ye qe (SId (SSigP (SEl (SVar "X")) P) (SPair (SVar "x0") p) (SPair (SBVar ye) p))
+     (SRefl (SPair (SVar "x0") p)) (SVar "x0") (SVar "w") (SVar "f").
+Definition cTermN (yc qc ye qe : string) (P p : stm) : stm :=
+  SJ (SSigP (SEl (SVar "X")) P) yc qc SU (SVar "X") (SPair (SVar "x0") p) (SPair (SVar "w") p) (eTermN ye qe P p).
+Definition c0 : stm := cTermN "yz" "qz" "yez" "qez" (SVar "P1") (SPf "p1").
+
 (** Types of the context variables that matter for degeneracies. *)
 Definition ctxTy (x : string) : stm :=
-  if String.eqb x "f" then SId (SEl (SVar "X")) (SVar "x0") (SVar "w") else SU.
+  if String.eqb x "f" then SId (SEl (SVar "X")) (SVar "x0") (SVar "w")
+  else if String.eqb x "z" then SEl c0 else SU.
 
+(** The binder names of a [J]-cube, taken from its corner [0…0], so that
+    all faces use the same names even when corners name them
+    differently. *)
 Definition jyq (C : cube) (g : face) : string * string :=
-  match C (vtx0 g) with SJ _ y q _ _ _ _ _ => (y, q) | _ => ("y", "q") end.
+  match C (map (fun _ => false) g) with SJ _ y q _ _ _ _ _ => (y, q) | _ => ("y", "q") end.
 
 Definition jrIds (C : cube) (g : face) : list string :=
   let (y, q) := jyq C g in
@@ -398,6 +421,7 @@ Fixpoint fund (n : nat) (C : cube) (g : face) {struct n} : nm :=
            the [e]-direction is appended last, so the cube's (old) directions
            are not last: the degenerate cell is [J] on the variable. *)
         match ctxTy x with
+        | SEl c => zCell n x c g
         | SId A a (SVar bn) =>
             let yv := "y" ++ x ++ "_" ++ fstr g in
             let qv := "q" ++ x ++ "_" ++ fstr g in
@@ -413,13 +437,15 @@ Fixpoint fund (n : nat) (C : cube) (g : face) {struct n} : nm :=
     | SPair _ _ | SFst _ => fund n (sub C p1) g
     | SLamP p _ => fold_right (fun v b => Lam (bvName p (v2f v)) b) (fund n (sub C p1) g) (corners g)
     | SAppP _ _ => apps (fund n (sub C p1) g) (map (fun v => fund n (sub C p2) (v2f v)) (corners g))
-    | SJ _ y q SU _ _ _ _ =>
+    | SJ _ _ _ SU _ _ _ _ =>
         if dApply && degLast C g then Refl else
+        let (y, q) := jyq C g in
         apps (if String.eqb px "" then jrComb n C g else V (jrName y g))
           (map (fun x => if prefixb (y ++ "_") x then fund n (sub C (pJ 4)) (faceAfter y x)
                          else fund n (sub C (pJ 5)) (faceAfter q x))
                (jrIds C g))
-    | SJ _ y q _ _ _ _ _ =>
+    | SJ _ _ _ _ _ _ _ _ =>
+        let (y, q) := jyq C g in
         apps (if String.eqb px "" then jrComb n C g else V (jrName y g))
           (map (fun x => if prefixb (y ++ "_") x then fund n (sub C (pJ 4)) (faceAfter y x)
                          else fund n (sub C (pJ 5)) (faceAfter q x))
@@ -430,6 +456,40 @@ Fixpoint fund (n : nat) (C : cube) (g : face) {struct n} : nm :=
         apps (coeNm dd) (app (map (fun s => fund n Z (embed (app g [None]) s)) (faces (S dd)))
                              (map (fun s => fund n (sub C p1) (embed g s)) (faces dd)))
     end
+  end
+
+(** [IdExt] for the constant cube of a code [c] at face [h]: an
+    [(dim h + 1)]-cell in [U] from the degenerate cube (bottom) to
+    [fund] of the constant cube (top), whose vertical sides are [IdExt]
+    of the faces. It is built by [J] on the context's path variable [f],
+    generalizing its endpoint [w]: at [f := refl] everything computes
+    (§12.4). *)
+with ieCell (n : nat) (c : stm) (h : face) {struct n} : nm :=
+  match n with 0 => V "FUEL" | S n =>
+  if isZero h then Refl else
+  let yv := "yIE_" ++ fstr h in
+  let qv := "qIE_" ++ fstr h in
+  let cells := fun t => match lastc t with
+                        | Some false => if isZero (initF t) then fund n (fun _ => c) (initF t) else Refl
+                        | Some true => fund n (fun _ => c) (initF t)
+                        | None => ieCell n c (initF t)
+                        end in
+  J yv qv (subst1 "f" (V qv) (subst1 "w" (V yv) (fillTy TypeNm cells (app h [None])))) Refl (V "f")
+  end
+
+(** The cell of a context variable [x : El c] at a face [g] of dimension
+    [≥ 1]: its degenerate cube, carried by [COE] along [IdExt] onto
+    [fund] of the constant cube of [c]. *)
+with zCell (n : nat) (x : string) (c : stm) (g : face) {struct n} : nm :=
+  match n with 0 => V "FUEL" | S n =>
+  let m := dimf g in
+  let cells := fun t => match lastc t with
+                        | Some false => if isZero (initF t) then fund n (fun _ => c) (initF t) else Refl
+                        | Some true => fund n (fun _ => c) (initF t)
+                        | None => ieCell n c (initF t)
+                        end in
+  apps (coeNm m) (app (map (fun s => cells (embed (app g [None]) s)) (faces (S m)))
+                      (map (fun s => if isZero (embed g s) then V x else Refl) (faces m)))
   end
 
 with jrComb (n : nat) (C : cube) (g : face) {struct n} : nm :=
@@ -532,10 +592,13 @@ Definition TId : cube := fun _ => SId X_ (SVar "x0") (SVar "w").
 
 (** A switch: [z : El c₀] used at [El c_ε]. The codes [c_ε] are
     code-valued [J]s with domain annotation [Σk:X. El P_ε]. *)
-Definition cTerm (P p : stm) : stm :=
-  SJ (SSigP X_ P) "yc" "qc" SU (SVar "X") (SPair (SVar "x0") p) (SPair (SVar "w") p) (eTerm P p).
-Definition c0 : stm := cTerm (SVar "P1") (SPf "p1").
-Definition E3 : cube := fun v => let (P, p) := propOf v in SSw (SEl c0) (SEl (cTerm P p)) (SVar "z").
+Definition cTerm (P p : stm) : stm := cTermN "yc" "qc" "ye" "qe" P p.
+(** The switch's inferred type is [El c₀], written with the corners'
+    binder names, so that all corners of each [J]-cube share names. The
+    context's [c₀] (type of [z]) uses its own names; the two are
+    α-equivalent. *)
+Definition E3 : cube := fun v =>
+  let (P, p) := propOf v in SSw (SEl (cTerm (SVar "P1") (SPf "p1"))) (SEl (cTerm P p)) (SVar "z").
 Definition T3 : cube := fun v => let (P, p) := propOf v in SEl (cTerm P p).
 
 (** ** Sharing: the relational [J]s of an example, emitted as global
@@ -574,12 +637,15 @@ Definition jrDefs (px : string) (l : list (string * nat * cube)) (acc : list str
 
 Definition FUEL : nat := 40.
 
-Definition exDefD (dA : bool) (name : string) (C T : cube) (k : nat) (acc : list string) : list string :=
+Definition exDefX (extra : list cube) (dA : bool) (name : string) (C T : cube) (k : nat) (acc : list string) : list string :=
   let top := repeat None k in
   let px := name ++ "_" in
-  jrDefs px (dedup (app (collect FUEL k C) (collect FUEL k T)))
+  jrDefs px (dedup (app (flat_map (collect FUEL k) extra) (app (collect FUEL k C) (collect FUEL k T))))
     (defn name (relTy px 0 dA FUEL T top (fund px 0 dA FUEL C)) (fund px 0 dA FUEL C top) acc).
+Definition exDefD := exDefX [].
 Definition exDef := exDefD false.
+(** [E3] also needs the relational [J]s of the context's [c₀] (the type of [z]). *)
+Definition exDefZ := exDefX [fun _ => c0] false.
 
 Definition preamble : list string :=
   [ "Set Universe Polymorphism."; NL;
@@ -594,25 +660,29 @@ Definition combinators (dmax : nat) (acc : list string) : list string :=
      (defn ("TrO" ++ dstr d) (trOT d) (trOB d)
      (if Nat.leb d 2 then defn ("COE" ++ dstr d) (coeT d) (coeB d) acc else acc))) acc (seq 1 dmax).
 
-Definition examples (kmax : nat) (acc : list string) : list string :=
+(** [E3_k] needs [TrO^(k+1)] (its switch cube has dimension [k+1]), so it
+    is emitted only for [k < dmax]. *)
+Definition examples (dmax kmax : nat) (acc : list string) : list string :=
   "Section Examples." :: NL ::
   "Variable X : Type. Variables x0 w : X. Variable f : x0 = w." :: NL ::
   "Variables P1 P2 : SProp. Variable p1 : P1. Variable p2 : P2. Variable ps : SSq X." :: NL ::
   "Variable z : " :: ppa (rdTy (fun t => fund "" 0 false FUEL (fun _ => t) []) (SEl c0)) ("." :: NL :: NL ::
-  exDef "E3_0" E3 T3 0
   (fold_right (fun k acc =>
       exDef ("E1_" ++ dstr k) E1 TId k
-     (exDef ("E2_" ++ dstr k) E2 TId k acc)) ("End Examples." :: NL :: acc) (seq 0 (S kmax)))).
+     (exDef ("E2_" ++ dstr k) E2 TId k
+     (if Nat.ltb k dmax then exDefZ ("E3_" ++ dstr k) E3 T3 k acc else acc)))
+    ("End Examples." :: NL :: acc) (seq 0 (S kmax)))).
 
-(** [E3] at [k = 1], printed separately: it is *rejected* (§12.3). *)
+(** [E3] at [k = 1] alone (accepted since [IdExt], §13). *)
 Definition e3_1_file : list string :=
   app preamble (combinators 2 ("Section Examples." :: NL ::
   "Variable X : Type. Variables x0 w : X. Variable f : x0 = w." :: NL ::
   "Variables P1 P2 : SProp. Variable p1 : P1. Variable p2 : P2. Variable ps : SSq X." :: NL ::
   "Variable z : " :: ppa (rdTy (fun t => fund "" 0 false FUEL (fun _ => t) []) (SEl c0)) ("." :: NL :: NL ::
-  exDef "E3_1" E3 T3 1 ("End Examples." :: NL :: [])))).
+  exDefZ "E3_1" E3 T3 1 ("End Examples." :: NL :: [])))).
 
-(** The same with case (D) for code-valued [J]s: also rejected (§12.3). *)
+(** The experiment of §12.3: case (D) for code-valued [J]s instead of
+    [IdExt]. Rejected. *)
 Definition e3_1D_file : list string :=
   app preamble (combinators 2 ("Section Examples." :: NL ::
   "Variable X : Type. Variables x0 w : X. Variable f : x0 = w." :: NL ::
@@ -621,4 +691,4 @@ Definition e3_1D_file : list string :=
   exDefD true "E3_1" E3 T3 1 ("End Examples." :: NL :: [])))).
 
 Definition fund_file (dmax kmax : nat) : list string :=
-  app preamble (combinators dmax (examples kmax [])).
+  app preamble (combinators dmax (examples dmax kmax [])).
