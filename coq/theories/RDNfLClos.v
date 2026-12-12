@@ -25,6 +25,12 @@ Proof.
   exact (TypC_exact _ _ _ _ _ T (samecls_refl _) (LR_isty _ _ _ _ _ _ H)).
 Qed.
 
+Lemma NeS_clos D t t' N k : NeS D t N k -> TmC D t t' N k -> NeS D t' N k.
+Proof.
+  intros (n & T & kn & h1 & h2 & h3 & h4 & h5 & h6 & h7) E. exists n, T, kn.
+  do 6 (split; [assumption |]). eapply TmC_trans; [apply TmC_sym; exact E | exact h7].
+Qed.
+
 Theorem R_clos l : forall D N k P, R l D N k P -> forall t t', P t -> TmC D t t' N k -> mlttS t' -> P t'.
 Proof.
   apply (LR_ind' l (Rb l) (fun D N k P => forall t t', P t -> TmC D t t' N k -> mlttS t' -> P t')); intros.
@@ -32,7 +38,8 @@ Proof.
     exact (tmeq_typ_r _ _ _ _ _ (TmC_exact _ _ _ _ _ _ H3 (samecls_refl _) H0)).
   - apply H2. apply H2 in H3 as (h1 & h2 & N' & k'' & P' & h3 & h4 & h5 & h6).
     split; [exact (TmC_typ_r _ _ _ _ _ H4) | split; [exact H5 |]].
-    exists N', k'', P'. repeat split; try assumption. eapply TmC_trans; [apply TmC_sym; exact H4 | exact h5].
+    exists N', k'', P'. split; [exact h3 |]. split; [exact h4 |]. split; [| exact h6].
+    eapply TmC_trans; [apply TmC_sym; exact H4 | exact h5].
   - apply H5. apply H5 in H6 as (h1 & h2 & n & T0 & kn0 & h3 & h4 & h5 & h6 & h7 & h8 & h9).
     split; [exact (TmC_typ_r _ _ _ _ _ H7) | split; [exact H8 |]].
     exists n, T0, kn0. repeat split; try assumption. eapply TmC_trans; [apply TmC_sym; exact H7 | exact h9].
@@ -78,18 +85,16 @@ Proof.
   - (* sum *)
     apply H11. apply H11 in H12 as (h1 & h2 & h3).
     split; [exact (TmC_typ_r _ _ _ _ _ H13) | split; [exact H14 |]].
-    destruct h3 as [(a & Pa & Ea) | [(b & Pb & Eb) | (n & T0 & kn0 & g1 & g2 & g3 & g4 & g5 & g6 & g7)]].
+    destruct h3 as [(a & Pa & Ea) | [(b & Pb & Eb) | g]].
     + left. exists a. split; [exact Pa | eapply TmC_trans; [apply TmC_sym; exact H13 | exact Ea]].
     + right; left. exists b. split; [exact Pb | eapply TmC_trans; [apply TmC_sym; exact H13 | exact Eb]].
-    + right; right. exists n, T0, kn0. repeat split; try assumption.
-      eapply TmC_trans; [apply TmC_sym; exact H13 | exact g7].
+    + right; right. exact (NeS_clos _ _ _ _ _ g H13).
   - (* Id *)
     apply H11. apply H11 in H12 as (h1 & h2 & h3).
     split; [exact (TmC_typ_r _ _ _ _ _ H13) | split; [exact H14 |]].
-    destruct h3 as [(x & Px & Ex) | (n & T0 & kn0 & g1 & g2 & g3 & g4 & g5 & g6 & g7)].
+    destruct h3 as [(x & Px & Ex) | g].
     + left. exists x. split; [exact Px | eapply TmC_trans; [apply TmC_sym; exact H13 | exact Ex]].
-    + right. exists n, T0, kn0. repeat split; try assumption.
-      eapply TmC_trans; [apply TmC_sym; exact H13 | exact g7].
+    + right. exact (NeS_clos _ _ _ _ _ g H13).
 Qed.
 
 Print Assumptions R_clos.

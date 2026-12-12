@@ -369,6 +369,94 @@ Proof.
 Qed.
 
 
+
+(** ** Inversion of normal forms by head *)
+
+Ltac nfinv := intros H Hk; inversion H; subst;
+  try (match goal with N : neLx _ _ _ _ _ |- _ => inversion N end);
+  try contradiction; eauto 12.
+
+Lemma nf_sort_inv G k0 A k : nf G (tsort k0) A k -> notP k -> exists k', A = tsort k'.
+Proof. nfinv. Qed.
+Lemma nf_cpi_inv G kA kB F B A k : nf G (tpi kA kB F B) A k -> notP k ->
+  exists k', A = tsort k' /\ nf G F (tsort kA) (usort kA) /\ nf (evar F kA :: G) B (tsort kB) (usort kB).
+Proof. nfinv. Qed.
+Lemma nf_csig_inv G kA kB F B A k : nf G (tsig kA kB F B) A k -> notP k ->
+  exists k', A = tsort k' /\ nf G F (tsort kA) (usort kA) /\ nf (evar F kA :: G) B (tsort kB) (usort kB).
+Proof. nfinv. Qed.
+Lemma nf_csum_inv G k0 P Q A k : nf G (tsum k0 P Q) A k -> notP k ->
+  exists k', A = tsort k' /\ nf G P (tsort k0) (usort k0) /\ nf G Q (tsort k0) (usort k0).
+Proof. nfinv. Qed.
+Lemma nf_cid_inv G kA X a b A k : nf G (tid kA X a b) A k -> notP k ->
+  exists k', A = tsort k' /\ nf G X (tsort kA) (usort kA) /\ nf G a X kA /\ nf G b X kA.
+Proof. nfinv. Qed.
+Lemma nf_cunit_inv G A k : nf G tunit A k -> notP k -> exists k', A = tsort k'.
+Proof. nfinv. Qed.
+Lemma nf_cempty_inv G A k : nf G tempty A k -> notP k -> exists k', A = tsort k'.
+Proof. nfinv. Qed.
+Lemma nf_cunitT_inv G A k : nf G tunitT A k -> notP k -> exists k', A = tsort k'.
+Proof. nfinv. Qed.
+Lemma nf_cclosed_inv G k0 X A k : nf G (tclosed k0 X) A k -> notP k ->
+  exists k', A = tsort k' /\ nf G X (tsort k0) (usort k0).
+Proof. nfinv. Qed.
+Lemma nf_lam_inv G kB X b A k : nf G (tlam kB X b) A k -> notP k ->
+  exists kA F B, A = tpi kA kB F B /\ nf (evar F kA :: G) b B kB /\ typ G (tlam kB X b) A k.
+Proof. nfinv. Qed.
+Lemma nf_pair_inv G kA kB a b A k : nf G (tpair kA kB a b) A k -> notP k ->
+  exists F B TB, A = tsig kA kB F B /\ nf G a F kA /\ nf G TB (tsort kB) (usort kB) /\
+    tyeq G (inst1 B a) TB kB /\ nf G b TB kB.
+Proof. nfinv. Qed.
+Lemma nf_inl_inv G k0 a A k : nf G (tinl k0 a) A k -> notP k -> exists P Q, A = tsum k0 P Q /\ nf G a P k0.
+Proof. nfinv. Qed.
+Lemma nf_inr_inv G k0 a A k : nf G (tinr k0 a) A k -> notP k -> exists P Q, A = tsum k0 P Q /\ nf G a Q k0.
+Proof. nfinv. Qed.
+Lemma nf_refl_inv G kA x A k : nf G (trefl kA x) A k -> notP k ->
+  exists X a b, A = tid kA X a b /\ nf G x X kA.
+Proof. nfinv. Qed.
+
+Lemma noncanon_hd t : hd t = 1 \/ hd t = 5 \/ hd t = 9 \/ hd t = 12 \/ hd t = 17 \/ hd t = 18 \/ hd t = 22 \/ hd t = 25 ->
+  ~ canonical t.
+Proof. destruct t; cbn; intros H; lia || tauto. Qed.
+
+Lemma nf_ne_inv G n A k : nf G n A k -> notP k -> ~ canonical n ->
+  exists T kn, ne G n T kn /\ cumL G T A kn k /\ RDNfL.baseL A.
+Proof. intros H Hk Hc. inversion H; subst; cbn in Hc; try contradiction; eauto 6. Qed.
+
+
+Lemma hd_6 t : 6 = hd t -> t = tunit.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+Lemma hd_8 t : 8 = hd t -> t = tempty.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+Lemma hd_13 t : 13 = hd t -> t = tunitT.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+Lemma hd_14 t : 14 = hd t -> t = tstarT.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+Lemma hd_2 t : 2 = hd t -> exists k0, t = tsort k0.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+Lemma hd_3 t : 3 = hd t -> exists kA kB F B, t = tpi kA kB F B.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+Lemma hd_15 t : 15 = hd t -> exists kA kB F B, t = tsig kA kB F B.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+Lemma hd_19 t : 19 = hd t -> exists k0 P Q, t = tsum k0 P Q.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+Lemma hd_10 t : 10 = hd t -> exists kA X a b, t = tid kA X a b.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+Lemma hd_23 t : 23 = hd t -> exists k0 X, t = tclosed k0 X.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+Lemma hd_4 t : 4 = hd t -> exists kB X b, t = tlam kB X b.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+Lemma hd_16 t : 16 = hd t -> exists kA kB a b, t = tpair kA kB a b.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+Lemma hd_20 t : 20 = hd t -> exists k0 a, t = tinl k0 a.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+Lemma hd_21 t : 21 = hd t -> exists k0 a, t = tinr k0 a.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+Lemma hd_11 t : 11 = hd t -> exists kA x, t = trefl kA x.
+Proof. destruct t; cbn; intros H; try discriminate; eauto. Qed.
+
+Lemma kind_cases k : k = kP \/ notP k.
+Proof. destruct k; cbn; auto. Qed.
+
 (** ** Completeness *)
 
 Fixpoint tsize (t : tm) : nat :=
@@ -442,15 +530,397 @@ Proof.
       | G1 k B1 a1 Na NB Ty
       | G1 kn0 kA X1 B1 a1 b1 TB1 TR1 Nm NB NTB ETB Nb NTR ETR Ty ];
       intros Hs M1 Hk1.
-    - (* var *) admit.
-    - (* app *) admit.
-    - (* fst *) admit.
-    - (* snd *) admit.
-    - (* case *) admit.
-    - (* J *) admit.
-    - (* exfalso *) admit.
+    - (* var *)
+      destruct (nfneC_var_pair _ _ _ _ _ _ _ _ M1 M2) as (-> & L1 & L2).
+      inversion Hn2; subst.
+      destruct (cv_lookup _ _ _ _ _ c1 L) as (U1 & L1' & E1).
+      match goal with L' : lookup G2 x T2 kn2 |- _ => destruct (cv_lookup _ _ _ _ _ c2 L') as (U2 & L2' & E2) end.
+      destruct (lookup_det _ _ _ _ L1' _ _ L2') as [<- <-].
+      split; [apply simNe_var | split; [reflexivity |]].
+      eapply tyeq_trans; [apply tyeq_sym; exact E1 | exact E2].
+    - (* app *)
+      destruct (nfneC_app_pair _ _ _ _ _ _ _ _ _ _ M1 M2)
+        as (m2 & a2 & vm & va & Tm1 & km1 & kA1 & Fa1 & Ba1 & Tm2 & km2 & kA2 & Fa2 & Ba2 & -> & Mm1 & Mm2 & R1 & R2 & Na1 & Na2).
+      inversion Hn2 as [| ? kn02 kA' ? ? ? F2 B2 TB2 Nm2 Na2' NTB2 ETB2 Ty2 | | | | | |]; subst.
+      pose proof (ne_rel_head_pi _ _ _ _ _ _ _ Nm Hk1) as Hkn0.
+      pose proof (ne_rel_head_pi _ _ _ _ _ _ _ Nm2 Hk2) as Hkn02.
+      destruct (ne_agree _ _ _ _ Nm Hkn0 _ _ _ _ Hp c1 Mm1) as [-> Em1].
+      destruct (ne_agree _ _ _ _ Nm2 Hkn02 _ _ _ _ Hp c2 Mm2) as [-> Em2].
+      destruct (e_inv_pi _ _ _ _ _ _ _ _ Hp Hkn0 Em1 R1) as (F' & B' & R' & EF1 & _).
+      apply redTy_whnf_eq in R'; [| exact Logic.I]. injection R' as <- <- <-.
+      destruct (e_inv_pi _ _ _ _ _ _ _ _ Hp Hkn02 Em2 R2) as (F'' & B'' & R'' & EF2 & _).
+      apply redTy_whnf_eq in R''; [| exact Logic.I]. injection R'' as <- <- <-.
+      destruct (IHne m1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ _ _ _ _ _ _ Nm Hkn0 Nm2 Hkn02 P Mm1 Mm2)
+        as (Sm & <- & Etp).
+      destruct (pi_tyeq_inv _ _ _ _ _ _ _ _ _ _ Hp Hkn0 Etp) as (<- & _ & EF & PW).
+      destruct (nTy_pi_inv _ _ _ _ _ _ _ (neLx_nTy _ _ _ _ _ Nm NC1)) as [NF1 _].
+      destruct (nTy_pi_inv _ _ _ _ _ _ _ (neLx_nTy _ _ _ _ _ Nm2 NC2)) as [NF2 _].
+      pose proof (cv_isty _ _ _ _ c1 (nTy_isty _ _ _ NF1)) as HF1.
+      pose proof (nfC_conv _ _ _ _ _ _ Na1 Hp EF1) as Na1'.
+      pose proof (nfC_conv _ _ _ _ _ _ Na2 Hp (tyeq_trans _ _ _ _ _ EF2 (tyeq_sym _ _ _ _ EF))) as Na2''.
+      pose proof (nfC_sound' _ _ _ _ _ _ Hp Na1' Na2'') as Ea.
+      pose proof (IHnf a1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Na Na2' P NF1 NF2 EF Ea) as Sa.
+      split; [exact (simNe_app _ _ _ _ _ _ _ _ _ _ _ _ _ Sm Sa) | split; [reflexivity |]].
+      eapply tyeq_trans; [apply tyeq_sym; exact (cv_tyeq _ _ _ _ _ c1 ETB) |].
+      eapply tyeq_trans; [| exact (cv_tyeq _ _ _ _ _ c2 ETB2)].
+      apply (inst_tyeq_c _ F1 kA); [exact Hp | exact (body_eq _ _ _ _ _ _ _ PW HF1 (tyeq_refl _ _ _ HF1)) | exact Ea].
+    - (* fst *)
+      destruct (nfneC_fst_pair _ _ _ _ _ _ _ _ _ _ M1 M2) as (m2 & vm & Tm1 & km1 & Tm2 & km2 & -> & Mm1 & Mm2).
+      inversion Hn2 as [| | ? kn02 ? ? ? F2 B2 Nm2 Ty2 | | | | |]; subst.
+      pose proof (ne_rel_head_sig _ _ _ _ _ _ _ Nm (or_introl Hk1)) as Hkn0.
+      pose proof (ne_rel_head_sig _ _ _ _ _ _ _ Nm2 (or_introl Hk2)) as Hkn02.
+      destruct (IHne m1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ _ _ _ _ _ _ Nm Hkn0 Nm2 Hkn02 P Mm1 Mm2)
+        as (Sm & <- & Etp).
+      destruct (sig_tyeq_inv _ _ _ _ _ _ _ _ _ _ Hp Hkn0 Etp) as (_ & _ & EF & _).
+      split; [exact (simNe_fst _ _ _ _ _ _ _ _ _ Sm) | split; [reflexivity | exact EF]].
+    - (* snd *)
+      destruct (nfneC_snd_pair _ _ _ _ _ _ _ _ _ _ M1 M2) as (m2 & vm & Tm1 & km1 & Tm2 & km2 & -> & Mm1 & Mm2).
+      inversion Hn2 as [| | | ? kn02 ? ? ? F2 B2 TB2 Nm2 NTB2 ETB2 Ty2 | | | |]; subst.
+      pose proof (ne_rel_head_sig _ _ _ _ _ _ _ Nm (or_intror Hk1)) as Hkn0.
+      pose proof (ne_rel_head_sig _ _ _ _ _ _ _ Nm2 (or_intror Hk2)) as Hkn02.
+      destruct (IHne m1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ _ _ _ _ _ _ Nm Hkn0 Nm2 Hkn02 P Mm1 Mm2)
+        as (Sm & <- & Etp).
+      destruct (sig_tyeq_inv _ _ _ _ _ _ _ _ _ _ Hp Hkn0 Etp) as (_ & _ & EF & PW).
+      destruct (ne_agree _ _ _ _ Nm Hkn0 _ _ _ _ Hp c1 Mm1) as [-> Em1].
+      pose proof (tyeq_isty_l _ _ _ _ Em1) as _.
+      destruct (inv_sig _ _ _ _ _ _ _ Hp Hkn0 (redTy_refl _ _ _ (tyeq_isty_l _ _ _ _ Etp))) as (Ksig & HF1 & HB1).
+      pose proof (eq_conv _ _ _ _ _ _ (ne_tmeq _ _ _ _ _ _ _ _ Hp Mm1 Mm2) Em1) as Em.
+      pose proof (tmeq_samecls _ _ _ _ _ _ (kle_samecls _ _ Ksig) (isty_sig_c _ _ _ _ _ HF1 HB1) Em) as Em'.
+      pose proof (cong_fst _ _ _ _ _ _ _ Em' HF1 HB1) as Efst.
+      split; [exact (simNe_snd _ _ _ _ _ _ _ _ _ _ _ Sm) | split; [reflexivity |]].
+      eapply tyeq_trans; [apply tyeq_sym; exact (cv_tyeq _ _ _ _ _ c1 ETB) |].
+      eapply tyeq_trans; [| exact (cv_tyeq _ _ _ _ _ c2 ETB2)].
+      apply (inst_tyeq_c _ F1 kA); [exact Hp | exact (body_eq _ _ _ _ _ _ _ PW HF1 (tyeq_refl _ _ _ HF1)) | exact Efst].
+    - (* case *)
+      destruct (nfneC_case_pair _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ M1 M2)
+        as (P2 & Q2 & C2 & l2 & r2 & m2 & vm & vC & vl & vr & Tm1 & km1 & Tm2 & km2 & -> & Mm1 & Mm2
+            & NC1' & NC2' & Nl1 & Nl2 & Nr1 & Nr2).
+      assert (Ek : kn2 = kC) by (inversion Hn2; reflexivity). subst kn2.
+      inversion Hn2 as [| | | | ? kn02 ? ? ? ? ? ? ? ? TL2 TR2 TC2 Nm2 NC2x NTL2 ETL2 Nl2x NTR2 ETR2 Nr2x NTC2 ETC2 Ty2 | | |];
+        subst.
+      pose proof (ne_rel_head_sum _ _ _ _ _ _ Nm) as Hkn0.
+      pose proof (ne_rel_head_sum _ _ _ _ _ _ Nm2) as Hkn02.
+      destruct (IHne m1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ _ _ _ _ _ _ Nm Hkn0 Nm2 Hkn02 P Mm1 Mm2)
+        as (Sm & <- & Etp).
+      destruct (sum_tyeq_inv _ _ _ _ _ _ _ _ Hp Hkn0 Etp) as (_ & EP & EQ).
+      pose proof (isty_canon_sort _ _ _ (typ_isty _ _ _ _ (neLx_typ _ _ _ _ _ Nm)) Logic.I Logic.I) as Ssum.
+      cbn in Ssum. destruct Ssum as [Hsk Hkle].
+      destruct (nTy_sum_inv _ _ _ _ _ _ (neLx_nTy _ _ _ _ _ Nm NC1)) as [NP1 NQ1].
+      destruct (nTy_sum_inv _ _ _ _ _ _ (neLx_nTy _ _ _ _ _ Nm2 NC2)) as [NP2 NQ2].
+      pose proof (cv_isty _ _ _ _ c1 (nTy_isty _ _ _ NP1)) as HP1.
+      pose proof (cv_isty _ _ _ _ c1 (nTy_isty _ _ _ NQ1)) as HQ1.
+      pose proof (cv_isty _ _ _ _ c2 (nTy_isty _ _ _ NP2)) as HP2.
+      pose proof (cv_isty _ _ _ _ c2 (nTy_isty _ _ _ NQ2)) as HQ2.
+      pose proof (isty_sum_c _ _ _ _ Hsk HP1 HQ1) as Hsum1.
+      pose proof (isty_sum_c _ _ _ _ Hsk HP2 HQ2) as Hsum2.
+      assert (Esum : tyeq D (tsum k P1 Q1) (tsum k P2 Q2) k).
+      { eapply tyeq_lower_c; [exact Hp | | exact Hsum1 | exact Hsum2 | exact Etp]. exact (kle_samecls _ _ Hkle). }
+      (* the motive *)
+      pose proof (nfT_ctx _ _ _ _ _ _ _ NC2' Hp Hsum1 Esum) as NC2''.
+      pose proof (nfT_sound _ _ _ _ _ (hp_var _ _ _ Hp) NC1' NC2'') as EC.
+      (* the branches *)
+      pose proof (PairW_ext _ _ _ _ _ _ P NP1 NP2 EP) as Pl.
+      pose proof (PairW_ext _ _ _ _ _ _ P NQ1 NQ2 EQ) as Pr.
+      pose proof (sinl_tyeq _ _ _ _ _ _ _ Hp Hsk HP1 HQ1 EC) as El.
+      pose proof (sinr_tyeq _ _ _ _ _ _ _ Hp Hsk HP1 HQ1 EC) as Er.
+      pose proof (nfC_ctx _ _ _ _ _ _ _ _ Nl2 Hp HP1 EP) as Nl2'.
+      pose proof (nfC_conv _ _ _ _ _ _ Nl2' (hp_var _ _ _ Hp) (tyeq_sym _ _ _ _ El)) as Nl2''.
+      pose proof (nfC_sound' _ _ _ _ _ _ (hp_var _ _ _ Hp) Nl1 Nl2'') as Elt.
+      pose proof (nfC_ctx _ _ _ _ _ _ _ _ Nr2 Hp HQ1 EQ) as Nr2'.
+      pose proof (nfC_conv _ _ _ _ _ _ Nr2' (hp_var _ _ _ Hp) (tyeq_sym _ _ _ _ Er)) as Nr2''.
+      pose proof (nfC_sound' _ _ _ _ _ _ (hp_var _ _ _ Hp) Nr1 Nr2'') as Ert.
+      pose proof (cv_tyeq _ _ _ _ _ (PairW_c1 _ _ _ Pl) ETL) as ETL1.
+      pose proof (cv_tyeq _ _ _ _ _ (PairW_c2 _ _ _ Pl) ETL2) as ETL2'.
+      pose proof (cv_tyeq _ _ _ _ _ (PairW_c1 _ _ _ Pr) ETR) as ETR1.
+      pose proof (cv_tyeq _ _ _ _ _ (PairW_c2 _ _ _ Pr) ETR2) as ETR2'.
+      assert (Sl : simL (evar P1 k :: D) l1 TL1 l2 TL2 kC).
+      { apply (IHnf l1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Nl Nl2x Pl NTL NTL2).
+        - eapply tyeq_trans; [apply tyeq_sym; exact ETL1 |]. eapply tyeq_trans; [exact El | exact ETL2'].
+        - exact (eq_conv _ _ _ _ _ _ Elt ETL1). }
+      assert (Sr : simL (evar Q1 k :: D) r1 TR1 r2 TR2 kC).
+      { apply (IHnf r1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Nr Nr2x Pr NTR NTR2).
+        - eapply tyeq_trans; [apply tyeq_sym; exact ETR1 |]. eapply tyeq_trans; [exact Er | exact ETR2'].
+        - exact (eq_conv _ _ _ _ _ _ Ert ETR1). }
+      (* the scrutinees *)
+      destruct (ne_agree _ _ _ _ Nm Hkn0 _ _ _ _ Hp c1 Mm1) as [-> Em1].
+      pose proof (tmeq_tyeqk _ _ _ _ _ _ _ (samecls_sym _ _ (kle_samecls _ _ Hkle)) (ne_tmeq _ _ _ _ _ _ _ _ Hp Mm1 Mm2)
+                    (tyeqk_of _ _ _ _ _ (samecls_refl _) Em1) Hsum1) as Em.
+      split; [exact (simNe_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Sm EP EQ EC Sl Sr) |
+              split; [reflexivity |]].
+      eapply tyeq_trans; [apply tyeq_sym; exact (cv_tyeq _ _ _ _ _ c1 ETC) |].
+      eapply tyeq_trans; [| exact (cv_tyeq _ _ _ _ _ c2 ETC2)].
+      exact (inst_tyeq_c _ _ _ _ _ _ _ _ Hp EC Em).
+    - (* J *)
+      destruct (nfneC_J_pair _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ M1 M2)
+        as (X2 & B2 & d2 & a2 & b2 & e2 & ve & vB & vd & Te1 & ke1 & Te2 & ke2 & -> & Me1 & Me2
+            & NB1' & NB2' & Nd1 & Nd2).
+      assert (Ek : kn2 = kB) by (inversion Hn2; reflexivity). subst kn2.
+      inversion Hn2 as [| | | | | ? kn02 ? ? ? ? ? ? ? ? TD2 TR2 Nm2 NB2x NTD2 ETD2 Nd2x NTR2 ETR2 Ty2 | |]; subst.
+      pose proof (ne_rel_head_id _ _ _ _ _ _ _ Nm) as Hkn0.
+      pose proof (ne_rel_head_id _ _ _ _ _ _ _ Nm2) as Hkn02.
+      destruct (IHne e1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ _ _ _ _ _ _ Nm Hkn0 Nm2 Hkn02 P Me1 Me2)
+        as (Se & <- & Etp).
+      destruct (id_tyeq_inv _ _ _ _ _ _ _ _ _ _ Hp Hkn0 Etp) as (_ & EX & Ea & Eb).
+      destruct (nTy_id_inv _ _ _ _ _ _ _ (neLx_nTy _ _ _ _ _ Nm NC1)) as (NX1 & Na1 & Nb1).
+      destruct (nTy_id_inv _ _ _ _ _ _ _ (neLx_nTy _ _ _ _ _ Nm2 NC2)) as (NX2 & Na2 & Nb2).
+      pose proof (cv_isty _ _ _ _ c1 (nTy_isty _ _ _ NX1)) as HX1.
+      pose proof (IHnf a1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Na1 Na2 P NX1 NX2 EX Ea) as Sa.
+      pose proof (IHnf b1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Nb1 Nb2 P NX1 NX2 EX Eb) as Sb.
+      (* the motive *)
+      pose proof (nfT_Jctx _ _ _ _ _ _ _ Hp NB2' HX1 EX) as NB2''.
+      assert (HpJ : haspred (Jctx D X1 kA)) by (unfold Jctx; repeat apply hp_var; exact Hp).
+      pose proof (nfT_sound _ _ _ _ _ HpJ NB1' NB2'') as EB.
+      (* the branch *)
+      pose proof (PairW_ext _ _ _ _ _ _ P NX1 NX2 EX) as Pd.
+      pose proof (reflinst_tyeq _ _ _ _ _ _ Hp HX1 EB) as Ed.
+      pose proof (nfC_ctx _ _ _ _ _ _ _ _ Nd2 Hp HX1 EX) as Nd2'.
+      pose proof (nfC_conv _ _ _ _ _ _ Nd2' (hp_var _ _ _ Hp) (tyeq_sym _ _ _ _ Ed)) as Nd2''.
+      pose proof (nfC_sound' _ _ _ _ _ _ (hp_var _ _ _ Hp) Nd1 Nd2'') as Edt.
+      pose proof (cv_tyeq _ _ _ _ _ (PairW_c1 _ _ _ Pd) ETD) as ETD1.
+      pose proof (cv_tyeq _ _ _ _ _ (PairW_c2 _ _ _ Pd) ETD2) as ETD2'.
+      assert (Sd : simL (evar X1 kA :: D) d1 TD1 d2 TD2 kB).
+      { apply (IHnf d1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Nd Nd2x Pd NTD NTD2).
+        - eapply tyeq_trans; [apply tyeq_sym; exact ETD1 |]. eapply tyeq_trans; [exact Ed | exact ETD2'].
+        - exact (eq_conv _ _ _ _ _ _ Edt ETD1). }
+      (* the scrutinees *)
+      destruct (ne_agree _ _ _ _ Nm Hkn0 _ _ _ _ Hp c1 Me1) as [-> Em1].
+      pose proof (isty_id_c _ _ _ _ _ HX1 (cv_typ _ _ _ _ _ c1 (nfLx_typ _ _ _ _ _ Na1))
+                    (cv_typ _ _ _ _ _ c1 (nfLx_typ _ _ _ _ _ Nb1))) as HId.
+      assert (Scl : samecls kn0 (kT (lvl kA))) by (destruct kn0; cbn in *; tauto).
+      pose proof (tmeq_tyeqk _ _ _ _ _ _ _ Scl (ne_tmeq _ _ _ _ _ _ _ _ Hp Me1 Me2)
+                    (tyeqk_of _ _ _ _ _ (samecls_refl _) Em1) HId) as Ee.
+      split; [eapply simNe_J; [exact Se | exact EX | exact EB | exact Sa | exact Sb | exact Sd] |
+              split; [reflexivity |]].
+      eapply tyeq_trans; [apply tyeq_sym; exact (cv_tyeq _ _ _ _ _ c1 ETR) |].
+      eapply tyeq_trans; [| exact (cv_tyeq _ _ _ _ _ c2 ETR2)].
+      exact (inst3_tyeq _ _ _ _ _ _ _ _ _ _ _ _ Hp HX1 EB Ea Eb Ee).
+    - (* exfalso *)
+      destruct (nfneC_exfalso_pair _ _ _ _ _ _ _ _ _ _ M1 M2) as (B2 & a2 & vB & -> & NB1' & NB2').
+      inversion Hn2; subst.
+      pose proof (nfT_sound _ _ _ _ _ Hp NB1' NB2') as EB.
+      split; [exact (simNe_exfalso _ _ _ _ _ _ _ _ EB) | split; [reflexivity | exact EB]].
     - (* letbox *) destruct Hk1. }
   split; [exact Hne |].
-  admit.
-Admitted.
+  intros v1 Hs G1 A1 k G2 v2 A2 D H1 H2 P HA1 HA2 EA E.
+  pw_facts P.
+  destruct (kind_cases k) as [-> | Hk]; [apply simL_prf |].
+  destruct (complete_c _ _ _ _ _ Hp E) as (w & W1 & W2).
+  pose proof (hd_nfC _ _ _ _ _ _ _ H1 Hk HA1 W1) as Hd1.
+  pose proof (hd_nfC _ _ _ _ _ _ _ H2 Hk HA2 (nfC_conv _ _ _ _ _ _ W2 Hp EA)) as Hd2.
+  assert (Hd : hd v1 = hd v2) by congruence. clear Hd1 Hd2.
+  pose proof (PairW_n1 _ _ _ P) as Hn1. pose proof (PairW_n2 _ _ _ P) as Hn2.
+  pose proof (cv_wf _ _ c1) as HwD.
+  pose proof (typ_wf _ _ _ _ (nfLx_typ _ _ _ _ _ H1)) as HwG1.
+  pose proof (typ_wf _ _ _ _ (nfLx_typ _ _ _ _ _ H2)) as HwG2.
+  revert Hs HA1 EA E W1 W2 Hd Hk HwG1. destruct H1 as
+    [ G1 k0 k1' k Hl1 Hl2 Ty
+    | G1 k1' k kA kB F1 B1 Hl1 Hl2 NF1 NB1 Ty
+    | G1 k1' k kA kB F1 B1 Hl1 Hl2 NF1 NB1 Ty
+    | G1 k1' k k0 P1 Q1 Hsk Hl1 Hl2 NP1 NQ1 Ty
+    | G1 k1' k kA X1 a1 b1 Hl1 Hl2 NX1 Na1 Nb1 Ty
+    | G1 k1' k Hl1 Hl2 Ty
+    | G1 k1' k Hl1 Hl2 Ty
+    | G1 k1' k Hl1 Hl2 Ty
+    | G1 k1' k k0 X1 Hl1 Hl2 NX1 Ty
+    | G1 k kA kB F1 B1 X1 b1 Nb1 Ty
+    | G1 k kA kB F1 B1 a1 b1 TB1 Na1 NTB1 ETB1 Nb1 Ty
+    | G1 k Ty
+    | G1 k Ty
+    | G1 k k0 P1 Q1 a1 Na1 Ty
+    | G1 k k0 P1 Q1 a1 Na1 Ty
+    | G1 k kA X1 a1 b1 x1 Nx1 Ty
+    | G1 k k0 X1 a1 Na1 Ty
+    | G1 n1 T1 kn1 A1 k Nn1 Hb1 Cu1 Ty
+    | G1 t1 A1 Hirr Ty ];
+    intros Hs HA1 EA E W1 W2 Hd Hk HwG1;
+    cbn [hd] in Hd.
+  - (* sort *)
+    destruct (hd_2 _ Hd) as (k0' & ->).
+    pose proof (nfcC_sort_inv _ _ _ _ (nfC_code_inv2 _ _ _ _ _ W1 Hk Logic.I)) as ->.
+    pose proof (nfcC_sort_inv _ _ _ _ (nfC_code_inv2 _ _ _ _ _ W2 Hk Logic.I)) as Ew.
+    injection Ew as ->. apply simL_sort.
+  - (* cpi *)
+    destruct (hd_3 _ Hd) as (kA2 & kB2 & F2 & B2 & ->).
+    destruct (nf_cpi_inv _ _ _ _ _ _ _ H2 Hk) as (k2' & -> & NF2 & NB2).
+    destruct (nfcC_pi_inv _ _ _ _ _ _ _ (nfC_code_inv2 _ _ _ _ _ W1 Hk Logic.I)) as (vF & vB & -> & MF1 & MB1).
+    destruct (nfcC_pi_inv _ _ _ _ _ _ _ (nfC_code_inv2 _ _ _ _ _ W2 Hk Logic.I)) as (vF' & vB' & Ew & MF2 & MB2).
+    injection Ew as <- <- <- <-.
+    pose proof (nfC_sound' _ _ _ _ _ _ Hp MF1 MF2) as EF.
+    pose proof (cv_isty _ _ _ _ c1 (nTy_isty _ _ _ NF1)) as HF1.
+    pose proof (nfC_ctx _ _ _ _ _ _ _ _ MB2 Hp HF1 (tyeq_decode _ _ _ _ EF)) as MB2'.
+    pose proof (nfC_sound' _ _ _ _ _ _ (hp_var _ _ _ Hp) MB1 MB2') as EB.
+    pose proof (PairW_ext _ _ _ _ _ _ P NF1 NF2 (tyeq_decode _ _ _ _ EF)) as PB.
+    apply simL_cpi.
+    + exact (IHnf F1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ NF1 NF2 P (nTy_sort _ _ _ HwG1) (nTy_sort _ _ _ HwG2)
+               (tyeq_refl_usort _ _ HwD) EF).
+    + exact (IHnf B1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ NB1 NB2 PB
+               (nTy_sort _ _ _ (typ_wf _ _ _ _ (nfLx_typ _ _ _ _ _ NB1)))
+               (nTy_sort _ _ _ (typ_wf _ _ _ _ (nfLx_typ _ _ _ _ _ NB2)))
+               (tyeq_refl_usort _ _ (cv_wf _ _ (PairW_c1 _ _ _ PB))) EB).
+  - (* csig *)
+    destruct (hd_15 _ Hd) as (kA2 & kB2 & F2 & B2 & ->).
+    destruct (nf_csig_inv _ _ _ _ _ _ _ H2 Hk) as (k2' & -> & NF2 & NB2).
+    destruct (nfcC_sig_inv _ _ _ _ _ _ _ (nfC_code_inv2 _ _ _ _ _ W1 Hk Logic.I)) as (vF & vB & -> & MF1 & MB1).
+    destruct (nfcC_sig_inv _ _ _ _ _ _ _ (nfC_code_inv2 _ _ _ _ _ W2 Hk Logic.I)) as (vF' & vB' & Ew & MF2 & MB2).
+    injection Ew as <- <- <- <-.
+    pose proof (nfC_sound' _ _ _ _ _ _ Hp MF1 MF2) as EF.
+    pose proof (cv_isty _ _ _ _ c1 (nTy_isty _ _ _ NF1)) as HF1.
+    pose proof (nfC_ctx _ _ _ _ _ _ _ _ MB2 Hp HF1 (tyeq_decode _ _ _ _ EF)) as MB2'.
+    pose proof (nfC_sound' _ _ _ _ _ _ (hp_var _ _ _ Hp) MB1 MB2') as EB.
+    pose proof (PairW_ext _ _ _ _ _ _ P NF1 NF2 (tyeq_decode _ _ _ _ EF)) as PB.
+    apply simL_csig.
+    + exact (IHnf F1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ NF1 NF2 P (nTy_sort _ _ _ HwG1) (nTy_sort _ _ _ HwG2)
+               (tyeq_refl_usort _ _ HwD) EF).
+    + exact (IHnf B1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ NB1 NB2 PB
+               (nTy_sort _ _ _ (typ_wf _ _ _ _ (nfLx_typ _ _ _ _ _ NB1)))
+               (nTy_sort _ _ _ (typ_wf _ _ _ _ (nfLx_typ _ _ _ _ _ NB2)))
+               (tyeq_refl_usort _ _ (cv_wf _ _ (PairW_c1 _ _ _ PB))) EB).
+  - (* csum *)
+    destruct (hd_19 _ Hd) as (k02 & P2 & Q2 & ->).
+    destruct (nf_csum_inv _ _ _ _ _ _ H2 Hk) as (k2' & -> & NP2 & NQ2).
+    destruct (nfcC_sum_inv _ _ _ _ _ _ (nfC_code_inv2 _ _ _ _ _ W1 Hk Logic.I)) as (vP & vQ & -> & MP1 & MQ1).
+    destruct (nfcC_sum_inv _ _ _ _ _ _ (nfC_code_inv2 _ _ _ _ _ W2 Hk Logic.I)) as (vP' & vQ' & Ew & MP2 & MQ2).
+    injection Ew as <- <- <-.
+    apply simL_csum.
+    + exact (IHnf P1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ NP1 NP2 P (nTy_sort _ _ _ HwG1) (nTy_sort _ _ _ HwG2)
+               (tyeq_refl_usort _ _ HwD) (nfC_sound' _ _ _ _ _ _ Hp MP1 MP2)).
+    + exact (IHnf Q1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ NQ1 NQ2 P (nTy_sort _ _ _ HwG1) (nTy_sort _ _ _ HwG2)
+               (tyeq_refl_usort _ _ HwD) (nfC_sound' _ _ _ _ _ _ Hp MQ1 MQ2)).
+  - (* cid *)
+    destruct (hd_10 _ Hd) as (kA2 & X2 & a2 & b2 & ->).
+    destruct (nf_cid_inv _ _ _ _ _ _ _ H2 Hk) as (k2' & -> & NX2 & Na2 & Nb2).
+    destruct (nfcC_id_inv _ _ _ _ _ _ _ (nfC_code_inv2 _ _ _ _ _ W1 Hk Logic.I)) as (vX & va & vb & -> & MX1 & Ma1 & Mb1).
+    destruct (nfcC_id_inv _ _ _ _ _ _ _ (nfC_code_inv2 _ _ _ _ _ W2 Hk Logic.I)) as (vX' & va' & vb' & Ew & MX2 & Ma2 & Mb2).
+    injection Ew as <- <- <- <-.
+    pose proof (nfC_sound' _ _ _ _ _ _ Hp MX1 MX2) as EX.
+    pose proof (tyeq_decode _ _ _ _ EX) as EXt.
+    pose proof (nfC_conv _ _ _ _ _ _ Ma2 Hp (tyeq_sym _ _ _ _ EXt)) as Ma2'.
+    pose proof (nfC_conv _ _ _ _ _ _ Mb2 Hp (tyeq_sym _ _ _ _ EXt)) as Mb2'.
+    apply simL_cid.
+    + exact (IHnf X1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ NX1 NX2 P (nTy_sort _ _ _ HwG1) (nTy_sort _ _ _ HwG2)
+               (tyeq_refl_usort _ _ HwD) EX).
+    + exact (IHnf a1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Na1 Na2 P NX1 NX2 EXt (nfC_sound' _ _ _ _ _ _ Hp Ma1 Ma2')).
+    + exact (IHnf b1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Nb1 Nb2 P NX1 NX2 EXt (nfC_sound' _ _ _ _ _ _ Hp Mb1 Mb2')).
+  - (* cunit *) rewrite (hd_6 _ Hd). apply simL_cunit.
+  - (* cempty *) rewrite (hd_8 _ Hd). apply simL_cempty.
+  - (* cunitT *) rewrite (hd_13 _ Hd). apply simL_cunitT.
+  - (* cclosed *)
+    destruct (hd_23 _ Hd) as (k02 & X2 & ->).
+    destruct (nf_cclosed_inv _ _ _ _ _ H2 Hk) as (k2' & -> & NX2).
+    destruct (nfcC_closed_inv _ _ _ _ _ (nfC_code_inv2 _ _ _ _ _ W1 Hk Logic.I)) as (vX & -> & MX1).
+    destruct (nfcC_closed_inv _ _ _ _ _ (nfC_code_inv2 _ _ _ _ _ W2 Hk Logic.I)) as (vX' & Ew & MX2).
+    injection Ew as <- <-.
+    apply simL_cclosed.
+    exact (IHnf X1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ NX1 NX2 P (nTy_sort _ _ _ HwG1) (nTy_sort _ _ _ HwG2)
+               (tyeq_refl_usort _ _ HwD) (nfC_sound' _ _ _ _ _ _ Hp MX1 MX2)).
+  - (* lam *)
+    destruct (hd_4 _ Hd) as (kB2 & X2 & b2 & ->).
+    destruct (nf_lam_inv _ _ _ _ _ _ H2 Hk) as (kA2 & F2 & B2 & -> & Nb2 & Ty2).
+    destruct (pi_tyeq_inv _ _ _ _ _ _ _ _ _ _ Hp Hk EA) as (<- & <- & EF & PW).
+    destruct (nTy_pi_inv _ _ _ _ _ _ _ HA1) as [NF1 NB1].
+    destruct (nTy_pi_inv _ _ _ _ _ _ _ HA2) as [NF2 NB2].
+    destruct (nfC_pi_inv _ _ _ _ _ _ _ _ W1 Hk) as (vb & -> & V1).
+    destruct (nfC_pi_inv _ _ _ _ _ _ _ _ W2 Hk) as (vb' & Ew & V2).
+    injection Ew as <-.
+    pose proof (nfC_sound' _ _ _ _ _ _ (hp_var _ _ _ Hp) V1 V2) as Eapp.
+    pose proof (cv_isty _ _ _ _ c1 (nTy_isty _ _ _ NF1)) as HF1.
+    pose proof (cv_tyeq _ _ _ _ _ c1 (lam_ann _ _ _ _ _ _ _ _ _ Hn1 Ty)) as EX1.
+    pose proof (cv_tyeq _ _ _ _ _ c2 (lam_ann _ _ _ _ _ _ _ _ _ Hn2 Ty2)) as EX2.
+    pose proof (PairW_ext _ _ _ _ _ _ P NF1 NF2 EF) as PB.
+    pose proof (cv_typ _ _ _ _ _ (PairW_c1 _ _ _ PB) (nfLx_typ _ _ _ _ _ Nb1)) as Tb1.
+    pose proof (cv_typ _ _ _ _ _ (PairW_c2 _ _ _ PB) (nfLx_typ _ _ _ _ _ Nb2)) as Tb2.
+    pose proof (body_eq _ _ _ _ _ _ _ PW HF1 (tyeq_refl _ _ _ HF1)) as EB.
+    pose proof (ty_conv _ _ _ _ _ Tb2 (tyeq_sym _ _ _ _ EB)) as Tb2'.
+    pose proof (lam_beta_var _ _ _ _ _ _ _ HF1 EX1 Tb1) as Be1.
+    pose proof (lam_beta_var _ _ _ _ _ _ _ HF1 (tyeq_trans _ _ _ _ _ EX2 (tyeq_sym _ _ _ _ EF)) Tb2') as Be2.
+    pose proof (eq_trans _ _ _ _ _ _ (eq_sym _ _ _ _ _ Be1) (eq_trans _ _ _ _ _ _ Eapp Be2)) as Eb.
+    apply simL_lam.
+    + exact (tyeq_trans _ _ _ _ _ EX1 (tyeq_trans _ _ _ _ _ EF (tyeq_sym _ _ _ _ EX2))).
+    + exact (IHnf b1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Nb1 Nb2 PB NB1 NB2 EB Eb).
+  - (* pair *)
+    destruct (hd_16 _ Hd) as (kA2 & kB2 & a2 & b2 & ->).
+    destruct (nf_pair_inv _ _ _ _ _ _ _ H2 Hk) as (F2 & B2 & TB2 & -> & Na2 & NTB2 & ETB2 & Nb2).
+    destruct (sig_tyeq_inv _ _ _ _ _ _ _ _ _ _ Hp Hk EA) as (<- & <- & EF & PW).
+    destruct (nTy_sig_inv _ _ _ _ _ _ _ HA1) as [NF1 NB1].
+    destruct (nfC_sig_inv _ _ _ _ _ _ _ _ W1 Hk) as (w1 & w2 & -> & V1a & V1b).
+    destruct (nfC_sig_inv _ _ _ _ _ _ _ _ W2 Hk) as (w1' & w2' & Ew & V2a & V2b).
+    injection Ew as <- <-.
+    pose proof (nfC_sound' _ _ _ _ _ _ Hp V1a V2a) as Efst.
+    pose proof (cv_isty _ _ _ _ c1 (nTy_isty _ _ _ NF1)) as HF1.
+    pose proof (cv_isty _ _ _ _ (cv_ext _ _ _ _ _ c1 HF1 (tyeq_refl _ _ _ HF1)) (nTy_isty _ _ _ NB1)) as HB1.
+    pose proof (nfC_conv _ _ _ _ _ _ V2b Hp
+                  (inst_tyeq_c _ _ _ _ _ _ _ _ Hp (tyeq_refl _ _ _ HB1) (eq_sym _ _ _ _ _ Efst))) as V2b'.
+    pose proof (nfC_sound' _ _ _ _ _ _ Hp V1b V2b') as Esnd.
+    pose proof (cv_tyeq _ _ _ _ _ c1 ETB1) as ETB1'.
+    pose proof (cv_tyeq _ _ _ _ _ c2 ETB2) as ETB2'.
+    pose proof (cv_typ _ _ _ _ _ c1 (nfLx_typ _ _ _ _ _ Na1)) as Ta1.
+    pose proof (ty_conv _ _ _ _ _ (cv_typ _ _ _ _ _ c1 (nfLx_typ _ _ _ _ _ Nb1)) (tyeq_sym _ _ _ _ ETB1')) as Tb1.
+    pose proof (ty_conv _ _ _ _ _ (cv_typ _ _ _ _ _ c2 (nfLx_typ _ _ _ _ _ Na2)) (tyeq_sym _ _ _ _ EF)) as Ta2.
+    pose proof (ty_conv _ _ _ _ _ (cv_typ _ _ _ _ _ c2 (nfLx_typ _ _ _ _ _ Nb2))
+                  (tyeq_trans _ _ _ _ _ (tyeq_sym _ _ _ _ ETB2') (tyeq_sym _ _ _ _ (body_at _ _ _ _ _ _ _ PW Ta2)))) as Tb2.
+    pose proof (sig_beta1 _ _ _ _ _ _ _ HF1 HB1 Ta1 Tb1) as B1a.
+    pose proof (sig_beta1 _ _ _ _ _ _ _ HF1 HB1 Ta2 Tb2) as B2a.
+    pose proof (sig_beta2 _ _ _ _ _ _ _ HF1 HB1 Ta1 Tb1) as B1b.
+    pose proof (sig_beta2 _ _ _ _ _ _ _ HF1 HB1 Ta2 Tb2) as B2b.
+    pose proof (eq_trans _ _ _ _ _ _ (eq_sym _ _ _ _ _ B1a) (eq_trans _ _ _ _ _ _ Efst B2a)) as Ea.
+    pose proof (inst_tyeq_c _ _ _ _ _ _ _ _ Hp (tyeq_refl _ _ _ HB1) B1a) as Ei1.
+    pose proof (inst_tyeq_c _ _ _ _ _ _ _ _ Hp (tyeq_refl _ _ _ HB1) (eq_sym _ _ _ _ _ Ea)) as Ei2.
+    pose proof (eq_trans _ _ _ _ _ _ (eq_sym _ _ _ _ _ B1b)
+                  (eq_trans _ _ _ _ _ _ (eq_conv _ _ _ _ _ _ Esnd Ei1) (eq_conv _ _ _ _ _ _ B2b Ei2))) as Eb.
+    apply (simL_pair _ _ _ _ _ _ _ _ _ _ _ TB1 TB2).
+    + exact (IHnf a1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Na1 Na2 P NF1 (proj1 (nTy_sig_inv _ _ _ _ _ _ _ HA2)) EF Ea).
+    + apply (IHnf b1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Nb1 Nb2 P NTB1 NTB2).
+      * eapply tyeq_trans; [apply tyeq_sym; exact ETB1' |]. eapply tyeq_trans; [| exact ETB2'].
+        apply (inst_tyeq_c _ F1 kA); [exact Hp | exact (body_eq _ _ _ _ _ _ _ PW HF1 (tyeq_refl _ _ _ HF1)) | exact Ea].
+      * exact (eq_conv _ _ _ _ _ _ Eb ETB1').
+  - (* starT *) rewrite (hd_14 _ Hd). apply simL_starT.
+  - (* star *) destruct (nfC_unit_inv _ _ _ _ W1 Hk).
+  - (* inl *)
+    destruct (hd_20 _ Hd) as (k02 & a2 & ->).
+    destruct (nf_inl_inv _ _ _ _ _ H2 Hk) as (P2 & Q2 & -> & Na2).
+    destruct (sum_tyeq_inv _ _ _ _ _ _ _ _ Hp Hk EA) as (<- & EP & EQ).
+    destruct (nfC_inl_inv _ _ _ _ _ _ _ _ W1 Hk) as (wa & -> & _ & V1).
+    destruct (nfC_inl_inv _ _ _ _ _ _ _ _ W2 Hk) as (wa' & Ew & _ & V2).
+    injection Ew as <-.
+    apply simL_inl.
+    exact (IHnf a1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Na1 Na2 P (proj1 (nTy_sum_inv _ _ _ _ _ _ HA1))
+             (proj1 (nTy_sum_inv _ _ _ _ _ _ HA2)) EP (nfC_sound' _ _ _ _ _ _ Hp V1 V2)).
+  - (* inr *)
+    destruct (hd_21 _ Hd) as (k02 & a2 & ->).
+    destruct (nf_inr_inv _ _ _ _ _ H2 Hk) as (P2 & Q2 & -> & Na2).
+    destruct (sum_tyeq_inv _ _ _ _ _ _ _ _ Hp Hk EA) as (<- & EP & EQ).
+    destruct (nfC_inr_inv _ _ _ _ _ _ _ _ W1 Hk) as (wa & -> & _ & V1).
+    destruct (nfC_inr_inv _ _ _ _ _ _ _ _ W2 Hk) as (wa' & Ew & _ & V2).
+    injection Ew as <-.
+    apply simL_inr.
+    exact (IHnf a1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Na1 Na2 P (proj2 (nTy_sum_inv _ _ _ _ _ _ HA1))
+             (proj2 (nTy_sum_inv _ _ _ _ _ _ HA2)) EQ (nfC_sound' _ _ _ _ _ _ Hp V1 V2)).
+  - (* refl *)
+    destruct (hd_11 _ Hd) as (kA2 & x2 & ->).
+    destruct (nf_refl_inv _ _ _ _ _ H2 Hk) as (X2 & a2 & b2 & -> & Nx2).
+    destruct (id_tyeq_inv _ _ _ _ _ _ _ _ _ _ Hp Hk EA) as (<- & EX & _ & _).
+    destruct (nfC_refl_inv _ _ _ _ _ _ _ _ _ W1 Hk) as (wx & -> & _ & V1).
+    destruct (nfC_refl_inv _ _ _ _ _ _ _ _ _ W2 Hk) as (wx' & Ew & _ & V2).
+    injection Ew as <-.
+    apply simL_refl.
+    exact (IHnf x1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Nx1 Nx2 P (proj1 (nTy_id_inv _ _ _ _ _ _ _ HA1))
+             (proj1 (nTy_id_inv _ _ _ _ _ _ _ HA2)) EX (nfC_sound' _ _ _ _ _ _ Hp V1 V2)).
+  - (* cbox *) destruct (nfC_closed_inv _ _ _ _ _ _ W1 Hk).
+  - (* ne *)
+    destruct Cu1 as [Scl1 _].
+    assert (Hkn1 : notP kn1) by (destruct kn1, k; cbn in *; tauto).
+    pose proof (neLx_hd _ _ _ _ _ Nn1) as Hh1.
+    assert (Hc2 : ~ canonical v2) by (apply noncanon_hd; rewrite <- Hd; exact Hh1).
+    destruct (nf_ne_inv _ _ _ _ H2 Hk Hc2) as (T2 & kn2 & Nn2 & Cu2 & Hb2).
+    destruct Cu2 as [Scl2 _].
+    assert (Hkn2 : notP kn2) by (destruct kn2, k; cbn in *; tauto).
+    pose proof (nTy_whnf _ _ _ _ HA1) as HwA1.
+    assert (HsA1 : match A1 with tpi _ _ _ _ | tsig _ _ _ _ | tunitT => False | _ => True end)
+      by (destruct A1; cbn in *; tauto).
+    destruct (nfC_ne_inv _ _ _ _ _ (neLx_neutral _ _ _ _ _ Nn1 Hkn1) HwA1 HsA1 W1 Hk) as (T1' & k1' & M1).
+    destruct (nfC_ne_inv _ _ _ _ _ (neLx_neutral _ _ _ _ _ Nn2 Hkn2) HwA1 HsA1 W2 Hk) as (T2' & k2' & M2).
+    destruct (Hne n1 Hs _ _ _ _ _ _ _ _ _ _ _ _ _ Nn1 Hkn1 Nn2 Hkn2 P M1 M2) as (Sn & _ & _).
+    exact (simL_ne _ _ _ _ _ _ _ _ Sn).
+  - (* prf *) contradiction.
+Qed.
 End Sim.
