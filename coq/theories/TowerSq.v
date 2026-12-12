@@ -237,3 +237,18 @@ End Switch2.
 Definition switch_trivial {T} (n : T) : coe0 eq_refl n = n := eq_refl.
 Definition fund1_switch_deg {T0 T1} (fT : T0 = T1) n0 n1 (fn : PO fT n0 n1) :
   fund1_switch fT fT eq_refl eq_refl (Sq_deg fT) n0 n1 fn = fn := eq_refl.
+
+(** ** Transfer in a non-last direction
+
+    [σ^k] at a switch transfers along the switch direction of a cube
+    whose last direction is the substitution ([notes/tower.md] §7). By
+    contraction, transfer exists in any direction. At [k = 1]: transfer
+    a 1-cell over the left side [q0] of a [U]-square to its right side
+    [q1], along direction 1 (the bottom and top edges [p0], [p1]). *)
+Definition coe1_dir1 {X00 X10 X01 X11 : Type}
+  {p0 : X00 = X10} {p1 : X01 = X11} {q0 : X00 = X01} {q1 : X10 = X11}
+  (Z : Sq p0 p1 q0 q1) {x00 : X00} {x01 : X01} (r : PO q0 x00 x01) :
+  PO q1 (coe0 p0 x00) (coe0 p1 x01).
+Proof.
+  destruct p0. unfold Sq in Z. destruct Z. destruct q1. destruct q0. exact r.
+Defined.

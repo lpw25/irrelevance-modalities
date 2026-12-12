@@ -82,6 +82,7 @@ Inductive simL : ctx -> tm -> tm -> tm -> tm -> kind -> Prop :=
     simL D (tlam kB X1 b1) (tpi kA kB F1 B1) (tlam kB X2 b2) (tpi kA kB F2 B2) k
 | simL_pair D kA kB F1 B1 F2 B2 a1 b1 a2 b2 TB1 TB2 k :
     simL D a1 F1 a2 F2 kA -> simL D b1 TB1 b2 TB2 kB ->
+    tyeq D (inst1 B1 a1) TB1 kB -> tyeq D (inst1 B2 a2) TB2 kB ->
     simL D (tpair kA kB a1 b1) (tsig kA kB F1 B1) (tpair kA kB a2 b2) (tsig kA kB F2 B2) k
 | simL_starT D A1 A2 k : simL D tstarT A1 tstarT A2 k
 | simL_inl D k0 P1 Q1 P2 Q2 a1 a2 k :
@@ -94,15 +95,18 @@ Inductive simL : ctx -> tm -> tm -> tm -> tm -> kind -> Prop :=
 | simL_ne D n1 T1 n2 T2 A1 A2 k : simNe D n1 T1 n2 T2 -> simL D n1 A1 n2 A2 k
 
 with simNe : ctx -> tm -> tm -> tm -> tm -> Prop :=
-| simNe_var D x T1 T2 : simNe D (tvar x) T1 (tvar x) T2
+| simNe_var D x U k T1 T2 : lookup D x U k -> tyeq D U T1 k -> tyeq D U T2 k ->
+    simNe D (tvar x) T1 (tvar x) T2
 | simNe_app D kA kB m1 F1 B1 m2 F2 B2 a1 a2 T1 T2 :
     simNe D m1 (tpi kA kB F1 B1) m2 (tpi kA kB F2 B2) -> simL D a1 F1 a2 F2 kA ->
+    tyeq D (inst1 B1 a1) T1 kB -> tyeq D (inst1 B2 a2) T2 kB ->
     simNe D (tapp kB m1 a1) T1 (tapp kB m2 a2) T2
 | simNe_fst D kA kB m1 F1 B1 m2 F2 B2 :
     simNe D m1 (tsig kA kB F1 B1) m2 (tsig kA kB F2 B2) ->
     simNe D (tfst kA kB m1) F1 (tfst kA kB m2) F2
 | simNe_snd D kA kB m1 F1 B1 m2 F2 B2 T1 T2 :
     simNe D m1 (tsig kA kB F1 B1) m2 (tsig kA kB F2 B2) ->
+    tyeq D (inst1 B1 (tfst kA kB m1)) T1 kB -> tyeq D (inst1 B2 (tfst kA kB m2)) T2 kB ->
     simNe D (tsnd kA kB m1) T1 (tsnd kA kB m2) T2
 | simNe_case D k kC P1 Q1 C1 l1 r1 m1 P2 Q2 C2 l2 r2 m2 TL1 TL2 TR1 TR2 T1 T2 :
     simNe D m1 (tsum k P1 Q1) m2 (tsum k P2 Q2) ->
@@ -110,6 +114,9 @@ with simNe : ctx -> tm -> tm -> tm -> tm -> Prop :=
     tyeq (evar (tsum k P1 Q1) k :: D) C1 C2 kC ->
     simL (evar P1 k :: D) l1 TL1 l2 TL2 kC ->
     simL (evar Q1 k :: D) r1 TR1 r2 TR2 kC ->
+    tyeq (evar P1 k :: D) (subst (sinlI k) C1) TL1 kC -> tyeq (evar P1 k :: D) (subst (sinlI k) C2) TL2 kC ->
+    tyeq (evar Q1 k :: D) (subst (sinrI k) C1) TR1 kC -> tyeq (evar Q1 k :: D) (subst (sinrI k) C2) TR2 kC ->
+    tyeq D (inst1 C1 m1) T1 kC -> tyeq D (inst1 C2 m2) T2 kC ->
     simNe D (tcase k kC P1 Q1 C1 l1 r1 m1) T1 (tcase k kC P2 Q2 C2 l2 r2 m2) T2
 | simNe_J D kA kB X1 B1 d1 a1 b1 e1 X2 B2 d2 a2 b2 e2 TD1 TD2 T1 T2 :
     simNe D e1 (tid kA X1 a1 b1) e2 (tid kA X2 a2 b2) ->
@@ -117,9 +124,11 @@ with simNe : ctx -> tm -> tm -> tm -> tm -> Prop :=
     tyeq (Jctx D X1 kA) B1 B2 kB ->
     simL D a1 X1 a2 X2 kA -> simL D b1 X1 b2 X2 kA ->
     simL (evar X1 kA :: D) d1 TD1 d2 TD2 kB ->
+    tyeq (evar X1 kA :: D) (reflinst kA B1) TD1 kB -> tyeq (evar X1 kA :: D) (reflinst kA B2) TD2 kB ->
+    tyeq D (inst3 B1 a1 b1 e1) T1 kB -> tyeq D (inst3 B2 a2 b2 e2) T2 kB ->
     simNe D (tJ kA kB X1 B1 d1 a1 b1 e1) T1 (tJ kA kB X2 B2 d2 a2 b2 e2) T2
-| simNe_exfalso D k B1 B2 a1 a2 T1 T2 :
-    tyeq D B1 B2 k -> simNe D (texfalso k B1 a1) T1 (texfalso k B2 a2) T2.
+| simNe_exfalso D k B1 B2 a1 a2 :
+    tyeq D B1 B2 k -> simNe D (texfalso k B1 a1) B1 (texfalso k B2 a2) B2.
 
 Scheme simL_mut := Induction for simL Sort Prop
   with simNe_mut := Induction for simNe Sort Prop.
@@ -536,7 +545,7 @@ Proof.
       destruct (cv_lookup _ _ _ _ _ c1 L) as (U1 & L1' & E1).
       match goal with L' : lookup G2 x T2 kn2 |- _ => destruct (cv_lookup _ _ _ _ _ c2 L') as (U2 & L2' & E2) end.
       destruct (lookup_det _ _ _ _ L1' _ _ L2') as [<- <-].
-      split; [apply simNe_var | split; [reflexivity |]].
+      split; [exact (simNe_var _ _ _ _ _ _ L1' E1 E2) | split; [reflexivity |]].
       eapply tyeq_trans; [apply tyeq_sym; exact E1 | exact E2].
     - (* app *)
       destruct (nfneC_app_pair _ _ _ _ _ _ _ _ _ _ M1 M2)
@@ -560,7 +569,8 @@ Proof.
       pose proof (nfC_conv _ _ _ _ _ _ Na2 Hp (tyeq_trans _ _ _ _ _ EF2 (tyeq_sym _ _ _ _ EF))) as Na2''.
       pose proof (nfC_sound' _ _ _ _ _ _ Hp Na1' Na2'') as Ea.
       pose proof (IHnf a1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Na Na2' P NF1 NF2 EF Ea) as Sa.
-      split; [exact (simNe_app _ _ _ _ _ _ _ _ _ _ _ _ _ Sm Sa) | split; [reflexivity |]].
+      split; [exact (simNe_app _ _ _ _ _ _ _ _ _ _ _ _ _ Sm Sa (cv_tyeq _ _ _ _ _ c1 ETB) (cv_tyeq _ _ _ _ _ c2 ETB2))
+             | split; [reflexivity |]].
       eapply tyeq_trans; [apply tyeq_sym; exact (cv_tyeq _ _ _ _ _ c1 ETB) |].
       eapply tyeq_trans; [| exact (cv_tyeq _ _ _ _ _ c2 ETB2)].
       apply (inst_tyeq_c _ F1 kA); [exact Hp | exact (body_eq _ _ _ _ _ _ _ PW HF1 (tyeq_refl _ _ _ HF1)) | exact Ea].
@@ -587,7 +597,8 @@ Proof.
       pose proof (eq_conv _ _ _ _ _ _ (ne_tmeq _ _ _ _ _ _ _ _ Hp Mm1 Mm2) Em1) as Em.
       pose proof (tmeq_samecls _ _ _ _ _ _ (kle_samecls _ _ Ksig) (isty_sig_c _ _ _ _ _ HF1 HB1) Em) as Em'.
       pose proof (cong_fst _ _ _ _ _ _ _ Em' HF1 HB1) as Efst.
-      split; [exact (simNe_snd _ _ _ _ _ _ _ _ _ _ _ Sm) | split; [reflexivity |]].
+      split; [exact (simNe_snd _ _ _ _ _ _ _ _ _ _ _ Sm (cv_tyeq _ _ _ _ _ c1 ETB) (cv_tyeq _ _ _ _ _ c2 ETB2))
+             | split; [reflexivity |]].
       eapply tyeq_trans; [apply tyeq_sym; exact (cv_tyeq _ _ _ _ _ c1 ETB) |].
       eapply tyeq_trans; [| exact (cv_tyeq _ _ _ _ _ c2 ETB2)].
       apply (inst_tyeq_c _ F1 kA); [exact Hp | exact (body_eq _ _ _ _ _ _ _ PW HF1 (tyeq_refl _ _ _ HF1)) | exact Efst].
@@ -645,7 +656,9 @@ Proof.
       destruct (ne_agree _ _ _ _ Nm Hkn0 _ _ _ _ Hp c1 Mm1) as [-> Em1].
       pose proof (tmeq_tyeqk _ _ _ _ _ _ _ (samecls_sym _ _ (kle_samecls _ _ Hkle)) (ne_tmeq _ _ _ _ _ _ _ _ Hp Mm1 Mm2)
                     (tyeqk_of _ _ _ _ _ (samecls_refl _) Em1) Hsum1) as Em.
-      split; [exact (simNe_case _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Sm EP EQ EC Sl Sr) |
+      split; [eapply simNe_case; [exact Sm | exact EP | exact EQ | exact EC | exact Sl | exact Sr
+                                  | exact ETL1 | exact ETL2' | exact ETR1 | exact ETR2'
+                                  | exact (cv_tyeq _ _ _ _ _ c1 ETC) | exact (cv_tyeq _ _ _ _ _ c2 ETC2)] |
               split; [reflexivity |]].
       eapply tyeq_trans; [apply tyeq_sym; exact (cv_tyeq _ _ _ _ _ c1 ETC) |].
       eapply tyeq_trans; [| exact (cv_tyeq _ _ _ _ _ c2 ETC2)].
@@ -689,7 +702,8 @@ Proof.
       assert (Scl : samecls kn0 (kT (lvl kA))) by (destruct kn0; cbn in *; tauto).
       pose proof (tmeq_tyeqk _ _ _ _ _ _ _ Scl (ne_tmeq _ _ _ _ _ _ _ _ Hp Me1 Me2)
                     (tyeqk_of _ _ _ _ _ (samecls_refl _) Em1) HId) as Ee.
-      split; [eapply simNe_J; [exact Se | exact EX | exact EB | exact Sa | exact Sb | exact Sd] |
+      split; [eapply simNe_J; [exact Se | exact EX | exact EB | exact Sa | exact Sb | exact Sd | exact ETD1 | exact ETD2'
+                       | exact (cv_tyeq _ _ _ _ _ c1 ETR) | exact (cv_tyeq _ _ _ _ _ c2 ETR2)] |
               split; [reflexivity |]].
       eapply tyeq_trans; [apply tyeq_sym; exact (cv_tyeq _ _ _ _ _ c1 ETR) |].
       eapply tyeq_trans; [| exact (cv_tyeq _ _ _ _ _ c2 ETR2)].
@@ -698,7 +712,7 @@ Proof.
       destruct (nfneC_exfalso_pair _ _ _ _ _ _ _ _ _ _ M1 M2) as (B2 & a2 & vB & -> & NB1' & NB2').
       inversion Hn2; subst.
       pose proof (nfT_sound _ _ _ _ _ Hp NB1' NB2') as EB.
-      split; [exact (simNe_exfalso _ _ _ _ _ _ _ _ EB) | split; [reflexivity | exact EB]].
+      split; [exact (simNe_exfalso _ _ _ _ _ _ EB) | split; [reflexivity | exact EB]].
     - (* letbox *) destruct Hk1. }
   split; [exact Hne |].
   intros v1 Hs G1 A1 k G2 v2 A2 D H1 H2 P HA1 HA2 EA E.
@@ -867,7 +881,7 @@ Proof.
     pose proof (inst_tyeq_c _ _ _ _ _ _ _ _ Hp (tyeq_refl _ _ _ HB1) (eq_sym _ _ _ _ _ Ea)) as Ei2.
     pose proof (eq_trans _ _ _ _ _ _ (eq_sym _ _ _ _ _ B1b)
                   (eq_trans _ _ _ _ _ _ (eq_conv _ _ _ _ _ _ Esnd Ei1) (eq_conv _ _ _ _ _ _ B2b Ei2))) as Eb.
-    apply (simL_pair _ _ _ _ _ _ _ _ _ _ _ TB1 TB2).
+    apply (simL_pair _ _ _ _ _ _ _ _ _ _ _ TB1 TB2); [| | exact ETB1' | exact ETB2'].
     + exact (IHnf a1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Na1 Na2 P NF1 (proj1 (nTy_sig_inv _ _ _ _ _ _ _ HA2)) EF Ea).
     + apply (IHnf b1 ltac:(cbn in Hs; lia) _ _ _ _ _ _ _ Nb1 Nb2 P NTB1 NTB2).
       * eapply tyeq_trans; [apply tyeq_sym; exact ETB1' |]. eapply tyeq_trans; [| exact ETB2'].
@@ -923,4 +937,139 @@ Proof.
     exact (simL_ne _ _ _ _ _ _ _ _ Sn).
   - (* prf *) contradiction.
 Qed.
+
+(** ** Completeness: the statements *)
+
+(** In a [¶]-world, for a pair of worlds. *)
+Theorem simL_complete G1 G2 D v1 v2 A1 A2 k : PairW D G1 G2 ->
+  nf G1 v1 A1 k -> nf G2 v2 A2 k -> nTy G1 A1 k -> nTy G2 A2 k ->
+  tyeq D A1 A2 k -> tmeq D v1 v2 A1 k -> simL D v1 A1 v2 A2 k.
+Proof.
+  intros P H1 H2 HA1 HA2 EA E.
+  exact (proj2 (sim_main (tsize v1)) v1 (le_n _) _ _ _ _ _ _ _ H1 H2 P HA1 HA2 EA E).
+Qed.
+
+(** Neutrals with one layer-C normal form: same skeleton, and inferred
+    types equal under [¶] (for [J] and [case], the instances of the two
+    motives, which may differ in propositions in type positions). *)
+Theorem simNe_complete_nf G1 G2 D n1 n2 T1 T2 kn1 kn2 w T1' T2' k1' k2' : PairW D G1 G2 ->
+  ne G1 n1 T1 kn1 -> notP kn1 -> ne G2 n2 T2 kn2 -> notP kn2 ->
+  nfneC D n1 w T1' k1' -> nfneC D n2 w T2' k2' ->
+  simNe D n1 T1 n2 T2 /\ kn1 = kn2 /\ tyeq D T1 T2 kn1.
+Proof.
+  intros P N1 K1 N2 K2 M1 M2.
+  exact (proj1 (sim_main (tsize n1)) n1 (le_n _) _ _ _ _ _ _ _ _ _ _ _ _ _ N1 K1 N2 K2 P M1 M2).
+Qed.
+
+(** Neutrals equal in [Δ] at the inferred type of the first, when it is
+    not a [Π], [Σ] or [𝟏] (at those types neutrals are not η-long normal
+    forms; the switch [nfLx_ne] only occurs at base types). *)
+Theorem simNe_complete G1 G2 D n1 n2 T1 T2 kn1 kn2 : PairW D G1 G2 ->
+  ne G1 n1 T1 kn1 -> notP kn1 -> ne G2 n2 T2 kn2 -> notP kn2 ->
+  match T1 with tpi _ _ _ _ | tsig _ _ _ _ | tunitT => False | _ => True end ->
+  tmeq D n1 n2 T1 kn1 -> simNe D n1 T1 n2 T2 /\ kn1 = kn2 /\ tyeq D T1 T2 kn1.
+Proof.
+  intros P N1 K1 N2 K2 HT E. pose proof (PairW_hp _ _ _ P) as Hp.
+  destruct (complete_c _ _ _ _ _ Hp E) as (w & W1 & W2).
+  pose proof (nTy_whnf _ _ _ _ (neLx_nTy _ _ _ _ _ N1 (PairW_N1 _ _ _ P))) as Hw.
+  destruct (nfC_ne_inv _ _ _ _ _ (neLx_neutral _ _ _ _ _ N1 K1) Hw HT W1 K1) as (T1' & k1' & M1).
+  destruct (nfC_ne_inv _ _ _ _ _ (neLx_neutral _ _ _ _ _ N2 K2) Hw HT W2 K1) as (T2' & k2' & M2).
+  exact (simNe_complete_nf _ _ _ _ _ _ _ _ _ _ _ _ _ _ P N1 K1 N2 K2 M1 M2).
+Qed.
+
+(** ** At phase 0 *)
+
+Lemma PairW_init G : ~ haspred G -> nctxS irrP G -> wf G -> PairW (erestr :: G) G G.
+Proof.
+  intros Hn N Hw. pose proof (cv_restr _ Hw) as c.
+  refine (conj (hp_here _) (conj c (conj c (conj Hn (conj Hn (conj N N)))))).
+Qed.
+
+(** Two normal forms at phase-0-equal normal types, equal at phase 0:
+    same skeleton, with annotations equal as types under [¶]. *)
+Theorem simL_complete0 G v1 v2 A1 A2 k : ~ haspred G -> nctxS irrP G ->
+  nTy G A1 k -> nTy G A2 k -> tyeq G A1 A2 k ->
+  nf G v1 A1 k -> nf G v2 A2 k -> tmeq G v1 v2 A1 k -> simL (erestr :: G) v1 A1 v2 A2 k.
+Proof.
+  intros Hn N HA1 HA2 EA H1 H2 E.
+  apply (simL_complete G G); try assumption.
+  - exact (PairW_init _ Hn N (tyeq_wf _ _ _ _ EA)).
+  - apply tyeq_wkr; exact EA.
+  - apply eq_wkr; exact E.
+Qed.
+
+Corollary simL_complete0_one G v1 v2 A k : ~ haspred G -> nctxS irrP G -> nTy G A k ->
+  nf G v1 A k -> nf G v2 A k -> tmeq G v1 v2 A k -> simL (erestr :: G) v1 A v2 A k.
+Proof.
+  intros Hn N HA H1 H2 E. apply simL_complete0; try assumption.
+  apply tyeq_refl, nTy_isty, HA.
+Qed.
+
+(** The inferred types of two neutrals used at one type are equal at phase
+    0 when they are equal under [¶] (the only gap is cumulativity of
+    universes, closed by injectivity of sorts under [¶]). *)
+Lemma tyeqk_wkr G A B k : tyeqk G A B k -> tyeqk (erestr :: G) A B k.
+Proof. intros [j E]. exists j. apply tyeq_wkr; exact E. Qed.
+
+Lemma univ_level_eq D T1 T2 i j kn : haspred D -> notP kn ->
+  tyeqk D T1 (tsort (kT i)) kn -> tyeqk D T2 (tsort (kT j)) kn -> tyeqk D T1 T2 kn -> i = j.
+Proof.
+  intros Hp Hk E1 E2 E.
+  assert (Eij : tyeqk D (tsort (kT i)) (tsort (kT j)) kn).
+  { eapply tyeqk_trans; [apply tyeqk_sym, E1 |]. eapply tyeqk_trans; [exact E | exact E2]. }
+  destruct Eij as [l El].
+  pose proof (sort_tyeq_inv _ _ _ _ Hp (notP_kcls _ _ Hk) El) as Eq. injection Eq; auto.
+Qed.
+
+Lemma cumL_pair_eq0 G T1 T2 A kn k : notP kn ->
+  cumL G T1 A kn k -> cumL G T2 A kn k -> tyeqk (erestr :: G) T1 T2 kn -> tyeqk G T1 T2 kn.
+Proof.
+  intros Hk [S1 C1] [S2 C2] E. pose proof (hp_here G) as Hp.
+  assert (Sc : forall l, samecls kn (kT l)) by (intros l; destruct kn; cbn in *; tauto).
+  destruct C1 as [E1 | (i & j & Hij & E1 & E1')]; destruct C2 as [E2 | (i' & j' & Hij' & E2 & E2')].
+  - exact (tyeqk_trans _ _ _ _ _ E1 (tyeqk_sym _ _ _ _ E2)).
+  - assert (E1u : tyeqk G T1 (tsort (kT j')) kn).
+    { eapply tyeqk_trans; [exact E1 | apply tyeqk_sym, (tyeqk_of _ _ _ _ _ (Sc _) E2')]. }
+    pose proof (tyeqk_of _ _ _ _ _ (Sc _) E2) as E2u.
+    assert (j' = i') as <-.
+    { exact (univ_level_eq _ _ _ _ _ _ Hp Hk (tyeqk_wkr _ _ _ _ E1u) (tyeqk_wkr _ _ _ _ E2u) E). }
+    exact (tyeqk_trans _ _ _ _ _ E1u (tyeqk_sym _ _ _ _ E2u)).
+  - assert (E2u : tyeqk G T2 (tsort (kT j)) kn).
+    { eapply tyeqk_trans; [exact E2 | apply tyeqk_sym, (tyeqk_of _ _ _ _ _ (Sc _) E1')]. }
+    pose proof (tyeqk_of _ _ _ _ _ (Sc _) E1) as E1u.
+    assert (i = j) as <-.
+    { exact (univ_level_eq _ _ _ _ _ _ Hp Hk (tyeqk_wkr _ _ _ _ E1u) (tyeqk_wkr _ _ _ _ E2u) E). }
+    exact (tyeqk_trans _ _ _ _ _ E1u (tyeqk_sym _ _ _ _ E2u)).
+  - pose proof (tyeqk_of _ _ _ _ _ (Sc _) E1) as E1u.
+    pose proof (tyeqk_of _ _ _ _ _ (Sc _) E2) as E2u.
+    assert (i = i') as <-.
+    { exact (univ_level_eq _ _ _ _ _ _ Hp Hk (tyeqk_wkr _ _ _ _ E1u) (tyeqk_wkr _ _ _ _ E2u) E). }
+    exact (tyeqk_trans _ _ _ _ _ E1u (tyeqk_sym _ _ _ _ E2u)).
+Qed.
+
+(** The neutral version at phase 0: two neutral normal forms at one
+    normal base type, equal at phase 0, have one skeleton; their inferred
+    types are equal at phase 0 (in the class of their sort), and
+    [Γ, ¶]-equal at their sort. *)
+Theorem simNe_complete0 G n1 n2 T1 T2 kn1 kn2 A k : ~ haspred G -> nctxS irrP G -> notP k ->
+  nTy G A k -> RDNfL.baseL A ->
+  ne G n1 T1 kn1 -> cumL G T1 A kn1 k -> ne G n2 T2 kn2 -> cumL G T2 A kn2 k ->
+  tmeq G n1 n2 A k ->
+  simNe (erestr :: G) n1 T1 n2 T2 /\ kn1 = kn2 /\ tyeq (erestr :: G) T1 T2 kn1 /\ tyeqk G T1 T2 kn1.
+Proof.
+  intros Hn N Hk HA Hb N1 C1 N2 C2 E.
+  assert (K1 : notP kn1) by (destruct C1 as [S _]; destruct kn1, k; cbn in *; tauto).
+  assert (K2 : notP kn2) by (destruct C2 as [S _]; destruct kn2, k; cbn in *; tauto).
+  pose proof (PairW_init _ Hn N (tmeq_wf _ _ _ _ _ E)) as P.
+  destruct (complete_c _ _ _ _ _ (hp_here _) (eq_wkr _ _ _ _ _ E)) as (w & W1 & W2).
+  pose proof (nTy_whnf _ _ _ _ HA) as Hw.
+  assert (HT : match A with tpi _ _ _ _ | tsig _ _ _ _ | tunitT => False | _ => True end)
+    by (destruct A; cbn in *; tauto).
+  destruct (nfC_ne_inv _ _ _ _ _ (neLx_neutral _ _ _ _ _ N1 K1) Hw HT W1 Hk) as (T1' & k1' & M1).
+  destruct (nfC_ne_inv _ _ _ _ _ (neLx_neutral _ _ _ _ _ N2 K2) Hw HT W2 Hk) as (T2' & k2' & M2).
+  destruct (simNe_complete_nf _ _ _ _ _ _ _ _ _ _ _ _ _ _ P N1 K1 N2 K2 M1 M2) as (S & <- & ET).
+  split; [exact S | split; [reflexivity | split; [exact ET |]]].
+  exact (cumL_pair_eq0 _ _ _ _ _ _ K1 C1 C2 (tyeqk_of _ _ _ _ _ (samecls_refl _) ET)).
+Qed.
+
 End Sim.

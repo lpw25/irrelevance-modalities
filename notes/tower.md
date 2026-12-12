@@ -1,0 +1,454 @@
+# The switch tower, built directly (12 Dec 2026)
+
+This note answers `deep-conservativity.md` ("Route 1, B3: the switch squares
+do not close at a finite level") the other way round. Instead of avoiding
+the tower (`cone-coherence.md`), it builds it. The fundamental lemma is
+stated for **cubes of every dimension `k` at once**, defined by meta-level
+recursion on `k`. Each obligation is one of two kinds:
+- a recursive call at a smaller measure;
+- a *generic* operation on free cubes, defined by contracting the cube with
+  `J`, or from function extensionality.
+
+Coq files: `coq/theories/TowerSq.v`, `TowerGen.v`, `TowerPacked.v` and
+`TowerN.v` (§10).
+
+## 0. Verdict
+
+- **The tower closes, externally.** Up to the four obstructions of §10,
+  the following data can be defined by one meta-level recursion, uniform
+  in `k`:
+  - `fund^k`, the `k`-cells relating readings;
+  - `σ^k`, the `(k+1)`-cells of substitution naturality;
+  - the maps `Ẽ^k` and `Pres^k` between relation types, which are maps
+    and not equivalences.
+- **The measure** is the lexicographic pair `(D, k)`. Here `D` is the
+  size of a derivation that carries all its presuppositions (§8).
+- **No relation is ever composed.** Annotation-mode relations are
+  structural families defined directly on all `2^k` corners. TC is
+  therefore not a separate lemma: the square TC asks for *is* `fund²`
+  of a square.
+- **Boundaries are judgemental because the construction is external.** A
+  cube's faces are meta-level data, and a face reached two ways is
+  syntactically one `N`-term. Coq's own `Type` cannot host the
+  uniform-in-`k` version: that would be the semi-cubical types problem
+  (`TowerPacked.v`).
+- **Mechanised, `k ≤ 2`, all with judgemental boundaries:**
+  - the switch transfer: the switch squares close, and so do the cubes of
+    switch squares;
+  - degeneracies, and the transfer computing on them;
+  - structural `J^r` over unrelated corner types (`k = 1`), and the
+    contraction principle at `k = 2`;
+  - Reedy funext `Λ²`.
+- **Not mechanised:**
+  - `Λ^k` for all `k` (sketched in §3);
+  - the transcription to `N`. The `N` checker has no conversion, and even
+    the degenerate square needs `J`-β (`TowerN.v`).
+
+## 1. Setting
+
+- **Normal forms.** We use the `nfLx`/`neLx` normal forms (`RDNfLx.v`).
+  - Introductions are η-long.
+  - Switches occur only at base types (`baseL`), with `T ≍ A`.
+  - Instance types (`TB`, `TC`, `TR`, `TD`) appear as premises.
+- **`≍`** is equality under `¶`. Proofs are irrelevant. Props in type
+  positions of *annotations* collapse.
+  - The annotations are the motives of `J`/`case` and, per the
+    coordinator's review, the domain annotation `A` of `J` (`cong_J`).
+  - Codes and props in term position are kept.
+- **`N`** is MLTT + SProp + universes + `fe` (as an axiom constant), with
+  no UIP. Its λ is Curry-style.
+- **Readings.** `R(v) := fund⁰(v)`. The readings are the `0`-dimensional
+  case of the lemma, so a cube's vertices are its readings by
+  construction.
+
+## 2. Cubes
+
+### 2.1 Cubes of normal forms, directions, contexts
+
+- **A `k`-cube** is a family of normal forms indexed by `{0,1}^k`:
+  - terms `v_ε`;
+  - their types `A_ε`;
+  - their contexts `Γ_ε`.
+
+  Every pair of corners is `≍`, and the same holds for every face.
+- **Directions are ordered by creation, and a new direction is always
+  last.** New directions come from:
+  - the top-level comparison;
+  - a switch (direction `T → A`);
+  - substitution (`σ`, direction "before → after");
+  - a `J`/`Id` level (the `e`-direction of `⟦Id⟧`).
+- **A `k`-cube context** `Γ^{(k)}` has, for each variable `x : C`, a cell
+  `x^f` for each face `f` of the `k`-cube. The type of `x^f` is
+  `⟦C⟧^{dim f}` restricted to `f`, as a function of the lower cells
+  `x^{∂f}`.
+- **Degenerate directions.** When a switch or `σ` adds direction `k+1`,
+  every variable already present gets **degenerate** cells in that
+  direction (`S(x^g)`, below). Variables bound later, under binders of the
+  new cube, get **free** cells.
+- **No representative context.** The cone design's risk (a), contexts in
+  different classes, does not arise: binders extend `Γ^{(k)}` by free
+  cubes directly.
+
+### 2.2 Reedy cells, last direction = identity direction
+
+Fix a type `B`. The cells of a cube in `B` are defined by recursion on the
+face `f`:
+- for a vertex, `Fill_B(f) := B`;
+- otherwise let `j` be the last direction of `f`. Then
+  `Fill_B(f) := Id_{Fill(f[j:=1])}(Tr(tube_j(f), c_{f[j:=0]}), c_{f[j:=1]})`.
+
+Here `tube_j(f)` is the set of cells of the proper faces of `f` that use
+direction `j`. `Tr` transports a cell along a *vertical tube*, by `J` on
+the tube's cells in order of dimension.
+- At `k = 2` this is `Sq p0 p1 q0 q1 := tr2 q0 q1 p0 = p1`.
+- At `k = 3` it is `Cube3 := tr3 (z's, V's) s0 = s1` (`TowerSq.v`).
+
+**Over a `U`-cell.** For terms over types, the vertex type is the vertex
+of the `U`-cell (Russell universes), and `Tr` also transports along the
+vertical `U`-cells (`trO2`, `SqO`). This gives the cells of
+`FillO^k(α; …)` over a `U`-cell `α`.
+
+### 2.3 Degeneracies
+
+- **Definition.** `S(c) := refl`, in the last direction only.
+- **It is well typed judgementally:** `Tr` along a refl-tube computes to
+  the identity (`Sq_deg`, `Cube3_deg`, `PO_deg`, `SqO_deg`).
+- **Only last-direction degeneracies are ever needed**, because new
+  directions are always added last and degenerate only in themselves.
+- **Case (D) of the lemma.** Suppose a cube is degenerate in its last
+  direction *in context*: the terms, the types, and the cells of all its
+  free variables are degenerate there. Then `fund` of the cube is
+  **defined** to be `S(fund` of the bottom face`)`.
+  - This makes the context's degenerate cells agree with `fund`
+    judgementally. Without it, `fund¹(C, C)` at `Π`-types would be `fe`
+    of a pointwise refl, which is not `refl`.
+  - Faces of a (D)-cube in old directions are (D)-cubes, so (D) is stable
+    under faces.
+  - A switch with `T ≡ A` then reads as `coe_refl (R n) ≡ R n`
+    (`switch_trivial`, `fund1_switch_deg`).
+
+### 2.4 Contraction principle (CP^k)
+
+A free Reedy cube contracts to a point by `J`.
+- **J-cells.** A face `f` of dimension ≥ 1 is a *J-cell* if all its
+  coordinates after its last star are `0`.
+- **Pairing.** `f ↦ f[j:=1]`, where `j` is the last star of `f`, is a
+  bijection from J-cells to the faces other than `0…0` that are not
+  J-cells.
+- **The contraction.** Eliminate J-cells in order of increasing dimension.
+  Each J-cell `c_f : Id(Tr(…), c_{f[j:=1]})` has, at that point, a
+  canonical source and a free endpoint, so based `J` applies. Higher
+  cells mentioning the endpoint go into the motive.
+- **The result.** Every operation on free cubes can be *defined* by CP.
+  It computes to the base case on degenerate input.
+- **Instances.** `coe1`, `coe2`, `trO2`, `tr3`, `Jr1` and `CP2` are
+  instances (`TowerSq.v`, `TowerGen.v`).
+
+## 3. The generic library `G^k`
+
+Each entry is a closed `N`-term family indexed by `k`. Its type is Reedy:
+the faces of the output are the same operation at lower dimension,
+applied to the faces of the input.
+
+| op | input | output | defined by |
+|---|---|---|---|
+| `Tr^k` | `k`-cell, vertical tube | `k`-cell | CP |
+| `coe^k_i` (switch transfer) | `(k+1)`-cell `Z` in `U` (direction `i`), `k`-cell over `Z|_{i=0}` | `k`-cell over `Z|_{i=1}`, faces `coe^{k-1}_i` of faces | CP on `Z` |
+| `coe^{k,-}_i` | the same, from top to bottom | | CP |
+| `ap^k_F` | cells of the arguments of a former `F ∈ {Π,Σ,Id,+,El}` | cell of `F(…)` in `U` | CP / functoriality |
+| `apd^k` | function on `k`-cells, a `(k+1)`-cell | `(k+1)`-cell | CP |
+| `J^r^k`, `case^r^k` | structural motive family, base cells, free `(y,q)`-tube | value at the tube | CP (`Jr1`, `CP2`) |
+| `Λ^k` | pointwise `k`-cells with boundary `φ` | `k`-cell in `Π`/code families, boundary `Λ^{k-1}(φ)` | funext (below) |
+| fillers | | the `(k+1)`-cell joining input and output of `coe`/`Tr` | CP (`coe1_fill`) |
+
+**Λ^k (Reedy funext).** `Λ²` is mechanised (`TowerGen.Lam2`): its output's
+sides are *judgementally* `fe` of the given homotopies.
+
+The general step is as follows.
+- `Fill^k` of a `Π`-type, with boundary `∂`, receives a map from
+  `Π a. Fill^k(happly^{<k}(∂) a)`. This is `sq_of_pointwise` at
+  dimension `k`, by CP on the vertical sides and injectivity of
+  `happly`.
+- To get the input into that form, transport the pointwise cell along the
+  tube of corrections `η^j : happly^j(Λ^j H) = H`, for `j < k`.
+- This needs the `η^j` themselves to form a Reedy tube: `η^j` has
+  vertical sides `η^{j-1}` on its faces.
+  - At `k = 2` only `η¹` is used, and it is pointwise (`happly_fe`).
+  - For all `k`, the `η^j` come from the 2LTT fact that a levelwise
+    equivalence of Reedy-fibrant diagrams has a Reedy-coherent homotopy
+    inverse, by induction on the level. This is **not mechanised**.
+
+`Λ^k` is used for:
+- `fund^k` at `Π`-codes, as `ap^k_Π` of the codomain family;
+- `Pres^k` at `Π` (§4);
+- the `λ` case of `σ^k`.
+
+## 4. The relations: structural everywhere except at `El`-leaves and `U`
+
+This is the presentation of `uniformity.md` §3.3 and §8, lifted to `k`:
+`⟦A⟧^k(x-cells)` is defined by recursion on the common skeleton of the
+`2^k` corners.
+
+| type | `⟦·⟧^k` |
+|---|---|
+| prop as a type | `⊤` (corners may differ: annotation mode) |
+| `Π(x:A).B` | `Π` (`x`-cells of a `k`-cube over `A`). `⟦B⟧^k(f^g(x|g))_g` |
+| `Σ`, `𝟏`, `+` | componentwise; `+` is the nested `case` on corners, `⊥` on mismatched injections |
+| `Id_A(a,b)` | the next level in the family `⟦A⟧^k`: `Id_{⟦A⟧^k(b-cells)}(Tr^{⟦A⟧^k}(e-tube, fund^k(a)), fund^k(b))`, a `(k+1)`-cube whose last direction is `e` |
+| `U_i` | `Fill^k_U`: Id-cubes in `U` |
+| `El m` (neutral code) | `FillO^k(fund^k(m-cube); x-cells)`: transport presentation |
+
+- **Structural relations are not transitive at annotation-mode corners.**
+  This does not matter, because nothing composes them. This covers the
+  coordinator's example: `J` with domain annotations `Σk:X. El P_i`,
+  `P ≠ Q`.
+  - The principal argument's relation is `⟦Id_{Σk.El P}(a,b)⟧^k`, a
+    family over all corners.
+  - Its endpoints are related componentwise: `X` is term mode, so `X` has
+    a `U`-cell, and `El P_i` gets `⊤`.
+  - No path between the corner types is used.
+- **Presentation maps** (maps, not equivalences, both Reedy):
+  - `Pres^k_T : ⟦T⟧^k → FillO^k(fund^k(T))`, for term-mode cubes only.
+    At `El`/`U` it is the identity, at `Id`/`+` componentwise, at `Π` it
+    uses `Λ^k`.
+  - `Pres'^k_A : FillO^k(fund^k(A)) → ⟦A⟧^k`, by `App^k`/CP. No funext.
+  - Their composites are *never* required to be the identity. The switch
+    uses one of each, and its boundary agrees because both are Reedy.
+- **Substitution maps** `Ẽ^k_C : ⟦C⟧^k[x := a-cells, κ] → ⟦nf C[a]⟧^k`
+  and `Ẽ^{k,-1}`, by recursion on `C` (`uniformity.md` §6, lifted):
+  - at `El`-leaves: `coe^k` (resp. `coe^{k,-}`) along `σ^k(m; a)`;
+  - at `Π`: contravariant in the domain;
+  - at `Id`: lifted along the `e`-tube by CP;
+  - the identity when `x ∉ FV(C)` (a meta-level test).
+- **The homotopy** `ε^k : Ẽ^k ∘ Ẽ^{k,-1} = id` is needed only at
+  variables bound after `x`, in `σ^k`. It is generic CP at `El`-leaves,
+  and uses `apd^k` and `Λ^k` at `Π`.
+
+## 5. The data and the statements
+
+All of the following are defined at once, by recursion on `(D, k)`.
+
+**fund^k.** For a `k`-cube `v ⇐ A` in `Γ^{(k)}`:
+`fund^k(v) : ⟦A⟧^k(fund^{<k}(faces of v))`.
+- The boundary is judgemental, since `⟦·⟧^k` takes the face cells as
+  arguments.
+- For `U`-valued cubes, `⟦U⟧^k = Fill_U^k`. So `fund^k` of a type cube is
+  a `U`-cell, and `fund^{k+1}` of a cube of types is a `(k+1)`-cell
+  between `U`-cells.
+
+**σ^k (substitution naturality, as data).** For `C` in `Γ, x:F, Δ` and a
+cube `a ⇐ F`, `σ^k(C; a)` is a `(k+1)`-cell whose last direction is the
+substitution:
+```
+σ^k(C; a) : Id_{⟦nf T[a]⟧^k}( Tr(σ^{<k}(faces), Ẽ^k_T(fund^k(C)[x:=fund^k(a), κ])), fund^k(nf C[a]) )
+```
+At `U` this is an Id-cube in `U` from `fund^k(C)[a]` to `fund^k(nf C[a])`.
+These are the "substitution lemmas as data" of the review. In the tower
+they are simply the next dimension.
+
+## 6. The cases of `fund^k`
+
+In each case below, "boundary" means: the faces of the defined cell are
+the same case at lower `k`.
+- **(D)** The cube is degenerate in its last direction in context:
+  `S(fund^{k-1}(bottom))` (§2.3).
+- **Variable.** The context cell `x^⊤`.
+- **λ.** `fund^k(λx.b) := λ(x-cells). fund^k(b)`, with free `x`-cells.
+  - The boundary holds by β: `(λ x. fund^j(b|g))(x|g) ≡ fund^j(b|g)[x|g]`.
+  - No funext is used.
+- **Application** `n a ⇒ nf C[a]`:
+  `Ẽ^k_C(fund^k(n)(fund^k(a)))`. The instance type is reconciled by
+  `σ^k(C; a)` inside `Ẽ`.
+- **`fst`/`snd`** go componentwise, with `Ẽ` at `snd`.
+- **Pairs, `inl`/`inr`, `tt`** are componentwise.
+- **`refl a`.** `S(fund^k(a))`, which is `refl` in the family `⟦X⟧^k`.
+  It is well typed judgementally, since `Tr` on the refl-tube computes.
+- **`J_B(d,a,b,e)`.**
+  1. `J^r^k`, that is CP over the free `(y,q)`-tube, gives
+     `⟦B⟧^k[b-cells, e-cells]` of the `2^k` `J`-terms. The motive family
+     is the *structural* `⟦B⟧^k` in context `Γ^{(k)}, (y,q)`-cells, so
+     its props may differ, and so may `J`'s domain annotations.
+  2. `d` enters as `Ẽ^{k,-1}_B(fund^k(d))`, since
+     `d ⇐ nf B[a, refl]`.
+  3. `Ẽ^k_B` along `σ^k(B; b, e)` lands in `⟦nf B[b,e]⟧^k`.
+
+  No contextual path `π` and no convoy are needed. Those were artefacts of
+  insisting on transport presentations at motives.
+- **`case_C(l, r, s)`.** `case^r^k`: nested `case` on the `2^k`
+  scrutinee corners. Mismatched corner combinations are eliminated by the
+  `⊥` relation on an edge. Then `Ẽ^k` along `σ^k`, as for `J`.
+- **`exfalso_C(p)`.** `exfalso` inhabits any relation, since some corner
+  `p_ε : ⊥` is available.
+- **Props.** Proofs: `⊤`. Prop codes in term position: cells in
+  `U`/SProp, by `ap^k` of the formers.
+- **Codes** `Π, Σ, Id, +, 𝟏, U` at `U`:
+  - `ap^k_F` of the components' cells;
+  - at `Π`/`Σ`, the family's cell is `Λ^k` of the structural cell;
+  - at `Id`, the endpoints go through `Pres^k`.
+- **`El` of a neutral code.** The neutral case at type `U` (base type).
+- **Switch** `n ⇐ A`, with `n ⇒ T` and `T ≍ A` at a base type:
+  ```
+  fund^k(sw) := Pres'^k_A( coe^k_{k+1}( fund^{k+1}(Z), Pres^k_T(fund^k(n)) ) )
+  ```
+  where `Z` is the `(k+1)`-cube of types (`T`-face, `A`-face; the new
+  direction is last), in the degenerate extension of `Γ^{(k)}`.
+  - **Bottom of `fund^{k+1}(Z)`.** It is `fund^k(T)` and its top is
+    `fund^k(A)`, both judgementally (Reedy).
+  - **Vertical edges.** They are the switch paths `ζ_ε = fund¹(T_ε, A_ε)`.
+    These are judgementally the ones the readings use, because:
+    - the vertical edge of `Z` at `ε` is computed in the degenerate
+      1-context;
+    - the readings compute `ζ_ε` in that same context;
+    - (D) makes the degenerate cells agree.
+  - **The output's faces** are `fund^{k-1}` of the faces of `sw`. This is
+    the closing of the switch squares. It is mechanised for `k = 1, 2` as
+    `fund1_switch := coe1 Z fn` and `fund2_switch := coe2 W c`: the
+    output's edges are judgementally `fund1_switch` of the edge data.
+- **`fe` (the constant).** In normal forms `fe` occurs as a neutral head.
+  Its cell is the relation of `fe` with itself in `Γ^{(k)}`. This is a
+  closed generic `k`-cell, defined by CP and `Λ^k`: `fe` commutes with
+  `happly^k`. It lies in the degenerate part (a constant), so (D) applies
+  to it, *except* when its arguments have non-degenerate cells. That case
+  is `apd^k` of `fe` along those cells (generic).
+
+## 7. The cases of `σ^k(C; a)`
+
+The recursion is on `C`, and at redexes on the type of `x`, as in
+hereditary substitution.
+- **`x` itself.** `Ẽ_F = id`, since `x ∉ FV(F)`. The cell is
+  `S(fund^k(a))`.
+- **Other variables.** For `y` bound after `x`: `ε^k` (§4). Otherwise
+  `S`.
+- **λ, pairs, codes.** `Λ^k`/componentwise/`ap^k` of the components'
+  `σ^k`.
+- **Redex `x b`** with `a = λ y. e`. β is judgemental for structural `Π`
+  cells: `(λ y-cells. fund^k(e)) (fund^k(b)[a]) ≡ fund^k(e)[y := …]`. So
+  `σ^k(x b; a) := σ^k(e; nf b[a])` composed with `Ẽ`'s functoriality
+  along `σ^k(b; a)`. That last step is `apd^k` of a family map along a
+  last-direction cell (generic). The type of `y` is smaller.
+- **Switch inside `C`.** `fund^k(sw)[a]` and `fund^k(nf sw[a])` are both
+  `coe^k` along `fund^{k+1}(Z)[a]` and `fund^{k+1}(nf Z[a])`. These are
+  related by **`σ^{k+1}(Z; a)`**, a `(k+2)`-cell. The comparison is
+  `coe^{k+1}` along it, in the *switch* direction `k+1`, which is not the
+  last direction. That is `coe^k_i` with `i ≠ last`, generic by CP
+  (§2.4). This is where the tower goes up inside `σ`.
+- **`J`/`case` inside `C`.** `J^r^k` is CP, so it commutes with `Ẽ` by
+  CP on the `(y,q)`-tube.
+
+## 8. The measure
+
+- **`D(cube)`** is the maximum over corners of
+  `|deriv(v_ε ⇐ A_ε)| + |deriv(A_ε)| + |deriv(Γ_ε)|`, in a derivation
+  system that carries the derivations of every type it uses.
+  - `nfLx` already carries the instance types (`TB`, `TC`, `TR`, `TD`) as
+    premises.
+  - Head-variable types come from the context derivation.
+  - The expected type `A` of a switch comes from the parent's type
+    derivation, which `D` includes.
+- **Switch.** The new cube `Z` has corners `T_ε, A_ε ⇐ U`, with
+  derivations strictly inside those of `n_ε` and `A_ε` (or of the
+  context). So `D` decreases strictly while `k` grows by one.
+- **(D).** Same `D`, and `k` decreases by one.
+- **Structural cases.** Sub-derivations.
+- **`σ^k` calls** happen inside one step of `fund^k` (application, `J`,
+  `case`).
+  - The `fund` calls they make are on subterms of the premise
+    `nf C[a]`, so `D` is smaller.
+  - Their own recursion is on `(|type of x|, C)`, as in hereditary
+    substitution.
+  - Their switch calls `σ^{k+1}`/`fund^{k+1}` are on switch types inside
+    `C` or `nf C[a]`, so `D` is smaller.
+- **Order.** `(D, k)` lexicographic, with the `σ` recursion nested.
+  Well-founded, *given* the presupposition-complete derivations. Building
+  those derivations (a variant of `nfLx` whose switch rule also carries
+  `A ⇐ U`, plus context derivations) is a lemma still to prove.
+
+## 9. The motive mismatch, checked
+
+- Props may differ in type positions of motives and of `J`'s domain. They
+  get `⊤`, and their structural relations are defined on all `2^k`
+  corners.
+- The relations are transported: along the switch's vertical direction,
+  by `coe^k` (term mode only), and along `σ` by `Ẽ^k`, *per corner*.
+- No composite `R₀₁ ∘ R₁₂` is ever formed:
+  - CP replaces composition: it eliminates free cells and never glues two
+    given ones.
+  - `Pres'∘Pres` is never required to be the identity.
+  - `ε^k` is used only for `Ẽ∘Ẽ^{-1}` on *one* corner family, which is a
+    map composite, not a relation composite.
+  - The `J`/`case` cases use the motive family itself, not paths between
+    motive families. The convoy and the contextual paths of the cone
+    design are not needed.
+- One place to re-check when writing `Ẽ` at `Π` with an annotation-mode
+  domain: `Ẽ^{-1}_D` must exist for structural `D`. It does, by the same
+  recursion, since `D`'s leaves are `⊤` or term-mode `El`.
+
+## 10. Status, obstructions, next steps
+
+### Mechanised (no `Admitted`; only `fe`)
+
+| file | lines | content |
+|---|---|---|
+| `TowerSq.v` | 254 | (1) Reedy `Sq`, `Cube3`, `PO`, `SqO`, with degeneracies `eq_refl` (judgementally typed). (2) `coe0`, `coe1`, `coe2`, `coe1_fill`, which compute on degenerate input (`coe1_deg`, `coe2_deg` are `eq_refl`). (3) `fund1_switch` and `fund2_switch`: the switch cases at `k = 1, 2`, whose outputs have judgementally the boundary that `fund` demands. (4) `coe1_dir1`: transfer in a non-last direction, by contraction. All closed. |
+| `TowerGen.v` | 142 | (1) `Jr1`: structural `J^r` over unrelated corner types, with `Jr1_beta`. (2) `CP2`: contraction of a free 2-dimensional structural tube over four unrelated corner types. (3) `Lam2`: Reedy funext at `k = 2`, whose output sides are judgementally `fe` of the input homotopies; `fe` axiom only. |
+| `TowerPacked.v` | 62 | The internal uniform-in-`k` encoding (iterated path spaces). Last-direction faces and degeneracies commute with `cmap` judgementally for variable `k`. The direction-1 face commutes only propositionally (`face1_cmap`); a `Fail` shows the judgemental version fails at `k = 2`. |
+| `TowerN.v` | 59 | `tr2N` checked in `N` by `ckn`. The degenerate square is rejected by the checker (`sqdeg_not_checked`), though it is typable by `T_conv`. |
+
+### Obstructions, precisely
+
+- **(O1) Internal uniformity.** In Coq's `Type`, cubes indexed by a
+  variable `k` with *all* faces judgemental are semi-cubical types.
+  - The natural encoding fails at `k = 2` (`TowerPacked.v`).
+  - The fundamental lemma needs non-last faces judgementally: the switch
+    output's faces in old directions must be the lower switch cells
+    (`fund2_switch`).
+  - So the uniform construction must be *external*. That means a
+    meta-level recursion on `k` producing `N`-syntax, which is 2LTT with
+    an outer `nat`.
+  - This is not a gap in the mathematics, but the prototype for `k ≥ 3`
+    has to be generated, not written.
+- **(O2) Checking in `N`.** `RDCheck.ck` compares types syntactically and
+  cannot infer a literal `refl`. Every Reedy cell of dimension ≥ 2 needs
+  `J`-β in its type: degeneracies, `coe^k`, `J^r^k`. Two ways forward:
+  - a conversion-aware checker, with a verified normaliser for the `J`/β
+    fragment;
+  - `T_conv` derivations generated alongside the terms.
+  - Status, 12 Dec: the in-progress conversion-aware checker
+    `RDACheck.ackn` (another agent's work) accepts `tr2N`. It still
+    rejects `sqdegN : sqdegT`, probably because it cannot infer a literal
+    `refl` in principal position. `TowerN.sqdegN` makes a good first
+    regression test for that checker.
+- **(O3) `Λ^k` for all `k`.** It needs the funext corrections `η^j` as a
+  Reedy tube.
+  - Done at `k = 2`.
+  - For all `k`, the argument is the 2LTT one (a levelwise equivalence
+    of Reedy-fibrant objects has a Reedy-coherent inverse), not
+    mechanised.
+  - It is the only generic family that is not plain CP. `fe` is an
+    axiom, so it does not compute, and CP does not apply to it.
+- **(O4) The measure** needs presupposition-complete derivations (§8):
+  the switch rule `nfLx_ne` must also carry `A ⇐ U`. This is routine, but
+  needs a substitution lemma for `nfLx`.
+
+### Comparison with the cone route
+
+- The tower needs **no bases, no choice of representatives, no context
+  classes and no contextual motive paths**.
+- It needs instead: external Reedy cubes, CP, `Λ^k` (O3), and checking
+  with conversion (O2).
+- **What the tower makes generic.** The cone design's obligations 5–8 are
+  the cases `σ` and `J` here. There, each must be shown generic by
+  cancellation. Here they are recursive calls one dimension up.
+
+### Next steps
+
+1. **The generator.** A meta-level (Gallina) generator of `Fill^k`,
+   `Tr^k` and CP as `nm`-syntax, by recursion on `k` and faces as
+   `{0,1,*}`-vectors.
+2. **Checking it at small `k`**, at `k ≤ 3`, against a conversion-aware
+   checker (O2).
+3. **`Λ³` in Coq** (`TowerGen.v` style), to test the `η²` tube of O3
+   concretely.
+4. **`coe²` in a non-last direction**, mechanised. `coe1_dir1` covers
+   `k = 1`. This is the case `σ^k` uses at switches (§7).
+5. **Presupposition-complete `nfLx`** and the measure lemma (O4).

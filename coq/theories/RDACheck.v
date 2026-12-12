@@ -100,6 +100,58 @@ Definition opt_nf (k : nat) (o : option (atm * atm)) : option (atm * atm) :=
 Definition asinl (A B : atm) : nat -> atm := scons (aInl (awk A) (awk B) (aV 0)) (fun n => aV (S n)).
 Definition asinr (A B : atm) : nat -> atm := scons (aInr (awk A) (awk B) (aV 0)) (fun n => aV (S n)).
 
+(** ** Type ascription
+
+    [N] has no ascription, and terms such as a literal [refl] cannot have
+    their type inferred (for instance as the path argument of [J]). The
+    checker recognises the polymorphic identity applied to a type,
+    [(λT. λx. x) T t], an ordinary term of [N] of type [T] (when
+    [T : U i]), and elaborates it with the annotations of [aasc]. It
+    reduces to [t] by two β-steps of [nf]. *)
+
+Definition tasc (T t : ttm) : ttm := tApp (tApp (tLam (tLam (tV 0))) T) t.
+
+Definition asc_view (f : ttm) : option ttm :=
+  match f with tApp (tLam (tLam (tV 0))) T => Some T | _ => None end.
+
+Lemma asc_view_some f T : asc_view f = Some T -> f = tApp (tLam (tLam (tV 0))) T.
+Proof.
+  intros H. destruct f; try discriminate. destruct f1; try discriminate. destruct f1; try discriminate.
+  destruct f1; try discriminate. destruct n; try discriminate. injection H as <-. reflexivity.
+Qed.
+
+(** [(λ (X : U i). λ (x : X). x) T a], annotated. *)
+Definition aid_fam : atm := aPi (aV 0) (aV 1).
+Definition aasc (i : nat) (T a : atm) : atm :=
+  aApp T (awk T)
+    (aApp (aSort (TU i)) aid_fam (aLam (aSort (TU i)) aid_fam (aLam (aV 0) (aV 1) (aV 0))) T) a.
+
+Lemma aty_asc G T a i : aty G T (tSort (TU i)) -> aty G a (er T) -> aty G (aasc i T a) (er T).
+Proof.
+  intros HT Ha. pose proof (aty_sound _ _ _ HT) as TT. pose proof (aty_wf _ _ _ HT) as HG.
+  assert (TU' : tty G (tSort (TU i)) (tSort (TU (S i)))) by (apply T_sortU; exact HG).
+  assert (HG1 : twf (tSort (TU i) :: G)) by (eapply twf_cons; [exact HG | exact TU']).
+  assert (HG2 : twf (tV 0 :: tSort (TU i) :: G)).
+  { eapply twf_cons; [exact HG1|]. apply T_var; [exact HG1 | reflexivity]. }
+  assert (HU : aty G (aSort (TU i)) (tSort (TU (S i)))) by (cbn; split; [exact HG | apply conv_refl]).
+  assert (H0 : aty (tSort (TU i) :: G) (aV 0) (tSort (TU i))).
+  { cbn. split; [exact HG1|]. eexists; split; [reflexivity | apply conv_refl]. }
+  assert (H1 : aty (tV 0 :: tSort (TU i) :: G) (aV 1) (tSort (TU i))).
+  { cbn. split; [exact HG2|]. eexists; split; [reflexivity | apply conv_refl]. }
+  assert (HF : aty (tSort (TU i) :: G) aid_fam (tSort (TU i))).
+  { cbn [aid_fam aty er]. exists (TU i), (TU i). split; [exact H0|]. split; [exact H1|].
+    cbn. rewrite Nat.max_id. apply conv_refl. }
+  cbn [aasc aty]. exists (TU i), (TU i). split; [exact HT|].
+  split; [change (tSort (TU i)) with (twk (tSort (TU i))); eapply aty_wk; [exact HT | exact TT]|].
+  split; [|split; [exact Ha | rewrite er_awk; left; apply tinst_twk]].
+  exists (TU (S i)), (TU i). split; [exact HU|]. split; [exact HF|].
+  split; [|split; [exact HT | left; rewrite er_awk; reflexivity]].
+  exists (TU (S i)), (TU i). split; [exact HU|]. split; [exact HF|].
+  split; [|apply conv_refl].
+  cbn [aty er]. exists (TU i), (TU i). split; [exact H0|]. split; [exact H1|].
+  split; [|apply conv_refl]. cbn. split; [exact HG2|]. eexists; split; [reflexivity | apply conv_refl].
+Qed.
+
 (** ** The checker *)
 
 Fixpoint ack (n : nat) (t : ttm) (C : list atm) (e : option atm) {struct n} : option (atm * atm) :=
@@ -126,13 +178,25 @@ Fixpoint ack (n : nat) (t : ttm) (C : list atm) (e : option atm) {struct n} : op
       | None => None
       end
   | tApp f a =>
-      match opt_nf n (ack n f C None) with
-      | Some (f', aPi A B) =>
-          match ack n a C (Some A) with
-          | Some (a', _) => aret n e (aApp A B f' a') (ainst B a')
-          | None => None
+      match asc_view f with
+      | Some X =>
+          match opt_nf n (ack n X C None) with
+          | Some (X', aSort (TU i)) =>
+              match ack n a C (Some X') with
+              | Some (a', _) => aret n e (aasc i X' a') X'
+              | None => None
+              end
+          | _ => None
           end
-      | _ => None
+      | None =>
+          match opt_nf n (ack n f C None) with
+          | Some (f', aPi A B) =>
+              match ack n a C (Some A) with
+              | Some (a', _) => aret n e (aApp A B f' a') (ainst B a')
+              | None => None
+              end
+          | _ => None
+          end
       end
   | tSig A B =>
       match opt_nf n (ack n A C None) with
@@ -480,6 +544,9 @@ Proof.
     match goal with E : nf n _ = _ |- _ => rewrite E in HV, Hc end. sat IH; subst.
     apply chk_res; [exact He | | reflexivity]. cbn [aty]. do 2 eexists.
     split; [eassumption|]. split; [eassumption|]. split; [eassumption | exact Hc].
+  (* ascription *)
+  - match goal with E : asc_view _ = Some _ |- _ => apply asc_view_some in E; subst end.
+    eapply aret_ok; [exact H | exact He | eapply aty_asc; eassumption | eexists; eassumption | reflexivity].
   (* application *)
   - eapply aret_ok; [exact H | exact He | | | reflexivity].
     + cbn [aty]. do 2 eexists. split; [eassumption|]. split; [eassumption|]. split; [eassumption|].
@@ -631,3 +698,6 @@ Proof.
 Qed.
 
 Ltac ackn := apply ackn_sound; vm_compute; reflexivity.
+
+(** Ascription in the named front end: [(λT. λx. x) T t : T]. *)
+Definition Asc (T t : nm) : nm := App (App (Lam "T" (Lam "x" (V "x"))) T) t.
