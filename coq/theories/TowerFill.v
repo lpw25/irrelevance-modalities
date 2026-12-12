@@ -306,20 +306,23 @@ Proof. vm_compute. reflexivity. Qed.
 
 (** ** Shallow printing to Coq syntax *)
 
-Definition nl : string := String (ascii_of_nat 10) "".
+(** Printing goes through token lists (an accumulator), since appending
+    long strings overflows the stack of [vm_compute]. The driver joins
+    the tokens; ["NL"] is a line break. *)
+Definition NL : string := "NL".
 
-Fixpoint pp (t : nm) : string :=
+Fixpoint ppa (t : nm) (acc : list string) : list string :=
   match t with
-  | V x => x
-  | Srt _ => "Type"
-  | Pi x A B => "(forall (" ++ x ++ " : " ++ pp A ++ "), " ++ pp B ++ ")"
-  | Lam x b => "(fun " ++ x ++ " => " ++ pp b ++ ")"
-  | App f a => "(" ++ pp f ++ " " ++ pp a ++ ")"
-  | Id A a b => "(@eq " ++ pp A ++ " " ++ pp a ++ " " ++ pp b ++ ")"
-  | Refl => "eq_refl"
-  | J y q P d e => "(match " ++ pp e ++ " as " ++ q ++ " in (_ = " ++ y ++ ") return " ++ pp P
-                   ++ " with eq_refl => " ++ pp d ++ " end)"
-  | _ => "ERROR"
+  | V x => x :: acc
+  | Srt _ => "Type" :: acc
+  | Pi x A B => "(forall (" :: x :: " : " :: ppa A ("), " :: ppa B (")" :: acc))
+  | Lam x b => "(fun " :: x :: " => " :: ppa b (")" :: acc)
+  | App f a => "(" :: ppa f (" " :: ppa a (")" :: acc))
+  | Id A a b => "(@eq " :: ppa A (" " :: ppa a (" " :: ppa b (")" :: acc)))
+  | Refl => "eq_refl" :: acc
+  | J y q P d e => "(match " :: ppa e (" as " :: q :: " in (_ = " :: y :: ") return "
+                   :: ppa P (" with eq_refl => " :: ppa d (" end)" :: acc)))
+  | _ => "ERROR" :: acc
   end.
 
 Definition dstr (d : nat) : string :=
@@ -328,20 +331,21 @@ Definition dstr (d : nat) : string :=
 Definition trName (d : nat) : nm := V ("Tr" ++ dstr d).
 Definition cpName (k : nat) : nm := V ("CP" ++ dstr k).
 
-Definition defn (name : string) (T t : nm) : string :=
-  "Definition " ++ name ++ " : " ++ pp T ++ " :=" ++ nl ++ "  " ++ pp t ++ "." ++ nl ++ nl.
+Definition defn (name : string) (T t : nm) (acc : list string) : list string :=
+  "Definition " :: name :: " : " :: ppa T (" :=" :: NL :: "  " :: ppa t ("." :: NL :: NL :: acc)).
 
 (** The generated file: [Tr^1 … Tr^dmax], [CP^1 … CP^kmax] and their
     [β]-laws. *)
-Definition print_file (dmax kmax : nat) : string :=
-  fold_left append (map (fun d =>
+Definition print_file (dmax kmax : nat) : list string :=
+  fold_right (fun d acc =>
       defn ("Tr" ++ dstr d) (trT 0 trName d) (trB trName d)
-   ++ defn ("Tr" ++ dstr d ++ "_deg") (trdegT 0 trName trName d)
-        (Lam "B" (lamF (app (botProper (S d)) [cbot (S d)]) Refl))) (seq 1 dmax)) ""
-  ++ fold_left append (map (fun k =>
+     (defn ("Tr" ++ dstr d ++ "_deg") (trdegT 0 trName trName d)
+        (Lam "B" (lamF (app (botProper (S d)) [cbot (S d)]) Refl)) acc))
+    (fold_right (fun k acc =>
       defn ("CP" ++ dstr k) (cpT 0 trName k) (cpB trName k)
-   ++ defn ("CP" ++ dstr k ++ "_beta") (cpbetaT 0 trName (cpName k) k)
-        (Lam "B" (Lam (cname (base k)) (Lam "P" (Lam "p0" Refl))))) (seq 1 kmax)) "".
+     (defn ("CP" ++ dstr k ++ "_beta") (cpbetaT 0 trName (cpName k) k)
+        (Lam "B" (Lam (cname (base k)) (Lam "P" (Lam "p0" Refl)))) acc)) [] (seq 1 kmax))
+    (seq 1 dmax).
 
 (** ** Deep mode: the same terms with [Tr] inlined, as closed [N]-syntax *)
 Fixpoint trDeep (n d : nat) : nm :=

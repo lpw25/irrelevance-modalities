@@ -9,8 +9,10 @@ recursion on `k`. Each obligation is one of two kinds:
 - a *generic* operation on free cubes, defined by contracting the cube with
   `J`, or from function extensionality.
 
-Coq files: `coq/theories/TowerSq.v`, `TowerGen.v`, `TowerPacked.v` and
-`TowerN.v` (§10).
+Coq files: `coq/theories/TowerSq.v`, `TowerGen.v`, `TowerPacked.v`,
+`TowerN.v`, and from the second round `TowerFill.v` (the generator),
+`TowerFillGen.v` (its generated output), `TowerFillN.v`,
+`TowerFillCheck.v` and `TowerFun.v` (§10, §11).
 
 ## 0. Verdict
 
@@ -32,17 +34,28 @@ Coq files: `coq/theories/TowerSq.v`, `TowerGen.v`, `TowerPacked.v` and
   syntactically one `N`-term. Coq's own `Type` cannot host the
   uniform-in-`k` version: that would be the semi-cubical types problem
   (`TowerPacked.v`).
-- **Mechanised, `k ≤ 2`, all with judgemental boundaries:**
+- **Mechanised by hand, `k ≤ 2`, all with judgemental boundaries:**
   - the switch transfer: the switch squares close, and so do the cubes of
     switch squares;
   - degeneracies, and the transfer computing on them;
   - structural `J^r` over unrelated corner types (`k = 1`), and the
     contraction principle at `k = 2`;
   - Reedy funext `Λ²`.
+- **Second round (§11):**
+  - **The generator.** One Gallina program, uniform in `k`, generates
+    `Fill^k`, `Tr^d` and `CP^k` as named `N`-syntax.
+  - **Shallow check.** Its output for `d, k ≤ 3`, with the computation
+    laws, type-checks in Coq.
+  - **Check in `N`.** `Tr^1`, `Tr^2`, `CP^1`, `CP^2` and the dimension-1
+    laws are typed in `N` by the certified checker with conversion. The
+    rest are listed as regression tests for that checker.
+  - **`Λ³` is constructed** (`TowerFun.Lam3`), with the demanded
+    judgemental boundary. Obstruction O3 is resolved at `k = 3`, and the
+    recursion that gives every `k` is explicit (§11.3).
 - **Not mechanised:**
-  - `Λ^k` for all `k` (sketched in §3);
-  - the transcription to `N`. The `N` checker has no conversion, and even
-    the degenerate square needs `J`-β (`TowerN.v`).
+  - `Λ^k` for `k ≥ 4` (the recursion is explicit, §11.3);
+  - the cases of `fund^k` and `σ^k` in `N`;
+  - the measure lemma (O4).
 
 ## 1. Setting
 
@@ -161,8 +174,10 @@ applied to the faces of the input.
 | `Λ^k` | pointwise `k`-cells with boundary `φ` | `k`-cell in `Π`/code families, boundary `Λ^{k-1}(φ)` | funext (below) |
 | fillers | | the `(k+1)`-cell joining input and output of `coe`/`Tr` | CP (`coe1_fill`) |
 
-**Λ^k (Reedy funext).** `Λ²` is mechanised (`TowerGen.Lam2`): its output's
-sides are *judgementally* `fe` of the given homotopies.
+**Λ^k (Reedy funext).** `Λ²` is mechanised (`TowerGen.Lam2`, and again as
+`TowerFun.Lam2'`), and so is `Λ³` (`TowerFun.Lam3`). In each, the
+output's boundary is *judgementally* `Λ` of the input's faces. §11.3 gives
+the construction for all `k`, which replaces the 2LTT sketch below.
 
 The general step is as follows.
 - `Fill^k` of a `Π`-type, with boundary `∂`, receives a map from
@@ -174,9 +189,9 @@ The general step is as follows.
 - This needs the `η^j` themselves to form a Reedy tube: `η^j` has
   vertical sides `η^{j-1}` on its faces.
   - At `k = 2` only `η¹` is used, and it is pointwise (`happly_fe`).
-  - For all `k`, the `η^j` come from the 2LTT fact that a levelwise
-    equivalence of Reedy-fibrant diagrams has a Reedy-coherent homotopy
-    inverse, by induction on the level. This is **not mechanised**.
+  - For all `k`, the `η^j` were first argued from the 2LTT fact that a
+    levelwise equivalence of Reedy-fibrant diagrams has a Reedy-coherent
+    homotopy inverse. §11.3 replaces this with an explicit recursion.
 
 `Λ^k` is used for:
 - `fund^k` at `Π`-codes, as `ap^k_Π` of the codomain family;
@@ -392,7 +407,12 @@ hereditary substitution.
 | `TowerSq.v` | 254 | (1) Reedy `Sq`, `Cube3`, `PO`, `SqO`, with degeneracies `eq_refl` (judgementally typed). (2) `coe0`, `coe1`, `coe2`, `coe1_fill`, which compute on degenerate input (`coe1_deg`, `coe2_deg` are `eq_refl`). (3) `fund1_switch` and `fund2_switch`: the switch cases at `k = 1, 2`, whose outputs have judgementally the boundary that `fund` demands. (4) `coe1_dir1`: transfer in a non-last direction, by contraction. All closed. |
 | `TowerGen.v` | 142 | (1) `Jr1`: structural `J^r` over unrelated corner types, with `Jr1_beta`. (2) `CP2`: contraction of a free 2-dimensional structural tube over four unrelated corner types. (3) `Lam2`: Reedy funext at `k = 2`, whose output sides are judgementally `fe` of the input homotopies; `fe` axiom only. |
 | `TowerPacked.v` | 62 | The internal uniform-in-`k` encoding (iterated path spaces). Last-direction faces and degeneracies commute with `cmap` judgementally for variable `k`. The direction-1 face commutes only propositionally (`face1_cmap`); a `Fail` shows the judgemental version fails at `k = 2`. |
-| `TowerN.v` | 59 | `tr2N` checked in `N` by `ckn`. The degenerate square is rejected by the checker (`sqdeg_not_checked`), though it is typable by `T_conv`. |
+| `TowerN.v` | 64 | `tr2N` checked in `N` by `ckn`. The degenerate square is rejected by `ckn` (`sqdeg_not_checked`) and accepted by `RDACheck.ackn` (`sqdegN_ty`). |
+| `TowerFill.v` | 358 | The generator (§11.1). `pairing_ok_small`: for `k ≤ 5`, J-cells are in bijection with endpoints. `cpDeep_closed`: the deep `CP^k` are closed for `k ≤ 3`. |
+| `TowerFillGen.v` | 44 lines, 220 KB | Generated (DO NOT EDIT): `Tr1`–`Tr3`, `CP1`–`CP3`, and `Tr*_deg`, `CP*_beta` by `eq_refl`. |
+| `TowerFillN.v` | 69 | Typed in `N` by `ackn`: `Tr^1`, `Tr^2`, `CP^1`, `CP^2`, `CP1_beta`, `Tr1_deg`. `ackn_regressions` lists the rest. |
+| `TowerFillCheck.v` | 16 | `Tr1_tr2`: the generated `Tr1` is the hand-written `tr2`, up to a path. |
+| `TowerFun.v` | 235 | Half-adjoint funext (`triangle`); pointwise evaluation of squares, with section and retraction (`Ev2`, `Inv2`, `sec2`, `ret2`); `Lam2'`, `eta2`, `Inv3`, `Lam3`. |
 
 ### Obstructions, precisely
 
@@ -413,19 +433,15 @@ hereditary substitution.
   - a conversion-aware checker, with a verified normaliser for the `J`/β
     fragment;
   - `T_conv` derivations generated alongside the terms.
-  - Status, 12 Dec: the in-progress conversion-aware checker
-    `RDACheck.ackn` (another agent's work) accepts `tr2N`. It still
-    rejects `sqdegN : sqdegT`, probably because it cannot infer a literal
-    `refl` in principal position. `TowerN.sqdegN` makes a good first
-    regression test for that checker.
+  - Status, 12 Dec, second round: the certified checker with conversion
+    `RDACheck.ackn` is finished. It accepts `sqdegN` and the generated
+    `Tr^1`, `Tr^2`, `CP^1`, `CP^2`. It rejects `CP^3`, `Tr^3`, `Tr2_deg`
+    and `CP2_beta` (§11.2), which are recorded as regression tests.
 - **(O3) `Λ^k` for all `k`.** It needs the funext corrections `η^j` as a
-  Reedy tube.
-  - Done at `k = 2`.
-  - For all `k`, the argument is the 2LTT one (a levelwise equivalence
-    of Reedy-fibrant objects has a Reedy-coherent inverse), not
-    mechanised.
-  - It is the only generic family that is not plain CP. `fe` is an
-    axiom, so it does not compute, and CP does not apply to it.
+  Reedy tube. Resolved at `k = 3` by `TowerFun.Lam3`. The ingredient
+  that was missing is a *half-adjoint* funext; the recursion for all `k`
+  is §11.3. `Λ` is still the only generic family that is not plain CP:
+  `fe` is an axiom, so it does not compute.
 - **(O4) The measure** needs presupposition-complete derivations (§8):
   the switch rule `nfLx_ne` must also carry `A ⇐ U`. This is routine, but
   needs a substitution lemma for `nfLx`.
@@ -442,13 +458,115 @@ hereditary substitution.
 
 ### Next steps
 
-1. **The generator.** A meta-level (Gallina) generator of `Fill^k`,
-   `Tr^k` and CP as `nm`-syntax, by recursion on `k` and faces as
-   `{0,1,*}`-vectors.
-2. **Checking it at small `k`**, at `k ≤ 3`, against a conversion-aware
-   checker (O2).
-3. **`Λ³` in Coq** (`TowerGen.v` style), to test the `η²` tube of O3
-   concretely.
-4. **`coe²` in a non-last direction**, mechanised. `coe1_dir1` covers
-   `k = 1`. This is the case `σ^k` uses at switches (§7).
-5. **Presupposition-complete `nfLx`** and the measure lemma (O4).
+The first round's steps 1–3 (generator, checks at `k ≤ 3`, `Λ³`) are done
+(§11). What remains:
+1. **Extend the generator.** Add the switch transfer `coe^k_i` in any
+   direction (so far `coe1_dir1` covers `k = 1`) and `J^r^k`, both by CP.
+   Add the over-`U` cells `FillO^k`. All three have the same shape as
+   `CP^k`: a different J-cell predicate and goal.
+2. **Generate `Λ^k`** by the recursion of §11.3, and check `Λ⁴`
+   shallowly.
+3. **Fix the checker regressions** of §11.2. This is a task for the
+   owner of the checker (annotation matching under `J`-β).
+4. **Presupposition-complete `nfLx`** and the measure lemma (O4).
+5. **Generate the cases of `fund^k`** over a fixed small fragment. Start
+   with codes and `El` of variables and one switch, and check them
+   shallowly at `k ≤ 3`.
+
+## 11. Second round (12 Dec): generator, checks, `Λ³`
+
+### 11.1 The generator (`TowerFill.v`)
+
+**One program, uniform in `k`.** It is the external construction of §2,
+run inside Coq.
+- **Faces** are `{0,1,*}`-vectors (`option bool`). The cell at face `f`
+  is the `N`-variable `c<f>`, for example `c0x1`.
+- **`fillT f`** is the type of `c<f>`.
+  - A vertex has type `B`.
+  - An edge has type `Id B c<f[j:=0]> c<f[j:=1]>`.
+  - Otherwise it is
+    `Id (fillT f[j:=1]) (Tr^{m-1} B args) c<f[j:=1]>`, where `j` is the
+    last star and `m = dim f`.
+  - `args` are the cells of the faces of `f`, in the standard argument
+    order of `Tr^{m-1}` transported into `f` (`embed`). The order is:
+    the bottom cells, then the tube telescope sorted by dimension, then
+    the bottom face.
+- **`Tr^d` and `CP^k`** are both one contraction routine, `go`.
+  - It walks a telescope of cells and takes the first J-cell `f`. Its
+    endpoint `g` comes earlier in the telescope.
+  - It emits `J g f (Π later. goal) (λ later. go …) f`, applied to the
+    later cells. The d-branch continues under the substitution
+    `g ↦ source of f`, `f ↦ refl`.
+  - The two combinators differ only in the J-cell predicate.
+    - For `Tr^d`, the J-cells are the vertical cells and the endpoints
+      are the top cells.
+    - For `CP^k`, the J-cells are the faces with only `0`s after their
+      last star (§2.4).
+  - `pairing_ok_small` checks the pairing combinatorics for `k ≤ 5`.
+- **Two modes.**
+  - In shallow mode `Tr^d` is a global name.
+  - In deep mode it is inlined as an ascription `Asc (trT d) (trB d)`, so
+    the terms are closed `N`-syntax.
+
+### 11.2 Checks
+
+- **Shallow.** `TowerFillGen.v` is the printed output of
+  `print_file 3 3`.
+  - The output is printed by extraction to OCaml. Printing inside Coq
+    overflows the stack at this size, about 220 KB.
+  - Coq type-checks `Tr1`–`Tr3` (the `4`-cube transport is about
+    36k nodes), `CP1`–`CP3`, `Tr{1,2,3}_deg` and `CP{1,2,3}_beta`. The
+    laws hold by `eq_refl`: both combinators compute on degenerate input.
+  - `Tr1_tr2` relates the generated `Tr1` to the hand-written `tr2`.
+  - **Regenerating** `TowerFillGen.v`: extract `out := print_file 3 3`
+    with `ExtrOcamlNativeString`, then run the extracted file with
+    `List.iter print_string out` ("NL" is a newline).
+- **In `N`** (`TowerFillN.v`, certified checker `RDACheck.ackn`, level 0):
+  - **Typed:** `Tr^1`, `Tr^2`, `CP^1`, `CP^2`, `CP1_beta`, `Tr1_deg`.
+  - **Rejected:** `CP^3`, `Tr^3`, `Tr2_deg` and `CP2_beta`, though they
+    are accepted shallowly.
+    - Each needs `J`-β of a `refl` *inside an application of `Tr^2` that
+      occurs in a type*. That `refl` was elaborated against a type which
+      is convertible to, but not syntactically equal to, the `J`'s
+      annotation. This is the checker's stated limitation.
+    - They are recorded as `ackn_regressions` (`Tr^3` takes about a
+      minute to reject, so it is listed and not run).
+
+### 11.3 `Λ³`, and `Λ^k` for all `k` (O3)
+
+`TowerFun.Lam3` takes:
+- eight functions;
+- twelve pointwise homotopies;
+- six pointwise squares;
+- a pointwise cube.
+
+It returns a `Cube3` whose six faces are *judgementally* `Lam2'` of the
+pointwise faces, and whose edges are `fe` of the pointwise edges.
+
+**The construction**, with `Ev_j` the pointwise evaluation of `j`-cells:
+```
+Λ^k(H) := Inv_k( λ a. transport of H a along the tube (η¹, …, η^{k-1}) )
+η^j    := sec_j at Λ^j's input,   i.e.   Ev_j(Λ^j H) a = H a moved along η^{<j}
+```
+- **`Inv_k`** (`Inv3`) is `J` on the vertical tube, followed by
+  injectivity of `Ev_{k-1}`. Injectivity comes from the *retraction*
+  `ret_{k-1} : Inv_{k-1} ∘ Ev_{k-1} = id` (`ret2`). The retraction is
+  plain `J`.
+- **`η^{k-1}`** is the *section* `sec_{k-1} : Ev_{k-1} ∘ Inv_{k-1} = id`
+  (`sec2`, `eta2`).
+- **After `J` on the vertical tube**, `Ev_j` is `happly_Y ∘ ap Ev_{j-1}`,
+  where `happly_Y` is funext one type up. So the section of `Ev_j` needs
+  a section of `ap Ev_{j-1}`, and that needs `Ev_{j-1}` to be a
+  *half-adjoint* equivalence.
+- **At `j = 2`** this is the triangle
+  `ap happly (ret₁ P) = ε'(happly P)` (`triangle`). Here `ε'` is the
+  adjointified section of the standard library's
+  `happly ∘ fe = id` (HoTT book 4.2.3).
+- **For all `k`.** Adjointify each level's section from its retraction,
+  by the same three lemmas: `eta_G`, `nat_htpy` and `solve_mid`. This
+  gives `(Ev_j, Inv_j, sec_j, ret_j)` half-adjoint for every `j`, by
+  recursion. No Reedy-coherence argument is needed beyond this.
+
+So O3 is resolved at `k = 3` and reduced, for all `k`, to an explicit
+recursion that uses only `J`, `fe` and adjointification. Generating it
+(next step 2) would check `Λ⁴` the same way as `CP^3`.

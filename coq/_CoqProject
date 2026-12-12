@@ -182,5 +182,10 @@ theories/TowerSq.v
 theories/TowerGen.v
 theories/TowerPacked.v
 theories/TowerN.v
+theories/TowerFillGen.v
+theories/TowerFill.v
+theories/TowerFillCheck.v
+theories/TowerFun.v
+theories/TowerFillN.v
 theories/SGCore.v
 theories/SGTwin.v

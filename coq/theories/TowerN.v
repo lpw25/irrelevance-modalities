@@ -8,12 +8,13 @@
     syntactically and cannot infer a literal [refl], so it rejects it
     ([sqdeg_not_checked]). Every Reedy
     cell of dimension [≥ 2] (degeneracies, [coe^k], [J^r^k]) needs such
-    conversions in its type, so transcribing the tower needs a
-    conversion-aware checker or hand-written [teq] derivations. *)
+    conversions in its type. The certified checker with conversion
+    [RDACheck.ackn] accepts the degenerate square ([sqdegN_ty]); the
+    generated cells are checked with it in [TowerFillN.v]. *)
 
 From Coq Require Import List Arith Lia String.
 Import ListNotations.
-From IGTT Require Import TSyntax TTyping RDCheck RDNamed.
+From IGTT Require Import TSyntax TTyping RDCheck RDNamed RDACheck.
 Open Scope string_scope.
 
 Section Lvl.
@@ -57,3 +58,7 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma sqdeg_not_checked : ckn sqdegN sqdegT = false.
 Proof. vm_compute. reflexivity. Qed.
 End Lvl.
+
+(** The checker with conversion, [RDACheck.ackn], accepts it. *)
+Lemma sqdegN_ty D : twf D -> tty D (db [] sqdegN) (db [] (sqdegT 0)).
+Proof. intros HD. apply ackn_sound; [vm_compute; reflexivity | exact HD]. Qed.
