@@ -221,11 +221,11 @@ Proof.
   destruct h1 as [k0 [s0 T0]].
   pose proof (typ_code_move _ _ _ _ _ _ Hn T0 Lk (kle_refl0 _)) as T1.
   split; [| split; [exact h2 | exists N', k'', P'; split; [eapply kle_trans0; eassumption | split; [exact h4 | split; [| exact h6]]]]].
-  - apply (TypC_cls _ _ _ (usort (kT j))); [| apply TypC_of, T1]. destruct k2; cbn in s, s0 |- *; destruct k; cbn in *; tauto.
+  - apply (TypC_cls _ _ _ (usort (kT j))); [exact (kle_samecls _ _ (isty_sort_kle _ _ _ Hn iU)) | apply TypC_of, T1].
   - destruct h5 as [k1 [s1 E1]].
     pose proof (isty_sort_kle _ _ _ Hn (typ_isty _ _ _ _ (tmeq_typ_l _ _ _ _ _ E1))) as L1.
     pose proof (tmeq_lower _ _ _ _ _ _ (kle_kleq _ _ L1) (isty_sort _ _ (tmeq_wf _ _ _ _ _ E1)) E1) as E2.
-    exists (usort (kT j)). split; [destruct k2; cbn in s, s1 |- *; destruct k; cbn in *; tauto |].
+    exists (usort (kT j)). split; [apply samecls_sym, kle_samecls, (isty_sort_kle _ _ _ Hn iU) |].
     exact (code_up _ _ _ _ _ Lk E2).
 Qed.
 
