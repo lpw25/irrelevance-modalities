@@ -194,6 +194,9 @@ theories/RDNfLJctx.v
 theories/RDNfLFundJne.v
 theories/RDNfLNorm.v
 theories/RDNfLMain2.v
+theories/RDNfLp.v
+theories/RDNfLpConv.v
+theories/RDNfLpMeasure.v
 theories/RDSimBase.v
 theories/RDSim.v
 theories/RDSimSound.v
