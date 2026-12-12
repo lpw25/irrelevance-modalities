@@ -595,3 +595,39 @@ Proof.
       split; [rewrite <- er_awk; eassumption|]. split; [eassumption | apply conv_refl].
     + eexists; eassumption.
 Qed.
+
+(** ** Closed terms *)
+
+(** Elaborate the type [T] (it must be a type: its type normalises to a
+    sort), then check [t] against it. *)
+Definition acheck_in (n : nat) (t T : ttm) : bool :=
+  match opt_nf n (ack n T [] None) with
+  | Some (T', aSort _) => match ack n t [] (Some T') with Some _ => true | None => false end
+  | _ => false
+  end.
+
+Lemma acheck_in_sound n t T : acheck_in n t T = true -> tty [] t T.
+Proof.
+  unfold acheck_in. intros H.
+  destruct (opt_nf n (ack n T [] None)) as [[T' S]|] eqn:E1; [|discriminate].
+  destruct S; try discriminate.
+  destruct (ack n t [] (Some T')) as [[t' T0]|] eqn:E2; [|discriminate].
+  destruct (inf_sort _ _ _ _ _ (ack_sound n) I E1) as [HT ET].
+  destruct (chk_ok _ _ _ _ _ _ _ (ack_sound n) I HT E2) as [Ht Et].
+  pose proof (aty_sound _ _ _ Ht) as H'. rewrite Et, ET in H'. exact H'.
+Qed.
+
+(** ** Named front end *)
+
+Definition afuel : nat := 1000.
+
+Definition ackn (t T : nm) : bool :=
+  acheck_in afuel (db [] t) (db [] T) && clb 0 (db [] t) && clb 0 (db [] T).
+
+Theorem ackn_sound t T : ackn t T = true -> forall D, twf D -> tty D (db [] t) (db [] T).
+Proof.
+  unfold ackn. intros H D HD. apply andb_prop in H as [H H3]. apply andb_prop in H as [H1 H2].
+  apply closed_ty; auto. eapply acheck_in_sound; exact H1.
+Qed.
+
+Ltac ackn := apply ackn_sound; vm_compute; reflexivity.
