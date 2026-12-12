@@ -114,3 +114,28 @@ provable by `J` on the relation arguments.
   `σ`/`c` for types that occur in derivations, which may be non-MLTT
   (`RDNfLGen` warns of this). Plausible fix: normalise the relevant
   subterms of proofs first.
+
+## 5. Risk (d): reading proofs, with (P3)
+
+Under (P3), proofs are not normalised (normalising them would need
+impredicative normalisation). They are read by *bidirectional recursion
+on the proof term itself*, not on its derivation.
+- In the MLTT fragment, every binder annotation is an MLTT type
+  (`mlttS (tlam _ X b)` requires `mlttS X`).
+- So types inferred bidirectionally from the term are MLTT types, even
+  where the original derivation chose non-MLTT intermediate types (the
+  `ty_pair`/`ty_app` families).
+- A β-redex `(λ(b:X).q) a` reads to an `N`-redex `(λb. R q) (R a)`, which
+  `N` types by its own β.
+- Mismatches between inferred and expected prop *types* are `≍` between
+  MLTT types. They need only *maps* (props are irrelevant), which are
+  built from the relevant readback's paths between the relevant subterms
+  of the two types.
+- Relevant subterms occurring in proofs (types, `Id` endpoints,
+  arguments) are normalised by B1 and read by the relevant readback.
+
+No coherence is needed for proofs. What remains to check:
+- that bidirectional typing of MLTT proof terms succeeds whenever
+  phase-0 typing does. That is a generation/inversion argument, with
+  `RDNfLGen.gen` and phase-0 injectivity (`RDN0Inj`);
+- that the annotations' normal forms exist.
