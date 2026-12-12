@@ -158,4 +158,7 @@ theories/RDCoreSubst.v
 theories/RDExist.v
 theories/RDNamed.v
 theories/RDPath.v
+theories/RDN0Inj.v
+theories/RDN0Obstr.v
+theories/RDN0Nf.v
 theories/CheckAssumptions.v

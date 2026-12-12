@@ -144,3 +144,74 @@ equality lacks SepTT's `¶`-equalities. Split the readback in two.
 
 Final assembly: `Normalisation0` gives `nf0`; Step A gives an MLTT-syntax
 reading typed in SepTT; Step B gives an `N`-term.
+
+## D4 finding (12 Dec): `nf0` is not closed under conversion
+
+Agent report; mechanised in `RDN0Inj.v`, `RDN0Obstr.v` and `RDN0Nf.v`.
+
+**The obstruction.** `coe`, `unpack` and `letbox` never compute at
+phase 0, but they compute under `¶`. By Eq-Contracted, a phase-0-neutral
+type can therefore equal a canonical one.
+- `T2 := coe_{x.𝕋₀}(refl ⋆, 𝟏)` is neutral at phase 0, and
+  `T2 ≡ 𝟏` (`T2_eq`).
+- `⋆` is in `nf0` at `𝟏` but not at `T2` (`star_not_nf0`).
+- In context: `T := unpack s as (i,x) in (𝟏 → R)` is neutral and `≡ 𝟏 → R`.
+  With `f : T`, the term `f ⋆` is a whnf but not in `nf0`
+  (`fstar_not_nf0`). Its normal form needs a cast through the `unpack`.
+
+So a reducibility relation that analyses types by phase-0 reduction
+fails its conversion lemma.
+
+**Proposed fix** (`RDN0Nf.v`: `nf0x`, with `nf0_nf0x` and
+`Normalisation0 -> Normalisation0x`):
+- types are taken up to conversion (`tyTo0`), not reduction;
+- `coe` is a neutral head (`ne0x_coe`).
+
+Proved tools: phase-0 injectivity and no-confusion of type formers
+(`inj0_*`, `noconf0`), and phase-0 equality decided by layer C
+(`tmeq0_iff_nf`, `tyeq0_iff_nf`, `chead_invariant`).
+
+**What is still open.**
+- A "head expansion" lemma: a type whose `¶`-code normal form is headed
+  by a former is convertible at phase 0 to that former applied to
+  phase-0 components. This needs stuck `unpack`/`letbox`/`coe` to be
+  pushed inside.
+- The relation and the fundamental lemma, comparable in size to layer C.
+
+## Coherence: analysis of the routes (12 Dec)
+
+Every route needs some two-dimensional statement. The options:
+
+1. **Binary relation, with a structural relation at motives and
+   transport elsewhere** (§ above, and `uniformity.md` §6–§9). It needs
+   presentation equivalences and (Nat). At `¶`-mismatched switches the
+   unary readings need same-side paths. Those come from the diagonal, so
+   it also needs identity extension (`ρ`, `π`).
+2. **Transport presentation everywhere, plus propext.** Propext is in
+   the target, and the user allows it. Propext derives UIP for `SProp`
+   (Hedberg: `p ↦ propext(idtoiff p)` is constant, because its argument
+   is a proof).
+   - Prop variance in `J` motives is between logically equivalent props,
+     via the contractible based path space, so motive families are
+     path-equal.
+   - `case` becomes `J`-like when taken over the singleton
+     `Σ z. n = z` (keep `w : n = z`).
+   - So there are no structural relations, no presentation switches and
+     no (Nat).
+   - The cost is oracles for prop pairs (SProp hypotheses) and a
+     transitivity coherence (TC) lemma for the same-side switch squares.
+     TC is two-dimensional, and each Id level is handled by generic path
+     algebra.
+   - TC fails for structural (non-transitive) relations. That is a
+     further reason for route 2.
+3. **Judgemental coherence** (frozen motives, readings syntactically
+   equal modulo proofs). This fails:
+   - `κ` at Id-shapes is `ap`, which is not judgementally functorial;
+   - so `J`-β under substitution, as in inferred types `B[a]`, breaks
+     judgemental equality.
+4. **Read relevant content from `¶`-normal forms** (`nfC`, which is
+   mechanised, unique per class, and needs no phase-0 normalisation).
+   Coherence is then automatic. But:
+   - proofs (`⋆` in `nfC`) must come from phase-0 validity;
+   - context variables need partial shapes;
+   - so this is the E68 design (D3) made deep.
