@@ -440,3 +440,47 @@ either, since the contraction transports whole types.
 - funext as an equivalence, derived from naive funext;
 - the relational combinators `λ^r`, `app^r`, `pair^r`, `J^r`, `case^r`,
   together with their functoriality 2-cells.
+
+## B1 report (12 Dec): `NormalisationL` as stated is false
+
+Agent result, mechanised in `RDNfLCounter.v`, `RDNfLx.v`,
+`RDNfLNoconf.v`, `RDNfLGen.v`, `RDNfLRen.v` and `RDNfLMain.v`. No axioms.
+
+**Two counterexamples.**
+- Code clauses only conclude at the minimal recorded sort.
+  `⊢ ⊤ : ℙ` lifted to 𝕋₁ has no normal form (`NormalisationL_false`).
+- Cumulativity: `X : 𝕋₀` used at `𝕋₁` (`NormalisationL_false_cumul`).
+
+**Corrected definition** (`nfLx`):
+- (P1) code clauses conclude at any sort above the minimal one;
+- (P2) the switch also allows universe cumulativity;
+- (P3, optional) any typed proof of a proposition is normal, as
+  `nfC_irr` at layer C.
+
+**Normalising proofs is hard.**
+- It implies the consistency of the impredicative ℙ fragment
+  (`NormalisationLx_consistent`, `polyid_prop`).
+- So it would need a Girard-style candidates argument.
+- **Decision: adopt (P3).** Relevant terms are normalised; proofs are
+  not.
+
+**Consequence for the readback.** Proofs are read from their own
+derivations.
+- Coherence there is trivial, because `N` identifies proofs.
+- Relevant subterms of proofs need readings at a given type (existence
+  only), through the relevant readback.
+
+**Infrastructure.** Each of these is proved:
+- `neLx_not_canonical`: relevant MLTT neutrals are whnf at phase c, and
+  never phase-0 equal to a canonical code;
+- `normal_codes_same_head`;
+- generation lemmas for every MLTT former (`gen`);
+- renaming stability (`nfLx_ren`).
+
+**Wrong premise in the old plan.** Derivations of MLTT terms *can* pass
+through non-MLTT types. Examples:
+- `ty_conv` via `coe`-codes;
+- the families of `ty_pair`/`ty_app`, which the term does not record.
+
+So the normalisation proof must be by induction on terms (closures)
+and must compare intermediate types only by phase-0 equality.

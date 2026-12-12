@@ -163,4 +163,10 @@ theories/RDN0Obstr.v
 theories/RDN0Nf.v
 theories/RDHeadExp.v
 theories/RDNfL.v
+theories/RDNfLCounter.v
+theories/RDNfLx.v
+theories/RDNfLNoconf.v
+theories/RDNfLGen.v
+theories/RDNfLRen.v
+theories/RDNfLMain.v
 theories/CheckAssumptions.v
