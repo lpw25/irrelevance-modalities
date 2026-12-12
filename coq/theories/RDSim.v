@@ -29,19 +29,36 @@
       - proofs (the argument of [exfalso]) unconstrained.
     The types [A₁], [A₂] of the conclusion are the syntactic types of the
     introduction rules where these are determined by the term (e.g. [Π]
-    for [λ]), and free otherwise (codes, neutrals).
+    for [λ]), and free otherwise (codes, the switch). Types that the
+    normal forms choose up to conversion (the normal form [TB] of [B[a]]
+    for a pair, the inferred type of an application, the types of the
+    branches of [case] and [J]) are pinned down by equations in [Δ] (and
+    the type of a variable by its lookup in [Δ]); without them the
+    relation would not be sound (a free domain could be taken to be a
+    proposition, making the argument unconstrained).
+
+    ** Hypotheses
+
+    The types and the context must be normal ([nTy], [nctxS]): at a
+    non-normal type equal to a [Π], [nfLx_ne] admits a neutral, which is
+    η-equal to a [λ] normal form with another head. The pair of ¶-free
+    worlds [Γ₁], [Γ₂] of the two normal forms embeds into [Δ] up to
+    conversion ([PairW]).
 
     ** The results ([RDSim.v], [RDSimSound.v])
 
-    - Completeness ([simL_complete], [simNe_complete]): two normal forms
-      at normal types equal in [Δ], equal in [Δ], are [simL]-related; two
-      relevant neutrals with the same layer-C normal form are
-      [simNe]-related and their inferred types are equal in [Δ] (as types
-      under [¶]). At phase 0 ([simL_complete0], [simNe_complete0]):
-      [Δ = Γ, ¶].
+    - Completeness ([simL_complete], [simNe_complete_nf],
+      [simNe_complete]): two normal forms at normal types equal in [Δ],
+      equal in [Δ], are [simL]-related; two relevant neutrals with the
+      same layer-C normal form (or equal in [Δ] at a base type) are
+      [simNe]-related and their inferred types are equal in [Δ], i.e. as
+      types under [¶] (for [J]/[case]: the instances of the motives). At
+      phase 0 ([simL_complete0], [simL_complete0_one],
+      [simNe_complete0]): [Δ = Γ, ¶]; for neutrals used at one type the
+      inferred types are moreover equal at phase 0 ([cumL_pair_eq0]).
     - Soundness ([RDSimSound.v]): [simL] implies equality in [Δ], and at
       phase 0, for normal forms at phase-0-equal types, phase-0
-      equality. *)
+      equality ([simL_sound0], [simL_iff0]). *)
 
 From Coq Require Import List Arith Lia.
 Import ListNotations.
@@ -262,8 +279,6 @@ Lemma neLx_hd irrP G n T k : neLx irrP G n T k ->
   hd n = 1 \/ hd n = 5 \/ hd n = 9 \/ hd n = 12 \/ hd n = 17 \/ hd n = 18 \/ hd n = 22 \/ hd n = 25.
 Proof. destruct 1; cbn; tauto. Qed.
 
-Lemma tyeqk_notP D A B kn : notP kn -> tyeqk D A B kn -> exists k, notP k /\ samecls kn k /\ tyeq D A B k.
-Proof. intros Hk [j E]. exists (kcls kn j). split; [exact (notP_kcls _ _ Hk) | split; [apply samecls_kcls | exact E]]. Qed.
 
 (** ** Pairs of worlds *)
 
@@ -385,8 +400,6 @@ Ltac nfinv := intros H Hk; inversion H; subst;
   try (match goal with N : neLx _ _ _ _ _ |- _ => inversion N end);
   try contradiction; eauto 12.
 
-Lemma nf_sort_inv G k0 A k : nf G (tsort k0) A k -> notP k -> exists k', A = tsort k'.
-Proof. nfinv. Qed.
 Lemma nf_cpi_inv G kA kB F B A k : nf G (tpi kA kB F B) A k -> notP k ->
   exists k', A = tsort k' /\ nf G F (tsort kA) (usort kA) /\ nf (evar F kA :: G) B (tsort kB) (usort kB).
 Proof. nfinv. Qed.
@@ -398,12 +411,6 @@ Lemma nf_csum_inv G k0 P Q A k : nf G (tsum k0 P Q) A k -> notP k ->
 Proof. nfinv. Qed.
 Lemma nf_cid_inv G kA X a b A k : nf G (tid kA X a b) A k -> notP k ->
   exists k', A = tsort k' /\ nf G X (tsort kA) (usort kA) /\ nf G a X kA /\ nf G b X kA.
-Proof. nfinv. Qed.
-Lemma nf_cunit_inv G A k : nf G tunit A k -> notP k -> exists k', A = tsort k'.
-Proof. nfinv. Qed.
-Lemma nf_cempty_inv G A k : nf G tempty A k -> notP k -> exists k', A = tsort k'.
-Proof. nfinv. Qed.
-Lemma nf_cunitT_inv G A k : nf G tunitT A k -> notP k -> exists k', A = tsort k'.
 Proof. nfinv. Qed.
 Lemma nf_cclosed_inv G k0 X A k : nf G (tclosed k0 X) A k -> notP k ->
   exists k', A = tsort k' /\ nf G X (tsort k0) (usort k0).
@@ -514,8 +521,6 @@ Proof. intros P; exact (proj1 (proj2 (proj2 (proj2 (proj2 (proj2 P)))))). Qed.
 Lemma PairW_N2 D G1 G2 : PairW D G1 G2 -> nctxS irrP G2.
 Proof. intros P; exact (proj2 (proj2 (proj2 (proj2 (proj2 (proj2 P)))))). Qed.
 
-Lemma PairW_sym D G1 G2 : PairW D G1 G2 -> PairW D G2 G1.
-Proof. intros (a & b & c & d & e & f & g). repeat (split; [assumption|]). assumption. Qed.
 
 Ltac pw_facts P :=
   pose proof (PairW_hp _ _ _ P) as Hp; pose proof (PairW_c1 _ _ _ P) as c1;

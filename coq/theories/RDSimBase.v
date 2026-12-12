@@ -83,11 +83,6 @@ Proof.
   exact (nfT_sound _ _ _ _ _ Hp NA NB).
 Qed.
 
-Lemma tyeqk_tyeq_c D A B k : haspred D -> isty D A k -> isty D B k -> tyeqk D A B k -> tyeq D A B k.
-Proof.
-  intros Hp HA HB [j E]. eapply tyeq_lower_c; [exact Hp | | exact HA | exact HB | exact E].
-  apply samecls_kcls.
-Qed.
 
 (** ** Normal types and contexts *)
 

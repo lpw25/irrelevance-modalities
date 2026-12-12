@@ -103,13 +103,10 @@ Definition asinr (A B : atm) : nat -> atm := scons (aInr (awk A) (awk B) (aV 0))
 (** ** Type ascription
 
     [N] has no ascription, and terms such as a literal [refl] cannot have
-    their type inferred (for instance as the path argument of [J]). The
-    checker recognises the polymorphic identity applied to a type,
-    [(λT. λx. x) T t], an ordinary term of [N] of type [T] (when
-    [T : U i]), and elaborates it with the annotations of [aasc]. It
-    reduces to [t] by two β-steps of [nf]. *)
-
-Definition tasc (T t : ttm) : ttm := tApp (tApp (tLam (tLam (tV 0))) T) t.
+    their type inferred. The checker recognises the polymorphic identity
+    applied to a type, [tasc T t = (λT. λx. x) T t], an ordinary term of
+    [N] of type [T] (when [T : U i]), and elaborates it to the node
+    [aAsc], which [nf] drops. *)
 
 Definition asc_view (f : ttm) : option ttm :=
   match f with tApp (tLam (tLam (tV 0))) T => Some T | _ => None end.
@@ -120,37 +117,31 @@ Proof.
   destruct f1; try discriminate. destruct n; try discriminate. injection H as <-. reflexivity.
 Qed.
 
-(** [(λ (X : U i). λ (x : X). x) T a], annotated. *)
-Definition aid_fam : atm := aPi (aV 0) (aV 1).
-Definition aasc (i : nat) (T a : atm) : atm :=
-  aApp T (awk T)
-    (aApp (aSort (TU i)) aid_fam (aLam (aSort (TU i)) aid_fam (aLam (aV 0) (aV 1) (aV 0))) T) a.
+(** ** [J] on a literal [refl]
 
-Lemma aty_asc G T a i : aty G T (tSort (TU i)) -> aty G a (er T) -> aty G (aasc i T a) (er T).
-Proof.
-  intros HT Ha. pose proof (aty_sound _ _ _ HT) as TT. pose proof (aty_wf _ _ _ HT) as HG.
-  assert (TU' : tty G (tSort (TU i)) (tSort (TU (S i)))) by (apply T_sortU; exact HG).
-  assert (HG1 : twf (tSort (TU i) :: G)) by (eapply twf_cons; [exact HG | exact TU']).
-  assert (HG2 : twf (tV 0 :: tSort (TU i) :: G)).
-  { eapply twf_cons; [exact HG1|]. apply T_var; [exact HG1 | reflexivity]. }
-  assert (HU : aty G (aSort (TU i)) (tSort (TU (S i)))) by (cbn; split; [exact HG | apply conv_refl]).
-  assert (H0 : aty (tSort (TU i) :: G) (aV 0) (tSort (TU i))).
-  { cbn. split; [exact HG1|]. eexists; split; [reflexivity | apply conv_refl]. }
-  assert (H1 : aty (tV 0 :: tSort (TU i) :: G) (aV 1) (tSort (TU i))).
-  { cbn. split; [exact HG2|]. eexists; split; [reflexivity | apply conv_refl]. }
-  assert (HF : aty (tSort (TU i) :: G) aid_fam (tSort (TU i))).
-  { cbn [aid_fam aty er]. exists (TU i), (TU i). split; [exact H0|]. split; [exact H1|].
-    cbn. rewrite Nat.max_id. apply conv_refl. }
-  cbn [aasc aty]. exists (TU i), (TU i). split; [exact HT|].
-  split; [change (tSort (TU i)) with (twk (tSort (TU i))); eapply aty_wk; [exact HT | exact TT]|].
-  split; [|split; [exact Ha | rewrite er_awk; left; apply tinst_twk]].
-  exists (TU (S i)), (TU i). split; [exact HU|]. split; [exact HF|].
-  split; [|split; [exact HT | left; rewrite er_awk; reflexivity]].
-  exists (TU (S i)), (TU i). split; [exact HU|]. split; [exact HF|].
-  split; [|apply conv_refl].
-  cbn [aty er]. exists (TU i), (TU i). split; [exact H0|]. split; [exact H1|].
-  split; [|apply conv_refl]. cbn. split; [exact HG2|]. eexists; split; [reflexivity | apply conv_refl].
-Qed.
+    For [J P d refl], the type [A] and the endpoint [a] are not given.
+    The checker guesses [a] among the subterms (outside binders) of the
+    inferred type [D] of [d], as a [c] with [P[c, refl]] syntactically
+    equal to [D]. The guess is untrusted: [c] is then elaborated and
+    everything is checked as for any [J]. *)
+
+Fixpoint subs0 (t : ttm) : list ttm :=
+  t :: match t with
+       | tApp f a => subs0 f ++ subs0 a
+       | tId A a b => subs0 A ++ subs0 a ++ subs0 b
+       | tPi A _ | tSig A _ => subs0 A
+       | tSum A B | tPair A B => subs0 A ++ subs0 B
+       | tFst p | tSnd p | tInl p | tInr p | tSq p | tSqI p => subs0 p
+       | tJ _ d e => subs0 d ++ subs0 e
+       | _ => []
+       end.
+
+Definition find_cand (P D : ttm) : option ttm := find (fun c => ttm_beq (tinst2 P c tRefl) D) (subs0 D).
+
+Definition is_refl (q : ttm) : bool := match q with tRefl => true | _ => false end.
+
+Lemma is_refl_true q : is_refl q = true -> q = tRefl.
+Proof. destruct q; try discriminate. reflexivity. Qed.
 
 (** ** The checker *)
 
@@ -183,7 +174,7 @@ Fixpoint ack (n : nat) (t : ttm) (C : list atm) (e : option atm) {struct n} : op
           match opt_nf n (ack n X C None) with
           | Some (X', aSort (TU i)) =>
               match ack n a C (Some X') with
-              | Some (a', _) => aret n e (aasc i X' a') X'
+              | Some (a', _) => aret n e (aAsc X' a') X'
               | None => None
               end
           | _ => None
@@ -304,6 +295,32 @@ Fixpoint ack (n : nat) (t : ttm) (C : list atm) (e : option atm) {struct n} : op
       | None => None
       end
   | tJ P d q =>
+      if is_refl q then
+        match opt_nf n (ack n d C None) with
+        | Some (_, D) =>
+            match find_cand P (er D) with
+            | Some c =>
+                match opt_nf n (ack n c C None) with
+                | Some (a', A0) =>
+                    match opt_nf n (ack n (er A0) C None) with
+                    | Some (A', aSort (TU _)) =>
+                        match opt_nf n (ack n P (aId (awk A') (awk a') (aV 0) :: A' :: C) None) with
+                        | Some (P', aSort _) =>
+                            match ack n d C (Some (ainst2 P' a' aRefl)) with
+                            | Some (d', _) => aret n e (aJ A' a' a' P' d' aRefl) (ainst2 P' a' aRefl)
+                            | None => None
+                            end
+                        | _ => None
+                        end
+                    | _ => None
+                    end
+                | None => None
+                end
+            | None => None
+            end
+        | None => None
+        end
+      else
       match opt_nf n (ack n q C None) with
       | Some (q', aId A a b) =>
           match opt_nf n (ack n P (aId (awk A) (awk a) (aV 0) :: A :: C) None) with
@@ -546,7 +563,8 @@ Proof.
     split; [eassumption|]. split; [eassumption|]. split; [eassumption | exact Hc].
   (* ascription *)
   - match goal with E : asc_view _ = Some _ |- _ => apply asc_view_some in E; subst end.
-    eapply aret_ok; [exact H | exact He | eapply aty_asc; eassumption | eexists; eassumption | reflexivity].
+    eapply aret_ok; [exact H | exact He | | eexists; eassumption | reflexivity].
+    cbn [aty]. eexists. split; [eassumption|]. split; [eassumption | apply conv_refl].
   (* application *)
   - eapply aret_ok; [exact H | exact He | | | reflexivity].
     + cbn [aty]. do 2 eexists. split; [eassumption|]. split; [eassumption|]. split; [eassumption|].
@@ -619,6 +637,21 @@ Proof.
     match goal with E : eqa _ _ = true |- _ => apply eqa_true in E end.
     apply chk_res; [exact He | | reflexivity]. cbn [er] in Hc.
     match goal with E : er ?a = er ?b, Ha : aty _ ?a _ |- _ => rewrite <- E in Hc; eapply aty_conv; [eapply aty_refl; exact Ha | exact Hc] end.
+  (* J on a literal refl *)
+  - match goal with E : is_refl _ = true |- _ => apply is_refl_true in E; subst end.
+    match goal with H1 : aty _ ?a (er ?A0), H2 : er ?A' = er ?A0 |- _ => rewrite <- H2 in H1 end.
+    match goal with E : opt_nf _ (ack _ _ (aId (awk ?A) (awk ?a) (aV 0) :: _) None) = _ |- _ =>
+      assert (actx (aId (awk A) (awk a) (aV 0) :: A :: C)) by (eapply actx_J; eassumption) end.
+    sat IH; subst. rewrite ectx_J in *.
+    match goal with HA : aty _ ?A (tSort (TU ?i)), Ha : aty _ ?a (er ?A),
+                    HP : aty (Jctx (er ?A) (er ?a) _) ?P' (tSort ?s0) |- _ =>
+      assert (aty (ectx C) (ainst2 P' a aRefl) (tSort s0))
+        by (eapply valid_inst2; [exact HP | exact Ha | rewrite Jty_inst; eapply aty_refl; exact Ha]) end.
+    sat IH; subst. eapply aret_ok; [exact H | exact He | | | cbn; congruence].
+    + cbn [aty]. do 2 eexists. split; [eassumption|]. split; [eassumption|]. split; [eassumption|].
+      rewrite ?er_ainst2 in *. split; [eassumption|]. split; [eassumption|].
+      split; [cbn [er]; eapply aty_refl; eassumption|]. apply conv_refl.
+    + eexists; eassumption.
   (* J *)
   - match goal with E : opt_nf _ (ack _ _ (aId (awk ?A) (awk ?a) (aV 0) :: _) None) = _ |- _ =>
       assert (actx (aId (awk A) (awk a) (aV 0) :: A :: C)) by (eapply actx_J; eassumption) end.

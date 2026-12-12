@@ -107,6 +107,7 @@ Fixpoint aty (G : list ttm) (t : atm) (T : ttm) {struct t} : Prop :=
   | aSqI a => exists A i, tty G A (tSort (TU i)) /\ aty G a A /\ conv G (tSq A) T
   | aSqE P f s => exists A i, tty G A (tSort (TU i)) /\ aty G P (tSort TS) /\
       aty (A :: G) f (twk (er P)) /\ aty G s (tSq A) /\ conv G (er P) T
+  | aAsc A a => exists i, aty G A (tSort (TU i)) /\ aty G a (er A) /\ conv G (er A) T
   end.
 
 Ltac destr :=
@@ -159,6 +160,43 @@ Qed.
 Lemma T_sort_gen G s : twf G -> tty G (tSort s) (tSort (ssucc s)).
 Proof. intros HG. destruct s; cbn; [apply T_sortU | apply T_sortS]; auto. Qed.
 
+(** Ascription: [(λT. λx. x) A a : A], and it computes to [a]. *)
+Definition tasc (A a : ttm) : ttm := tApp (tApp (tLam (tLam (tV 0))) A) a.
+
+Lemma T_idfun G i : twf G -> tty G (tLam (tLam (tV 0))) (tPi (tSort (TU i)) (tPi (tV 0) (tV 1))).
+Proof.
+  intros HG. assert (TU' : tty G (tSort (TU i)) (tSort (TU (S i)))) by (apply T_sortU; exact HG).
+  assert (HG1 : twf (tSort (TU i) :: G)) by (eapply twf_cons; [exact HG | exact TU']).
+  assert (H0 : tty (tSort (TU i) :: G) (tV 0) (tSort (TU i))) by (apply T_var; [exact HG1 | reflexivity]).
+  eapply T_lam; [exact TU'|]. eapply T_lam; [exact H0|].
+  apply T_var; [eapply twf_cons; [exact HG1 | exact H0] | reflexivity].
+Qed.
+
+Lemma T_asc G A a i : tty G A (tSort (TU i)) -> tty G a A -> tty G (tasc A a) A.
+Proof.
+  intros HA Ha. pose proof (ty_wf _ _ _ HA) as HG. unfold tasc.
+  eapply T_app'; [eapply T_app'; [apply (T_idfun _ i HG) | exact HA | reflexivity] | exact Ha | ].
+  apply tinst_twk.
+Qed.
+
+Lemma E_asc G A a i : tty G A (tSort (TU i)) -> tty G a A -> teq G (tasc A a) a A.
+Proof.
+  intros HA Ha. pose proof (ty_wf _ _ _ HA) as HG.
+  assert (TU' : tty G (tSort (TU i)) (tSort (TU (S i)))) by (apply T_sortU; exact HG).
+  assert (HG1 : twf (tSort (TU i) :: G)) by (eapply twf_cons; [exact HG | exact TU']).
+  assert (H0 : tty (tSort (TU i) :: G) (tV 0) (tSort (TU i))) by (apply T_var; [exact HG1 | reflexivity]).
+  assert (E1 : teq G (tApp (tLam (tLam (tV 0))) A) (tLam (tV 0)) (tPi A (twk A))).
+  { assert (HL : tty (tSort (TU i) :: G) (tLam (tV 0)) (tPi (tV 0) (tV 1))).
+    { eapply T_lam; [exact H0|]. apply T_var; [eapply twf_cons; [exact HG1 | exact H0] | reflexivity]. }
+    exact (E_beta G (tSort (TU i)) (tLam (tV 0)) (tPi (tV 0) (tV 1)) A _ TU' HL HA). }
+  assert (HA1 : twf (A :: G)) by (eapply twf_cons; eauto).
+  eapply E_trans.
+  - pose proof (C_app _ _ _ _ _ _ _ E1 (E_refl _ _ _ Ha)) as E2. rewrite tinst_twk in E2. exact E2.
+  - assert (HV : tty (A :: G) (tV 0) (twk A)) by (apply T_var; [exact HA1 | reflexivity]).
+    pose proof (E_beta G A (tV 0) (twk A) a _ HA HV Ha) as E3.
+    rewrite tinst_twk in E3. exact E3.
+Qed.
+
 Lemma aty_sound t : forall G T, aty G t T -> tty G (er t) T.
 Proof.
   induction t; intros G T H; cbn in H |- *; destr; eapply ty_c; try eassumption;
@@ -189,6 +227,7 @@ Proof.
   - eapply T_sq; eauto.
   - eapply T_sqI; eauto.
   - eapply T_sqE; eauto.
+  - eapply T_asc; eauto.
 Qed.
 
 Lemma aty_wf G t T : aty G t T -> twf G.

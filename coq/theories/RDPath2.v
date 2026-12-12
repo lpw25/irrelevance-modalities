@@ -141,12 +141,12 @@ Definition lunitT : nm :=
 Lemma lunitN_ty D : twf D -> tty D (db [] lunitN) (db [] lunitT).
 Proof. intros HD. apply ackn_sound; [vm_compute; reflexivity | exact HD]. Qed.
 
-(** Right unit: [p · refl = p] holds by [refl], by J-β. The literal
-    [refl] is ascribed its type ([Asc]), so that [J] can be elaborated. *)
+(** Right unit: [p · refl = p] holds by [refl], by J-β on a literal
+    [refl] (whose endpoint the checker recovers from the type of [p]). *)
 Definition runitN : nm := λ "A", λ "x", λ "y", λ "p", Refl.
 Definition runitT : nm :=
   Pi "A" (U i) (Pi "x" (V "A") (Pi "y" (V "A") (Pi "p" (Id (V "A") (V "x") (V "y"))
-    (Id (Id (V "A") (V "x") (V "y")) (transE (V "A") (V "x") (V "p") (Asc (Id (V "A") (V "y") (V "y")) Refl)) (V "p"))))).
+    (Id (Id (V "A") (V "x") (V "y")) (transE (V "A") (V "x") (V "p") Refl) (V "p"))))).
 
 Lemma runitN_ty D : twf D -> tty D (db [] runitN) (db [] runitT).
 Proof. intros HD. apply ackn_sound; [vm_compute; reflexivity | exact HD]. Qed.
@@ -161,6 +161,18 @@ Definition rinvT : nm :=
     (Id (Id (V "A") (V "x") (V "x")) (transE (V "A") (V "x") (V "p") (symE (V "A") (V "x") (V "p"))) Refl)))).
 
 Lemma rinvN_ty D : twf D -> tty D (db [] rinvN) (db [] rinvT).
+Proof. intros HD. apply ackn_sound; [vm_compute; reflexivity | exact HD]. Qed.
+
+(** The degenerate square: transporting [p] along [refl] at both ends
+    gives [p] back (two J-β steps on literal [refl]s, nested). *)
+Definition sqdegN : nm := λ "B", λ "x", λ "y", λ "p", Refl.
+Definition sqdegT : nm :=
+  Pi "B" (U i) (Pi "x" (V "B") (Pi "y" (V "B") (Pi "p" (Id (V "B") (V "x") (V "y"))
+    (Id (Id (V "B") (V "x") (V "y"))
+        (J "y1" "r1" (Id (V "B") (V "x") (V "y1"))
+           (J "x1" "r0" (Id (V "B") (V "x1") (V "y")) (V "p") Refl) Refl)
+        (V "p"))))).
+Lemma sqdegN_ty D : twf D -> tty D (db [] sqdegN) (db [] sqdegT).
 Proof. intros HD. apply ackn_sound; [vm_compute; reflexivity | exact HD]. Qed.
 
 (** ** Transport along a composite: [tr (p · q) u = tr q (tr p u)] *)
@@ -183,10 +195,12 @@ Proof. intros HD. apply ackn_sound; [vm_compute; reflexivity | exact HD]. Qed.
 
 (** ** The computation rules, as closed terms *)
 
-(** [tr P refl u = u] and [ap f refl = refl], by [refl]. *)
+(** [tr P refl u = u] and [ap f refl = refl], by [refl]. For [ap], the
+    base case of [J] is itself [refl], so the type of the literal [refl]
+    path cannot be recovered from it: it is ascribed with [Asc]. *)
 Definition trReflT : nm :=
   Pi "A" (U i) (Pi "P" (Arr (V "A") (U i)) (Pi "x" (V "A") (Pi "u" (V "P" @@ V "x")
-    (Id (V "P" @@ V "x") (trE "y2" "q2" (V "P" @@ V "y2") (V "u") (Asc (Id (V "A") (V "x") (V "x")) Refl)) (V "u"))))).
+    (Id (V "P" @@ V "x") (trE "y2" "q2" (V "P" @@ V "y2") (V "u") Refl) (V "u"))))).
 Lemma trRefl_ty D : twf D -> tty D (db [] (λ "A", λ "P", λ "x", λ "u", Refl)) (db [] trReflT).
 Proof. intros HD. apply ackn_sound; [vm_compute; reflexivity | exact HD]. Qed.
 
@@ -230,3 +244,18 @@ Proof. vm_compute. reflexivity. Qed.
 Example reject_lunit_refl :
   ackn (Lam "A" (Lam "x" (Lam "y" (Lam "p" Refl)))) (lunitT 0) = false.
 Proof. vm_compute. reflexivity. Qed.
+
+Print Assumptions apdN_ty.
+Print Assumptions trArrN_ty.
+Print Assumptions trIdN_ty.
+Print Assumptions assocN_ty.
+Print Assumptions lunitN_ty.
+Print Assumptions runitN_ty.
+Print Assumptions rinvN_ty.
+Print Assumptions sqdegN_ty.
+Print Assumptions trTransN_ty.
+Print Assumptions trRefl_ty.
+Print Assumptions apRefl_ty.
+Print Assumptions beta_ty.
+Print Assumptions sig_ty.
+Print Assumptions case_ty.

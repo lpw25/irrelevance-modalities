@@ -2,7 +2,8 @@
 
     [nf k t] normalises [t] with fuel [k]: it normalises the subterms of
     every node (not the annotations, which are erased anyway) and
-    contracts β, fst/snd-β, case-β and J-β redexes. A redex is
+    contracts β, fst/snd-β, case-β and J-β redexes, and drops
+    ascriptions. A redex is
     contracted only when the annotations of the eliminator and of the
     introduction form agree after erasure (and, for [J], when the two
     endpoints [a] and [b] of the annotation agree): then the premises of
@@ -80,6 +81,7 @@ Fixpoint nf (k : nat) (t : atm) {struct k} : atm :=
       let P' := nf k P in let d' := nf k d in let e' := nf k e in
       match j_red a b d' e' with Some u => u | None => aJ A a b P' d' e' end
   | aSq A => aSq (nf k A)
+  | aAsc _ a => nf k a
   | _ => t
   end end.
 
@@ -388,4 +390,9 @@ Proof.
   - destruct H as (i & HA & Hc). destruct (IH _ _ _ HA) as [HA' EA]. split.
     + exists i. split; assumption.
     + eapply eq_c; [eapply C_sq; exact EA | exact Hc].
+  (* ascription *)
+  - destruct H as (i & HA & Ha & Hc). destruct (IH _ _ _ Ha) as [Ha' Ea]. split.
+    + eapply aty_conv; [exact Ha' | exact Hc].
+    + eapply eq_c; [|exact Hc]. eapply E_trans; [|exact Ea].
+      exact (E_asc _ _ _ _ (aty_sound _ _ _ HA) (aty_sound _ _ _ Ha)).
 Qed.

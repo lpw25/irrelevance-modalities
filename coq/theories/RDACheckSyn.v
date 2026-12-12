@@ -13,6 +13,7 @@
       ([E_case_inl], [E_case_inr]);
     - [aJ A a b P d e]: the type [A] and the endpoints [a], [b] of the
       type of [e] ([E_J_beta]).
+    - [aAsc A a]: a type ascription, erased to [(λT. λx. x) A a].
     [er] erases annotations to [N]'s syntax [ttm]. Renaming and
     substitution commute with erasure ([er_ren], [er_subst]). *)
 
@@ -40,7 +41,8 @@ Inductive atm : Type :=
 | aTop | aTtS | aBot
 | aBotE (A e : atm)
 | aSq (A : atm) | aSqI (a : atm)
-| aSqE (P f s : atm).                      (* f binds 1 *)
+| aSqE (P f s : atm)                       (* f binds 1 *)
+| aAsc (A a : atm).                        (* ascription [a : A] *)
 
 Fixpoint er (t : atm) : ttm :=
   match t with
@@ -66,6 +68,7 @@ Fixpoint er (t : atm) : ttm :=
   | aSq A => tSq (er A)
   | aSqI a => tSqI (er a)
   | aSqE P f s => tSqE (er P) (er f) (er s)
+  | aAsc A a => tApp (tApp (tLam (tLam (tV 0))) (er A)) (er a)
   end.
 
 (** ** Renaming and substitution *)
@@ -95,6 +98,7 @@ Fixpoint aren (r : nat -> nat) (t : atm) : atm :=
   | aSq A => aSq (aren r A)
   | aSqI a => aSqI (aren r a)
   | aSqE P f s => aSqE (aren r P) (aren (upr r) f) (aren r s)
+  | aAsc A a => aAsc (aren r A) (aren r a)
   end.
 
 Definition awk (t : atm) : atm := aren S t.
@@ -129,6 +133,7 @@ Fixpoint asubst (sg : nat -> atm) (t : atm) : atm :=
   | aSq A => aSq (asubst sg A)
   | aSqI a => aSqI (asubst sg a)
   | aSqE P f s => aSqE (asubst sg P) (asubst (aups sg) f) (asubst sg s)
+  | aAsc A a => aAsc (asubst sg A) (asubst sg a)
   end.
 
 (** [t[a/0]] and [t[a/1, b/0]]. *)
@@ -140,14 +145,8 @@ Definition esg (sg : nat -> atm) : nat -> ttm := fun n => er (sg n).
 
 (** ** Erasure commutes with renaming and substitution *)
 
-Ltac ih_go :=
-  match goal with
-  | IH : forall _ _, _ -> ?f _ ?t = ?g _ ?t |- ?f _ ?t = ?g _ ?t => apply IH
-  | IH : forall _, ?f _ ?t = ?g _ (?h ?t) |- ?f _ ?t = ?g _ (?h ?t) => apply IH
-  end.
-
 Lemma er_ren r t : er (aren r t) = tren r (er t).
-Proof. revert r; induction t; intros r; cbn; f_equal; auto. Qed.
+Proof. revert r; induction t; intros r; cbn; f_equal; auto; rewrite ?IHt1, ?IHt2; reflexivity. Qed.
 
 Lemma esg_aups sg n : esg (aups sg) n = ups (esg sg) n.
 Proof. destruct n; cbn; [reflexivity|]. unfold esg, awk, twk. apply er_ren. Qed.
@@ -163,7 +162,7 @@ Qed.
 Lemma er_subst sg t : er (asubst sg t) = tsubst (esg sg) (er t).
 Proof.
   revert sg; induction t; intros sg; cbn; f_equal; auto;
-    rewrite ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6;
+    rewrite ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6; try reflexivity;
     apply tsubst_ext; first [ apply esg_aups2_ext | apply esg_aups_ext ].
 Qed.
 
