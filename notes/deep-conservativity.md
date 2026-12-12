@@ -509,3 +509,19 @@ example is two J's whose motives differ in props.
 
 **Hypotheses.** It needs normal types (`nTy`) and normal contexts
 (`nctxS`).
+
+## B1 (12 Dec): phase-0 normalisation proved
+
+`NormalisationLx_True` is proved in `RDNfLMain2.v` (20 files, about 4.3k
+lines) and is closed under the global context. It covers the MLTT
+fragment with (P1)–(P3).
+
+The proof uses:
+- a Kripke relation with packs indexed by head-normal types, trivial at
+  ℙ;
+- closures and strong induction on term size;
+- comparison of intermediate types only by phase-0 equality.
+
+Prerequisite lemmas proved along the way:
+- context conversion of `Jctx`;
+- functionality of the J motive in its three variables (`func3`).

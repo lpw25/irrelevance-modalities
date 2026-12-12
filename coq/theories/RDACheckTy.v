@@ -107,7 +107,11 @@ Fixpoint aty (G : list ttm) (t : atm) (T : ttm) {struct t} : Prop :=
   | aSqI a => exists A i, tty G A (tSort (TU i)) /\ aty G a A /\ conv G (tSq A) T
   | aSqE P f s => exists A i, tty G A (tSort (TU i)) /\ aty G P (tSort TS) /\
       aty (A :: G) f (twk (er P)) /\ aty G s (tSq A) /\ conv G (er P) T
-  | aAsc A a => exists i, aty G A (tSort (TU i)) /\ aty G a (er A) /\ conv G (er A) T
+  | aAsc c A a =>
+      if c then
+        twf G /\ clb 0 (er A) = true /\ clb 0 (er a) = true /\
+        exists i, aty [] A (tSort (TU i)) /\ aty [] a (er A) /\ conv G (er A) T
+      else exists i, aty G A (tSort (TU i)) /\ aty G a (er A) /\ conv G (er A) T
   end.
 
 Ltac destr :=
@@ -120,7 +124,7 @@ Ltac destr :=
 
 Lemma aty_conv G t X Y : aty G t X -> conv G X Y -> aty G t Y.
 Proof.
-  intros H Hc. destruct t; cbn in *; destr;
+  intros H Hc. destruct t; dest_c; cbn in *; destr;
     repeat (eexists || split); eauto using conv_trans.
 Qed.
 
@@ -197,9 +201,15 @@ Proof.
     rewrite tinst_twk in E3. exact E3.
 Qed.
 
+Lemma ty_closed G t T : twf G -> tty [] t T -> tty G t T.
+Proof.
+  intros HG H. pose proof (subst_ty G [] tV t T HG (fun n A E => ltac:(discriminate)) H) as H'.
+  rewrite !tsubst_id in H'. exact H'.
+Qed.
+
 Lemma aty_sound t : forall G T, aty G t T -> tty G (er t) T.
 Proof.
-  induction t; intros G T H; cbn in H |- *; destr; eapply ty_c; try eassumption;
+  induction t; intros G T H; dest_c; cbn in H |- *; destr; eapply ty_c; try eassumption;
     repeat match goal with H : aty ?G ?t ?T, IH : forall G T, aty G ?t T -> tty G (er ?t) T |- _ =>
       apply IH in H end.
   - apply T_var; auto.
@@ -227,6 +237,7 @@ Proof.
   - eapply T_sq; eauto.
   - eapply T_sqI; eauto.
   - eapply T_sqE; eauto.
+  - rewrite !cl_closed by assumption. eapply ty_closed; [assumption|]. eapply T_asc; eauto.
   - eapply T_asc; eauto.
 Qed.
 
@@ -257,6 +268,9 @@ Ltac srw :=
 
 Lemma subst_ty_sort G D sg A s : twf G -> sbs sg G D -> tty D A (tSort s) -> tty G (tsubst sg A) (tSort s).
 Proof. intros. change (tSort s) with (tsubst sg (tSort s)). eapply subst_ty; eauto. Qed.
+
+Lemma tsubst_closed sg t : clb 0 t = true -> tsubst sg t = t.
+Proof. intros H. rewrite (clb_subst t 0 sg tV H); [apply tsubst_id | intros n Hn; inversion Hn]. Qed.
 
 Lemma Jctx_subst sg A a :
   tsubst (esg (aups sg)) (tId (twk A) (twk a) (tV 0)) = tId (twk (tsubst (esg sg) A)) (twk (tsubst (esg sg) a)) (tV 0).
@@ -324,11 +338,16 @@ Ltac use IH H Hr := eapply aty_eqT; [eapply IH; [exact H | Hr] | srw; reflexivit
 
 Lemma aty_subst t : forall D T, aty D t T -> forall sg G, R sg G D -> aty G (asubst sg t) (tsubst (esg sg) T).
 Proof.
-  induction t; intros D T H sg G Hsg; cbn [aty asubst] in H |- *; destr.
+  induction t; intros D T H sg G Hsg; dest_c; cbn [aty asubst] in H |- *; destr.
   (* variables *)
   1: { destruct (proj1 HR _ _ _ Hsg) as [_ Hv]. eapply aty_conv; [eapply Hv; eassumption|].
     eapply conv_subst; [eapply Rwf; eauto | eapply Rsbs; eauto | eassumption]. }
   all: repeat (eexists || split); try fin_conv; try (eapply Rwf; eassumption); try eassumption.
+  (* closed ascriptions are left alone by substitution *)
+  all: try (match goal with |- conv _ (er ?A) (tsubst _ _) =>
+              eapply conv_eqL; [eapply conv_subst; [eapply Rwf; [exact HR | eassumption]
+                                                   | eapply Rsbs; [exact HR | eassumption] | eassumption]
+                               | apply tsubst_closed; assumption] end).
   all: try (match goal with IH : forall D T, aty D ?t T -> _, H : aty ?D ?t ?X |- aty _ (asubst _ ?t) _ =>
                              use IH H ltac:(idtac) end).
   all: try eassumption.
@@ -459,4 +478,13 @@ Proof.
       eapply conv_wk; eauto.
     - exists B. split; [cbn; exact E|]. left. symmetry. apply tsubst_id_ext. reflexivity. }
   pose proof (aty_subst_sub _ _ _ _ _ H HR) as H'. rewrite asubst_id, tsubst_id_ext in H' by reflexivity. exact H'.
+Qed.
+
+(** Closed annotated terms are typed in every context. *)
+Lemma aty_closed G t T : twf G -> aty [] t T -> aty G t T.
+Proof.
+  intros HG H.
+  assert (HR : Rren aV G []) by (split; [exact HG | exists (fun n => n); split; [reflexivity | intros n A E; discriminate]]).
+  pose proof (aty_subst Rren Rren_class t [] T H _ _ HR) as H'.
+  rewrite asubst_id, tsubst_id_ext in H' by reflexivity. exact H'.
 Qed.

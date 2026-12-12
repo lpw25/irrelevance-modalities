@@ -317,6 +317,10 @@ Fixpoint ppa (t : nm) (acc : list string) : list string :=
   | Srt _ => "Type" :: acc
   | Pi x A B => "(forall (" :: x :: " : " :: ppa A ("), " :: ppa B (")" :: acc))
   | Lam x b => "(fun " :: x :: " => " :: ppa b (")" :: acc)
+  | App (App (Lam a1 (Lam a2 (V a3))) T as F) t =>
+      if String.eqb a1 "T" && String.eqb a2 "x" && String.eqb a3 "x"
+      then "(" :: ppa t (" : " :: ppa T (")" :: acc))     (* ascription [Asc T t] *)
+      else "(" :: ppa F (" " :: ppa t (")" :: acc))
   | App f a => "(" :: ppa f (" " :: ppa a (")" :: acc))
   | Id A a b => "(@eq " :: ppa A (" " :: ppa a (" " :: ppa b (")" :: acc)))
   | Refl => "eq_refl" :: acc

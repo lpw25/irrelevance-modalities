@@ -13,7 +13,10 @@
       ([E_case_inl], [E_case_inr]);
     - [aJ A a b P d e]: the type [A] and the endpoints [a], [b] of the
       type of [e] ([E_J_beta]).
-    - [aAsc A a]: a type ascription, erased to [(λT. λx. x) A a].
+    - [aAsc c A a]: a type ascription, erased to [(λT. λx. x) A a]. When
+      the flag [c] is [true], the ascription is closed: substitution
+      leaves it alone (so large closed combinators are not copied), and
+      its erasure is closed by construction ([cl]).
     [er] erases annotations to [N]'s syntax [ttm]. Renaming and
     substitution commute with erasure ([er_ren], [er_subst]). *)
 
@@ -42,7 +45,11 @@ Inductive atm : Type :=
 | aBotE (A e : atm)
 | aSq (A : atm) | aSqI (a : atm)
 | aSqE (P f s : atm)                       (* f binds 1 *)
-| aAsc (A a : atm).                        (* ascription [a : A] *)
+| aAsc (c : bool) (A a : atm).             (* ascription [a : A]; [c]: closed *)
+
+(** Closing a term: free variables become [tUnit]. On closed terms it is
+    the identity ([cl_closed]). *)
+Definition cl (t : ttm) : ttm := tsubst (fun _ => tUnit) t.
 
 Fixpoint er (t : atm) : ttm :=
   match t with
@@ -68,7 +75,9 @@ Fixpoint er (t : atm) : ttm :=
   | aSq A => tSq (er A)
   | aSqI a => tSqI (er a)
   | aSqE P f s => tSqE (er P) (er f) (er s)
-  | aAsc A a => tApp (tApp (tLam (tLam (tV 0))) (er A)) (er a)
+  | aAsc c A a =>
+      if c then tApp (tApp (tLam (tLam (tV 0))) (cl (er A))) (cl (er a))
+      else tApp (tApp (tLam (tLam (tV 0))) (er A)) (er a)
   end.
 
 (** ** Renaming and substitution *)
@@ -98,7 +107,7 @@ Fixpoint aren (r : nat -> nat) (t : atm) : atm :=
   | aSq A => aSq (aren r A)
   | aSqI a => aSqI (aren r a)
   | aSqE P f s => aSqE (aren r P) (aren (upr r) f) (aren r s)
-  | aAsc A a => aAsc (aren r A) (aren r a)
+  | aAsc c A a => if c then aAsc true A a else aAsc false (aren r A) (aren r a)
   end.
 
 Definition awk (t : atm) : atm := aren S t.
@@ -133,7 +142,7 @@ Fixpoint asubst (sg : nat -> atm) (t : atm) : atm :=
   | aSq A => aSq (asubst sg A)
   | aSqI a => aSqI (asubst sg a)
   | aSqE P f s => aSqE (asubst sg P) (asubst (aups sg) f) (asubst sg s)
-  | aAsc A a => aAsc (asubst sg A) (asubst sg a)
+  | aAsc c A a => if c then aAsc true A a else aAsc false (asubst sg A) (asubst sg a)
   end.
 
 (** [t[a/0]] and [t[a/1, b/0]]. *)
@@ -145,8 +154,23 @@ Definition esg (sg : nat -> atm) : nat -> ttm := fun n => er (sg n).
 
 (** ** Erasure commutes with renaming and substitution *)
 
+Lemma cl_subst sg t : tsubst sg (cl t) = cl t.
+Proof. unfold cl. rewrite tsubst_tsubst. apply tsubst_ext. reflexivity. Qed.
+
+Lemma cl_ren r t : tren r (cl t) = cl t.
+Proof. rewrite tren_as_tsubst. apply cl_subst. Qed.
+
+Lemma cl_closed t : clb 0 t = true -> cl t = t.
+Proof.
+  intros H. unfold cl. rewrite (clb_subst t 0 _ tV H); [apply tsubst_id | intros n Hn; inversion Hn].
+Qed.
+
+Ltac dest_c := try match goal with c : bool |- _ => destruct c end.
+
 Lemma er_ren r t : er (aren r t) = tren r (er t).
-Proof. revert r; induction t; intros r; cbn; f_equal; auto; rewrite ?IHt1, ?IHt2; reflexivity. Qed.
+Proof.
+  revert r; induction t; intros r; dest_c; cbn; f_equal; auto; rewrite ?IHt1, ?IHt2, ?cl_ren; reflexivity.
+Qed.
 
 Lemma esg_aups sg n : esg (aups sg) n = ups (esg sg) n.
 Proof. destruct n; cbn; [reflexivity|]. unfold esg, awk, twk. apply er_ren. Qed.
@@ -161,8 +185,8 @@ Qed.
 
 Lemma er_subst sg t : er (asubst sg t) = tsubst (esg sg) (er t).
 Proof.
-  revert sg; induction t; intros sg; cbn; f_equal; auto;
-    rewrite ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6; try reflexivity;
+  revert sg; induction t; intros sg; dest_c; cbn; f_equal; auto;
+    rewrite ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6, ?cl_subst; try reflexivity;
     apply tsubst_ext; first [ apply esg_aups2_ext | apply esg_aups_ext ].
 Qed.
 
@@ -204,14 +228,14 @@ Proof. intros H [|n]; cbn; [reflexivity | now rewrite H]. Qed.
 
 Lemma asubst_ext sg sg' t : (forall n, sg n = sg' n) -> asubst sg t = asubst sg' t.
 Proof.
-  revert sg sg'; induction t; intros sg sg' H; cbn; f_equal; auto;
+  revert sg sg'; induction t; intros sg sg' H; dest_c; cbn; f_equal; auto;
     first [ apply IHt1 | apply IHt2 | apply IHt3 | apply IHt4 | apply IHt5 | apply IHt6 | apply IHt ];
     repeat apply aups_ext; auto.
 Qed.
 
 Lemma aren_asubst r t : aren r t = asubst (fun n => aV (r n)) t.
 Proof.
-  revert r; induction t; intros r; cbn; f_equal; auto;
+  revert r; induction t; intros r; dest_c; cbn; f_equal; auto;
     rewrite ?IHt1, ?IHt2, ?IHt3, ?IHt4, ?IHt5, ?IHt6, ?IHt; apply asubst_ext;
     intros [|[|n]]; reflexivity.
 Qed.
@@ -219,7 +243,7 @@ Qed.
 Lemma asubst_id t : asubst aV t = t.
 Proof.
   assert (H : forall sg t, (forall n, sg n = aV n) -> asubst sg t = t).
-  { intros sg t0. revert sg. induction t0; intros sg H; cbn; f_equal; auto;
+  { intros sg t0. revert sg. induction t0; intros sg H; dest_c; cbn; f_equal; auto;
       first [ apply IHt0_1 | apply IHt0_2 | apply IHt0_3 | apply IHt0_4 | apply IHt0_5 | apply IHt0_6
             | apply IHt0 ];
       intros [|[|n]]; cbn; rewrite ?H; reflexivity. }

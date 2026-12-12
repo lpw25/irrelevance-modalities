@@ -72,21 +72,23 @@ Definition univ_le (T E : atm) : bool :=
   end.
 
 Definition sub_ck (k : nat) (T E : atm) : bool :=
-  let T' := nf k T in let E' := nf k E in eqa T' E' || univ_le T' E'.
+  if cvg (nfl k) T E then true else univ_le (whnf k T) (whnf k E).
 
-Lemma nf_conv k G T s : aty G T (tSort s) -> aty G (nf k T) (tSort s) /\ conv G (er T) (er (nf k T)).
-Proof. intros H. destruct (nf_sound k _ _ _ H) as [H1 H2]. split; [exact H1 | eapply conv_eq; exact H2]. Qed.
+Lemma whnf_conv k G T s : aty G T (tSort s) -> aty G (whnf k T) (tSort s) /\ conv G (er T) (er (whnf k T)).
+Proof. intros H. destruct (whnf_sound k _ _ _ H) as [H1 H2]. split; [exact H1 | eapply conv_eq; exact H2]. Qed.
 
 Lemma sub_ck_sound k G T E s1 s2 : sub_ck k T E = true -> aty G T (tSort s1) -> aty G E (tSort s2) ->
   conv G (er T) (er E).
 Proof.
   unfold sub_ck. intros H HT HE.
-  destruct (nf_sound k _ _ _ HT) as [_ ET]. destruct (nf_sound k _ _ _ HE) as [_ EE].
-  eapply conv_trans; [eapply conv_eq; exact ET|]. eapply conv_trans; [|eapply conv_eqs; exact EE].
-  apply orb_prop in H as [H|H].
-  - apply eqa_true in H. rewrite H. apply conv_refl.
-  - unfold univ_le in H. destruct (nf k T); try discriminate. destruct s; try discriminate.
-    destruct (nf k E); try discriminate. destruct s; try discriminate.
+  destruct (cvg (nfl k) T E) eqn:E0.
+  - apply cvg_true in E0 as [E0|E0]; [rewrite E0; apply conv_refl|].
+    destruct (nfl_sound k E _ _ _ HT) as [_ ET]. destruct (nfl_sound k T _ _ _ HE) as [_ EE].
+    eapply conv_trans; [eapply conv_eq; exact ET|]. rewrite E0. eapply conv_eqs; exact EE.
+  - destruct (whnf_sound k _ _ _ HT) as [_ ET]. destruct (whnf_sound k _ _ _ HE) as [_ EE].
+    eapply conv_trans; [eapply conv_eq; exact ET|]. eapply conv_trans; [|eapply conv_eqs; exact EE].
+    unfold univ_le in H. destruct (whnf k T); try discriminate. destruct s; try discriminate.
+    destruct (whnf k E); try discriminate. destruct s; try discriminate.
     apply Nat.leb_le in H. cbn. apply conv_univ; [eapply aty_wf; eauto | exact H].
 Qed.
 
@@ -94,7 +96,7 @@ Definition aret (k : nat) (e : option atm) (t T : atm) : option (atm * atm) :=
   match e with None => Some (t, T) | Some E => if sub_ck k T E then Some (t, E) else None end.
 
 Definition opt_nf (k : nat) (o : option (atm * atm)) : option (atm * atm) :=
-  match o with Some (t, T) => Some (t, nf k T) | None => None end.
+  match o with Some (t, T) => Some (t, whnf k T) | None => None end.
 
 (** The substitutions [x ↦ inl x] and [x ↦ inr x], annotated. *)
 Definition asinl (A B : atm) : nat -> atm := scons (aInl (awk A) (awk B) (aV 0)) (fun n => aV (S n)).
@@ -162,7 +164,7 @@ Fixpoint ack (n : nat) (t : ttm) (C : list atm) (e : option atm) {struct n} : op
   | tLam b =>
       match e with
       | Some E =>
-          match nf n E with
+          match whnf n E with
           | aPi A B => match ack n b (A :: C) (Some B) with Some (b', _) => Some (aLam A B b', E) | None => None end
           | _ => None
           end
@@ -171,10 +173,21 @@ Fixpoint ack (n : nat) (t : ttm) (C : list atm) (e : option atm) {struct n} : op
   | tApp f a =>
       match asc_view f with
       | Some X =>
+          if clb 0 X && clb 0 a then
+            (* closed: elaborated once, in the empty context *)
+            match opt_nf n (ack n X [] None) with
+            | Some (X', aSort (TU i)) =>
+                match ack n a [] (Some X') with
+                | Some (a', _) => aret n e (aAsc true X' a') X'
+                | None => None
+                end
+            | _ => None
+            end
+          else
           match opt_nf n (ack n X C None) with
           | Some (X', aSort (TU i)) =>
               match ack n a C (Some X') with
-              | Some (a', _) => aret n e (aAsc X' a') X'
+              | Some (a', _) => aret n e (aAsc false X' a') X'
               | None => None
               end
           | _ => None
@@ -202,7 +215,7 @@ Fixpoint ack (n : nat) (t : ttm) (C : list atm) (e : option atm) {struct n} : op
   | tPair a b =>
       match e with
       | Some E =>
-          match nf n E with
+          match whnf n E with
           | aSig A B =>
               match ack n a C (Some A) with
               | Some (a', _) =>
@@ -240,7 +253,7 @@ Fixpoint ack (n : nat) (t : ttm) (C : list atm) (e : option atm) {struct n} : op
   | tInl a =>
       match e with
       | Some E =>
-          match nf n E with
+          match whnf n E with
           | aSum A B => match ack n a C (Some A) with Some (a', _) => Some (aInl A B a', E) | None => None end
           | _ => None
           end
@@ -249,7 +262,7 @@ Fixpoint ack (n : nat) (t : ttm) (C : list atm) (e : option atm) {struct n} : op
   | tInr a =>
       match e with
       | Some E =>
-          match nf n E with
+          match whnf n E with
           | aSum A B => match ack n a C (Some B) with Some (a', _) => Some (aInr A B a', E) | None => None end
           | _ => None
           end
@@ -288,8 +301,9 @@ Fixpoint ack (n : nat) (t : ttm) (C : list atm) (e : option atm) {struct n} : op
   | tRefl =>
       match e with
       | Some E =>
-          match nf n E with
-          | aId A a b => if eqa a b then Some (aRefl, E) else None
+          match whnf n E with
+          | aId A a b =>
+              if cvg (nfl n) a b then Some (aRefl, E) else None
           | _ => None
           end
       | None => None
@@ -353,7 +367,7 @@ Fixpoint ack (n : nat) (t : ttm) (C : list atm) (e : option atm) {struct n} : op
   | tSqI a =>
       match e with
       | Some E =>
-          match nf n E with
+          match whnf n E with
           | aSq A => match ack n a C (Some A) with Some (a', _) => Some (aSqI a', E) | None => None end
           | _ => None
           end
@@ -414,7 +428,7 @@ Lemma inf_ok n C t t' T : CkSpec n -> actx C -> opt_nf n (ack n t C None) = Some
 Proof.
   intros IH HC H. unfold opt_nf in H. destruct (ack n t C None) as [[t0 T0]|] eqn:E; [|discriminate].
   injection H as <- <-. destruct (IH _ _ _ _ _ HC (evalid_none C) E) as (Ht & Er & [s HT] & _).
-  destruct (nf_conv n _ _ _ HT) as [HT' Hc].
+  destruct (whnf_conv n _ _ _ HT) as [HT' Hc].
   split; [eapply aty_conv; eauto|]. split; [exact Er|]. eexists; exact HT'.
 Qed.
 
@@ -430,9 +444,9 @@ Proof.
 Qed.
 
 Lemma view_ok n C E : evalid C (Some E) ->
-  exists s, aty (ectx C) (nf n E) (tSort s) /\ conv (ectx C) (er (nf n E)) (er E).
+  exists s, aty (ectx C) (whnf n E) (tSort s) /\ conv (ectx C) (er (whnf n E)) (er E).
 Proof.
-  intros He. destruct (He E eq_refl) as [s0 HE]. destruct (nf_sound n _ _ _ HE) as [H1 H2].
+  intros He. destruct (He E eq_refl) as [s0 HE]. destruct (whnf_sound n _ _ _ HE) as [H1 H2].
   exists s0. split; [exact H1 | eapply conv_eqs; exact H2].
 Qed.
 
@@ -503,6 +517,19 @@ Qed.
 Lemma aty_refl G A a : aty G a A -> aty G aRefl (tId A (er a) (er a)).
 Proof. intros H. cbn. exists A, (er a). split; [exact (aty_sound _ _ _ H) | apply conv_refl]. Qed.
 
+Lemma refl_ok_nf G A a b i k : aty G A (tSort (TU i)) -> aty G a (er A) -> aty G b (er A) ->
+  er a = er b \/ er (nfl k a b) = er (nfl k b a) -> aty G aRefl (er (aId A a b)).
+Proof.
+  intros HA Ha Hb Eab.
+  assert (E : teq G (er a) (er b) (er A)).
+  { destruct Eab as [E|E].
+    - rewrite <- E. apply E_refl, (aty_sound _ _ _ Ha).
+    - destruct (nfl_sound k b _ _ _ Ha) as [_ Ea]. destruct (nfl_sound k a _ _ _ Hb) as [_ Eb].
+      rewrite <- E in Eb. eapply E_trans; [exact Ea | apply E_sym; exact Eb]. }
+  eapply aty_conv; [eapply aty_refl; exact Ha|]. cbn [er]. apply (conv_eq _ _ _ (TU i)).
+  eapply C_id; [apply E_refl, (aty_sound _ _ _ HA) | apply E_refl, (aty_sound _ _ _ Ha) | exact E].
+Qed.
+
 Ltac dmatch :=
   repeat match goal with
   | H : match ?o with _ => _ end = Some _ |- _ =>
@@ -558,9 +585,18 @@ Proof.
     + eexists. cbn. split; [exact HG | apply conv_refl].
   (* λ *)
   - injection H as <- <-. destruct (view_ok n C _ He) as (s & HV & Hc).
-    match goal with E : nf n _ = _ |- _ => rewrite E in HV, Hc end. sat IH; subst.
+    match goal with E : whnf n _ = _ |- _ => rewrite E in HV, Hc end. sat IH; subst.
     apply chk_res; [exact He | | reflexivity]. cbn [aty]. do 2 eexists.
     split; [eassumption|]. split; [eassumption|]. split; [eassumption | exact Hc].
+  (* closed ascription *)
+  - match goal with E : asc_view _ = Some _ |- _ => apply asc_view_some in E; subst end.
+    assert (H0 : actx []) by exact I. sat IH; subst.
+    match goal with E : (clb 0 _ && clb 0 _)%bool = true |- _ => apply andb_prop in E as [Cl1 Cl2] end.
+    match goal with HX : aty (ectx []) ?X (tSort (TU ?i)) |- _ =>
+      pose proof (aty_closed (ectx C) _ _ HG HX) as HXC end.
+    eapply aret_ok; [exact H | exact He | | eexists; exact HXC | cbn [er]; rewrite !cl_closed by assumption; reflexivity].
+    cbn [aty]. split; [exact HG|]. split; [assumption|]. split; [assumption|].
+    eexists. split; [eassumption|]. split; [eassumption | apply conv_refl].
   (* ascription *)
   - match goal with E : asc_view _ = Some _ |- _ => apply asc_view_some in E; subst end.
     eapply aret_ok; [exact H | exact He | | eexists; eassumption | reflexivity].
@@ -577,7 +613,7 @@ Proof.
     + eexists. cbn. split; [exact HG | apply conv_refl].
   (* pairs *)
   - injection H as <- <-. destruct (view_ok n C _ He) as (s & HV & Hc).
-    match goal with E : nf n _ = _ |- _ => rewrite E in HV, Hc end. sat IH; subst.
+    match goal with E : whnf n _ = _ |- _ => rewrite E in HV, Hc end. sat IH; subst.
     match goal with E : ack n b C (Some (ainst ?B ?a')) = Some _ |- _ =>
       assert (aty (ectx C) (ainst B a') (tSort x0)) by (eapply valid_inst; eassumption) end.
     sat IH; subst. apply chk_res; [exact He | | reflexivity]. cbn [aty]. do 3 eexists.
@@ -606,11 +642,11 @@ Proof.
       split; [eapply aty_conv; [eassumption | apply conv_univ; [exact HG | apply Nat.le_max_r]] | apply conv_refl].
     + eexists. cbn. split; [exact HG | apply conv_refl].
   - injection H as <- <-. destruct (view_ok n C _ He) as (s & HV & Hc).
-    match goal with E : nf n _ = _ |- _ => rewrite E in HV, Hc end. sat IH; subst.
+    match goal with E : whnf n _ = _ |- _ => rewrite E in HV, Hc end. sat IH; subst.
     apply chk_res; [exact He | | reflexivity]. cbn [aty]. eexists.
     split; [eassumption|]. split; [eassumption|]. split; [eassumption | exact Hc].
   - injection H as <- <-. destruct (view_ok n C _ He) as (s & HV & Hc).
-    match goal with E : nf n _ = _ |- _ => rewrite E in HV, Hc end. sat IH; subst.
+    match goal with E : whnf n _ = _ |- _ => rewrite E in HV, Hc end. sat IH; subst.
     apply chk_res; [exact He | | reflexivity]. cbn [aty]. eexists.
     split; [eassumption|]. split; [eassumption|]. split; [eassumption | exact Hc].
   (* case *)
@@ -633,10 +669,10 @@ Proof.
     + cbn [aty er]. eexists. split; [eassumption|]. split; [eassumption|]. split; [eassumption | apply conv_refl].
     + eexists. cbn. split; [exact HG | apply conv_refl].
   - injection H as <- <-. destruct (view_ok n C _ He) as (s & HV & Hc).
-    match goal with E : nf n _ = _ |- _ => rewrite E in HV, Hc end. sat IH; subst.
-    match goal with E : eqa _ _ = true |- _ => apply eqa_true in E end.
-    apply chk_res; [exact He | | reflexivity]. cbn [er] in Hc.
-    match goal with E : er ?a = er ?b, Ha : aty _ ?a _ |- _ => rewrite <- E in Hc; eapply aty_conv; [eapply aty_refl; exact Ha | exact Hc] end.
+    match goal with E : whnf n _ = _ |- _ => rewrite E in HV, Hc end. sat IH; subst.
+    apply chk_res; [exact He | | reflexivity]. eapply aty_conv; [|exact Hc].
+    eapply (refl_ok_nf _ _ _ _ _ n); try eassumption.
+    match goal with E : cvg _ _ _ = true |- _ => exact (cvg_true _ _ _ E) end.
   (* J on a literal refl *)
   - match goal with E : is_refl _ = true |- _ => apply is_refl_true in E; subst end.
     match goal with H1 : aty _ ?a (er ?A0), H2 : er ?A' = er ?A0 |- _ => rewrite <- H2 in H1 end.
@@ -683,7 +719,7 @@ Proof.
     + cbn [aty]. eexists. split; [eassumption | apply conv_refl].
     + eexists. cbn. split; [exact HG | apply conv_refl].
   - injection H as <- <-. destruct (view_ok n C _ He) as (s & HV & Hc).
-    match goal with E : nf n _ = _ |- _ => rewrite E in HV, Hc end. sat IH; subst.
+    match goal with E : whnf n _ = _ |- _ => rewrite E in HV, Hc end. sat IH; subst.
     apply chk_res; [exact He | | reflexivity]. cbn [aty]. do 2 eexists.
     split; [eapply aty_sound; eassumption|]. split; [eassumption | exact Hc].
   - match goal with HA : aty (ectx C) ?A (tSort (TU ?i)), HP : aty (ectx C) ?P' (tSort TS),

@@ -6,7 +6,8 @@
     ascriptions. A redex is
     contracted only when the annotations of the eliminator and of the
     introduction form agree after erasure (and, for [J], when the two
-    endpoints [a] and [b] of the annotation agree): then the premises of
+    endpoints [a] and [b] of the annotation agree, syntactically or
+    after normalisation): then the premises of
     the computation rule of [N] are available from the annotated typing
     of the redex, without inversion or injectivity.
 
@@ -56,34 +57,136 @@ Definition j_red (a b d e : atm) : option atm :=
   | _ => None
   end.
 
-Fixpoint nf (k : nat) (t : atm) {struct k} : atm :=
-  match k with 0 => t | S k =>
+Definition lam_view (f : atm) : option (atm * atm * atm) :=
+  match f with aLam A B b => Some (A, B, b) | _ => None end.
+
+Lemma lam_view_some f A B b : lam_view f = Some (A, B, b) -> f = aLam A B b.
+Proof. destruct f; try discriminate. intros H; injection H as <- <- <-. reflexivity. Qed.
+
+Definition is_arefl (e : atm) : bool := match e with aRefl => true | _ => false end.
+
+Lemma is_arefl_true e : is_arefl e = true -> e = aRefl.
+Proof. destruct e; try discriminate. reflexivity. Qed.
+
+(** Equality up to a normaliser [f] (weak head first, then full):
+    syntactic, then after [f false], then after [f true]. *)
+Definition cvx (f : bool -> atm -> atm) (a b : atm) : bool :=
+  if eqa a b then true else if eqa (f false a) (f false b) then true else eqa (f true a) (f true b).
+
+Lemma cvx_true f a b : cvx f a b = true -> er a = er b \/ exists fl, er (f fl a) = er (f fl b).
+Proof.
+  unfold cvx. destruct (eqa a b) eqn:E1; [left; apply eqa_true, E1|].
+  destruct (eqa (f false a) (f false b)) eqn:E2; [right; exists false; apply eqa_true, E2|].
+  intros E3. right; exists true; apply eqa_true, E3.
+Qed.
+
+(** ** Rebuilding a node from its subterms
+
+    [amap h t] applies [h i] to the [i]-th immediate subterm of [t] at the
+    positions where [N] has a congruence rule, keeping annotations.
+    [amap_ok]: if every [h i] is a sound reduction, so is [amap h]. *)
+
+Definition amap (h : nat -> atm -> atm) (t : atm) : atm :=
   match t with
-  | aPi A B => aPi (nf k A) (nf k B)
-  | aLam A B b => aLam A B (nf k b)
-  | aApp A B f a =>
-      let f' := nf k f in let a' := nf k a in
-      match beta_red A B f' a' with Some u => nf k u | None => aApp A B f' a' end
-  | aSig A B => aSig (nf k A) (nf k B)
-  | aPair A B a b => aPair A B (nf k a) (nf k b)
-  | aFst A B p =>
-      let p' := nf k p in match fst_red A B p' with Some u => u | None => aFst A B p' end
-  | aSnd A B p =>
-      let p' := nf k p in match snd_red A B p' with Some u => u | None => aSnd A B p' end
-  | aSum A B => aSum (nf k A) (nf k B)
-  | aInl A B a => aInl A B (nf k a)
-  | aInr A B a => aInr A B (nf k a)
-  | aCase A B P l r s =>
-      let P' := nf k P in let l' := nf k l in let r' := nf k r in let s' := nf k s in
-      match case_red A B l' r' s' with Some u => nf k u | None => aCase A B P' l' r' s' end
-  | aId A a b => aId (nf k A) (nf k a) (nf k b)
-  | aJ A a b P d e =>
-      let P' := nf k P in let d' := nf k d in let e' := nf k e in
-      match j_red a b d' e' with Some u => u | None => aJ A a b P' d' e' end
-  | aSq A => aSq (nf k A)
-  | aAsc _ a => nf k a
+  | aPi A B => aPi (h 0 A) (h 1 B)
+  | aLam A B b => aLam A B (h 2 b)
+  | aApp A B f a => aApp A B (h 2 f) (h 3 a)
+  | aSig A B => aSig (h 0 A) (h 1 B)
+  | aPair A B a b => aPair A B (h 2 a) (h 3 b)
+  | aFst A B p => aFst A B (h 2 p)
+  | aSnd A B p => aSnd A B (h 2 p)
+  | aSum A B => aSum (h 0 A) (h 1 B)
+  | aInl A B a => aInl A B (h 2 a)
+  | aInr A B a => aInr A B (h 2 a)
+  | aCase A B P l r s => aCase A B (h 2 P) (h 3 l) (h 4 r) (h 5 s)
+  | aId A a b => aId (h 0 A) (h 1 a) (h 2 b)
+  | aJ A a b P d e => aJ A a b (h 3 P) (h 4 d) (h 5 e)
+  | aSq A => aSq (h 0 A)
   | _ => t
-  end end.
+  end.
+
+(** The immediate subterms, in the order of [amap]'s indices. *)
+Definition kids (t : atm) : list atm :=
+  match t with
+  | aPi A B | aSig A B | aSum A B => [A; B]
+  | aLam A B b | aFst A B b | aSnd A B b | aInl A B b | aInr A B b => [A; B; b]
+  | aApp A B f a | aPair A B f a => [A; B; f; a]
+  | aCase A B P l r s => [A; B; P; l; r; s]
+  | aId A a b => [A; a; b]
+  | aJ A a b P d e => [A; a; b; P; d; e]
+  | aSq A => [A]
+  | _ => []
+  end.
+
+Definition kid (i : nat) (u : atm) : atm := nth i (kids u) u.
+
+(** Equality up to a guided normaliser [g]: syntactic, or after
+    reducing each side guided by the other. *)
+Definition cvg (g : atm -> atm -> atm) (a b : atm) : bool :=
+  if eqa a b then true else eqa (g a b) (g b a).
+
+Lemma cvg_true g a b : cvg g a b = true -> er a = er b \/ er (g a b) = er (g b a).
+Proof.
+  unfold cvg. destruct (eqa a b) eqn:E1; [left; apply eqa_true, E1|]. intros E2. right; apply eqa_true, E2.
+Qed.
+
+Definition sbx (f : atm -> atm) (full : bool) (x : atm) : atm := if full then f x else x.
+
+(** [nfx true] normalises; [nfx false] only reduces head positions (weak
+    head normalisation), which is all the checker needs to see the head
+    of a type. Comparisons of annotations always use [nfx true]. *)
+Fixpoint nfx (full : bool) (k : nat) (t : atm) {struct k} : atm :=
+  match k with 0 => t | S k =>
+  let sb := sbx (nfx full k) full in
+  match t with
+  | aPi A B => aPi (sb A) (sb B)
+  | aLam A B b => aLam A B (sb b)
+  | aApp A B f a =>
+      let f' := nfx full k f in let a' := sb a in
+      match lam_view f' with
+      | Some (A', B', b) =>
+          if cvg (nfl k) A' A then
+            (if cvg (nfl k) B' B then nfx full k (ainst b a') else aApp A B f' a')
+          else aApp A B f' a'
+      | None => aApp A B f' a'
+      end
+  | aSig A B => aSig (sb A) (sb B)
+  | aPair A B a b => aPair A B (sb a) (sb b)
+  | aFst A B p =>
+      let p' := nfx full k p in match fst_red A B p' with Some u => nfx full k u | None => aFst A B p' end
+  | aSnd A B p =>
+      let p' := nfx full k p in match snd_red A B p' with Some u => nfx full k u | None => aSnd A B p' end
+  | aSum A B => aSum (sb A) (sb B)
+  | aInl A B a => aInl A B (sb a)
+  | aInr A B a => aInr A B (sb a)
+  | aCase A B P l r s =>
+      let P' := sb P in let l' := sb l in let r' := sb r in let s' := nfx full k s in
+      match case_red A B l' r' s' with Some u => nfx full k u | None => aCase A B P' l' r' s' end
+  | aId A a b => aId (sb A) (sb a) (sb b)
+  | aJ A a b P d e =>
+      let P' := sb P in let d' := sb d in let e' := nfx full k e in
+      if is_arefl e' then
+        (if cvg (nfl k) a b then nfx full k d' else aJ A a b P' d' e')
+      else aJ A a b P' d' e'
+  | aSq A => aSq (sb A)
+  | aAsc _ _ a => nfx full k a
+  | _ => t
+  end end
+
+(** [nfl k t u]: reduce [t], guided by [u]. Both are put in weak head
+    normal form; where they agree syntactically, nothing more is done;
+    otherwise the subterms of [t] are reduced guided by those of [u]. The
+    guide only steers the work: [nfl k t u] is a sound reduct of [t]
+    whatever [u] is. *)
+with nfl (k : nat) (t u : atm) {struct k} : atm :=
+  match k with 0 => t | S k =>
+  if eqa t u then t else
+  let t' := nfx false k t in let u' := nfx false k u in
+  if eqa t' u' then t' else amap (fun i x => nfl k x (kid i u')) t'
+  end.
+
+Definition nf (k : nat) (t : atm) : atm := nfx true k t.
+Definition whnf (k : nat) (t : atm) : atm := nfx false k t.
 
 (** ** Inversion of the head-reduction functions (on syntax) *)
 
@@ -226,135 +329,100 @@ Proof.
   exact Ee.
 Qed.
 
-Theorem nf_sound k : forall t G T, aty G t T -> aty G (nf k t) T /\ teq G (er t) (er (nf k t)) T.
+Lemma Jfam_endpoints G A a b P s i : tty G A (tSort (TU i)) -> tty G a A -> tty G b A ->
+  tty (Jctx A a G) P (tSort s) -> teq G a b A -> teq G (tinst2 P a tRefl) (tinst2 P b tRefl) (tSort s).
 Proof.
-  induction k as [|k IH]; intros t G T H; [apply refl_ok, H|].
-  destruct t; cbn [nf]; try (apply refl_ok, H); cbn [aty] in H.
+  intros HA Ha Hb HP Eab. pose proof (ty_wf _ _ _ HA) as HG.
+  assert (Hr : tty G tRefl (tId A a b)).
+  { eapply T_conv; [eapply T_refl; exact Ha|]. eapply C_id; [apply E_refl; exact HA | apply E_refl; exact Ha | exact Eab]. }
+  change (tSort s) with (tsubst (scons tRefl (scons a tV)) (tSort s)).
+  eapply func_ty; [exact HG | eapply sbs_J; [exact HG | exact Ha | eapply T_refl; exact Ha]
+                  | eapply sbs_J; [exact HG | exact Hb | exact Hr] | | exact HP].
+  apply seqs_scons; [apply seqs_scons; [apply seqs_id, HG | rewrite tsubst_id; exact Eab]|].
+  cbn. unfold twk. rewrite !tsubst_tren. rewrite !(tsubst_id_ext (fun n => scons a tV (S n))) by reflexivity.
+  apply E_refl, T_refl, Ha.
+Qed.
+
+Definition RedOK (h : atm -> atm) : Prop :=
+  forall x G X, aty G x X -> aty G (h x) X /\ teq G (er x) (er (h x)) X.
+
+Lemma amap_ok h t G T : (forall i, RedOK (h i)) -> aty G t T -> aty G (amap h t) T /\ teq G (er t) (er (amap h t)) T.
+Proof.
+  intros Hh H. destruct t; cbn [amap]; try (apply refl_ok, H); cbn [aty] in H.
   (* Π *)
   - destruct H as (s1 & s2 & HA & HB & Hc).
-    destruct (IH _ _ _ HA) as [HA' EA]. destruct (IH _ _ _ HB) as [HB' EB]. split.
+    destruct (Hh 0 _ _ _ HA) as [HA' EA]. destruct (Hh 1 _ _ _ HB) as [HB' EB]. split.
     + exists s1, s2. split; [exact HA'|]. split; [|exact Hc].
       eapply aty_ctx; [exact HB' | ty_of HA' | eapply conv_eqs; exact EA].
     + eapply eq_c; [eapply C_pi; [ty_of HA | exact EA | exact EB] | exact Hc].
   (* λ *)
   - destruct H as (s1 & s2 & HA & HB & Hb & Hc).
-    destruct (IH _ _ _ Hb) as [Hb' Eb]. split.
+    destruct (Hh 2 _ _ _ Hb) as [Hb' Eb]. split.
     + exists s1, s2. repeat split; assumption.
     + eapply eq_c; [eapply C_lam; [ty_of HA | exact Eb] | exact Hc].
   (* application *)
   - destruct H as (s1 & s2 & HA & HB & Hf & Ha & Hc).
-    destruct (IH _ _ _ Hf) as [Hf' Ef]. destruct (IH _ _ _ Ha) as [Ha' Ea].
-    assert (Hc' : conv G (tinst (er t2) (er (nf k t4))) T).
-    { eapply conv_trans; [eapply conv_eqs, func_sort; [ty_of HA | ty_of HB | exact Ea] | exact Hc]. }
-    assert (E1 : teq G (er (aApp t1 t2 t3 t4)) (er (aApp t1 t2 (nf k t3) (nf k t4))) T).
-    { eapply eq_c; [eapply C_app; [exact Ef | exact Ea] | exact Hc]. }
-    destruct (beta_red t1 t2 (nf k t3) (nf k t4)) as [u|] eqn:Eb.
-    + apply beta_red_some in Eb as (A' & B' & b & Ef' & EA' & EB' & ->).
-      rewrite Ef' in Hf', E1. cbn [aty] in Hf'. destruct Hf' as (s1' & s2' & _ & _ & Hb & _).
-      rewrite EA', EB' in Hb.
-      pose proof (aty_inst _ _ _ _ _ Hb Ha') as Hu.
-      destruct (IH _ _ _ Hu) as [Hu' Eu].
-      split; [eapply aty_conv; [exact Hu' | exact Hc']|].
-      eapply E_trans; [exact E1|]. eapply E_trans; [|eapply eq_c; [exact Eu | exact Hc']].
-      eapply eq_c; [|exact Hc']. cbn [er]. rewrite er_ainst.
-      eapply E_beta; [ty_of HA | ty_of Hb | ty_of Ha'].
-    + split; [|exact E1]. exists s1, s2. repeat split; assumption.
+    destruct (Hh 2 _ _ _ Hf) as [Hf' Ef]. destruct (Hh 3 _ _ _ Ha) as [Ha' Ea].
+    split.
+    + exists s1, s2. split; [assumption|]. split; [assumption|]. split; [assumption|]. split; [assumption|].
+      eapply conv_trans; [eapply conv_eqs, func_sort; [ty_of HA | ty_of HB | exact Ea] | exact Hc].
+    + eapply eq_c; [eapply C_app; [exact Ef | exact Ea] | exact Hc].
   (* Σ *)
   - destruct H as (s1 & s2 & s & HA & HB & Hs & Hc).
-    destruct (IH _ _ _ HA) as [HA' EA]. destruct (IH _ _ _ HB) as [HB' EB]. split.
+    destruct (Hh 0 _ _ _ HA) as [HA' EA]. destruct (Hh 1 _ _ _ HB) as [HB' EB]. split.
     + exists s1, s2, s. split; [exact HA'|]. split; [|split; assumption].
       eapply aty_ctx; [exact HB' | ty_of HA' | eapply conv_eqs; exact EA].
     + eapply eq_c; [eapply C_sig_gen; [ty_of HA | exact EA | exact EB | exact Hs] | exact Hc].
   (* pairs *)
   - destruct H as (s1 & s2 & s & HA & HB & Hs & Ha & Hb & Hc).
-    destruct (IH _ _ _ Ha) as [Ha' Ea]. destruct (IH _ _ _ Hb) as [Hb' Eb].
-    assert (Hb'' : aty G (nf k t4) (tinst (er t2) (er (nf k t3)))).
+    destruct (Hh 2 _ _ _ Ha) as [Ha' Ea]. destruct (Hh 3 _ _ _ Hb) as [Hb' Eb].
+    assert (Hb'' : aty G (h 3 t4) (tinst (er t2) (er (h 2 t3)))).
     { eapply aty_conv; [exact Hb' | eapply conv_eq, func_sort; [ty_of HA | ty_of HB | exact Ea]]. }
     split.
     + exists s1, s2, s. repeat split; assumption.
     + eapply eq_c; [eapply C_pair_gen; [ty_of HA | ty_of HB | exact Hs | exact Ea | exact Eb | ty_of Ha | ty_of Hb
                                          | ty_of Ha' | ty_of Hb''] | exact Hc].
-  (* first projection *)
-  - destruct H as (s1 & s2 & s & HA & HB & Hs & Hp & Hc). destruct (IH _ _ _ Hp) as [Hp' Ep].
-    assert (E1 : teq G (er (aFst t1 t2 t3)) (er (aFst t1 t2 (nf k t3))) T).
-    { eapply eq_c; [eapply C_fst; exact Ep | exact Hc]. }
-    destruct (fst_red t1 t2 (nf k t3)) as [u|] eqn:Er.
-    + apply fst_red_some in Er as (A' & B' & b & Ep' & EA' & EB').
-      rewrite Ep' in Hp', E1. cbn [aty] in Hp'. destruct Hp' as (s1' & s2' & s' & HA2 & HB2 & Hs2 & Hu & Hb & _).
-      pose proof (aty_sound _ _ _ HA2) as TA. pose proof (aty_sound _ _ _ HB2) as TB.
-      rewrite EA' in TA, TB, Hu. rewrite EB' in TB, Hb.
-      split; [eapply aty_conv; [exact Hu | exact Hc]|].
-      eapply E_trans; [exact E1|]. eapply eq_c; [|exact Hc]. cbn [er].
-      eapply E_fst_gen; [exact TA | exact TB | exact Hs2 | ty_of Hu | ty_of Hb].
-    + split; [|exact E1]. exists s1, s2, s. repeat split; assumption.
-  (* second projection *)
-  - destruct H as (s1 & s2 & s & HA & HB & Hs & Hp & Hc). destruct (IH _ _ _ Hp) as [Hp' Ep].
-    assert (Ef : teq G (tFst (er t3)) (tFst (er (nf k t3))) (er t1)) by (eapply C_fst; exact Ep).
-    assert (Hc' : conv G (tinst (er t2) (tFst (er (nf k t3)))) T).
-    { eapply conv_trans; [eapply conv_eqs, func_sort; [ty_of HA | ty_of HB | exact Ef] | exact Hc]. }
-    assert (E1 : teq G (er (aSnd t1 t2 t3)) (er (aSnd t1 t2 (nf k t3))) T).
-    { eapply eq_c; [eapply C_snd; exact Ep | exact Hc]. }
-    destruct (snd_red t1 t2 (nf k t3)) as [u|] eqn:Er.
-    + apply snd_red_some in Er as (A' & B' & a & Ep' & EA' & EB').
-      rewrite Ep' in Hp', E1, Hc'. cbn [aty] in Hp'. destruct Hp' as (s1' & s2' & s' & HA2 & HB2 & Hs2 & Ha & Hu & _).
-      pose proof (aty_sound _ _ _ HA2) as TA. pose proof (aty_sound _ _ _ HB2) as TB.
-      rewrite EA' in TA, TB, Ha. rewrite EB' in TB, Hu. cbn [er] in Hc', E1.
-      pose proof (E_fst_gen _ _ _ _ _ _ _ _ TA TB Hs2 (aty_sound _ _ _ Ha) (aty_sound _ _ _ Hu)) as Efst.
-      split.
-      * eapply aty_conv; [exact Hu|]. eapply conv_trans; [|exact Hc'].
-        eapply conv_eqs, func_sort; [exact TA | exact TB | exact Efst].
-      * eapply E_trans; [exact E1|]. eapply eq_c; [|exact Hc'].
-        eapply E_snd_gen; [exact TA | exact TB | exact Hs2 | ty_of Ha | ty_of Hu].
-    + split; [|exact E1]. exists s1, s2, s. repeat split; assumption.
+  (* projections *)
+  - destruct H as (s1 & s2 & s & HA & HB & Hs & Hp & Hc). destruct (Hh 2 _ _ _ Hp) as [Hp' Ep]. split.
+    + exists s1, s2, s. repeat split; assumption.
+    + eapply eq_c; [eapply C_fst; exact Ep | exact Hc].
+  - destruct H as (s1 & s2 & s & HA & HB & Hs & Hp & Hc). destruct (Hh 2 _ _ _ Hp) as [Hp' Ep].
+    assert (Ef : teq G (tFst (er t3)) (tFst (er (h 2 t3))) (er t1)) by (eapply C_fst; exact Ep).
+    split.
+    + exists s1, s2, s. split; [assumption|]. split; [assumption|]. split; [assumption|]. split; [assumption|].
+      eapply conv_trans; [eapply conv_eqs, func_sort; [ty_of HA | ty_of HB | exact Ef] | exact Hc].
+    + eapply eq_c; [eapply C_snd; exact Ep | exact Hc].
   (* sums *)
   - destruct H as (i & HA & HB & Hc).
-    destruct (IH _ _ _ HA) as [HA' EA]. destruct (IH _ _ _ HB) as [HB' EB]. split.
+    destruct (Hh 0 _ _ _ HA) as [HA' EA]. destruct (Hh 1 _ _ _ HB) as [HB' EB]. split.
     + exists i. repeat split; assumption.
     + eapply eq_c; [eapply C_sum; [exact EA | exact EB] | exact Hc].
-  - destruct H as (i & HA & HB & Ha & Hc). destruct (IH _ _ _ Ha) as [Ha' Ea]. split.
+  - destruct H as (i & HA & HB & Ha & Hc). destruct (Hh 2 _ _ _ Ha) as [Ha' Ea]. split.
     + exists i. repeat split; assumption.
     + eapply eq_c; [eapply C_inl; [exact Ea | ty_of HB] | exact Hc].
-  - destruct H as (i & HA & HB & Ha & Hc). destruct (IH _ _ _ Ha) as [Ha' Ea]. split.
+  - destruct H as (i & HA & HB & Ha & Hc). destruct (Hh 2 _ _ _ Ha) as [Ha' Ea]. split.
     + exists i. repeat split; assumption.
     + eapply eq_c; [eapply C_inr; [exact Ea | ty_of HA] | exact Hc].
   (* case *)
   - destruct H as (i & s0 & HA & HB & HP & Hl & Hr & Hs & Hc).
-    destruct (IH _ _ _ HP) as [HP' EP]. destruct (IH _ _ _ Hl) as [Hl' El].
-    destruct (IH _ _ _ Hr) as [Hr' Er]. destruct (IH _ _ _ Hs) as [Hs' Es].
+    destruct (Hh 2 _ _ _ HP) as [HP' EP]. destruct (Hh 3 _ _ _ Hl) as [Hl' El].
+    destruct (Hh 4 _ _ _ Hr) as [Hr' Er]. destruct (Hh 5 _ _ _ Hs) as [Hs' Es].
     pose proof (aty_sound _ _ _ HA) as TA. pose proof (aty_sound _ _ _ HB) as TB.
     assert (TS : tty G (tSum (er t1) (er t2)) (tSort (TU i))) by (apply T_sum; auto).
-    assert (Hl'' : aty (er t1 :: G) (nf k t4) (tsubst sinl (er (nf k t3)))).
-    { eapply aty_conv; [exact Hl'|]. apply (conv_eq _ _ _ s0). change (tSort s0) with (tsubst sinl (tSort s0)).
-      eapply subst_eq; [eapply twf_cons; [eapply ty_wf; exact TA | exact TA] | exact (sbs_sinl _ _ _ i TA TB) | exact EP]. }
-    assert (Hr'' : aty (er t2 :: G) (nf k t5) (tsubst sinr (er (nf k t3)))).
-    { eapply aty_conv; [exact Hr'|]. apply (conv_eq _ _ _ s0). change (tSort s0) with (tsubst sinr (tSort s0)).
-      eapply subst_eq; [eapply twf_cons; [eapply ty_wf; exact TB | exact TB] | exact (sbs_sinr _ _ _ i TA TB) | exact EP]. }
-    assert (Hc' : conv G (tinst (er (nf k t3)) (er (nf k t6))) T).
-    { eapply conv_trans; [|exact Hc]. eapply conv_trans.
-      - eapply conv_eqs. exact (E_subst _ _ _ _ (tSort s0) _ _ TS EP (aty_sound _ _ _ Hs')).
-      - eapply conv_eqs, func_sort; [exact TS | ty_of HP | exact Es]. }
-    assert (E1 : teq G (er (aCase t1 t2 t3 t4 t5 t6)) (er (aCase t1 t2 (nf k t3) (nf k t4) (nf k t5) (nf k t6))) T).
-    { eapply eq_c; [eapply C_case; [exact TA | exact TB | exact EP | exact El | exact Er | exact Es] | exact Hc]. }
-    destruct (case_red t1 t2 (nf k t4) (nf k t5) (nf k t6)) as [u|] eqn:Ecr.
-    + apply case_red_some in Ecr as [(A' & B' & a & Es' & EA' & EB' & ->) | (A' & B' & a & Es' & EA' & EB' & ->)].
-      * rewrite Es' in Hs', E1, Hc'. cbn [aty] in Hs'. destruct Hs' as (j & _ & _ & Ha & _). rewrite EA' in Ha.
-        pose proof (aty_inst _ _ _ _ _ Hl'' Ha) as Hu. rewrite sinl_inst in Hu.
-        destruct (IH _ _ _ Hu) as [Hu' Eu]. cbn [er] in Hc'.
-        split; [eapply aty_conv; [exact Hu' | exact Hc']|].
-        eapply E_trans; [exact E1|]. eapply E_trans; [|eapply eq_c; [exact Eu | exact Hc']].
-        eapply eq_c; [|exact Hc']. cbn [er]. rewrite er_ainst.
-        eapply E_case_inl; [exact TA | ty_of HP' | ty_of Hl'' | ty_of Hr'' | ty_of Ha | exact TB].
-      * rewrite Es' in Hs', E1, Hc'. cbn [aty] in Hs'. destruct Hs' as (j & _ & _ & Ha & _). rewrite EB' in Ha.
-        pose proof (aty_inst _ _ _ _ _ Hr'' Ha) as Hu. rewrite sinr_inst in Hu.
-        destruct (IH _ _ _ Hu) as [Hu' Eu]. cbn [er] in Hc'.
-        split; [eapply aty_conv; [exact Hu' | exact Hc']|].
-        eapply E_trans; [exact E1|]. eapply E_trans; [|eapply eq_c; [exact Eu | exact Hc']].
-        eapply eq_c; [|exact Hc']. cbn [er]. rewrite er_ainst.
-        eapply E_case_inr; [exact TB | ty_of HP' | ty_of Hl'' | ty_of Hr'' | ty_of Ha | exact TA].
-    + split; [|exact E1]. exists i, s0. repeat split; assumption.
+    split.
+    + exists i, s0. split; [exact HA|]. split; [exact HB|]. split; [exact HP'|].
+      split; [eapply aty_conv; [exact Hl'|]; apply (conv_eq _ _ _ s0); change (tSort s0) with (tsubst sinl (tSort s0));
+              eapply subst_eq; [eapply twf_cons; [eapply ty_wf; exact TA | exact TA] | exact (sbs_sinl _ _ _ i TA TB) | exact EP]|].
+      split; [eapply aty_conv; [exact Hr'|]; apply (conv_eq _ _ _ s0); change (tSort s0) with (tsubst sinr (tSort s0));
+              eapply subst_eq; [eapply twf_cons; [eapply ty_wf; exact TB | exact TB] | exact (sbs_sinr _ _ _ i TA TB) | exact EP]|].
+      split; [exact Hs'|].
+      eapply conv_trans; [|exact Hc]. eapply conv_trans.
+      * eapply conv_eqs. exact (E_subst _ _ _ _ (tSort s0) _ _ TS EP (aty_sound _ _ _ Hs')).
+      * eapply conv_eqs, func_sort; [exact TS | ty_of HP | exact Es].
+    + eapply eq_c; [eapply C_case; [exact TA | exact TB | exact EP | exact El | exact Er | exact Es] | exact Hc].
   (* identity types *)
   - destruct H as (i & HA & Ha & Hb & Hc).
-    destruct (IH _ _ _ HA) as [HA' EA]. destruct (IH _ _ _ Ha) as [Ha' Ea]. destruct (IH _ _ _ Hb) as [Hb' Eb].
+    destruct (Hh 0 _ _ _ HA) as [HA' EA]. destruct (Hh 1 _ _ _ Ha) as [Ha' Ea]. destruct (Hh 2 _ _ _ Hb) as [Hb' Eb].
     split.
     + exists i. split; [exact HA'|].
       split; [eapply aty_conv; [exact Ha' | eapply conv_eq; exact EA]|].
@@ -362,37 +430,262 @@ Proof.
     + eapply eq_c; [eapply C_id; [exact EA | exact Ea | exact Eb] | exact Hc].
   (* J *)
   - destruct H as (i & s & HA & Ha & Hb & HP & Hd & He & Hc).
-    destruct (IH _ _ _ HP) as [HP' EP]. destruct (IH _ _ _ Hd) as [Hd' Ed]. destruct (IH _ _ _ He) as [He' Ee].
+    destruct (Hh 3 _ _ _ HP) as [HP' EP]. destruct (Hh 4 _ _ _ Hd) as [Hd' Ed]. destruct (Hh 5 _ _ _ He) as [He' Ee].
     pose proof (aty_sound _ _ _ HA) as TA.
     assert (HG : twf G) by (eapply ty_wf; exact TA).
-    assert (Hd'' : aty G (nf k t5) (tinst2 (er (nf k t4)) (er t2) tRefl)).
+    split.
+    + exists i, s. split; [exact HA|]. split; [exact Ha|]. split; [exact Hb|]. split; [exact HP'|].
+      split; [eapply aty_conv; [exact Hd'|]; apply (conv_eq _ _ _ s);
+              change (tSort s) with (tsubst (scons tRefl (scons (er t2) tV)) (tSort s));
+              eapply subst_eq; [exact HG | eapply sbs_J; [exact HG | ty_of Ha | eapply T_refl; ty_of Ha] | exact EP]|].
+      split; [exact He'|].
+      eapply conv_trans; [|exact Hc]. eapply conv_trans.
+      * apply (conv_eqs _ _ _ s). change (tSort s) with (tsubst (scons (er (h 5 t6)) (scons (er t3) tV)) (tSort s)).
+        eapply subst_eq; [exact HG | eapply sbs_J; [exact HG | ty_of Hb | ty_of He'] | exact EP].
+      * apply (conv_eqs _ _ _ s). change (tSort s) with (tsubst (scons (er t6) (scons (er t3) tV)) (tSort s)).
+        eapply func_ty; [exact HG | eapply sbs_J; [exact HG | ty_of Hb | ty_of He]
+                        | eapply sbs_J; [exact HG | ty_of Hb | ty_of He'] | eapply seqs_J; [exact HG | ty_of Hb | exact Ee]
+                        | ty_of HP].
+    + eapply eq_c; [eapply C_J; [exact TA | ty_of Ha | exact EP | exact Ed | exact Ee] | exact Hc].
+  (* squash *)
+  - destruct H as (i & HA & Hc). destruct (Hh 0 _ _ _ HA) as [HA' EA]. split.
+    + exists i. split; assumption.
+    + eapply eq_c; [eapply C_sq; exact EA | exact Hc].
+Qed.
+
+Theorem nfxl_sound k :
+  (forall full t G T, aty G t T -> aty G (nfx full k t) T /\ teq G (er t) (er (nfx full k t)) T) /\
+  (forall u, RedOK (fun t => nfl k t u)).
+Proof.
+  induction k as [|k [IH IHl]].
+  { split; [intros full t G T H; apply refl_ok, H | intros u t G T H; apply refl_ok, H]. }
+  assert (HL : forall u, RedOK (fun t => nfl (S k) t u)).
+  { intros u t G T H. cbn [nfl]. destruct (eqa t u); [apply refl_ok, H|].
+    destruct (IH false _ _ _ H) as [H1 E1]. destruct (eqa (nfx false k t) (nfx false k u)); [split; assumption|].
+    destruct (amap_ok (fun i x => nfl k x (kid i (nfx false k u))) _ _ _ (fun i => IHl _) H1) as [H2 E2].
+    split; [exact H2 | eapply E_trans; [exact E1 | exact E2]]. }
+  split; [|exact HL]. intros full t G T H.
+  assert (Hsb : forall x G T, aty G x T ->
+            aty G (sbx (nfx full k) full x) T /\ teq G (er x) (er (sbx (nfx full k) full x)) T).
+  { intros x G' T' Hx. destruct full; cbn [sbx]; [apply IH, Hx | apply refl_ok, Hx]. }
+  destruct t; cbn [nfx]; try (apply refl_ok, H); cbn [aty] in H; set (sb := sbx (nfx full k) full) in *.
+  (* Π *)
+  - destruct H as (s1 & s2 & HA & HB & Hc).
+    destruct (Hsb _ _ _ HA) as [HA' EA]. destruct (Hsb _ _ _ HB) as [HB' EB]. split.
+    + exists s1, s2. split; [exact HA'|]. split; [|exact Hc].
+      eapply aty_ctx; [exact HB' | ty_of HA' | eapply conv_eqs; exact EA].
+    + eapply eq_c; [eapply C_pi; [ty_of HA | exact EA | exact EB] | exact Hc].
+  (* λ *)
+  - destruct H as (s1 & s2 & HA & HB & Hb & Hc).
+    destruct (Hsb _ _ _ Hb) as [Hb' Eb]. split.
+    + exists s1, s2. repeat split; assumption.
+    + eapply eq_c; [eapply C_lam; [ty_of HA | exact Eb] | exact Hc].
+  (* application *)
+  - destruct H as (s1 & s2 & HA & HB & Hf & Ha & Hc).
+    destruct (IH full _ _ _ Hf) as [Hf' Ef]. destruct (Hsb _ _ _ Ha) as [Ha' Ea].
+    assert (Hc' : conv G (tinst (er t2) (er (sb t4))) T).
+    { eapply conv_trans; [eapply conv_eqs, func_sort; [ty_of HA | ty_of HB | exact Ea] | exact Hc]. }
+    assert (E1 : teq G (er (aApp t1 t2 t3 t4)) (er (aApp t1 t2 (nfx full k t3) (sb t4))) T).
+    { eapply eq_c; [eapply C_app; [exact Ef | exact Ea] | exact Hc]. }
+    assert (Hno : aty G (aApp t1 t2 (nfx full k t3) (sb t4)) T /\
+                  teq G (er (aApp t1 t2 t3 t4)) (er (aApp t1 t2 (nfx full k t3) (sb t4))) T).
+    { split; [|exact E1]. exists s1, s2. repeat split; assumption. }
+    (* the contraction, once the body is typed at the application's codomain *)
+    assert (Hred : forall A' B' b, nfx full k t3 = aLam A' B' b -> aty (er t1 :: G) b (er t2) ->
+              aty G (nfx full k (ainst b (sb t4))) T /\
+              teq G (er (aApp t1 t2 t3 t4)) (er (nfx full k (ainst b (sb t4)))) T).
+    { intros A' B' b Ef' Hb. rewrite Ef' in E1.
+      pose proof (aty_inst _ _ _ _ _ Hb Ha') as Hu.
+      destruct (IH full _ _ _ Hu) as [Hu' Eu].
+      split; [eapply aty_conv; [exact Hu' | exact Hc']|].
+      eapply E_trans; [exact E1|]. eapply E_trans; [|eapply eq_c; [exact Eu | exact Hc']].
+      eapply eq_c; [|exact Hc']. cbn [er]. rewrite er_ainst.
+      eapply E_beta; [ty_of HA | ty_of Hb | ty_of Ha']. }
+    destruct (lam_view (nfx full k t3)) as [[[A' B'] b]|] eqn:Ev; [|exact Hno].
+    apply lam_view_some in Ev. pose proof Hf' as Hf2. rewrite Ev in Hf2. cbn [aty] in Hf2.
+    destruct Hf2 as (s1' & s2' & HA' & HB' & Hb & _).
+    (* annotations equal up to normalisation: convert the body *)
+    assert (Hconv : conv G (er t1) (er A') ->
+                    (er B' = er t2 \/ er (nfl k B' t2) = er (nfl k t2 B')) -> aty (er t1 :: G) b (er t2)).
+    { intros cA E4.
+      pose proof (aty_ctx _ _ _ _ _ _ Hb (aty_sound _ _ _ HA) cA) as Hb1.
+      pose proof (aty_ctx _ _ _ _ _ _ HB' (aty_sound _ _ _ HA) cA) as HB1.
+      eapply aty_conv; [exact Hb1|]. destruct E4 as [E4|E4]; [rewrite E4; apply conv_refl|].
+      destruct (IHl B' _ _ _ HB) as [_ EB]. destruct (IHl t2 _ _ _ HB1) as [_ EB'].
+      eapply conv_trans; [eapply conv_eq; exact EB'|]. rewrite E4. eapply conv_eqs; exact EB. }
+    destruct (cvg (nfl k) A' t1) eqn:E2; [|exact Hno].
+    destruct (cvg (nfl k) B' t2) eqn:E3; [|exact Hno].
+    apply cvg_true in E2, E3. apply (Hred A' B' b Ev). apply Hconv; [|exact E3].
+    destruct E2 as [E2|E2]; [rewrite E2; apply conv_refl|].
+    destruct (IHl A' _ _ _ HA) as [_ EA]. destruct (IHl t1 _ _ _ HA') as [_ EA'].
+    eapply conv_trans; [eapply conv_eq; exact EA|]. rewrite <- E2. eapply conv_eqs; exact EA'.
+  (* Σ *)
+  - destruct H as (s1 & s2 & s & HA & HB & Hs & Hc).
+    destruct (Hsb _ _ _ HA) as [HA' EA]. destruct (Hsb _ _ _ HB) as [HB' EB]. split.
+    + exists s1, s2, s. split; [exact HA'|]. split; [|split; assumption].
+      eapply aty_ctx; [exact HB' | ty_of HA' | eapply conv_eqs; exact EA].
+    + eapply eq_c; [eapply C_sig_gen; [ty_of HA | exact EA | exact EB | exact Hs] | exact Hc].
+  (* pairs *)
+  - destruct H as (s1 & s2 & s & HA & HB & Hs & Ha & Hb & Hc).
+    destruct (Hsb _ _ _ Ha) as [Ha' Ea]. destruct (Hsb _ _ _ Hb) as [Hb' Eb].
+    assert (Hb'' : aty G (sb t4) (tinst (er t2) (er (sb t3)))).
+    { eapply aty_conv; [exact Hb' | eapply conv_eq, func_sort; [ty_of HA | ty_of HB | exact Ea]]. }
+    split.
+    + exists s1, s2, s. repeat split; assumption.
+    + eapply eq_c; [eapply C_pair_gen; [ty_of HA | ty_of HB | exact Hs | exact Ea | exact Eb | ty_of Ha | ty_of Hb
+                                         | ty_of Ha' | ty_of Hb''] | exact Hc].
+  (* first projection *)
+  - destruct H as (s1 & s2 & s & HA & HB & Hs & Hp & Hc). destruct (IH full _ _ _ Hp) as [Hp' Ep].
+    assert (E1 : teq G (er (aFst t1 t2 t3)) (er (aFst t1 t2 (nfx full k t3))) T).
+    { eapply eq_c; [eapply C_fst; exact Ep | exact Hc]. }
+    destruct (fst_red t1 t2 (nfx full k t3)) as [u|] eqn:Er.
+    + apply fst_red_some in Er as (A' & B' & b & Ep' & EA' & EB').
+      rewrite Ep' in Hp', E1. cbn [aty] in Hp'. destruct Hp' as (s1' & s2' & s' & HA2 & HB2 & Hs2 & Hu & Hb & _).
+      pose proof (aty_sound _ _ _ HA2) as TA. pose proof (aty_sound _ _ _ HB2) as TB.
+      rewrite EA' in TA, TB, Hu. rewrite EB' in TB, Hb.
+      assert (Hu0 : aty G u T) by (eapply aty_conv; [exact Hu | exact Hc]).
+      destruct (IH full _ _ _ Hu0) as [Hu' Eu]. split; [exact Hu'|].
+      eapply E_trans; [exact E1|]. eapply E_trans; [|exact Eu]. eapply eq_c; [|exact Hc]. cbn [er].
+      eapply E_fst_gen; [exact TA | exact TB | exact Hs2 | ty_of Hu | ty_of Hb].
+    + split; [|exact E1]. exists s1, s2, s. repeat split; assumption.
+  (* second projection *)
+  - destruct H as (s1 & s2 & s & HA & HB & Hs & Hp & Hc). destruct (IH full _ _ _ Hp) as [Hp' Ep].
+    assert (Ef : teq G (tFst (er t3)) (tFst (er (nfx full k t3))) (er t1)) by (eapply C_fst; exact Ep).
+    assert (Hc' : conv G (tinst (er t2) (tFst (er (nfx full k t3)))) T).
+    { eapply conv_trans; [eapply conv_eqs, func_sort; [ty_of HA | ty_of HB | exact Ef] | exact Hc]. }
+    assert (E1 : teq G (er (aSnd t1 t2 t3)) (er (aSnd t1 t2 (nfx full k t3))) T).
+    { eapply eq_c; [eapply C_snd; exact Ep | exact Hc]. }
+    destruct (snd_red t1 t2 (nfx full k t3)) as [u|] eqn:Er.
+    + apply snd_red_some in Er as (A' & B' & a & Ep' & EA' & EB').
+      rewrite Ep' in Hp', E1, Hc'. cbn [aty] in Hp'. destruct Hp' as (s1' & s2' & s' & HA2 & HB2 & Hs2 & Ha & Hu & _).
+      pose proof (aty_sound _ _ _ HA2) as TA. pose proof (aty_sound _ _ _ HB2) as TB.
+      rewrite EA' in TA, TB, Ha. rewrite EB' in TB, Hu. cbn [er] in Hc', E1.
+      pose proof (E_fst_gen _ _ _ _ _ _ _ _ TA TB Hs2 (aty_sound _ _ _ Ha) (aty_sound _ _ _ Hu)) as Efst.
+      assert (Hu0 : aty G u T).
+      { eapply aty_conv; [exact Hu|]. eapply conv_trans; [|exact Hc'].
+        eapply conv_eqs, func_sort; [exact TA | exact TB | exact Efst]. }
+      destruct (IH full _ _ _ Hu0) as [Hu' Eu]. split; [exact Hu'|].
+      eapply E_trans; [exact E1|]. eapply E_trans; [|exact Eu]. eapply eq_c; [|exact Hc'].
+        eapply E_snd_gen; [exact TA | exact TB | exact Hs2 | ty_of Ha | ty_of Hu].
+    + split; [|exact E1]. exists s1, s2, s. repeat split; assumption.
+  (* sums *)
+  - destruct H as (i & HA & HB & Hc).
+    destruct (Hsb _ _ _ HA) as [HA' EA]. destruct (Hsb _ _ _ HB) as [HB' EB]. split.
+    + exists i. repeat split; assumption.
+    + eapply eq_c; [eapply C_sum; [exact EA | exact EB] | exact Hc].
+  - destruct H as (i & HA & HB & Ha & Hc). destruct (Hsb _ _ _ Ha) as [Ha' Ea]. split.
+    + exists i. repeat split; assumption.
+    + eapply eq_c; [eapply C_inl; [exact Ea | ty_of HB] | exact Hc].
+  - destruct H as (i & HA & HB & Ha & Hc). destruct (Hsb _ _ _ Ha) as [Ha' Ea]. split.
+    + exists i. repeat split; assumption.
+    + eapply eq_c; [eapply C_inr; [exact Ea | ty_of HA] | exact Hc].
+  (* case *)
+  - destruct H as (i & s0 & HA & HB & HP & Hl & Hr & Hs & Hc).
+    destruct (Hsb _ _ _ HP) as [HP' EP]. destruct (Hsb _ _ _ Hl) as [Hl' El].
+    destruct (Hsb _ _ _ Hr) as [Hr' Er]. destruct (IH full _ _ _ Hs) as [Hs' Es].
+    pose proof (aty_sound _ _ _ HA) as TA. pose proof (aty_sound _ _ _ HB) as TB.
+    assert (TS : tty G (tSum (er t1) (er t2)) (tSort (TU i))) by (apply T_sum; auto).
+    assert (Hl'' : aty (er t1 :: G) (sb t4) (tsubst sinl (er (sb t3)))).
+    { eapply aty_conv; [exact Hl'|]. apply (conv_eq _ _ _ s0). change (tSort s0) with (tsubst sinl (tSort s0)).
+      eapply subst_eq; [eapply twf_cons; [eapply ty_wf; exact TA | exact TA] | exact (sbs_sinl _ _ _ i TA TB) | exact EP]. }
+    assert (Hr'' : aty (er t2 :: G) (sb t5) (tsubst sinr (er (sb t3)))).
+    { eapply aty_conv; [exact Hr'|]. apply (conv_eq _ _ _ s0). change (tSort s0) with (tsubst sinr (tSort s0)).
+      eapply subst_eq; [eapply twf_cons; [eapply ty_wf; exact TB | exact TB] | exact (sbs_sinr _ _ _ i TA TB) | exact EP]. }
+    assert (Hc' : conv G (tinst (er (sb t3)) (er (nfx full k t6))) T).
+    { eapply conv_trans; [|exact Hc]. eapply conv_trans.
+      - eapply conv_eqs. exact (E_subst _ _ _ _ (tSort s0) _ _ TS EP (aty_sound _ _ _ Hs')).
+      - eapply conv_eqs, func_sort; [exact TS | ty_of HP | exact Es]. }
+    assert (E1 : teq G (er (aCase t1 t2 t3 t4 t5 t6)) (er (aCase t1 t2 (sb t3) (sb t4) (sb t5) (nfx full k t6))) T).
+    { eapply eq_c; [eapply C_case; [exact TA | exact TB | exact EP | exact El | exact Er | exact Es] | exact Hc]. }
+    destruct (case_red t1 t2 (sb t4) (sb t5) (nfx full k t6)) as [u|] eqn:Ecr.
+    + apply case_red_some in Ecr as [(A' & B' & a & Es' & EA' & EB' & ->) | (A' & B' & a & Es' & EA' & EB' & ->)].
+      * rewrite Es' in Hs', E1, Hc'. cbn [aty] in Hs'. destruct Hs' as (j & _ & _ & Ha & _). rewrite EA' in Ha.
+        pose proof (aty_inst _ _ _ _ _ Hl'' Ha) as Hu. rewrite sinl_inst in Hu.
+        destruct (IH full _ _ _ Hu) as [Hu' Eu]. cbn [er] in Hc'.
+        split; [eapply aty_conv; [exact Hu' | exact Hc']|].
+        eapply E_trans; [exact E1|]. eapply E_trans; [|eapply eq_c; [exact Eu | exact Hc']].
+        eapply eq_c; [|exact Hc']. cbn [er]. rewrite er_ainst.
+        eapply E_case_inl; [exact TA | ty_of HP' | ty_of Hl'' | ty_of Hr'' | ty_of Ha | exact TB].
+      * rewrite Es' in Hs', E1, Hc'. cbn [aty] in Hs'. destruct Hs' as (j & _ & _ & Ha & _). rewrite EB' in Ha.
+        pose proof (aty_inst _ _ _ _ _ Hr'' Ha) as Hu. rewrite sinr_inst in Hu.
+        destruct (IH full _ _ _ Hu) as [Hu' Eu]. cbn [er] in Hc'.
+        split; [eapply aty_conv; [exact Hu' | exact Hc']|].
+        eapply E_trans; [exact E1|]. eapply E_trans; [|eapply eq_c; [exact Eu | exact Hc']].
+        eapply eq_c; [|exact Hc']. cbn [er]. rewrite er_ainst.
+        eapply E_case_inr; [exact TB | ty_of HP' | ty_of Hl'' | ty_of Hr'' | ty_of Ha | exact TA].
+    + split; [|exact E1]. exists i, s0. repeat split; assumption.
+  (* identity types *)
+  - destruct H as (i & HA & Ha & Hb & Hc).
+    destruct (Hsb _ _ _ HA) as [HA' EA]. destruct (Hsb _ _ _ Ha) as [Ha' Ea]. destruct (Hsb _ _ _ Hb) as [Hb' Eb].
+    split.
+    + exists i. split; [exact HA'|].
+      split; [eapply aty_conv; [exact Ha' | eapply conv_eq; exact EA]|].
+      split; [eapply aty_conv; [exact Hb' | eapply conv_eq; exact EA] | exact Hc].
+    + eapply eq_c; [eapply C_id; [exact EA | exact Ea | exact Eb] | exact Hc].
+  (* J *)
+  - destruct H as (i & s & HA & Ha & Hb & HP & Hd & He & Hc).
+    destruct (Hsb _ _ _ HP) as [HP' EP]. destruct (Hsb _ _ _ Hd) as [Hd' Ed]. destruct (IH full _ _ _ He) as [He' Ee].
+    pose proof (aty_sound _ _ _ HA) as TA.
+    assert (HG : twf G) by (eapply ty_wf; exact TA).
+    assert (Hd'' : aty G (sb t5) (tinst2 (er (sb t4)) (er t2) tRefl)).
     { eapply aty_conv; [exact Hd'|]. apply (conv_eq _ _ _ s).
       change (tSort s) with (tsubst (scons tRefl (scons (er t2) tV)) (tSort s)).
       eapply subst_eq; [exact HG | eapply sbs_J; [exact HG | ty_of Ha | eapply T_refl; ty_of Ha] | exact EP]. }
-    assert (Hc' : conv G (tinst2 (er (nf k t4)) (er t3) (er (nf k t6))) T).
+    assert (Hc' : conv G (tinst2 (er (sb t4)) (er t3) (er (nfx full k t6))) T).
     { eapply conv_trans; [|exact Hc]. eapply conv_trans.
-      - apply (conv_eqs _ _ _ s). change (tSort s) with (tsubst (scons (er (nf k t6)) (scons (er t3) tV)) (tSort s)).
+      - apply (conv_eqs _ _ _ s). change (tSort s) with (tsubst (scons (er (nfx full k t6)) (scons (er t3) tV)) (tSort s)).
         eapply subst_eq; [exact HG | eapply sbs_J; [exact HG | ty_of Hb | ty_of He'] | exact EP].
       - apply (conv_eqs _ _ _ s). change (tSort s) with (tsubst (scons (er t6) (scons (er t3) tV)) (tSort s)).
         eapply func_ty; [exact HG | eapply sbs_J; [exact HG | ty_of Hb | ty_of He]
                         | eapply sbs_J; [exact HG | ty_of Hb | ty_of He'] | eapply seqs_J; [exact HG | ty_of Hb | exact Ee]
                         | ty_of HP]. }
-    assert (E1 : teq G (er (aJ t1 t2 t3 t4 t5 t6)) (er (aJ t1 t2 t3 (nf k t4) (nf k t5) (nf k t6))) T).
+    assert (E1 : teq G (er (aJ t1 t2 t3 t4 t5 t6)) (er (aJ t1 t2 t3 (sb t4) (sb t5) (nfx full k t6))) T).
     { eapply eq_c; [eapply C_J; [exact TA | ty_of Ha | exact EP | exact Ed | exact Ee] | exact Hc]. }
-    destruct (j_red t2 t3 (nf k t5) (nf k t6)) as [u|] eqn:Ej.
-    + apply j_red_some in Ej as (Ee' & Eab & ->).
-      rewrite Ee' in Hc', E1. cbn [er] in Hc'. rewrite <- Eab in Hc'.
-      split; [eapply aty_conv; [exact Hd'' | exact Hc']|].
-      eapply E_trans; [exact E1|]. eapply eq_c; [|exact Hc']. cbn [er].
-      eapply E_J_beta; [exact TA | ty_of Ha | ty_of HP' | ty_of Hd''].
-    + split; [|exact E1]. exists i, s. repeat split; assumption.
+    assert (Hno : aty G (aJ t1 t2 t3 (sb t4) (sb t5) (nfx full k t6)) T /\
+                  teq G (er (aJ t1 t2 t3 t4 t5 t6)) (er (aJ t1 t2 t3 (sb t4) (sb t5) (nfx full k t6))) T).
+    { split; [|exact E1]. exists i, s. repeat split; assumption. }
+    assert (Hred : teq G (er t2) (er t3) (er t1) -> nfx full k t6 = aRefl ->
+                   aty G (nfx full k (sb t5)) T /\ teq G (er (aJ t1 t2 t3 t4 t5 t6)) (er (nfx full k (sb t5))) T).
+    { intros Eab Ee'. rewrite Ee' in Hc', E1. cbn [er] in Hc'.
+      assert (Hc'' : conv G (tinst2 (er (sb t4)) (er t2) tRefl) T).
+      { eapply conv_trans; [|exact Hc']. apply (conv_eq _ _ _ s).
+        eapply Jfam_endpoints; [exact TA | ty_of Ha | ty_of Hb | ty_of HP' | exact Eab]. }
+      assert (Hd0 : aty G (sb t5) T) by (eapply aty_conv; [exact Hd'' | exact Hc'']).
+      destruct (IH full _ _ _ Hd0) as [Hd3 Ed3]. split; [exact Hd3|].
+      eapply E_trans; [exact E1|]. eapply E_trans; [|exact Ed3]. eapply eq_c; [|exact Hc'']. cbn [er].
+      eapply E_J_beta; [exact TA | ty_of Ha | ty_of HP' | ty_of Hd'']. }
+    destruct (is_arefl (nfx full k t6)) eqn:Er; [apply is_arefl_true in Er|exact Hno].
+    destruct (cvg (nfl k) t2 t3) eqn:E2; [|exact Hno].
+    apply cvg_true in E2. apply Hred; [|exact Er].
+    destruct E2 as [E2|E2]; [rewrite <- E2; apply E_refl; ty_of Ha|].
+    destruct (IHl t3 _ _ _ Ha) as [_ Ea]. destruct (IHl t2 _ _ _ Hb) as [_ Eb].
+    rewrite <- E2 in Eb. eapply E_trans; [exact Ea | apply E_sym; exact Eb].
   (* squash *)
-  - destruct H as (i & HA & Hc). destruct (IH _ _ _ HA) as [HA' EA]. split.
+  - destruct H as (i & HA & Hc). destruct (Hsb _ _ _ HA) as [HA' EA]. split.
     + exists i. split; assumption.
     + eapply eq_c; [eapply C_sq; exact EA | exact Hc].
   (* ascription *)
-  - destruct H as (i & HA & Ha & Hc). destruct (IH _ _ _ Ha) as [Ha' Ea]. split.
-    + eapply aty_conv; [exact Ha' | exact Hc].
-    + eapply eq_c; [|exact Hc]. eapply E_trans; [|exact Ea].
-      exact (E_asc _ _ _ _ (aty_sound _ _ _ HA) (aty_sound _ _ _ Ha)).
+  - match goal with c : bool |- _ => destruct c end.
+    + destruct H as (HG & Cl1 & Cl2 & i & HA & Ha & Hc).
+      pose proof (aty_closed _ _ _ HG HA) as HA1. pose proof (aty_closed _ _ _ HG Ha) as Ha1.
+      destruct (IH full _ _ _ Ha1) as [Ha' Ea]. split.
+      * eapply aty_conv; [exact Ha' | exact Hc].
+      * eapply eq_c; [|exact Hc]. eapply E_trans; [|exact Ea]. cbn [er]. rewrite !cl_closed by assumption.
+        exact (E_asc _ _ _ _ (aty_sound _ _ _ HA1) (aty_sound _ _ _ Ha1)).
+    + destruct H as (i & HA & Ha & Hc). destruct (IH full _ _ _ Ha) as [Ha' Ea]. split.
+      * eapply aty_conv; [exact Ha' | exact Hc].
+      * eapply eq_c; [|exact Hc]. eapply E_trans; [|exact Ea].
+        exact (E_asc _ _ _ _ (aty_sound _ _ _ HA) (aty_sound _ _ _ Ha)).
 Qed.
+
+Theorem nfx_sound k full t G T : aty G t T -> aty G (nfx full k t) T /\ teq G (er t) (er (nfx full k t)) T.
+Proof. apply (proj1 (nfxl_sound k)). Qed.
+
+Theorem nfl_sound k u t G T : aty G t T -> aty G (nfl k t u) T /\ teq G (er t) (er (nfl k t u)) T.
+Proof. apply (proj2 (nfxl_sound k)). Qed.
+
+Theorem nf_sound k t G T : aty G t T -> aty G (nf k t) T /\ teq G (er t) (er (nf k t)) T.
+Proof. apply nfx_sound. Qed.
+
+Theorem whnf_sound k t G T : aty G t T -> aty G (whnf k t) T /\ teq G (er t) (er (whnf k t)) T.
+Proof. apply nfx_sound. Qed.
