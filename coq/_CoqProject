@@ -206,6 +206,8 @@ theories/TowerFillGen.v
 theories/TowerFill.v
 theories/TowerFillCheck.v
 theories/TowerFun.v
+theories/TowerFund.v
+theories/TowerFundGen.v
 theories/TowerFillN.v
 theories/RDACheckTower.v
 theories/SGCore.v

@@ -57,13 +57,12 @@ Proof. intros HD. apply ackn_sound; [vm_compute; reflexivity | exact HD]. Qed.
 Lemma Tr1N_deg D : twf D -> tty D (db [] (trdegN 1)) (db [] (trdegNT 1)).
 Proof. intros HD. apply ackn_sound; [vm_compute; reflexivity | exact HD]. Qed.
 
-(** ** Not yet accepted by [ackn] (12 Dec), though accepted shallowly
-    ([TowerFillGen.v]): [CP^3], [Tr^3], and the [β]-laws [Tr2_deg] and
-    [CP2_beta]. All four need [J]-β *inside* [Tr^2]-applications that
-    occur in types. That is, they need a redex whose principal [refl]
-    was elaborated against a type which is convertible to, but not
-    syntactically equal to, the [J]'s annotation (the checker's stated
-    limitation). These are regression tests for the checker. [Tr^3]
-    takes about a minute to reject, so it is listed and not run. *)
+(** ** Regression tests for [ackn]
+
+    Accepted shallowly ([TowerFillGen.v]). On 12 Dec, after the checker
+    learned guided conversion, [Tr2_deg] and [CP2_beta] are typed in [N]
+    ([RDACheckTower.v]). [CP^3] and [Tr^3] are still pending: each takes
+    minutes and large memory to run, so they are listed and not run here.
+    All four need [J]-β *inside* [Tr^2]-applications that occur in types. *)
 Definition ackn_regressions : list (nm * nm) :=
   [ (CPN 3, CPNT 3); (TrN 3, TrNT 3); (trdegN 2, trdegNT 2); (cpbetaN 2, cpbetaNT 2) ].

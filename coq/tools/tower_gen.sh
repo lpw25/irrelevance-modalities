@@ -4,9 +4,9 @@
 # Usage (from coq/): sh tools/tower_gen.sh [DMAX KMAX]
 # Requires TowerFill.vo and TowerFund.vo to be built.
 set -e
-DMAX=${1:-3}
-KMAX=${2:-3}
-sed "s/fund_file 3 3/fund_file $DMAX $KMAX/" tools/tower_extract.v > tools/tower_extract_run.v
+DMAX=${1:-2}
+KMAX=${2:-2}
+sed "s/fund_file 2 2/fund_file $DMAX $KMAX/" tools/tower_extract.v > tools/tower_extract_run.v
 coqc -Q theories IGTT tools/tower_extract_run.v
 ML=tools/tower_gen_out.ml
 emit() { # $1 = OCaml expression for the token list, $2 = output file, $3 = header file

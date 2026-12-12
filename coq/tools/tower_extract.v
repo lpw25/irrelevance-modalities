@@ -4,5 +4,5 @@
 From Coq Require Import Extraction ExtrOcamlBasic ExtrOcamlNativeString.
 From IGTT Require Import TowerFill TowerFund.
 Definition fill_out := print_file 3 3.
-Definition fund_out := fund_file 3 3.
+Definition fund_out := fund_file 2 2.
 Extraction "tools/tower_gen_out.ml" fill_out fund_out.
