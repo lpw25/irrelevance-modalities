@@ -26,15 +26,15 @@ Proof. destruct k, k'; cbn; auto. Qed.
 
 Lemma cv_cumL D G T A kn k : cv D G -> cumL G T A kn k -> cumL D T A kn k.
 Proof.
-  intros c [S [E | (i & j & Hij & E1 & E2)]]; split; [exact S | left; exact (cv_tyeqk _ _ _ _ _ c E) | exact S |].
+  intros c [Scl [E | (i & j & Hij & E1 & E2)]]; split; [exact Scl | left; exact (cv_tyeqk _ _ _ _ _ c E) | exact Scl |].
   right. exists i, j. split; [exact Hij | split; apply (cv_tyeq _ _ _ _ _ c); assumption].
 Qed.
 
 Lemma cumL_tmeq D T A kn k n1 n2 : notP k -> cumL D T A kn k -> tmeq D n1 n2 T kn -> isty D A k ->
   tmeq D n1 n2 A k.
 Proof.
-  intros Hk [S [E | (i & j & Hij & E1 & E2)]] En HA.
-  - exact (tmeq_tyeqk _ _ _ _ _ _ _ S En E HA).
+  intros Hk [Scl [E | (i & j & Hij & E1 & E2)]] En HA.
+  - exact (tmeq_tyeqk _ _ _ _ _ _ _ Scl En E HA).
   - assert (Sc : forall l, samecls kn (kT l)) by (intros l; destruct kn, k; cbn in *; tauto).
     pose proof (tmeq_tyeqk _ _ _ _ _ _ _ (Sc _) En (tyeqk_of _ _ _ _ _ (Sc _) E1)
                   (isty_univ _ _ (tyeq_wf _ _ _ _ E1))) as Ei.
@@ -74,12 +74,6 @@ Qed.
 Ltac nfinv := intros H Hk; inversion H; subst;
   try (match goal with N : neLx _ _ _ _ _ |- _ => inversion N end);
   try contradiction; eauto 12.
-
-Lemma nf_code_sort G c A k : nf G c A k -> notP k -> whnf phc c -> canonical c ->
-  match c with tlam _ _ _ | tpair _ _ _ _ | tstarT | tstar | tinl _ _ | tinr _ _ | trefl _ _ | tcbox _ => False
-             | _ => True end ->
-  exists k', A = tsort k' /\ kle (usort k') k.
-Proof. intros H Hk Hw Hc Hn. inversion H; subst; cbn in *; try contradiction; eauto. Qed.
 
 Lemma nf_cpi_sort G kA kB F B A k : nf G (tpi kA kB F B) A k -> notP k ->
   exists k', A = tsort k' /\ kle (kpi kA kB) k' /\ kle (usort k') k.
@@ -128,11 +122,11 @@ Proof.
 Qed.
 
 (** Reflexive cases. *)
-Lemma sound_refl D v A1 A2 G1 G2 A1' A2' k : PairW D G1 G2 -> nf G1 v A1' k ->
+Lemma sound_refl D v A1 G1 A1' k : cv D G1 -> nf G1 v A1' k ->
   tyeq D A1 A1' k -> tmeq D v v A1 k.
 Proof.
-  intros P H1 E1. apply eq_refl'.
-  eapply ty_conv; [exact (cv_typ _ _ _ _ _ (PairW_c1 _ _ _ _ P) (nfLx_typ _ _ _ _ _ H1)) | apply tyeq_sym; exact E1].
+  intros c H1 E1. apply eq_refl'.
+  eapply ty_conv; [exact (cv_typ _ _ _ _ _ c (nfLx_typ _ _ _ _ _ H1)) | apply tyeq_sym; exact E1].
 Qed.
 
 Ltac start_sound := intros G1 G2 A1' A2' P H1 H2 HA1 HA2 E1 E2 E;
@@ -145,18 +139,18 @@ Theorem sim_sound :
 Proof.
   apply simL_ind2.
   - (* prf *) intros D v1 A1 v2 A2. start_sound. exact (sound_prf _ _ _ _ _ _ _ _ _ P H1 H2 E1 E2 E).
-  - (* sort *) intros D k0 A1 A2 k. start_sound. exact (sound_refl _ _ _ A2 _ _ _ A2' _ P H1 E1).
+  - (* sort *) intros D k0 A1 A2 k. start_sound. exact (sound_refl _ _ _ _ _ _ c1 H1 E1).
   - (* cpi *) admit.
   - (* csig *) admit.
   - (* csum *) admit.
   - (* cid *) admit.
-  - (* cunit *) intros D A1 A2 k. start_sound. exact (sound_refl _ _ _ A2 _ _ _ A2' _ P H1 E1).
-  - (* cempty *) intros D A1 A2 k. start_sound. exact (sound_refl _ _ _ A2 _ _ _ A2' _ P H1 E1).
-  - (* cunitT *) intros D A1 A2 k. start_sound. exact (sound_refl _ _ _ A2 _ _ _ A2' _ P H1 E1).
+  - (* cunit *) intros D A1 A2 k. start_sound. exact (sound_refl _ _ _ _ _ _ c1 H1 E1).
+  - (* cempty *) intros D A1 A2 k. start_sound. exact (sound_refl _ _ _ _ _ _ c1 H1 E1).
+  - (* cunitT *) intros D A1 A2 k. start_sound. exact (sound_refl _ _ _ _ _ _ c1 H1 E1).
   - (* cclosed *) admit.
   - (* lam *) admit.
   - (* pair *) admit.
-  - (* starT *) intros D A1 A2 k. start_sound. exact (sound_refl _ _ _ A2 _ _ _ A2' _ P H1 E1).
+  - (* starT *) intros D A1 A2 k. start_sound. exact (sound_refl _ _ _ _ _ _ c1 H1 E1).
   - (* inl *) admit.
   - (* inr *) admit.
   - (* refl *) admit.
