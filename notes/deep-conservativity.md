@@ -266,3 +266,56 @@ So head expansion is not an obstruction. The proof is an induction on
 ¶-reduction to weak-head form, commuting and re-eliminating as above.
 Mechanised so far: the `unpack`/Π case. The `coe` construction is on
 paper only.
+
+## Route 1, B3: the switch squares do not close at a finite level (12 Dec)
+
+Working out the binary relation against the η-long normal forms
+(`RDNfL.v`) shows that the switch squares need an unbounded tower of
+coherences.
+
+**Where the 2-cells come from.**
+- A switch `n ⇐ A` with `n ⇒ T` and `T ≍ A` reads as `coe_ζ(n̂)`, where
+  `ζ : T̂ = Â` is a path between readings of `¶`-equal normal types. It
+  can only come from the binary relation at `U`: `ζ := fund(T, A)`.
+- `T ≍ A` is *term mode* (code equality under `¶`). The two types differ
+  only in annotations nested inside their terms, such as the motives of
+  `J` and `case`. So `ζ` is non-trivial: it is `ap` of the formers
+  along `J`-built paths.
+- Relating two switches `coe_ζ₁ n̂₁` and `coe_ζ₂ n̂₂` at `(A₁, A₂)`, from
+  `n̂₁ ~ n̂₂` at `(T₁, T₂)`, needs the square
+  `fund(T₁,T₂)·ζ₂ = ζ₁·fund(A₁,A₂)`. This is TC, a 2-cell.
+  - It is needed already for *existence* (`O_conv`), not only for
+    uniqueness.
+  - A structural square transfer, using only `ζ` and no TC, works at
+    `Π`, `Σ`, props, `U` and sums.
+  - It fails at `Id_X(a, b)`. There the endpoints' relation proofs must
+    be compared around the square, so it needs TC for the terms `a`.
+
+**Why it does not stop.**
+- TC is generic path algebra at every former (`ap` is functorial, and
+  `J_e` commutes with composition, by `J` on `e`) except at switches.
+- At a switch, TC for terms needs the switch squares of the three
+  pairs to compose. That is a 3-cell, built from TC of the switch types.
+  At a switch nested inside those types, it needs 4-cells, and so on.
+- The dimension needed is the nesting depth of switches inside types
+  inside switches, which is unbounded. A uniform proof needs coherent
+  `n`-simplices of paths for all `n`, defined at the meta level: the
+  semi-simplicial-types problem, done externally.
+
+**Base points do not rescue it.**
+- Fixing a representative `Z` per `¶`-class and setting
+  `fund(X, Y) := c(X)·c(Y)⁻¹` makes switch squares and TC generic.
+- But the fundamental lemma needs substitution naturality,
+  `c(t[a]) = c(t)[a]·c(z_t[a])`. This is again TC, for the three members
+  `t[a]`, `z_t[a]` and `z_{t[a]}`.
+- Distinct classes merge under substitution, so the base points cannot
+  commute with substitution. Choosing canonical members compositionally
+  is impossible: `exfalso` branches pin the motive's propositions.
+- Route 2 (transport everywhere plus propext) has the same tower at
+  `U`. Propext only gives UIP for `SProp`.
+
+**What remains sound.** B1 (normalisation into `nfL`) and B2
+(`¶`-inversion) are needed by any normal-form-based coherence proof. The
+uniformity theorem (`≍`-equal terms are propositionally equal) is
+unaffected: it is binary with no switches inside types. Only the
+*coherent* readback that conservativity needs is affected.
