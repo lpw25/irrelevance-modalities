@@ -1,18 +1,24 @@
 (** * A certified normaliser for annotated terms.
 
-    [nf k t] normalises [t] with fuel [k]: it normalises the subterms of
-    every node (not the annotations, which are erased anyway) and
-    contracts β, fst/snd-β, case-β and J-β redexes, and drops
-    ascriptions. A redex is
+    [nfx full k t] reduces [t] with fuel [k]: [nf = nfx true] normalises
+    the subterms of every node (not the annotations, which are erased
+    anyway); [whnf = nfx false] only reduces head positions. Both contract
+    β, fst/snd-β, case-β and J-β redexes, and drop ascriptions.
+    [nfl k t u] reduces [t] guided by [u]: weak head normal forms first,
+    and inside only where the two differ syntactically. Conversion tests
+    ([cvg]) are syntactic, then after [whnf], then after [nfl] on both
+    sides, so that large subterms that already agree are never
+    normalised. A redex is
     contracted only when the annotations of the eliminator and of the
     introduction form agree after erasure (and, for [J], when the two
-    endpoints [a] and [b] of the annotation agree, syntactically or
-    after normalisation): then the premises of
+    endpoints [a] and [b] of the annotation agree), where the
+    annotations are compared up to [cvg]: then the premises of
     the computation rule of [N] are available from the annotated typing
     of the redex, without inversion or injectivity.
 
-    [nf_sound]: if [aty G t T] then [aty G (nf k t) T] and
-    [teq G (er t) (er (nf k t)) T]. Running out of fuel only leaves
+    [nfxl_sound] (and [nf_sound], [whnf_sound], [nfl_sound]): if
+    [aty G t T] then the reduct [t'] has [aty G t' T] and
+    [teq G (er t) (er t') T]. Running out of fuel only leaves
     redexes in place. *)
 
 From Coq Require Import List Arith Lia Bool.
@@ -24,13 +30,17 @@ Definition eqa (A B : atm) : bool := ttm_beq (er A) (er B).
 Lemma eqa_true A B : eqa A B = true -> er A = er B.
 Proof. apply ttm_eqb_true. Qed.
 
-(** ** Head reduction of normalised nodes *)
+Lemma eqb_t_refl t : ttm_beq t t = true.
+Proof. apply internal_ttm_dec_lb. reflexivity. Qed.
 
-Definition beta_red (A B f a : atm) : option atm :=
-  match f with
-  | aLam A' B' b => if eqa A' A && eqa B' B then Some (ainst b a) else None
-  | _ => None
-  end.
+Lemma eqa_sym A B : eqa A B = eqa B A.
+Proof.
+  unfold eqa. destruct (ttm_beq (er A) (er B)) eqn:E1, (ttm_beq (er B) (er A)) eqn:E2; auto.
+  - apply ttm_eqb_true in E1. rewrite E1, eqb_t_refl in E2. discriminate.
+  - apply ttm_eqb_true in E2. rewrite E2, eqb_t_refl in E1. discriminate.
+Qed.
+
+(** ** Head reduction of normalised nodes *)
 
 Definition fst_red (A B p : atm) : option atm :=
   match p with
@@ -51,12 +61,6 @@ Definition case_red (A B l r s : atm) : option atm :=
   | _ => None
   end.
 
-Definition j_red (a b d e : atm) : option atm :=
-  match e with
-  | aRefl => if eqa a b then Some d else None
-  | _ => None
-  end.
-
 Definition lam_view (f : atm) : option (atm * atm * atm) :=
   match f with aLam A B b => Some (A, B, b) | _ => None end.
 
@@ -67,18 +71,6 @@ Definition is_arefl (e : atm) : bool := match e with aRefl => true | _ => false 
 
 Lemma is_arefl_true e : is_arefl e = true -> e = aRefl.
 Proof. destruct e; try discriminate. reflexivity. Qed.
-
-(** Equality up to a normaliser [f] (weak head first, then full):
-    syntactic, then after [f false], then after [f true]. *)
-Definition cvx (f : bool -> atm -> atm) (a b : atm) : bool :=
-  if eqa a b then true else if eqa (f false a) (f false b) then true else eqa (f true a) (f true b).
-
-Lemma cvx_true f a b : cvx f a b = true -> er a = er b \/ exists fl, er (f fl a) = er (f fl b).
-Proof.
-  unfold cvx. destruct (eqa a b) eqn:E1; [left; apply eqa_true, E1|].
-  destruct (eqa (f false a) (f false b)) eqn:E2; [right; exists false; apply eqa_true, E2|].
-  intros E3. right; exists true; apply eqa_true, E3.
-Qed.
 
 (** ** Rebuilding a node from its subterms
 
@@ -120,15 +112,13 @@ Definition kids (t : atm) : list atm :=
 
 Definition kid (i : nat) (u : atm) : atm := nth i (kids u) u.
 
-(** Equality up to a guided normaliser [g]: syntactic, or after
-    reducing each side guided by the other. *)
-Definition cvg (g : atm -> atm -> atm) (a b : atm) : bool :=
-  if eqa a b then true else eqa (g a b) (g b a).
-
-Lemma cvg_true g a b : cvg g a b = true -> er a = er b \/ er (g a b) = er (g b a).
-Proof.
-  unfold cvg. destruct (eqa a b) eqn:E1; [left; apply eqa_true, E1|]. intros E2. right; apply eqa_true, E2.
-Qed.
+(** Equality up to weak head normalisation [w] and a guided normaliser
+    [g]: syntactic; else after [w]; else after reducing each weak head
+    normal form guided by the other. *)
+Definition cvg (w : atm -> atm) (g : atm -> atm -> atm) (a b : atm) : bool :=
+  if eqa a b then true else
+  let a' := w a in let b' := w b in
+  if eqa a' b' then true else eqa (g a' b') (g b' a').
 
 Definition sbx (f : atm -> atm) (full : bool) (x : atm) : atm := if full then f x else x.
 
@@ -145,8 +135,8 @@ Fixpoint nfx (full : bool) (k : nat) (t : atm) {struct k} : atm :=
       let f' := nfx full k f in let a' := sb a in
       match lam_view f' with
       | Some (A', B', b) =>
-          if cvg (nfl k) A' A then
-            (if cvg (nfl k) B' B then nfx full k (ainst b a') else aApp A B f' a')
+          if cvg (nfx false k) (nfl k) A' A then
+            (if cvg (nfx false k) (nfl k) B' B then nfx full k (ainst b a') else aApp A B f' a')
           else aApp A B f' a'
       | None => aApp A B f' a'
       end
@@ -166,7 +156,7 @@ Fixpoint nfx (full : bool) (k : nat) (t : atm) {struct k} : atm :=
   | aJ A a b P d e =>
       let P' := sb P in let d' := sb d in let e' := nfx full k e in
       if is_arefl e' then
-        (if cvg (nfl k) a b then nfx full k d' else aJ A a b P' d' e')
+        (if cvg (nfx false k) (nfl k) a b then nfx full k d' else aJ A a b P' d' e')
       else aJ A a b P' d' e'
   | aSq A => aSq (sb A)
   | aAsc _ _ a => nfx full k a
@@ -199,10 +189,6 @@ Ltac red_inv :=
   match goal with H : Some _ = Some _ |- _ => injection H as <- end;
   repeat eexists; eauto.
 
-Lemma beta_red_some A B f a u : beta_red A B f a = Some u ->
-  exists A' B' b, f = aLam A' B' b /\ er A' = er A /\ er B' = er B /\ u = ainst b a.
-Proof. unfold beta_red. red_inv. Qed.
-
 Lemma fst_red_some A B p u : fst_red A B p = Some u ->
   exists A' B' b, p = aPair A' B' u b /\ er A' = er A /\ er B' = er B.
 Proof. unfold fst_red. red_inv. Qed.
@@ -218,12 +204,6 @@ Proof.
   unfold case_red. intros H. destruct s; try discriminate;
     destruct (eqa s1 A) eqn:E1; destruct (eqa s2 B) eqn:E2; cbn in H; try discriminate;
     injection H as <-; apply eqa_true in E1, E2; [left | right]; repeat eexists; eauto.
-Qed.
-
-Lemma j_red_some a b d e u : j_red a b d e = Some u -> e = aRefl /\ er a = er b /\ u = d.
-Proof.
-  unfold j_red. intros H. destruct e; try discriminate. destruct (eqa a b) eqn:E; [|discriminate].
-  injection H as <-. apply eqa_true in E. auto.
 Qed.
 
 (** ** Derived rules of [N] used by the normaliser *)
@@ -345,6 +325,50 @@ Qed.
 
 Definition RedOK (h : atm -> atm) : Prop :=
   forall x G X, aty G x X -> aty G (h x) X /\ teq G (er x) (er (h x)) X.
+
+Lemma cvg_teq w g G a b X : RedOK w -> (forall u, RedOK (fun t => g t u)) ->
+  aty G a X -> aty G b X -> cvg w g a b = true -> teq G (er a) (er b) X.
+Proof.
+  intros Hw Hg Ha Hb. unfold cvg.
+  destruct (eqa a b) eqn:E1; [intros _; apply eqa_true in E1; rewrite <- E1; apply E_refl, (aty_sound _ _ _ Ha)|].
+  destruct (Hw _ _ _ Ha) as [Ha' Ea]. destruct (Hw _ _ _ Hb) as [Hb' Eb].
+  destruct (eqa (w a) (w b)) eqn:E2.
+  - intros _. apply eqa_true in E2. rewrite E2 in Ea. eapply E_trans; [exact Ea | apply E_sym; exact Eb].
+  - intros E3. apply eqa_true in E3.
+    destruct (Hg (w b) _ _ _ Ha') as [_ Ea2]. destruct (Hg (w a) _ _ _ Hb') as [_ Eb2].
+    rewrite E3 in Ea2. eapply E_trans; [exact Ea|]. eapply E_trans; [exact Ea2|].
+    apply E_sym. eapply E_trans; [exact Eb | exact Eb2].
+Qed.
+
+Lemma cvg_conv w g G a b s1 s2 : RedOK w -> (forall u, RedOK (fun t => g t u)) ->
+  aty G a (tSort s1) -> aty G b (tSort s2) -> cvg w g a b = true -> conv G (er a) (er b).
+Proof.
+  intros Hw Hg Ha Hb. unfold cvg.
+  destruct (eqa a b) eqn:E1; [intros _; apply eqa_true in E1; rewrite E1; apply conv_refl|].
+  destruct (Hw _ _ _ Ha) as [Ha' Ea]. destruct (Hw _ _ _ Hb) as [Hb' Eb].
+  destruct (eqa (w a) (w b)) eqn:E2.
+  - intros _. apply eqa_true in E2.
+    eapply conv_trans; [eapply conv_eq; exact Ea|]. rewrite E2. eapply conv_eqs; exact Eb.
+  - intros E3. apply eqa_true in E3.
+    destruct (Hg (w b) _ _ _ Ha') as [_ Ea2]. destruct (Hg (w a) _ _ _ Hb') as [_ Eb2].
+    eapply conv_trans; [eapply conv_eq; exact Ea|]. eapply conv_trans; [eapply conv_eq; exact Ea2|].
+    rewrite E3. eapply conv_trans; [eapply conv_eqs; exact Eb2 | eapply conv_eqs; exact Eb].
+Qed.
+
+Lemma cvg_conv_sym w g G a b s1 s2 : RedOK w -> (forall u, RedOK (fun t => g t u)) ->
+  aty G a (tSort s1) -> aty G b (tSort s2) -> cvg w g a b = true -> conv G (er b) (er a).
+Proof.
+  intros Hw Hg Ha Hb. unfold cvg.
+  destruct (eqa a b) eqn:E1; [intros _; apply eqa_true in E1; rewrite E1; apply conv_refl|].
+  destruct (Hw _ _ _ Ha) as [Ha' Ea]. destruct (Hw _ _ _ Hb) as [Hb' Eb].
+  destruct (eqa (w a) (w b)) eqn:E2.
+  - intros _. apply eqa_true in E2.
+    eapply conv_trans; [eapply conv_eq; exact Eb|]. rewrite <- E2. eapply conv_eqs; exact Ea.
+  - intros E3. apply eqa_true in E3.
+    destruct (Hg (w b) _ _ _ Ha') as [_ Ea2]. destruct (Hg (w a) _ _ _ Hb') as [_ Eb2].
+    eapply conv_trans; [eapply conv_eq; exact Eb|]. eapply conv_trans; [eapply conv_eq; exact Eb2|].
+    rewrite <- E3. eapply conv_trans; [eapply conv_eqs; exact Ea2 | eapply conv_eqs; exact Ea].
+Qed.
 
 Lemma amap_ok h t G T : (forall i, RedOK (h i)) -> aty G t T -> aty G (amap h t) T /\ teq G (er t) (er (amap h t)) T.
 Proof.
@@ -505,20 +529,16 @@ Proof.
     apply lam_view_some in Ev. pose proof Hf' as Hf2. rewrite Ev in Hf2. cbn [aty] in Hf2.
     destruct Hf2 as (s1' & s2' & HA' & HB' & Hb & _).
     (* annotations equal up to normalisation: convert the body *)
-    assert (Hconv : conv G (er t1) (er A') ->
-                    (er B' = er t2 \/ er (nfl k B' t2) = er (nfl k t2 B')) -> aty (er t1 :: G) b (er t2)).
-    { intros cA E4.
-      pose proof (aty_ctx _ _ _ _ _ _ Hb (aty_sound _ _ _ HA) cA) as Hb1.
-      pose proof (aty_ctx _ _ _ _ _ _ HB' (aty_sound _ _ _ HA) cA) as HB1.
-      eapply aty_conv; [exact Hb1|]. destruct E4 as [E4|E4]; [rewrite E4; apply conv_refl|].
-      destruct (IHl B' _ _ _ HB) as [_ EB]. destruct (IHl t2 _ _ _ HB1) as [_ EB'].
-      eapply conv_trans; [eapply conv_eq; exact EB'|]. rewrite E4. eapply conv_eqs; exact EB. }
-    destruct (cvg (nfl k) A' t1) eqn:E2; [|exact Hno].
-    destruct (cvg (nfl k) B' t2) eqn:E3; [|exact Hno].
-    apply cvg_true in E2, E3. apply (Hred A' B' b Ev). apply Hconv; [|exact E3].
-    destruct E2 as [E2|E2]; [rewrite E2; apply conv_refl|].
-    destruct (IHl A' _ _ _ HA) as [_ EA]. destruct (IHl t1 _ _ _ HA') as [_ EA'].
-    eapply conv_trans; [eapply conv_eq; exact EA|]. rewrite <- E2. eapply conv_eqs; exact EA'.
+    assert (Hw : RedOK (nfx false k)) by (intros x G' X Hx; apply IH, Hx).
+    destruct (cvg (nfx false k) (nfl k) A' t1) eqn:E2; [|exact Hno].
+    destruct (cvg (nfx false k) (nfl k) B' t2) eqn:E3; [|exact Hno].
+    apply (Hred A' B' b Ev).
+    assert (cA : conv G (er t1) (er A'))
+      by (eapply cvg_conv_sym; [exact Hw | exact IHl | exact HA' | exact HA | exact E2]).
+    pose proof (aty_ctx _ _ _ _ _ _ Hb (aty_sound _ _ _ HA) cA) as Hb1.
+    pose proof (aty_ctx _ _ _ _ _ _ HB' (aty_sound _ _ _ HA) cA) as HB1.
+    eapply aty_conv; [exact Hb1|].
+    eapply cvg_conv; [exact Hw | exact IHl | exact HB1 | exact HB | exact E3].
   (* Σ *)
   - destruct H as (s1 & s2 & s & HA & HB & Hs & Hc).
     destruct (Hsb _ _ _ HA) as [HA' EA]. destruct (Hsb _ _ _ HB) as [HB' EB]. split.
@@ -655,11 +675,9 @@ Proof.
       eapply E_trans; [exact E1|]. eapply E_trans; [|exact Ed3]. eapply eq_c; [|exact Hc'']. cbn [er].
       eapply E_J_beta; [exact TA | ty_of Ha | ty_of HP' | ty_of Hd'']. }
     destruct (is_arefl (nfx full k t6)) eqn:Er; [apply is_arefl_true in Er|exact Hno].
-    destruct (cvg (nfl k) t2 t3) eqn:E2; [|exact Hno].
-    apply cvg_true in E2. apply Hred; [|exact Er].
-    destruct E2 as [E2|E2]; [rewrite <- E2; apply E_refl; ty_of Ha|].
-    destruct (IHl t3 _ _ _ Ha) as [_ Ea]. destruct (IHl t2 _ _ _ Hb) as [_ Eb].
-    rewrite <- E2 in Eb. eapply E_trans; [exact Ea | apply E_sym; exact Eb].
+    destruct (cvg (nfx false k) (nfl k) t2 t3) eqn:E2; [|exact Hno].
+    apply Hred; [|exact Er].
+    eapply cvg_teq; [intros x G' X Hx; apply IH, Hx | exact IHl | exact Ha | exact Hb | exact E2].
   (* squash *)
   - destruct H as (i & HA & Hc). destruct (Hsb _ _ _ HA) as [HA' EA]. split.
     + exists i. split; assumption.

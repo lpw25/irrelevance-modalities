@@ -207,5 +207,6 @@ theories/TowerFill.v
 theories/TowerFillCheck.v
 theories/TowerFun.v
 theories/TowerFillN.v
+theories/RDACheckTower.v
 theories/SGCore.v
 theories/SGTwin.v

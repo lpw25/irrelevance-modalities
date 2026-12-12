@@ -12,7 +12,9 @@ recursion on `k`. Each obligation is one of two kinds:
 Coq files: `coq/theories/TowerSq.v`, `TowerGen.v`, `TowerPacked.v`,
 `TowerN.v`, and from the second round `TowerFill.v` (the generator),
 `TowerFillGen.v` (its generated output), `TowerFillN.v`,
-`TowerFillCheck.v` and `TowerFun.v` (§10, §11).
+`TowerFillCheck.v` and `TowerFun.v` (§10, §11), and from the third round
+`TowerFund.v` and `TowerFundGen.v`, with the driver `coq/tools/tower_gen.sh`
+(§12).
 
 ## 0. Verdict
 
@@ -52,6 +54,17 @@ Coq files: `coq/theories/TowerSq.v`, `TowerGen.v`, `TowerPacked.v`,
   - **`Λ³` is constructed** (`TowerFun.Lam3`), with the demanded
     judgemental boundary. Obstruction O3 is resolved at `k = 3`, and the
     recursion that gives every `k` is explicit (§11.3).
+- **Third round (§12):**
+  - **The fundamental lemma, generated.** `fund^k` is generated over a
+    fragment (`U`, `El` of neutral codes, `Π` with a prop domain, `Σ`
+    with a prop component, `Id`/`J` with domain annotations, prop codes
+    with the former `‖A‖`, and switches).
+  - **Shallow checks** pass for the reviewer's example (`J` domain
+    annotations that differ in props) and for `Π` with a prop domain at
+    `k ≤ 2`. `k = 3` is in the generated file.
+  - **The switch at a degenerate `J`-headed type fails at `k = 1`.**
+    Identity extension `IdExt^k` must be tower data: case (D) is not
+    judgemental at `J` (§12.3).
 - **Not mechanised:**
   - `Λ^k` for `k ≥ 4` (the recursion is explicit, §11.3);
   - the cases of `fund^k` and `σ^k` in `N`;
@@ -126,8 +139,11 @@ vertical `U`-cells (`trO2`, `SqO`). This gives the cells of
 - **Definition.** `S(c) := refl`, in the last direction only.
 - **It is well typed judgementally:** `Tr` along a refl-tube computes to
   the identity (`Sq_deg`, `Cube3_deg`, `PO_deg`, `SqO_deg`).
-- **Only last-direction degeneracies are ever needed**, because new
-  directions are always added last and degenerate only in themselves.
+- **Correction (§12.3): degeneracies in non-last directions are also
+  needed.** The relation at `Id` appends the `e`-direction *after* the
+  cube's directions. So a context variable `f : Id_X(a,b)` is degenerate
+  in directions that are then not last. Its degenerate cell is `J` on
+  `f`, which is well typed but is not `refl`.
 - **Case (D) of the lemma.** Suppose a cube is degenerate in its last
   direction *in context*: the terms, the types, and the cells of all its
   free variables are degenerate there. Then `fund` of the cube is
@@ -475,6 +491,8 @@ The first round's steps 1–3 (generator, checks at `k ≤ 3`, `Λ³`) are done
 
 ## 11. Second round (12 Dec): generator, checks, `Λ³`
 
+*(§12, the third round, revises §2.3 and the case (D).)*
+
 ### 11.1 The generator (`TowerFill.v`)
 
 **One program, uniform in `k`.** It is the external construction of §2,
@@ -570,3 +588,148 @@ pointwise faces, and whose edges are `fe` of the pointwise edges.
 So O3 is resolved at `k = 3` and reduced, for all `k`, to an explicit
 recursion that uses only `J`, `fe` and adjointification. Generating it
 (next step 2) would check `Λ⁴` the same way as `CP^3`.
+
+## 12. Third round (12 Dec): the fundamental lemma, generated
+
+### 12.1 Generator extensions (`TowerFund.v`)
+
+All of these are uniform in the dimension and built by one contraction
+routine, `go2`, over named cells.
+- **`fillTy B c f`**: the cell type at face `f` of a cube in a fixed type
+  `B`.
+- **`fillO u c f`**: the cell type at face `f` of a cube of terms over a
+  cube `u` of `U`-cells. This is the transport presentation at `El` of a
+  neutral code.
+- **`TrO^d`**: transport of a term cell along a vertical tube of
+  `U`-cells and term cells.
+- **`COE^m`**: the switch transfer.
+  - It carries an `m`-cube of terms over the bottom face of an
+    `(m+1)`-cube in `U` to its top face.
+  - The faces of the output are `COE` of lower dimension, so its type is
+    Reedy.
+- **`JR`**: the relational `J` at a face.
+  - It contracts the free `(y,q)`-tube.
+  - The domain annotation `A` and the motive `B` are cubes whose corners
+    may differ in props.
+  - Their relations are structural families defined on all corners, with
+    no composition.
+- **Checked shallowly.** `Tr1`–`Tr3`, `TrO1`–`TrO3`, `COE1`, `COE2` and
+  every `JR` occurring in the examples type-check in Coq.
+
+### 12.2 The fundamental lemma over a fragment
+
+**`fund px n C g`** is the cell at face `g` of a cube `C` of normal forms
+(a function from corners to terms). **`relTy`** is the relation type at a
+face, given the cells of its proper faces. **`relId`** is the relation of
+`Id_A(a,b)`: the face `(g, e)` of the cube extended by the `e`-direction.
+
+**The fragment:**
+- the universe of codes `U`;
+- `El` of a neutral code (a variable, or a code-valued `J`);
+- `Π` with a prop domain;
+- `Σ` with a prop second component;
+- `Id`, `refl`, and `J` with a domain annotation;
+- the prop codes `⊤` and prop variables, and the prop former `‖A‖`
+  (`SSq`);
+- switches.
+
+**The relations:**
+- structural at `Π`, `Σ` and props;
+- the transport presentation (`fillO`) at `El` of a neutral;
+- `Fill_U` at `U`.
+
+**The context** is a single context, degenerate in every direction, as
+in the readback. Binders, namely `J`'s `y`/`q` and proof `λ`s, get free
+cells.
+
+**Sharing.** With a prefix `px`, every relational `J` of an example is
+emitted as a global, typed definition `px_y_face`. These definitions are
+the Reedy names of §2.1. Without sharing, `k = 3` is about 100 MB;
+with sharing it is 9 MB.
+
+**Examples.** Corner `ε` uses a prop chosen among `P1`, `P2`, `⊤` and
+`‖X‖`.
+- **`E1`, the reviewer's example** (`cone-coherence.md` §6):
+  - `m_ε = J_{Σk:X.El P_ε, y q. Id_X(x0, fst y)}(refl, (x0,p_ε), (w,p_ε), e_ε)`;
+  - `e_ε = J_{X, y q. Id_{Σk:X.El P_ε}((x0,p_ε),(y,p_ε))}(refl, x0, w, f)`.
+
+  So the corners have *different domain annotations* and principal
+  arguments at unrelated types.
+- **`E2`, `Π` with a prop domain in the motive:**
+  `J_{X, y q. Π(_:El P_ε). Id_X(x0,y)}(λp. refl, x0, w, f) p_ε`.
+- **`E3`, a switch:** `z : El c₀`, used at `El c_ε`. Here
+  `c_ε = J_{Σk:X.El P_ε, y q. U}(X, (x0,p_ε), (w,p_ε), e_ε)` are
+  code-valued `J`s with prop-different domain annotations.
+
+**Results**, regenerated by `sh tools/tower_gen.sh 3 3` and checked by
+Coq:
+- **`E1_k`, `E2_k` for `k = 0, 1, 2`: accepted.**
+  - Each is a `k`-cell whose type is the relation demanded by the
+    fundamental lemma, with the boundary given by the lower cells.
+  - For `E1` this is the relational `J` over corners whose `J` domain
+    annotations differ in props, with a structural relation at the
+    principal argument and no composition.
+- **`E1_3`, `E2_3`, in the 9 MB `TowerFundGen.v`:** see the status line
+  at the end of this section.
+- **`E3_0`: accepted.** This is the switch reading.
+- **`JR` cells of `E3_1`: accepted.** These are the relational `J` at
+  `U` on the 2-cube of switch types.
+- **`E3_1` itself is *rejected*.** See §12.3.
+
+### 12.3 The obstruction found: degenerate cubes and `J^r`
+
+**What fails in `E3_1`.**
+- The `T`-face of the switch cube is degenerate: `z`'s type `El c₀` is
+  the same at both corners. So `z`'s cell there is `refl`.
+- That `refl` must lie over the `U`-cell `fund¹(c₀, c₀)`.
+- `fund¹(c₀, c₀)` is `J^r` on a degenerate cube. Its principal cells are
+  `J`-terms over the variable `f`, so it does **not** compute to `refl`.
+
+**Adding case (D) for code-valued `J`s does not help** (the
+`e3_1D_file` experiment). (D) defines `fund(c₀,c₀) := refl`. The failure
+then moves to the square `JR` on the switch types: its boundary at that
+edge is `JR` of the edge, which is not `refl` (still the stuck-`J`
+problem).
+
+**Diagnosis.** `J^r` (CP in general) computes to the degenerate cell
+only on *fully* degenerate input, where every free cell is `refl`. On
+input that is degenerate in one direction it is stuck on the corner
+paths of the other directions. So "fund of a degenerate cube is
+judgementally degenerate", case (D) of §2.3, cannot hold at `J`-headed
+codes. It holds at variables and at formers whose cells are built by
+`refl`/`λ`.
+
+**Consequence for the design.** Identity extension must be *data* in the
+tower, like `σ^k`:
+```
+IdExt^k(C) : (k+1)-cell between fund^{k+1}(s C) and S(fund^k C)
+```
+It has Reedy boundary `IdExt^{k-1}` on faces. Context cells degenerate
+over a `J`-headed type are transported along it.
+- At `J` it is CP (J on the stuck corner paths).
+- Elsewhere it is `ap` of the components' `IdExt`.
+- At a switch it calls `IdExt^{k+1}` on the switch types.
+
+So it is one more family of the same tower, with the same measure. It is
+not yet generated.
+
+**A second correction** (now in §2.3). With the `e`-direction of `⟦Id⟧`
+appended last, context variables of `Id`-type need degeneracies in
+non-last directions. The generator builds them as `J` on the variable
+(`fund`, case `SVar` at `ctxTy = SId …`). They are well typed (`E1`,
+`E2` use them), but they are not `refl`.
+
+Prepending the `e`-direction instead makes them `refl`. It also lets CP
+contract the last direction first, so that a cube degenerate in its last
+direction computes *in its vertical tube*. But the same stuck-`J` problem
+remains on the bottom face. So it does not remove the need for `IdExt`.
+
+### 12.4 Not done
+
+- **`Λ^k` generated, and `Λ⁴` checked (next step 2): not attempted this
+  round.** The §11.3 recursion stands. Generating it needs the
+  half-adjoint data `(Ev_j, Inv_j, sec_j, ret_j)` as generated
+  combinators.
+- **`IdExt^k`** (§12.3) and **`σ^k`** are not generated. Without
+  `IdExt`, switches whose inferred type is a degenerate `J`-headed code
+  (`E3`) cannot be checked beyond `k = 0`.

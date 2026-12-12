@@ -4,10 +4,11 @@
     (inference when [e = None], checking against [E] when [e = Some E]),
     in a context [C] of *annotated* types, and *elaborates* it: on
     success it returns an annotated term [t'] with [er t' = t], and its
-    annotated type. Inferred types are compared by normalising them with
-    the certified normaliser [nf] (β, fst/snd-β, case-β, J-β) and then
-    comparing erasures syntactically (up to cumulativity of universes at
-    the top). Annotations are taken from the types the checker computes,
+    annotated type. Types are viewed through weak head normal forms
+    ([whnf]) and compared with [cvg]: syntactically, then after [whnf],
+    then after reducing each side guided by the other ([nfl]), with
+    cumulativity of universes at the top. All reductions are certified
+    ([RDACheckNf.v]: β, fst/snd-β, case-β, J-β). Annotations are taken from the types the checker computes,
     so the user writes plain terms of [N].
 
     Soundness ([ack_sound]): the elaborated term is annotated-typed
@@ -72,7 +73,7 @@ Definition univ_le (T E : atm) : bool :=
   end.
 
 Definition sub_ck (k : nat) (T E : atm) : bool :=
-  if cvg (nfl k) T E then true else univ_le (whnf k T) (whnf k E).
+  if cvg (whnf k) (nfl k) T E then true else univ_le (whnf k T) (whnf k E).
 
 Lemma whnf_conv k G T s : aty G T (tSort s) -> aty G (whnf k T) (tSort s) /\ conv G (er T) (er (whnf k T)).
 Proof. intros H. destruct (whnf_sound k _ _ _ H) as [H1 H2]. split; [exact H1 | eapply conv_eq; exact H2]. Qed.
@@ -81,10 +82,9 @@ Lemma sub_ck_sound k G T E s1 s2 : sub_ck k T E = true -> aty G T (tSort s1) -> 
   conv G (er T) (er E).
 Proof.
   unfold sub_ck. intros H HT HE.
-  destruct (cvg (nfl k) T E) eqn:E0.
-  - apply cvg_true in E0 as [E0|E0]; [rewrite E0; apply conv_refl|].
-    destruct (nfl_sound k E _ _ _ HT) as [_ ET]. destruct (nfl_sound k T _ _ _ HE) as [_ EE].
-    eapply conv_trans; [eapply conv_eq; exact ET|]. rewrite E0. eapply conv_eqs; exact EE.
+  destruct (cvg (whnf k) (nfl k) T E) eqn:E0.
+  - eapply cvg_conv; [intros x G' X Hx; apply whnf_sound, Hx | intros u x G' X Hx; apply nfl_sound, Hx
+                     | exact HT | exact HE | exact E0].
   - destruct (whnf_sound k _ _ _ HT) as [_ ET]. destruct (whnf_sound k _ _ _ HE) as [_ EE].
     eapply conv_trans; [eapply conv_eq; exact ET|]. eapply conv_trans; [|eapply conv_eqs; exact EE].
     unfold univ_le in H. destruct (whnf k T); try discriminate. destruct s; try discriminate.
@@ -303,7 +303,7 @@ Fixpoint ack (n : nat) (t : ttm) (C : list atm) (e : option atm) {struct n} : op
       | Some E =>
           match whnf n E with
           | aId A a b =>
-              if cvg (nfl n) a b then Some (aRefl, E) else None
+              if cvg (whnf n) (nfl n) a b then Some (aRefl, E) else None
           | _ => None
           end
       | None => None
@@ -518,14 +518,12 @@ Lemma aty_refl G A a : aty G a A -> aty G aRefl (tId A (er a) (er a)).
 Proof. intros H. cbn. exists A, (er a). split; [exact (aty_sound _ _ _ H) | apply conv_refl]. Qed.
 
 Lemma refl_ok_nf G A a b i k : aty G A (tSort (TU i)) -> aty G a (er A) -> aty G b (er A) ->
-  er a = er b \/ er (nfl k a b) = er (nfl k b a) -> aty G aRefl (er (aId A a b)).
+  cvg (whnf k) (nfl k) a b = true -> aty G aRefl (er (aId A a b)).
 Proof.
   intros HA Ha Hb Eab.
   assert (E : teq G (er a) (er b) (er A)).
-  { destruct Eab as [E|E].
-    - rewrite <- E. apply E_refl, (aty_sound _ _ _ Ha).
-    - destruct (nfl_sound k b _ _ _ Ha) as [_ Ea]. destruct (nfl_sound k a _ _ _ Hb) as [_ Eb].
-      rewrite <- E in Eb. eapply E_trans; [exact Ea | apply E_sym; exact Eb]. }
+  { eapply cvg_teq; [intros x G' X Hx; apply whnf_sound, Hx | intros u x G' X Hx; apply nfl_sound, Hx
+                    | exact Ha | exact Hb | exact Eab]. }
   eapply aty_conv; [eapply aty_refl; exact Ha|]. cbn [er]. apply (conv_eq _ _ _ (TU i)).
   eapply C_id; [apply E_refl, (aty_sound _ _ _ HA) | apply E_refl, (aty_sound _ _ _ Ha) | exact E].
 Qed.
@@ -671,8 +669,7 @@ Proof.
   - injection H as <- <-. destruct (view_ok n C _ He) as (s & HV & Hc).
     match goal with E : whnf n _ = _ |- _ => rewrite E in HV, Hc end. sat IH; subst.
     apply chk_res; [exact He | | reflexivity]. eapply aty_conv; [|exact Hc].
-    eapply (refl_ok_nf _ _ _ _ _ n); try eassumption.
-    match goal with E : cvg _ _ _ = true |- _ => exact (cvg_true _ _ _ E) end.
+    eapply (refl_ok_nf _ _ _ _ _ n); eassumption.
   (* J on a literal refl *)
   - match goal with E : is_refl _ = true |- _ => apply is_refl_true in E; subst end.
     match goal with H1 : aty _ ?a (er ?A0), H2 : er ?A' = er ?A0 |- _ => rewrite <- H2 in H1 end.

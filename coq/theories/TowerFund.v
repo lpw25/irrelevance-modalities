@@ -39,7 +39,16 @@
 
     The generated instances are checked shallowly ([TowerFundGen.v]).
     They include the reviewer's example ([notes/cone-coherence.md] §6):
-    corners whose [J] domain annotations [Σk:X. El P_ε] differ in props. *)
+    corners whose [J] domain annotations [Σk:X. El P_ε] differ in props.
+    The switch example [E3] is accepted at [k = 0] and rejected at
+    [k = 1] ([e3_1_file], [e3_1D_file]). This is the obstruction of
+    [notes/tower.md] §12.3: the relational [J] on a cube degenerate in
+    one direction is not judgementally degenerate, so identity
+    extension must be data.
+
+    Context variables of [Id]-type are degenerate in directions that are
+    not last (the [e]-direction of [⟦Id⟧] is appended), so their
+    degenerate cells are [J] on the variable, not [refl] (see [ctxTy]). *)
 
 From Coq Require Import List Arith Lia String Ascii Bool.
 Import ListNotations.
@@ -241,6 +250,9 @@ Fixpoint vtx0 (g : face) : list bool := match g with [] => [] | Some b :: g => b
 Definition f2v (g : face) : list bool := vtx0 g.
 Definition v2f (v : list bool) : face := map Some v.
 
+Fixpoint setAtB (v : list bool) (j : nat) (b : bool) : list bool :=
+  match v, j with [], _ => [] | _ :: v, 0 => b :: v | c :: v, S j => c :: setAtB v j b end.
+
 Definition bvName (x : string) (g : face) : string := x ++ "_" ++ fstr g.
 
 (** Child cubes. *)
@@ -318,11 +330,37 @@ Definition jrIds (C : cube) (g : face) : list string :=
                           (map (bvName q) (filter (fun h => Nat.eqb (dimf h) dd) (subfaces g))))
            (seq 0 (S (dimf g))).
 
+(** Syntactic equality of terms, via printing. *)
+Fixpoint stmS (t : stm) : string :=
+  match t with
+  | SVar x => "V" ++ x | SBVar x => "B" ++ x | SPf p => "P" ++ p | SPfB p => "Q" ++ p
+  | SU => "U" | SEl n => "E(" ++ stmS n ++ ")" | SElP n => "F(" ++ stmS n ++ ")"
+  | STop => "T" | SSq A => "S(" ++ stmS A ++ ")"
+  | SId A a b => "I(" ++ stmS A ++ "," ++ stmS a ++ "," ++ stmS b ++ ")"
+  | SSigP A P => "G(" ++ stmS A ++ "," ++ stmS P ++ ")"
+  | SPair a p => "R(" ++ stmS a ++ "," ++ stmS p ++ ")" | SFst s => "1(" ++ stmS s ++ ")"
+  | SPiP P B => "Π(" ++ stmS P ++ "," ++ stmS B ++ ")" | SLamP p b => "L" ++ p ++ "(" ++ stmS b ++ ")"
+  | SAppP f a => "A(" ++ stmS f ++ "," ++ stmS a ++ ")" | SRefl a => "r(" ++ stmS a ++ ")"
+  | SJ A y q B d a b e => "J" ++ y ++ q ++ "(" ++ stmS A ++ "," ++ stmS B ++ "," ++ stmS d ++ ","
+                          ++ stmS a ++ "," ++ stmS b ++ "," ++ stmS e ++ ")"
+  | SSw T A n => "W(" ++ stmS T ++ "," ++ stmS A ++ "," ++ stmS n ++ ")"
+  end.
+
+(** The cube is degenerate in the last direction of [g]. *)
+Definition degLast (C : cube) (g : face) : bool :=
+  match lastStar g with
+  | None => false
+  | Some j => forallb (fun v => String.eqb (stmS (C v)) (stmS (C (setAtB v j true))))
+                      (filter (fun v => negb (nth j v true)) (corners g))
+  end.
+
 Section Px.
 (** [px]: when non-empty, relational [J]s are referenced by global names
     [px ++ y ++ "_" ++ face] instead of being inlined (sharing). *)
 Variable px : string.
 Variable jrKind : nat.
+(** [dApply]: apply case (D) to code-valued [J]-cubes (an experiment, §12.3). *)
+Variable dApply : bool.
 Definition jrName (y : string) (g : face) : string := px ++ y ++ "_" ++ fstr g.
 
 (** [fund n C g]: the cell at face [g] of the cube [C].
@@ -375,6 +413,12 @@ Fixpoint fund (n : nat) (C : cube) (g : face) {struct n} : nm :=
     | SPair _ _ | SFst _ => fund n (sub C p1) g
     | SLamP p _ => fold_right (fun v b => Lam (bvName p (v2f v)) b) (fund n (sub C p1) g) (corners g)
     | SAppP _ _ => apps (fund n (sub C p1) g) (map (fun v => fund n (sub C p2) (v2f v)) (corners g))
+    | SJ _ y q SU _ _ _ _ =>
+        if dApply && degLast C g then Refl else
+        apps (if String.eqb px "" then jrComb n C g else V (jrName y g))
+          (map (fun x => if prefixb (y ++ "_") x then fund n (sub C (pJ 4)) (faceAfter y x)
+                         else fund n (sub C (pJ 5)) (faceAfter q x))
+               (jrIds C g))
     | SJ _ y q _ _ _ _ _ =>
         apps (if String.eqb px "" then jrComb n C g else V (jrName y g))
           (map (fun x => if prefixb (y ++ "_") x then fund n (sub C (pJ 4)) (faceAfter y x)
@@ -522,7 +566,7 @@ Definition jrDefs (px : string) (l : list (string * nat * cube)) (acc : list str
   fold_right (fun e acc =>
     match e with (y, k, C) =>
       fold_right (fun h acc =>
-          defn (jrName px y h) (jrComb px 1 40 C h) (jrComb px 2 40 C h) acc)
+          defn (jrName px y h) (jrComb px 1 false 40 C h) (jrComb px 2 false 40 C h) acc)
         acc (filter (fun h => negb (Nat.eqb (dimf h) 0)) (faces k))
     end) acc l.
 
@@ -530,11 +574,12 @@ Definition jrDefs (px : string) (l : list (string * nat * cube)) (acc : list str
 
 Definition FUEL : nat := 40.
 
-Definition exDef (name : string) (C T : cube) (k : nat) (acc : list string) : list string :=
+Definition exDefD (dA : bool) (name : string) (C T : cube) (k : nat) (acc : list string) : list string :=
   let top := repeat None k in
   let px := name ++ "_" in
   jrDefs px (dedup (app (collect FUEL k C) (collect FUEL k T)))
-    (defn name (relTy px 0 FUEL T top (fund px 0 FUEL C)) (fund px 0 FUEL C top) acc).
+    (defn name (relTy px 0 dA FUEL T top (fund px 0 dA FUEL C)) (fund px 0 dA FUEL C top) acc).
+Definition exDef := exDefD false.
 
 Definition preamble : list string :=
   [ "Set Universe Polymorphism."; NL;
@@ -553,7 +598,7 @@ Definition examples (kmax : nat) (acc : list string) : list string :=
   "Section Examples." :: NL ::
   "Variable X : Type. Variables x0 w : X. Variable f : x0 = w." :: NL ::
   "Variables P1 P2 : SProp. Variable p1 : P1. Variable p2 : P2. Variable ps : SSq X." :: NL ::
-  "Variable z : " :: ppa (rdTy (fun t => fund "" 0 FUEL (fun _ => t) []) (SEl c0)) ("." :: NL :: NL ::
+  "Variable z : " :: ppa (rdTy (fun t => fund "" 0 false FUEL (fun _ => t) []) (SEl c0)) ("." :: NL :: NL ::
   exDef "E3_0" E3 T3 0
   (fold_right (fun k acc =>
       exDef ("E1_" ++ dstr k) E1 TId k
@@ -564,8 +609,16 @@ Definition e3_1_file : list string :=
   app preamble (combinators 2 ("Section Examples." :: NL ::
   "Variable X : Type. Variables x0 w : X. Variable f : x0 = w." :: NL ::
   "Variables P1 P2 : SProp. Variable p1 : P1. Variable p2 : P2. Variable ps : SSq X." :: NL ::
-  "Variable z : " :: ppa (rdTy (fun t => fund "" 0 FUEL (fun _ => t) []) (SEl c0)) ("." :: NL :: NL ::
+  "Variable z : " :: ppa (rdTy (fun t => fund "" 0 false FUEL (fun _ => t) []) (SEl c0)) ("." :: NL :: NL ::
   exDef "E3_1" E3 T3 1 ("End Examples." :: NL :: [])))).
+
+(** The same with case (D) for code-valued [J]s: also rejected (§12.3). *)
+Definition e3_1D_file : list string :=
+  app preamble (combinators 2 ("Section Examples." :: NL ::
+  "Variable X : Type. Variables x0 w : X. Variable f : x0 = w." :: NL ::
+  "Variables P1 P2 : SProp. Variable p1 : P1. Variable p2 : P2. Variable ps : SSq X." :: NL ::
+  "Variable z : " :: ppa (rdTy (fun t => fund "" 0 false FUEL (fun _ => t) []) (SEl c0)) ("." :: NL :: NL ::
+  exDefD true "E3_1" E3 T3 1 ("End Examples." :: NL :: [])))).
 
 Definition fund_file (dmax kmax : nat) : list string :=
   app preamble (combinators dmax (examples kmax [])).
