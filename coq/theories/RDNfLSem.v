@@ -225,7 +225,7 @@ Proof.
   - destruct h5 as [k1 [s1 E1]].
     pose proof (isty_sort_kle _ _ _ Hn (typ_isty _ _ _ _ (tmeq_typ_l _ _ _ _ _ E1))) as L1.
     pose proof (tmeq_lower _ _ _ _ _ _ (kle_kleq _ _ L1) (isty_sort _ _ (tmeq_wf _ _ _ _ _ E1)) E1) as E2.
-    exists (usort (kT j)). split; [apply samecls_sym, kle_samecls, (isty_sort_kle _ _ _ Hn iU) |].
+    exists (usort (kT j)). split; [exact (kle_samecls _ _ (isty_sort_kle _ _ _ Hn iU)) |].
     exact (code_up _ _ _ _ _ Lk E2).
 Qed.
 
@@ -248,7 +248,7 @@ Proof.
   apply pe in h as (h1 & h2 & N' & k'' & P' & h3 & h4 & h5 & h6).
   split; [exact h2 |]. exists N', k'', P'. split; [exact h3 | split; [exact h4 | split]].
   - exact (TmC_cls _ _ _ _ _ _ s h5).
-  - apply (proj1 (Rb_spec l _ ltac:(pose proof (kle_rank _ _ h3); lia) _ _ _ _)). exact h6.
+  - apply (proj1 (Rb_spec l (rank k'') ltac:(pose proof (kle_rank _ _ h3); lia) _ _ _ _)). exact h6.
 Qed.
 
 (** A code with a normal form and a pack at its own sort. *)

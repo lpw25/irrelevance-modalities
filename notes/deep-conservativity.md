@@ -484,3 +484,28 @@ through non-MLTT types. Examples:
 
 So the normalisation proof must be by induction on terms (closures)
 and must compare intermediate types only by phase-0 equality.
+
+## B2 (12 Dec): ¶-inversion of normal forms, proved
+
+`RDSimBase.v`, `RDSim.v` and `RDSimSound.v`; no axioms.
+
+**The relation.** `simL Δ v1 A1 v2 A2 k` and `simNe` relate pairs in a
+¶-world `Δ` into which both ¶-free contexts embed.
+- Same head.
+- Term components are related recursively.
+- Annotations are compared by `tyeq` in `Δ`, Prop-Collapse included.
+- Proofs are unconstrained.
+- Type equations tie inferred and instance types.
+
+**Main results.**
+- `simL_complete0` / `simL_iff0'`: at phase 0, equality of two normal
+  forms is equivalent to `simL` in `Γ,¶`.
+- `simNe_complete0`: for neutrals used at one normal base type, it gives
+  `simNe`, plus phase-0-equal inferred types.
+
+**Why a ¶-world is needed.** Equal neutrals can have arguments at
+types, and λ-bodies in contexts, that are equal only under ¶. The
+example is two J's whose motives differ in props.
+
+**Hypotheses.** It needs normal types (`nTy`) and normal contexts
+(`nctxS`).

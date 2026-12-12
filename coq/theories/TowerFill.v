@@ -96,19 +96,19 @@ Definition face_eqb (f g : face) : bool := String.eqb (fstr f) (fstr g).
 Definition lastc (s : face) : option bool := last s (Some false).
 
 Definition botProper (m : nat) : list face :=
-  filter (fun s => match lastc s with Some false => negb (face_eqb s (stars (m-1) ++ [Some false])) | _ => false end)
+  filter (fun s => match lastc s with Some false => negb (face_eqb s (app (stars (m-1)) [Some false])) | _ => false end)
     (faces m).
 
 Definition tele (m : nat) : list face :=
   filter (fun s => match lastc s with
                    | Some false => false
-                   | _ => negb (face_eqb s (stars (m-1) ++ [Some true])) && negb (face_eqb s (stars m))
+                   | _ => negb (face_eqb s (app (stars (m-1)) [Some true])) && negb (face_eqb s (stars m))
                    end) (faces m).
 
-Definition cbot (m : nat) : face := stars (m-1) ++ [Some false].
-Definition ctop (m : nat) : face := stars (m-1) ++ [Some true].
+Definition cbot (m : nat) : face := app (stars (m-1)) [Some false].
+Definition ctop (m : nat) : face := app (stars (m-1)) [Some true].
 
-Definition trArgs (m : nat) : list face := botProper m ++ tele m ++ [cbot m].
+Definition trArgs (m : nat) : list face := app (botProper m) (app (tele m) [cbot m]).
 
 Notation "f @@ a" := (App f a) (at level 40, left associativity).
 
@@ -137,7 +137,7 @@ Fixpoint fillT_ (n : nat) (f : face) : nm :=
       end
   end end.
 
-Definition fillT (f : face) : nm := fillT_ (S (length f)) f.
+Definition fillT (f : face) : nm := fillT_ (S (List.length f)) f.
 End Fill.
 
 (** ** Substitution on named terms (names are globally distinct, so no
@@ -199,10 +199,10 @@ Fixpoint go (n : nat) (s : list (string * nm)) (R : list face) : nm :=
       let (pre, rest) := split_at g R in
       let (mid, post) := split_at f rest in
       let a := srcOf (substs s (typ f)) in
-      let gen := mid ++ post in
+      let gen := app mid post in
       let motive := pis s gen (substs s goal) in
-      let s' := s ++ [(cname g, a); (cname f, Refl)] in
-      apps (J (cname g) (cname f) motive (lams gen (go n s' (pre ++ gen))) (V (cname f)))
+      let s' := app s [(cname g, a); (cname f, Refl)] in
+      apps (J (cname g) (cname f) motive (lams gen (go n s' (app pre gen))) (V (cname f)))
            (map (fun h => V (cname h)) gen)
   end end.
 End Contract.
@@ -227,7 +227,7 @@ Definition trB (d : nat) : nm :=
   let m := S d in
   Lam "B" (lamF (trArgs m)
     (go fl vertical (fun s => setAt s d (Some true)) (fl (ctop m)) (V (cname (cbot m)))
-        (S (length (tele m))) [] (tele m))).
+        (S (List.length (tele m))) [] (tele m))).
 
 (** ** [CP^k] *)
 
@@ -264,7 +264,7 @@ Definition cpT (k : nat) : nm :=
 
 Definition cpB (k : nat) : nm :=
   Lam "B" (Lam (cname (base k)) (Lam "P" (Lam "p0" (lamF (cpCells k)
-    (go fl isJcell endpoint (cpGoal k) (V "p0") (S (length (cpCells k))) [] (cpCells k)))))).
+    (go fl isJcell endpoint (cpGoal k) (V "p0") (S (List.length (cpCells k))) [] (cpCells k)))))).
 
 (** [β]-laws, as statements to be proved by [eq_refl]. *)
 Definition cpbetaT (cp : nm) (k : nat) : nm :=
@@ -283,8 +283,8 @@ Definition trdegT (tr : nat -> nm) (d : nat) : nm :=
   let m := S d in
   Pi "B" (U i) (piF (botProper m) (Pi (cname (cbot m)) (fl (cbot m))
     (Id (fl (cbot m))
-        (apps (tr d @@ V "B") (map (fun s => V (cname s)) (botProper m) ++ map (degTop d) (tele m)
-                               ++ [V (cname (cbot m))]))
+        (apps (tr d @@ V "B") (app (map (fun s => V (cname s)) (botProper m))
+                                 (app (map (degTop d) (tele m)) [V (cname (cbot m))])))
         (V (cname (cbot m)))))).
 End Gen.
 
@@ -296,9 +296,9 @@ Definition pairing_ok (k : nat) : bool :=
   let F := cpCells k in
   let Js := filter isJcell F in
   let Es := filter (fun f => negb (isJcell f)) F in
-  Nat.eqb (length Js) (length Es)
+  Nat.eqb (List.length Js) (List.length Es)
   && forallb (fun f => existsb (face_eqb (endpoint f)) Es) Js
-  && forallb (fun e => Nat.eqb (length (filter (fun f => face_eqb (endpoint f) e) Js)) 1) Es
+  && forallb (fun e => Nat.eqb (List.length (filter (fun f => face_eqb (endpoint f) e) Js)) 1) Es
   && forallb (fun f => Nat.ltb (dimf (endpoint f)) (dimf f)) Js.
 
 Lemma pairing_ok_small : forallb pairing_ok [1; 2; 3; 4; 5] = true.
@@ -337,7 +337,7 @@ Definition print_file (dmax kmax : nat) : string :=
   fold_left append (map (fun d =>
       defn ("Tr" ++ dstr d) (trT 0 trName d) (trB trName d)
    ++ defn ("Tr" ++ dstr d ++ "_deg") (trdegT 0 trName trName d)
-        (Lam "B" (lamF (botProper (S d) ++ [cbot (S d)]) Refl))) (seq 1 dmax)) ""
+        (Lam "B" (lamF (app (botProper (S d)) [cbot (S d)]) Refl))) (seq 1 dmax)) ""
   ++ fold_left append (map (fun k =>
       defn ("CP" ++ dstr k) (cpT 0 trName k) (cpB trName k)
    ++ defn ("CP" ++ dstr k ++ "_beta") (cpbetaT 0 trName (cpName k) k)
