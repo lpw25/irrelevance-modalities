@@ -161,4 +161,5 @@ theories/RDPath.v
 theories/RDN0Inj.v
 theories/RDN0Obstr.v
 theories/RDN0Nf.v
+theories/RDHeadExp.v
 theories/CheckAssumptions.v

@@ -215,3 +215,54 @@ Every route needs some two-dimensional statement. The options:
    - proofs (`⋆` in `nfC`) must come from phase-0 validity;
    - context variables need partial shapes;
    - so this is the E68 design (D3) made deep.
+
+## Head expansion (12 Dec): checked
+
+The open lemma of the D4 finding was: a phase-0 type whose ¶-code normal
+form is headed by a former is phase-0 equal to that former applied to
+phase-0 components. It holds. The mechanism has two parts.
+
+1. **Commuting conversions are judgemental at phase 0.**
+   - Both sides compute to the same term under ¶, so Eq-Contracted equates
+     them whenever both are typed at one type.
+   - Mechanised as full ∃-η (`STEscape.exists_eta_full`):
+     `unpack s as [i]x in d[[i]x/z] ≡ d[s/z]` for any `d` over
+     `z : ∃(i:A).B`. Likewise ♭ (`flat_eta`).
+   - So a ¶-transparent eliminator buried in the spine of a type can be
+     commuted to the top, and the β-redexes it was blocking then fire at
+     phase 0.
+2. **Re-elimination per component, at a dependent motive.**
+   `unpack s as [i]x in Π(y:D).E` is equal to
+   `Π(y : unpack s as [i]x in D). (unpack s as [i]x in λy.E) y`.
+   - The codomain is re-unpacked at the motive
+     `z ↦ Π(y : unpack z as [i]x in D). U`.
+   - ∃-β turns that motive at `[i]x` into `Π(y:D).U`, so `λy.E` is typed
+     even though `D` depends on the witness `x` and the family `B` depends
+     on `i`.
+   - Mechanised as `RDHeadExp.unpack_pi_expand`. It is fully general:
+     `B` depends on `i`, and `D`, `E` depend on `x`. No axioms.
+   - Its hypotheses take the body's constancy componentwise, for `D` and
+     `E`. Injectivity of Π-codes under ¶ gives these from the constancy of
+     the Π-code; that step is not yet mechanised.
+
+The other cases follow the same pattern:
+- **Other formers (Σ, Id, sums, …):** the same re-elimination.
+- **`letbox`:** the same as `unpack`, since `●A` behaves like
+  `∃(a:A).⊤` (`ClosedElim.v`).
+- **`flet`:** by `flat_eta`.
+- **`coe` at a code type:** `coe_{z.U}(e,v) ≡ v`, since both are typed
+  at `U`.
+- **`coe` at a family of codes**, e.g. `coe_{z. W z → U}(e, F) a`:
+  - re-coe each component;
+  - for a codomain that depends on the domain, coe over the singleton
+    `Σ z. x = z`, with the family
+    `(z,p) ↦ Π(w : W z). (coe_p(λw.D)) w → U`;
+  - this typechecks because `coe` along `refl` is the identity at
+    phase 0 (Eq-Contracted).
+- **`sel`, `∀`-instantiation, Param application:** a ¶-normal form
+  headed by these is neutral unless the head is itself one of the above.
+
+So head expansion is not an obstruction. The proof is an induction on
+¶-reduction to weak-head form, commuting and re-eliminating as above.
+Mechanised so far: the `unpack`/Π case. The `coe` construction is on
+paper only.
