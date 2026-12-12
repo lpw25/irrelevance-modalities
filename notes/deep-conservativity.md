@@ -394,3 +394,49 @@ recursion. Then every comparison is generic path algebra.
 - **L2/L3:** readings, `c`, `R`, transfer, Nat and identity extension,
   as one induction on class size (the size of `nfC`).
 - **L4:** assembly with `NormalisationL` (B1).
+
+### Correction: the cone needs transport everywhere (route 2's motives)
+
+Checking the cone design at `J`-heads found a gap.
+- The cone fixes TC for *term-mode* classes.
+- But `c(m)`, for a `J`-headed member `m` against its base `z`, is
+  built from a *structural* relation between their motives, whose
+  props differ.
+- Substitution naturality at such heads then compares
+  `J^r(m, z)[a]·J^r(nf z[a], z')` with `J^r(nf m[a], z')`. That needs
+  structural relations to compose, which they do not at negative
+  props.
+
+**The missing observation.** Inside `J_{B}(d, a, b, e)`:
+- the motive props at the source are *logically equivalent* across
+  members: `P_i(a,refl) ↔ P_i(b,e) ≡ P_j(b,e) ↔ P_j(a,refl)`, by
+  transport along `e`;
+- more strongly, the motive *families* are path-equal over the based
+  path space. Contract `(y,q)` to `(b,e)`, use the class path there,
+  and go back:
+  `π(B_i,B_j)(y,q) := ap_{B_i}(γ)·κ_{ij}·ap_{B_j}(γ)⁻¹`.
+- `case` is the same through the convoy, with `w : inl x = n` in the
+  branch context.
+- `exfalso` annotations and `λ` domains are read from the class type.
+
+So no structural relation is needed anywhere: every relation is
+`Id` after transport (route 2's presentation). Propext is not needed
+either, since the contraction transports whole types.
+
+**Coherence stays generic.**
+- `π(B₁,B₂)·π(B₂,B₃) = ap_{B₁}γ·κ₁₂κ₂₃·ap_{B₃}γ⁻¹`, and
+  `κ₁₂κ₂₃ = κ₁₃` holds by the cone (definitional).
+- `c` at `J`-heads is the generic combinator `J^r` applied to the
+  components' relations. Naturality and composition then follow from
+  the functoriality of `J^r` in its relation arguments. This is a
+  closed lemma, proved by path induction on those arguments.
+- Branch bases are related along the contextual path by recursion on
+  the motive's shape, using transport in `Π`/`Σ`/`Id` families
+  (generic).
+
+**The generic library (L0) therefore needs:**
+- transport in `Π`/`Σ`/`Id`/sum families along a path;
+- `coe` along `ap` of the formers;
+- funext as an equivalence, derived from naive funext;
+- the relational combinators `λ^r`, `app^r`, `pair^r`, `J^r`, `case^r`,
+  together with their functoriality 2-cells.
