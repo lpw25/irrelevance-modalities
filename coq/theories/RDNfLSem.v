@@ -14,7 +14,7 @@
 From Coq Require Import List Arith Lia.
 Import ListNotations.
 From IGTT Require Import Syntax SyntaxLemmas Typing NSubst NRen NDecl NRenC NSubstTyp NLift Presup NRed NLRe
-  CNf CNfDet CNfAux CTy Functionality NFund1 RDN0Inj RDExist RDNfL RDNfLx RDNfLNoconf RDNfLGen RDNfLRen
+  CNf CNfDet CNfAux CNfSound CTy Functionality NFund1 RDN0Inj RDExist RDNfL RDNfLx RDNfLNoconf RDNfLGen RDNfLRen
   RDNfLGen2 RDNfLRel RDNfLRel2 RDNfLIrr RDNfLClos RDNfLUp RDNfLReflect.
 
 (** ** Size of MLTT terms *)
@@ -178,7 +178,7 @@ Lemma R_pi_inv l D kA kB F B k P : R l D (tpi kA kB F B) k P -> notP k ->
     (forall D' r a, Wr D' r D -> PF D' r a -> exists NB, NT D' NB kB /\
        tyeqk D' (inst1 (ren (upr r) B) a) NB kB /\ R l D' NB kB (PG D' r a)) /\
     (forall t, P t <-> Ppi D (tpi kA kB F B) k kB PF PG t).
-Proof. intros H nk. inv_tac H. exists PF, PG. repeat split; auto. Qed.
+Proof. intros H nk. inv_tac H. exists PF, PG. repeat (split; [assumption |]). assumption. Qed.
 
 Lemma R_sig_inv l D kA kB F B k P : R l D (tsig kA kB F B) k P -> notP k ->
   exists PF PG, kle (ksig kA kB) k /\ isty D (tsig kA kB F B) k /\ HN D (tsig kA kB F B) k /\ mlttS F /\ mlttS B /\
@@ -186,19 +186,19 @@ Lemma R_sig_inv l D kA kB F B k P : R l D (tsig kA kB F B) k P -> notP k ->
     (forall D' r a, Wr D' r D -> PF D' r a -> exists NB, NT D' NB kB /\
        tyeqk D' (inst1 (ren (upr r) B) a) NB kB /\ R l D' NB kB (PG D' r a)) /\
     (forall t, P t <-> Psig D (tsig kA kB F B) k kA kB PF PG t).
-Proof. intros H nk. inv_tac H. exists PF, PG. repeat split; auto. Qed.
+Proof. intros H nk. inv_tac H. exists PF, PG. repeat (split; [assumption |]). assumption. Qed.
 
 Lemma R_sum_inv l D k0 A1 A2 k P : R l D (tsum k0 A1 A2) k P -> notP k ->
   exists P1 P2, sumsort k0 /\ kle k0 k /\ isty D (tsum k0 A1 A2) k /\ HN D (tsum k0 A1 A2) k /\
     mlttS A1 /\ mlttS A2 /\ R l D A1 k0 P1 /\ R l D A2 k0 P2 /\
     (forall t, P t <-> Psum D (tsum k0 A1 A2) k k0 P1 P2 t).
-Proof. intros H nk. inv_tac H. exists P1, P2. repeat split; auto. Qed.
+Proof. intros H nk. inv_tac H. exists P1, P2. repeat (split; [assumption |]). assumption. Qed.
 
 Lemma R_id_inv l D kA A0 a b k P : R l D (tid kA A0 a b) k P -> notP k ->
   exists PA, kle (kT (lvl kA)) k /\ isty D (tid kA A0 a b) k /\ HN D (tid kA A0 a b) k /\
     mlttS A0 /\ mlttS a /\ mlttS b /\ R l D A0 kA PA /\ PA a /\ PA b /\
     (forall t, P t <-> Pid D (tid kA A0 a b) k kA PA t).
-Proof. intros H nk. inv_tac H. exists PA. repeat split; auto. Qed.
+Proof. intros H nk. inv_tac H. exists PA. repeat (split; [assumption |]). assumption. Qed.
 
 Lemma R_unitT_inv l D k P : R l D tunitT k P -> notP k -> kle (kT 0) k /\ forall t, P t <-> PunitT D k t.
 Proof. intros H nk. inv_tac H. auto. Qed.
@@ -236,13 +236,29 @@ Lemma Sem_code D X k kU : Sem D X (tsort k) kU ->
 Proof.
   intros (l & N & k' & P & s & H & E & h).
   pose proof (LR_W _ _ _ _ _ _ H) as w. pose proof (proj2 w) as Hn.
-  destruct (tyeqk_tyeq _ _ _ _ E) as [kx Ex].
   assert (nk' : notP k').
-  { pose proof (tyeq_isty_r _ _ _ _ Ex) as iN. pose proof (LR_isty _ _ _ _ _ _ H) as iN'.
-    destruct k'; [exact Logic.I |]. exfalso.
-    pose proof (LR_HN _ _ _ _ _ _ H) as hN. clear -Ex Hn.
-    pose proof (tyeq_isty_l _ _ _ _ Ex) as iS. destruct kx; [|].
-    all: idtac.
-    exact (match (isty_sort_kle _ _ _ Hn (isty_kleq _ _ _ _ ltac:(destruct kx; exact I || exact I) iS)) with _ => I end). }
-  admit.
-Admitted.
+  { destruct E as [j Ej]. pose proof (isty_sort_kle _ _ _ Hn (tyeq_isty_l _ _ _ _ Ej)) as L.
+    apply (samecls_notP (kcls k' j)); [apply samecls_sym, samecls_kcls |].
+    eapply kle_notP'; [exact L | apply notP_usort]. }
+  pose proof (R_head _ _ _ _ _ _ _ H nk' (HNsort D k k' nk') nk' E) as Hh.
+  destruct (HN_sort_inv _ _ _ k (LR_HN _ _ _ _ _ _ H) nk' Hh) as [k2 ->].
+  assert (k2 = k) as ->.
+  { destruct (tyeqk_tyeq _ _ _ _ E) as [kx Ex]. symmetry. exact (inj0_sort _ Hn _ _ _ Ex). }
+  destruct (R_sort_inv _ _ _ _ _ H nk') as (rk & kl & pe).
+  apply pe in h as (h1 & h2 & N' & k'' & P' & h3 & h4 & h5 & h6).
+  split; [exact h2 |]. exists N', k'', P'. split; [exact h3 | split; [exact h4 | split]].
+  - exact (TmC_cls _ _ _ _ _ _ s h5).
+  - apply (proj1 (Rb_spec l _ ltac:(pose proof (kle_rank _ _ h3); lia) _ _ _ _)). exact h6.
+Qed.
+
+(** A code with a normal form and a pack at its own sort. *)
+Lemma Sem_code' D X k kU : Sem D X (tsort k) kU ->
+  mlttS X /\ exists N P, NT D N k /\ TmC D X N (tsort k) kU /\ R (rank k) D N k P.
+Proof.
+  intros H. destruct (Sem_code _ _ _ _ H) as (m & N & k'' & P & L & nt & E & HR). split; [exact m |].
+  exists N, P. split; [| split; [exact E |]].
+  - split; [exact (proj2 nt _ _ L (kle_refl0 _)) | exact (proj1 nt)].
+  - apply (R_low _ _ _ _ _ (LR_up _ _ _ _ _ _ _ HR L)). apply le_n.
+Qed.
+
+Print Assumptions Sem_code'.
